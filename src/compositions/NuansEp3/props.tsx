@@ -10,7 +10,7 @@ const rnd = (i: number) => {
 
 /* ════ предметы в руке (точка хвата — 0,0; предмет всегда вертикален) ════ */
 export const MugP = ({ t, ice = 0 }: { t: number; ice?: number }) => (
-  <g transform="translate(4 -26)">
+  <g transform="scale(1.25) translate(4 -26)">
     <path d="M0 6 C-18 6 -18 34 0 34" fill="none" stroke={LINE} strokeWidth={7} />
     <path d="M0 6 C-18 6 -18 34 0 34" fill="none" stroke="#f4f4f2" strokeWidth={3} />
     <rect x={0} y={-6} width={56} height={58} rx={7} fill="#f4f4f2" {...O} />
@@ -108,9 +108,19 @@ export const Chicken = ({ rot = 0 }: { rot?: number }) => (
 );
 
 /* ════ холодильник Валеры ════ */
-export const Fridge = ({ x, door = 0, top = 0, t, shake = 0 }: { x: number; door?: number; top?: number; t: number; shake?: number }) => {
+export const Fridge = ({ x, door = 0, top = 0, t, shake = 0, part = "body" }: { x: number; door?: number; top?: number; t: number; shake?: number; part?: "body" | "door" }) => {
   const W = 250;
   const sh = shake * Math.sin(t * 60) * 3;
+  if (part === "door")
+    return (
+      <g transform={`translate(${x + sh} 1430)`}>
+        <g transform={`translate(${-W / 2} 0) scale(${Math.cos((top * Math.PI) / 2) * 0.98 + 0.02} 1)`}>
+          <rect x={0} y={-640} width={W} height={196} rx={26} fill="#e0dccf" {...O} />
+          <rect x={W - 34} y={-560} width={12} height={70} rx={6} fill="#8d8a80" {...O} />
+          <rect x={20} y={-622} width={W - 70} height={26} rx={8} fill="#f0ede4" opacity={0.6} />
+        </g>
+      </g>
+    );
   return (
     <g transform={`translate(${x + sh} 1430)`}>
       <ellipse cx={0} cy={4} rx={150} ry={12} fill="#000" opacity={0.35} />
@@ -130,11 +140,6 @@ export const Fridge = ({ x, door = 0, top = 0, t, shake = 0 }: { x: number; door
       {/* морозилка: пустая чёрно-синяя камера, когда дверца открыта (открывается на нас, петли слева) */}
       <rect x={-W / 2 + 12} y={-628} width={W - 24} height={176} rx={14} fill="#0e2033" {...O} />
       <rect x={-W / 2 + 12} y={-628} width={W - 24} height={176} rx={14} fill="#5dade2" opacity={0.18 + 0.1 * Math.sin(t * 5) * (top > 0 ? 1 : 0)} />
-      <g transform={`translate(${-W / 2} 0) scale(${Math.cos((top * Math.PI) / 2) * 0.98 + 0.02} 1)`}>
-        <rect x={0} y={-640} width={W} height={196} rx={26} fill="#e0dccf" {...O} />
-        <rect x={W - 34} y={-560} width={12} height={70} rx={6} fill="#8d8a80" {...O} />
-        <rect x={20} y={-622} width={W - 70} height={26} rx={8} fill="#f0ede4" opacity={0.6} />
-      </g>
       {door > 0 && <rect x={-W / 2} y={-440} width={W * door * 0.2} height={430} fill="#000" opacity={0} />}
       {[-1, 1].map((d) => <rect key={d} x={d * 90 - 12} y={-14} width={24} height={14} fill="#555" {...O} />)}
     </g>
@@ -171,8 +176,8 @@ export const DetailedKitchen2D = ({ t, meter = 0, doorOpen = 0, drip = 1, frost 
       <rect width={1080} height={1430} fill="url(#k3wall)" />
       <rect width={1080} height={1430} fill="#2a1e10" opacity={0.18} />
       {Array.from({ length: 10 }, (_, i) => <ellipse key={i} cx={rnd(i) * 1080} cy={200 + rnd(i + 20) * 900} rx={30 + rnd(i + 3) * 60} ry={14 + rnd(i + 7) * 30} fill="#6a5a3a" opacity={0.16} />)}
-      <path d="M40 160 L150 160 L110 250 Z" fill="#d8c9a0" stroke="#7a6a4a" strokeWidth={2} />
-      <path d="M40 160 L110 250 L40 250 Z" fill="#7e6c48" opacity={0.6} />
+      <path d="M940 160 L1050 160 L1010 250 Z" fill="#d8c9a0" stroke="#7a6a4a" strokeWidth={2} />
+      <path d="M940 160 L1010 250 L940 250 Z" fill="#7e6c48" opacity={0.6} />
       {/* окно: ночные панельки и снег */}
       <g>
         <rect x={360} y={300} width={360} height={460} fill="url(#k3night)" stroke="#e9e4d4" strokeWidth={22} />
@@ -202,11 +207,11 @@ export const DetailedKitchen2D = ({ t, meter = 0, doorOpen = 0, drip = 1, frost 
         <path d="M660 748 l22 -10" stroke="#ddd" strokeWidth={4} />
       </g>
       {/* кафельный фартук с трещинами и жирными пятнами */}
-      <rect x={0} y={880} width={700} height={240} fill="url(#k3tile)" />
+      <rect x={190} y={880} width={640} height={240} fill="url(#k3tile)" />
       <path d="M130 900 l30 50 l-14 40 M520 960 l40 30 l10 50" stroke="#7a8a90" strokeWidth={3} fill="none" />
       {[120, 180, 230].map((x, i) => <ellipse key={x} cx={x} cy={960 + i * 30} rx={26} ry={14} fill="#c9a24a" opacity={0.28} />)}
       {/* электросчётчик над дверью */}
-      <g transform="translate(940 470)">
+      <g transform="translate(95 470)">
         <rect x={-70} y={-80} width={140} height={160} rx={10} fill="#d9d4c4" {...O} />
         <rect x={-50} y={-60} width={100} height={30} rx={4} fill="#120404" />
         <text x={0} y={-38} textAnchor="middle" fontFamily="monospace" fontWeight={900} fontSize={22} fill="#ff2a2a" style={{ filter: "drop-shadow(0 0 6px #ff0000)" }}>99999</text>
@@ -219,17 +224,17 @@ export const DetailedKitchen2D = ({ t, meter = 0, doorOpen = 0, drip = 1, frost 
       </g>
       {/* дверь в коридор */}
       <g>
-        <rect x={880} y={620} width={200} height={810} fill="#2b1d14" />
-        <g transform={`translate(880 620) scale(${1 - doorOpen * 0.85} 1)`}>
-          <rect x={0} y={0} width={200} height={810} fill="#8a6a4a" {...O} />
-          <rect x={26} y={40} width={148} height={300} fill="#7a5a3a" {...O} />
-          <rect x={26} y={400} width={148} height={360} fill="#7a5a3a" {...O} />
-          <circle cx={30} cy={430} r={10} fill="#c9a24a" {...O} />
+        <rect x={0} y={620} width={180} height={810} fill="#2b1d14" />
+        <g transform={`translate(0 620) scale(${1 - doorOpen * 0.85} 1)`}>
+          <rect x={0} y={0} width={180} height={810} fill="#8a6a4a" {...O} />
+          <rect x={24} y={40} width={132} height={300} fill="#7a5a3a" {...O} />
+          <rect x={24} y={400} width={132} height={360} fill="#7a5a3a" {...O} />
+          <circle cx={150} cy={430} r={10} fill="#c9a24a" {...O} />
         </g>
-        <rect x={868} y={608} width={14} height={822} fill="#d9d0bc" {...O} />
+        <rect x={178} y={608} width={14} height={822} fill="#d9d0bc" {...O} />
       </g>
       {/* плита с закопчённым чайником + клетчатое полотенце */}
-      <g transform="translate(160 1430)">
+      <g transform="translate(720 1430) scale(0.72 1)">
         <rect x={-130} y={-340} width={260} height={340} fill="#e9e6dc" {...O} />
         <rect x={-130} y={-360} width={260} height={24} fill="#d4d0c4" {...O} />
         <rect x={-100} y={-230} width={200} height={170} rx={8} fill="#2b2d33" {...O} />
@@ -262,7 +267,7 @@ export const DetailedKitchen2D = ({ t, meter = 0, doorOpen = 0, drip = 1, frost 
         <path d="M0 -200 V-20" stroke={LINE} strokeWidth={3} />
       </g>
       {/* стол с клеёнкой, солонка, крошки, пустая пачка пельменей */}
-      <g transform="translate(680 1430)">
+      <g transform="translate(285 1430)">
         <path d="M-90 -250 L90 -250 L104 -210 L-104 -210 Z" fill="#d94d4d" {...O} />
         {Array.from({ length: 6 }, (_, i) => <circle key={i} cx={-80 + i * 32} cy={-232} r={6} fill="#fff" opacity={0.7} />)}
         <rect x={-90} y={-210} width={14} height={210} fill="#7a5a3a" {...O} />
@@ -313,7 +318,7 @@ export const HyperHall = ({ t }: { t: number }) => (
       </g>
     ))}
     {/* турникет */}
-    <g transform="translate(830 1430)">
+    <g transform="translate(270 1430)">
       <rect x={-20} y={-240} width={40} height={240} fill="#9aa3b0" {...O} />
       <path d="M0 -180 L-110 -180" stroke="#c9ced6" strokeWidth={12} strokeLinecap="round" />
     </g>

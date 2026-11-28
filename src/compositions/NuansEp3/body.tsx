@@ -203,7 +203,8 @@ export const Human = ({ kind, x, y, s = 1, t, flip = false, pose = {}, amp = 0, 
               <path d="M-82 -318 C-96 -400 -88 -500 -80 -530 C-74 -566 -40 -580 0 -580 C40 -580 74 -566 80 -530 C88 -500 100 -400 86 -318 C40 -306 -40 -306 -82 -318 Z" fill={L.top} stroke={LINE} strokeWidth={S3} />
               <path d="M-32 -580 C-24 -556 24 -556 32 -580" fill={L.topSh} stroke={LINE} strokeWidth={S3} />
               <path d="M60 -500 C92 -440 96 -370 86 -318 L70 -318 C80 -380 76 -440 60 -500 Z" fill={L.topSh} opacity={0.7} />
-              <path d="M-40 -432 c10 -14 30 -10 32 4 c10 2 12 18 0 22 c-6 12 -26 10 -30 -2 c-12 -2 -14 -18 -2 -24 Z" fill="#8a6a3a" opacity={0.6} />
+              <path d="M-46 -440 c12 -18 38 -14 40 4 c14 2 16 24 0 28 c-8 16 -34 14 -38 -2 c-16 -2 -18 -24 -2 -30 Z" fill="#6b4423" opacity={0.9} />
+              <circle cx={-2} cy={-396} r={6} fill="#6b4423" opacity={0.85} />
             </g>
           )}
           {kind === "valera" && (
@@ -319,9 +320,13 @@ export const Demon = ({ kind, x, y, s = 1, t, flip = false, pose = {}, amp = 0, 
           {kind === "nuance" && (
             <g>
               {/* розовый фартук в белый горошек */}
-              <path d="M-70 -900 L70 -900 L86 -560 L-86 -560 Z" fill="#f29bb8" stroke={LINE} strokeWidth={S3} />
-              {Array.from({ length: 14 }, (_, i) => <circle key={i} cx={-58 + (i % 4) * 38 + (Math.floor(i / 4) % 2) * 18} cy={-870 + Math.floor(i / 4) * 80} r={7} fill="#fff" />)}
-              <path d="M-70 -900 L-40 -1000 M70 -900 L40 -1000" stroke="#f29bb8" strokeWidth={8} />
+              {/* нагрудник */}
+              <path d="M-44 -930 L44 -930 L50 -800 L-50 -800 Z" fill="#f29bb8" stroke={LINE} strokeWidth={S3} />
+              {/* пояс и плоская юбка фартука до бёдер */}
+              <path d="M-56 -800 L56 -800 L62 -640 C30 -630 -30 -630 -62 -640 Z" fill="#f29bb8" stroke={LINE} strokeWidth={S3} />
+              <path d="M-60 -800 H60" stroke="#d9789a" strokeWidth={10} />
+              {[[-24, -900], [20, -880], [-8, -840], [28, -838], [-36, -760], [6, -740], [40, -720], [-30, -690], [14, -670]].map(([cx, cy], i) => <circle key={i} cx={cx} cy={cy} r={6} fill="#fff" />)}
+              <path d="M-44 -930 L-30 -1000 M44 -930 L30 -1000" stroke="#f29bb8" strokeWidth={7} />
             </g>
           )}
           {kind === "mama" && (
