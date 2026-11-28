@@ -29,7 +29,11 @@ const build = () => {
   return { at, beatStart, end: t + 1.2 };
 };
 const { at: AT, beatStart: BS, end: END } = build();
-export const SHORT30_FRAMES = Math.round(END * 30);
+/* рекламная пауза: 6 с реального времени вставлены после AD (с), сюжетное время в паузе идёт вдвое медленнее по последним 3 с */
+const AD = (BS[6] ?? 40) - 0.2;
+const mapT = (rt: number) => (rt < AD ? rt : rt < AD + 6 ? AD - 3 + (rt - AD) * 0.5 : rt - 6);
+const shiftT = (st: number) => (st >= AD ? st + 6 : st);
+export const SHORT30_FRAMES = Math.round(END * 30) + 180;
 
 const TITLES = ["ДЕНЬ 1 ИЗ 30", "ЕДА", "КРАЖА", "ДУШ", "СОН", "ЗАРЯДКА", "КАМЕРЫ", "СКУКА", "ЛЮДИ", "ШОРОХИ", "ВЫХОД", "А ТЫ?"];
 type Loc = "checkout" | "camp" | "butchery";
@@ -60,8 +64,11 @@ const Cards = () => (
 );
 
 export const Short30 = () => {
-  const f = useCurrentFrame();
-  const t = f / 30;
+  const rf = useCurrentFrame();
+  const rt = rf / 30;
+  const t = mapT(rt);
+  const f = Math.round(t * 30);
+  const adK = rt >= AD && rt < AD + 6 ? Math.min(1, (rt - AD) / 0.3) * Math.min(1, (AD + 6 - rt) / 0.3) : 0;
   const beat = Math.max(0, BS.reduce((a, s, i) => (s !== undefined && t >= s ? i : a), 0));
   const lt = t - (BS[beat] ?? 0);
   const B = BEATS[beat];
@@ -154,6 +161,7 @@ export const Short30 = () => {
       )}
       {/* субтитры (без цензуры), безопасная зона */}
       {(() => {
+        if (rt >= AD && rt < AD + 6) return null;
         const i = LINES.findIndex((l, k) => t >= AT[k] && t < AT[k] + l.dur + 0.1);
         if (i < 0) return null;
         const l = LINES[i];
@@ -167,14 +175,18 @@ export const Short30 = () => {
       <AbsoluteFill style={{ background: `rgba(255,255,255,${flash})`, pointerEvents: "none" }} />
       <AbsoluteFill style={{ background: "radial-gradient(85% 70% at 50% 45%, rgba(0,0,0,0) 60%, rgba(0,0,0,.55) 100%)", pointerEvents: "none" }} />
       {/* звук */}
-      <Audio src={staticFile("audio/hyper/sfx_amb_hall.mp3")} loop volume={(fr) => (talking(fr / 30) ? 0.05 : 0.1)} />
+      <Audio src={staticFile("audio/hyper/sfx_amb_hall.mp3")} loop volume={(fr) => (fr / 30 >= AD && fr / 30 < AD + 6 ? 0.02 : talking(mapT(fr / 30)) ? 0.05 : 0.1)} />
       {BS.map((s, i) => (i > 0 && s !== undefined ? (
         <Sequence key={`w${i}`} from={Math.max(0, Math.round((s - 0.05) * 30))} layout="none"><Audio src={staticFile("audio/hyper/sfx_whoosh.mp3")} volume={0.35} /></Sequence>
       ) : null))}
-      <Sequence from={Math.round(((BS[2] ?? 0) + 0.6) * 30)} layout="none"><Audio src={staticFile("audio/hyper/sfx_scan.mp3")} volume={0.3} /></Sequence>
+      <Sequence from={Math.round(shiftT(((BS[2] ?? 0) + 0.6)) * 30)} layout="none"><Audio src={staticFile("audio/hyper/sfx_scan.mp3")} volume={0.3} /></Sequence>
       {LINES.map((l, i) => (
-        <Sequence key={l.id} from={Math.round(AT[i] * 30)} layout="none"><Audio src={staticFile(`audio/short30/${l.id}.mp3`)} volume={1} /></Sequence>
+        <Sequence key={l.id} from={Math.round(shiftT(AT[i]) * 30)} layout="none"><Audio src={staticFile(`audio/short30/${l.id}.mp3`)} volume={1} /></Sequence>
       ))}
+      {/* рекламная пауза 6 с: живая сцена в замедлении, притемнение и синий ореол под баннер; баннер накладывается ffmpeg (scripts/banner_overlay.sh) */}
+      {adK > 0 && <AbsoluteFill style={{ background: `rgba(0,0,0,${0.45 * adK})` }} />}
+      {adK > 0 && <AbsoluteFill style={{ background: `radial-gradient(60% 18% at 50% 50%, rgba(60,120,255,${0.45 * adK}), rgba(0,0,0,0) 100%)` }} />}
+      <Sequence from={Math.round(AD * 30)} durationInFrames={180} layout="none"><Audio src={staticFile("ads/sout_audio.mp3")} volume={1} /></Sequence>
     </AbsoluteFill>
   );
 };

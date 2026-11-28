@@ -8,7 +8,11 @@ import { ArcticFrostVFX, ImpactFrameVFX, SparkingMeterVFX } from "./vfx";
 import VO from "./vo.json";
 
 /* ══ СЕРИЯ 3 «Холодильник от Валеры Перекупа» — чистый 2D, риг AnatomicalRig2D, пол y=1430, 2250 кадров ══ */
-export const EP3_FRAMES = 2250;
+/* рекламная пауза: 6 с реального времени вставлены после AD (с), сюжетное время в паузе идёт вдвое медленнее по последним 3 с */
+const AD = 48.0;
+const mapT = (rt: number) => (rt < AD ? rt : rt < AD + 6 ? AD - 3 + (rt - AD) * 0.5 : rt - 6);
+const shiftT = (st: number) => (st >= AD ? st + 6 : st);
+export const EP3_FRAMES = 2250 + 180;
 const FLOOR = 1430;
 type V = { id: string; who: string; dur: number; text: string; env: number[] };
 const VOL = VO as V[];
@@ -39,8 +43,11 @@ const walk = (ph: number, on: number, w = 24, stride = 1): { aL: P2; aR: P2; wal
 const MASK: [RegExp, string][] = [[/блядь/gi, "бл*дь"], [/нахуй/gi, "нах*й"], [/сука/gi, "с*ка"]];
 
 export const NuansEp3 = () => {
-  const f = useCurrentFrame();
-  const t = f / 30;
+  const rf = useCurrentFrame();
+  const rt = rf / 30;
+  const t = mapT(rt);
+  const f = Math.round(t * 30);
+  const adK = rt >= AD && rt < AD + 6 ? Math.min(1, (rt - AD) / 0.3) * Math.min(1, (AD + 6 - rt) / 0.3) : 0;
   const amp: Record<string, number> = {};
   VOL.forEach((l, i) => {
     if (t >= START[i] && t < START[i] + l.dur) amp[l.who] = l.env[Math.floor((t - START[i]) * 30)] ?? 0;
@@ -290,19 +297,23 @@ export const NuansEp3 = () => {
           return k > 0.01 ? <div key={txt} style={{ position: "absolute", left: 60, width: 860, top: 150, textAlign: "center", opacity: k, transform: `translateY(${(1 - k) * -20}px)` }}><span style={{ display: "inline-block", fontFamily: MONT, fontWeight: 900, fontSize: 44, color: "#fff", background: "rgba(10,10,14,.85)", border: "4px solid #ffd166", borderRadius: 16, padding: "8px 22px" }}>{txt}</span></div> : null;
         });
       })()}
-      {sub && <div style={{ position: "absolute", left: 70, width: 840, top: 1250, textAlign: "center", fontFamily: MONT, fontWeight: 900, fontSize: 70, lineHeight: 1.08, textTransform: "uppercase", color: COLORS[sub.who] ?? "#fff", WebkitTextStroke: "13px #000", paintOrder: "stroke fill" }}>{sub.text}</div>}
+      {sub && !(rt >= AD && rt < AD + 6) && <div style={{ position: "absolute", left: 70, width: 840, top: 1250, textAlign: "center", fontFamily: MONT, fontWeight: 900, fontSize: 70, lineHeight: 1.08, textTransform: "uppercase", color: COLORS[sub.who] ?? "#fff", WebkitTextStroke: "13px #000", paintOrder: "stroke fill" }}>{sub.text}</div>}
       <AbsoluteFill style={{ background: "radial-gradient(85% 70% at 50% 45%, rgba(0,0,0,0) 62%, rgba(0,0,0,.5) 100%)", pointerEvents: "none" }} />
       {/* звук: голоса 0 dB, SFX −15…−19 dB с дакингом под речью */}
       {SFX.map(([n, at]) => (
-        <Sequence key={n} from={Math.round(at * 30)} layout="none">
+        <Sequence key={n} from={Math.round(shiftT(at) * 30)} layout="none">
           <Audio src={staticFile(`audio/ep3/sfx_${n}.mp3`)} volume={(fr) => (talking(fr / 30 + at) ? 0.45 : 0.85)} />
         </Sequence>
       ))}
       {VOL.map((l, i) => (
-        <Sequence key={l.id} from={Math.round(START[i] * 30)} layout="none">
+        <Sequence key={l.id} from={Math.round(shiftT(START[i]) * 30)} layout="none">
           <Audio src={staticFile(`audio/ep3/${l.id}.mp3`)} volume={1} />
         </Sequence>
       ))}
+      {/* рекламная пауза 6 с: живая сцена в замедлении, притемнение и синий ореол под баннер; баннер накладывается ffmpeg (scripts/banner_overlay.sh) */}
+      {adK > 0 && <AbsoluteFill style={{ background: `rgba(0,0,0,${0.45 * adK})` }} />}
+      {adK > 0 && <AbsoluteFill style={{ background: `radial-gradient(60% 18% at 50% 50%, rgba(60,120,255,${0.45 * adK}), rgba(0,0,0,0) 100%)` }} />}
+      <Sequence from={Math.round(AD * 30)} durationInFrames={180} layout="none"><Audio src={staticFile("ads/sout_audio.mp3")} volume={1} /></Sequence>
     </AbsoluteFill>
   );
 };
