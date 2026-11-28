@@ -16,10 +16,10 @@ export const LegIK = ({ hip, ankle, l1, l2, r: [r1, r2, r3], c1, c2, foot, decor
 };
 
 /** Рука: плечо → запястье (IK); кисть получает мировой угол, чтобы предмет в «сэндвиче» держался ровно. */
-export const ArmIK = ({ sh, wrist, l1, l2, r: [r1, r2, r3], c1, c2, hand }: { sh: P2; wrist: P2; l1: number; l2: number; r: [number, number, number]; c1: string; c2: string; hand: (world: number) => React.ReactNode }) => {
+export const ArmIK = ({ sh, wrist, l1, l2, r: [r1, r2, r3], c1, c2, hand, decor1, decor2 }: { sh: P2; wrist: P2; l1: number; l2: number; r: [number, number, number]; c1: string; c2: string; hand: (world: number) => React.ReactNode; decor1?: React.ReactNode; decor2?: React.ReactNode }) => {
   const ik = solveArmIK(wrist[0] - sh[0], wrist[1] - sh[1], l1, l2);
   const { world } = chainAngles("arm", ik.shoulderDeg, ik.elbowDeg, ik.wristDeg);
-  return <LimbChain2D type="arm" rootX={sh[0]} rootY={sh[1]} angle1={ik.shoulderDeg} angle2={ik.elbowDeg} angle3={ik.wristDeg} len1={l1} len2={l2} r1={r1} r2={r2} r3={r3} color1={c1} color2={c2} renderEndEffector={() => hand(world)} />;
+  return <LimbChain2D type="arm" rootX={sh[0]} rootY={sh[1]} angle1={ik.shoulderDeg} angle2={ik.elbowDeg} angle3={ik.wristDeg} len1={l1} len2={l2} r1={r1} r2={r2} r3={r3} color1={c1} color2={c2} renderEndEffector={() => hand(world)} decor1={decor1} decor2={decor2} />;
 };
 
 /** Человеческая кисть, сэндвич: ладонь (сзади) → предмет → фаланги единым path (спереди). */
@@ -100,13 +100,14 @@ const blinkLid = (t: number, ph: number, base: number) => ((t + ph) % 3 < 0.13 ?
 const breathOf = (t: number) => 2.5 * (0.5 + 0.5 * Math.sin(t * 2.4));
 
 /* ═══════════ ЧЕЛОВЕК (Дима, Валера, массовка): пропорции рига Димы ═══════════ */
-export type HumanKind = "dima" | "valera" | "guard" | "shopperW" | "shopperM";
+export type HumanKind = "dima" | "valera" | "guard" | "shopperW" | "shopperM" | "rich";
 const HUMAN: Record<HumanKind, { top: string; topSh: string; arm: string; pants: string; foot: React.ReactNode; skin?: string }> = {
   dima: { top: "#8a9488", topSh: "#6f786d", arm: "#8a9488", pants: "#3d5a99", foot: <Slipper c="#5b4a3a" /> },
   valera: { top: "#2a2224", topSh: "#171214", arm: "#2a2224", pants: "#1d1f26", foot: <Shoe c="#3b2a1e" /> },
   guard: { top: "#1c2028", topSh: "#10131a", arm: "#1c2028", pants: "#1c2028", foot: <Shoe /> },
   shopperW: { top: "#8e3b46", topSh: "#6d2c35", arm: "#8e3b46", pants: "#2e2f3a", foot: <Shoe c="#4a2e22" /> },
   shopperM: { top: "#3e5c4a", topSh: "#2c4436", arm: "#3e5c4a", pants: "#3a3a44", foot: <Shoe /> },
+  rich: { top: "#1f2a4a", topSh: "#141c33", arm: "#1f2a4a", pants: "#1f2a4a", foot: <Shoe c="#3b2a1e" /> },
 };
 
 export const HumanHead = ({ kind, amp, lid, look, t }: { kind: HumanKind; amp: number; lid: number; look: number; t: number }) => {
@@ -141,6 +142,7 @@ export const HumanHead = ({ kind, amp, lid, look, t }: { kind: HumanKind; amp: n
           <rect x={-12} y={-760} width={24} height={16} rx={3} fill="#c9a24a" />
         </g>
       )}
+      {kind === "rich" && <path d="M-72 -700 C-76 -790 70 -800 76 -706 C40 -760 -20 -770 -72 -700 Z" fill="#1a1410" stroke={LINE} strokeWidth={S3} />}
       {kind === "shopperM" && (
         <g>
           <path d="M-74 -712 C-74 -802 74 -802 74 -712 Z" fill="#2f5d8a" stroke={LINE} strokeWidth={S3} />
@@ -214,6 +216,15 @@ export const Human = ({ kind, x, y, s = 1, t, flip = false, pose = {}, amp = 0, 
               <path d="M-60 -540 C-70 -480 -66 -400 -60 -340 M40 -560 C64 -500 70 -420 66 -340" stroke="#4a3e42" strokeWidth={5} fill="none" opacity={0.8} />
               <path d="M-26 -584 C-14 -566 14 -566 26 -584" fill="#e8e8e8" />
               <path d="M-14 -584 C-6 -560 6 -560 14 -584" fill="#9c8b6a" />
+            </g>
+          )}
+          {kind === "rich" && (
+            <g>
+              <path d="M-88 -318 C-98 -420 -92 -510 -82 -538 C-74 -572 -40 -582 0 -582 C40 -582 74 -572 82 -538 C92 -510 98 -420 88 -318 Z" fill="#1f2a4a" stroke={LINE} strokeWidth={S3} />
+              <path d="M-30 -582 L0 -470 L30 -582 Z" fill="#f4f4f2" stroke={LINE} strokeWidth={2} />
+              <path d="M-8 -560 L8 -560 L12 -470 L0 -450 L-12 -470 Z" fill="#c1121f" stroke={LINE} strokeWidth={2} />
+              <path d="M-30 -582 L-10 -420 L-54 -360 M30 -582 L10 -420 L54 -360" stroke="#141c33" strokeWidth={6} fill="none" />
+              <rect x={40} y={-470} width={30} height={10} rx={3} fill="#f5c542" />
             </g>
           )}
           {kind === "guard" && (
