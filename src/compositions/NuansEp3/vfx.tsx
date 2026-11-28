@@ -71,10 +71,10 @@ export const ImpactFrameVFX = ({ cx, cy, seed }: { cx: number; cy: number; seed:
     <rect width={1080} height={1920} fill="#fff" opacity={0.25} />
     {Array.from({ length: 64 }, (_, i) => {
       const a = (i / 64) * Math.PI * 2 + rnd(i + seed) * 0.05;
-      const r0 = 140 + rnd(i + seed * 3) * 160;
+      const r0 = 330 + rnd(i + seed * 3) * 200;
       const r1 = 1500;
       const w = 4 + rnd(i + seed * 5) * 14;
-      return <path key={i} d={`M${cx + Math.cos(a) * r0} ${cy + Math.sin(a) * r0} L${cx + Math.cos(a + 0.012) * r1} ${cy + Math.sin(a + 0.012) * r1} L${cx + Math.cos(a - 0.012) * r1} ${cy + Math.sin(a - 0.012) * r1} Z`} fill="#000" opacity={0.85} strokeWidth={w} />;
+      return <path key={i} d={`M${cx + Math.cos(a) * r0} ${cy + Math.sin(a) * r0} L${cx + Math.cos(a + 0.012) * r1} ${cy + Math.sin(a + 0.012) * r1} L${cx + Math.cos(a - 0.012) * r1} ${cy + Math.sin(a - 0.012) * r1} Z`} fill="#000" opacity={0.7} strokeWidth={w} />;
     })}
   </g>
 );

@@ -300,8 +300,8 @@ export const HyperHall = ({ t }: { t: number }) => (
       <path d={`M258 ${1430 - 260 - Math.min(300, t * 30)} C400 ${1380 - 300 - Math.min(300, t * 30)} 680 ${1400 - 340 - Math.min(300, t * 30)} 822 ${1430 - 300 - Math.min(300, t * 30)} L822 1430 L258 1430 Z`} fill="#e8f2fb" opacity={0.92} />
       {Array.from({ length: 40 }, (_, i) => <circle key={i} cx={260 + ((rnd(i) * 560 + t * 160 * (0.5 + rnd(i + 1))) % 560)} cy={430 + ((rnd(i + 2) * 990 + t * 120 * (0.6 + rnd(i + 3))) % 990)} r={2 + rnd(i + 4) * 4} fill="#fff" opacity={0.8} />)}
       <rect x={250} y={420} width={580} height={1010} fill="#9fc4ff" opacity={0.07} />
-      <rect x={330} y={330} width={420} height={70} rx={10} fill="#c1121f" {...O} />
-      <text x={540} y={378} textAnchor="middle" fontFamily={MONT} fontWeight={900} fontSize={40} fill="#fff">ГИПЕРМАРКЕТ 24</text>
+      <rect x={330} y={230} width={420} height={70} rx={10} fill="#c1121f" {...O} />
+      <text x={540} y={278} textAnchor="middle" fontFamily={MONT} fontWeight={900} fontSize={40} fill="#fff">ГИПЕРМАРКЕТ 24</text>
     </g>
     {/* торговые холодильники по бокам */}
     {[0, 1].map((side) => (

@@ -263,7 +263,7 @@ const Horns = ({ ice = false }: { ice?: boolean }) => (
   </g>
 );
 
-export const Demon = ({ kind, x, y, s = 1, t, flip = false, pose = {}, amp = 0, ph = 0, ice = 0, cower = 0, sit = 0, extra, upperOnly = false }: { kind: DemonKind; x: number; y: number; s?: number; t: number; flip?: boolean; pose?: BodyPose & { guilty?: number; mouth?: number }; amp?: number; ph?: number; ice?: number; cower?: number; sit?: number; extra?: React.ReactNode; upperOnly?: boolean }) => {
+export const Demon = ({ kind, x, y, s = 1, t, flip = false, pose = {}, amp = 0, ph = 0, ice = 0, cower = 0, sit = 0, coat = false, extra, upperOnly = false }: { kind: DemonKind; x: number; y: number; s?: number; t: number; flip?: boolean; pose?: BodyPose & { guilty?: number; mouth?: number }; amp?: number; ph?: number; ice?: number; cower?: number; sit?: number; coat?: boolean; extra?: React.ReactNode; upperOnly?: boolean }) => {
   const D = DEMON[kind];
   const id = `dg${kind}`;
   const br = breathOf(t + ph) * 1.4;
@@ -279,7 +279,7 @@ export const Demon = ({ kind, x, y, s = 1, t, flip = false, pose = {}, amp = 0, 
   const shR: P2 = [D.shX, D.shY + by];
   const hs = kind === "otm" ? 1.25 : 1.45;
   const arm = (sh: P2, w: P2, item?: React.ReactNode) => (
-    <ArmIK sh={sh} wrist={[w[0], w[1] - lift + cower * 40]} l1={D.a1} l2={D.a2} r={kind === "otm" ? [26, 22, 17] : [22, 17, 13]} c1={kind === "otm" && pose.itemL === "coat" ? "#2b4a7a" : MON} c2={MON} hand={(world) => <DemonHand world={world} item={item} s={hs} />} />
+    <ArmIK sh={sh} wrist={[w[0], w[1] - lift + cower * 40]} l1={D.a1} l2={D.a2} r={kind === "otm" ? [26, 22, 17] : [22, 17, 13]} c1={coat ? "#2b4a7a" : MON} c2={coat ? "#2b4a7a" : MON} hand={(world) => <DemonHand world={world} item={item} s={hs} />} />
   );
   const lamp = kind === "otm" ? <path d="M12 4 V170" stroke="#f0f0f0" strokeWidth={7} /> : undefined;
   const pantsC = kind === "otm" ? "#1f4fa8" : MON;
@@ -316,6 +316,23 @@ export const Demon = ({ kind, x, y, s = 1, t, flip = false, pose = {}, amp = 0, 
               )}
             </g>
           )}
+          {kind === "nuance" && (
+            <g>
+              {/* розовый фартук в белый горошек */}
+              <path d="M-70 -900 L70 -900 L86 -560 L-86 -560 Z" fill="#f29bb8" stroke={LINE} strokeWidth={S3} />
+              {Array.from({ length: 14 }, (_, i) => <circle key={i} cx={-58 + (i % 4) * 38 + (Math.floor(i / 4) % 2) * 18} cy={-870 + Math.floor(i / 4) * 80} r={7} fill="#fff" />)}
+              <path d="M-70 -900 L-40 -1000 M70 -900 L40 -1000" stroke="#f29bb8" strokeWidth={8} />
+            </g>
+          )}
+          {kind === "mama" && (
+            <g>
+              {/* домашний халат в цветочек до колен */}
+              <path d="M-104 -900 C-130 -700 -150 -520 -156 -330 L156 -330 C150 -520 130 -700 104 -900 C60 -930 -60 -930 -104 -900 Z" fill="#7b4fa0" stroke={LINE} strokeWidth={S3} />
+              {Array.from({ length: 12 }, (_, i) => <circle key={i} cx={-100 + (i % 4) * 66} cy={-820 + Math.floor(i / 4) * 160} r={10} fill="#f6c1df" />)}
+              <path d="M0 -910 L-30 -330 M-120 -560 H120" stroke="#5a3678" strokeWidth={8} fill="none" />
+            </g>
+          )}
+          {extra}
           {/* голова */}
           <g transform={`translate(0 ${D.headDy}) rotate(${pose.head ?? 0} 0 -1000)`}>
             {kind !== "otm" && <path d="M-16 -1000 C-20 -1040 -10 -1070 0 -1086 C10 -1070 20 -1040 16 -1000 Z" fill={MON_SH} stroke={LINE} strokeWidth={2.5} />}
@@ -352,25 +369,8 @@ export const Demon = ({ kind, x, y, s = 1, t, flip = false, pose = {}, amp = 0, 
               </g>
             )}
           </g>
-          {kind === "nuance" && (
-            <g>
-              {/* розовый фартук в белый горошек */}
-              <path d="M-70 -900 L70 -900 L86 -560 L-86 -560 Z" fill="#f29bb8" stroke={LINE} strokeWidth={S3} />
-              {Array.from({ length: 14 }, (_, i) => <circle key={i} cx={-58 + (i % 4) * 38 + (Math.floor(i / 4) % 2) * 18} cy={-870 + Math.floor(i / 4) * 80} r={7} fill="#fff" />)}
-              <path d="M-70 -900 L-40 -1000 M70 -900 L40 -1000" stroke="#f29bb8" strokeWidth={8} />
-            </g>
-          )}
-          {kind === "mama" && (
-            <g>
-              {/* домашний халат в цветочек до колен */}
-              <path d="M-104 -900 C-130 -700 -150 -520 -156 -330 L156 -330 C150 -520 130 -700 104 -900 C60 -930 -60 -930 -104 -900 Z" fill="#7b4fa0" stroke={LINE} strokeWidth={S3} />
-              {Array.from({ length: 12 }, (_, i) => <circle key={i} cx={-100 + (i % 4) * 66} cy={-820 + Math.floor(i / 4) * 160} r={10} fill="#f6c1df" />)}
-              <path d="M0 -910 L-30 -330 M-120 -560 H120" stroke="#5a3678" strokeWidth={8} fill="none" />
-            </g>
-          )}
-          {extra}
         </g>
-        {arm(shL, wL, pose.itemL === "coat" ? undefined : pose.itemL)}
+        {arm(shL, wL, pose.itemL)}
         {arm(shR, wR, pose.itemR)}
       </g>
       {/* ледяной панцирь поверх (полупрозрачный, с бликами) */}

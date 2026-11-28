@@ -26,10 +26,16 @@ const spr = (f: number, at: number) => spring({ frame: f - Math.round(at * 30), 
 /** мировая точка → локальные координаты персонажа (стопы в 0,0, +X вперёд) */
 const loc = (wx: number, wy: number, X: number, s: number, flip = false): P2 => [((wx - X) / s) * (flip ? -1 : 1), (wy - FLOOR) / s];
 /** шаг: щиколотки по фазе, стопы касаются пола */
-const walk = (ph: number, on: number, w = 24): { aL: P2; aR: P2 } => ({
-  aL: [-w - 6 + 46 * Math.sin(ph) * on, -26 - 30 * Math.max(0, Math.cos(ph)) * on],
-  aR: [w + 6 - 46 * Math.sin(ph) * on, -26 - 30 * Math.max(0, -Math.cos(ph)) * on],
-});
+const walk = (ph: number, on: number, w = 24, stride = 1): { aL: P2; aR: P2; walking: boolean } => {
+  if (on < 0.5) return { aL: [-w - 6, -26], aR: [w + 6, -26], walking: false };
+  const sx = 70 * stride;
+  const lift = 46 * stride;
+  return {
+    aL: [-4 + sx * Math.sin(ph), -26 - lift * Math.max(0, Math.cos(ph))],
+    aR: [4 - sx * Math.sin(ph), -26 - lift * Math.max(0, -Math.cos(ph))],
+    walking: true,
+  };
+};
 const MASK: [RegExp, string][] = [[/блядь/gi, "бл*дь"], [/нахуй/gi, "нах*й"], [/сука/gi, "с*ка"]];
 
 export const NuansEp3 = () => {
@@ -109,10 +115,10 @@ export const NuansEp3 = () => {
         return { X: fx, flip: false, pose: { wL: [-260, -1150] as P2, wR: [260, -1250] as P2, aL: [-120, -60] as P2, aR: [140, -40] as P2, mouth: 1, head: 20 }, sit: 0, ice: 0, lift: FLOOR - fy, rot: -40 * fly };
       }
       if (t >= 35.75) return { X: 420, flip: false, pose: { wL: [-120, -560] as P2, wR: [180, -520] as P2, head: 14, guilty: 1 }, sit: 1, ice: 0, lift: 0, rot: 0 };
-      const wk = walk((X - 330) / 26, walkK > 0 && walkK < 1 ? 1 : 0, 34);
+      const wk = walk((X - 330) / 40, walkK > 0 && walkK < 1 ? 1 : 0, 34, 2.4);
       return { X, flip: false, pose: { ...wk, wR: t > 33.2 ? ([door[0] - knock * 30, door[1]] as P2) : undefined, head: 4 }, sit: 0, ice: thaw, lift: 0, rot: 0 };
     }
-    if (scene === 4) return { X: 420, flip: false, pose: { head: 10, guilty: 1, wL: [-150, -780] as P2, wR: [150, -760] as P2 }, sit: 1 - ei(t, 49, 50.2), ice: 0, lift: 0, rot: 0 };
+    if (scene === 4) return { X: 380, flip: false, pose: { head: 10, guilty: 1, wL: [-150, -780] as P2, wR: [150, -760] as P2 }, sit: 1 - ei(t, 49, 50.2), ice: 0, lift: 0, rot: 0 };
     const sw = Math.sin(t * 1.8);
     return { X: 485, flip: true, pose: { wR: [110 + sw * 30, -600] as P2, wL: [60 + sw * 30, -480] as P2, itemR: <Mop len={(FLOOR - (FLOOR - 600 * NS)) / (NS * 1.45) - 30} t={t} />, head: 8, guilty: 0.5 }, sit: 0, ice: 0, lift: 0, rot: 0 };
   })();
@@ -146,9 +152,9 @@ export const NuansEp3 = () => {
 
   /* ── МАМА ── */
   const MS = 0.68;
-  const mamaX = 1040 - 200 * ei(t, 48.6, 50.6);
+  const mamaX = 1040 - 160 * ei(t, 48.6, 50.6);
   const swing = Math.max(ei(t, 51.8, 52.1) * (1 - ei(t, 52.3, 52.8)), ei(t, 53.9, 54.2) * (1 - ei(t, 54.4, 54.9)));
-  const mamaW = walk((1040 - mamaX) / 30, t > 48.6 && t < 50.6 ? 1 : 0, 32);
+  const mamaW = walk((1040 - mamaX) / 36, t > 48.6 && t < 50.6 ? 1 : 0, 32, 2.1);
 
   const sub = (() => {
     const i = VOL.findIndex((l, k) => t >= START[k] && t < START[k] + l.dur + 0.1);
@@ -163,7 +169,7 @@ export const NuansEp3 = () => {
 
   return (
     <AbsoluteFill style={{ background: "#000" }}>
-      <AbsoluteFill style={{ filter: impact ? "grayscale(1) contrast(4) brightness(1.1)" : undefined }}>
+      <AbsoluteFill style={{ filter: impact ? "grayscale(1) contrast(2.3) brightness(1.05)" : undefined }}>
         <svg viewBox="0 0 1080 1920" width={1080} height={1920}>
           {scene <= 4 ? (
             <>
@@ -190,16 +196,16 @@ export const NuansEp3 = () => {
                     </g>
                   </g>
                 )}
-                {scene === 4 && <Demon kind="otm" x={600} y={FLOOR - (1 - ei(t, 49.4, 50.4)) * 160} s={0.75} t={t} cower={ei(t, 50, 50.6)} pose={{ wL: [-30, -980], wR: [40, -990], head: 8 }} amp={A("otm")} />}
+                {scene === 4 && <Demon kind="otm" x={610} y={FLOOR - (1 - ei(t, 49.4, 50.4)) * 160} s={0.75} t={t} cower={ei(t, 50, 50.6)} pose={{ wL: [-30, -980], wR: [40, -990], head: 8 }} amp={A("otm")} />}
                 {/* Нюанс */}
                 <g transform={`rotate(${nuance.rot} ${nuance.X} ${FLOOR - nuance.lift - 400})`}>
                   <Demon kind="nuance" x={nuance.X} y={FLOOR - nuance.lift} s={NS} t={t} flip={nuance.flip} pose={nuance.pose} amp={A("nuance")} ice={nuance.ice} sit={nuance.sit} ph={0.7} />
                 </g>
                 {/* Валера: толкает холодильник, считает купюры и уходит в дверь */}
                 {scene === 1 && (() => {
-                  const X = 1000 - 80 * ei(t, 2.2, 3.4) + 160 * ei(t, 8.6, 11.8);
+                  const X = 965 - 70 * ei(t, 2.2, 3.4) + 190 * ei(t, 8.6, 11.8);
                   const push = t < 2.1;
-                  const wk = walk((1000 - X) / 24, (t > 2.2 && t < 3.4) || (t > 8.6 && t < 11.8) ? 1 : 0);
+                  const wk = walk(Math.abs(965 - X) / 34, (t > 2.2 && t < 3.4) || (t > 8.6 && t < 11.8) ? 1 : 0);
                   const side = loc(fridgeX + 128, 1100, X, DS, true);
                   return <Human kind="valera" x={X} y={FLOOR} s={DS} t={t} flip={t < 8.6} pose={{ ...wk, wR: push ? side : [90, -430], wL: push ? [side[0] - 30, side[1] + 60] : [-70, -300], itemR: push ? undefined : <Money t={t} />, itemL: push ? undefined : <Barsetka />, look: 0.5, head: -4 }} amp={A("valera")} ph={1.3} />;
                 })()}
@@ -224,7 +230,7 @@ export const NuansEp3 = () => {
               </g>
               <g transform={layer(1)}>
                 {/* качественная массовка: охранник с рацией у турникета, двое покупателей с тележками к выходу */}
-                <Human kind="guard" x={985} y={FLOOR} s={0.6} t={t} flip pose={{ wR: [40, -600], itemR: <Radio />, wL: [-70, -300], head: 6 }} ph={0.4} />
+                <Human kind="guard" x={975} y={FLOOR} s={0.7} t={t} flip pose={{ wR: [40, -600], itemR: <Radio />, wL: [-70, -300], head: 6 }} ph={0.4} />
                 {(() => {
                   const k = ei(t, 63, 69);
                   const X1 = 300 + 200 * k;
@@ -241,12 +247,14 @@ export const NuansEp3 = () => {
                     </g>
                   );
                 })()}
-                <Demon kind="otm" x={805} y={FLOOR} s={0.72} t={t} flip pose={{ head: -4, wL: [-160, -420], wR: [150, -420] }} amp={A("otm")} extra={
+                <Demon kind="otm" x={790} y={FLOOR} s={0.72} t={t} flip coat pose={{ head: -4, wL: [-170, -430], wR: [150, -470] }} amp={A("otm")} extra={
                   <g>
-                    <path d="M-150 -340 C-170 -500 -170 -720 -140 -790 C-100 -830 100 -830 140 -790 C170 -720 170 -500 150 -340 Z" fill="#2b4a7a" stroke="#1d1a1c" strokeWidth={3} />
-                    {[0, 1, 2, 3].map((i) => <path key={i} d={`M-150 ${-420 - i * 100} Q0 ${-400 - i * 100} 150 ${-420 - i * 100}`} stroke="#1e3558" strokeWidth={6} fill="none" />)}
-                    <rect x={-64} y={-640} width={128} height={42} rx={6} fill="#fff" stroke="#1d1a1c" strokeWidth={3} />
-                    <text x={0} y={-610} textAnchor="middle" fontFamily={MONT} fontWeight={900} fontSize={26} fill="#1e5bd8">СТАЖЁР</text>
+                    <path d="M-150 -330 C-172 -500 -170 -690 -136 -752 C-96 -790 96 -790 136 -752 C170 -690 172 -500 150 -330 Z" fill="#2b4a7a" stroke="#1d1a1c" strokeWidth={3} />
+                    {[0, 1, 2, 3].map((i) => <path key={i} d={`M-150 ${-420 - i * 90} Q0 ${-398 - i * 90} 150 ${-420 - i * 90}`} stroke="#1e3558" strokeWidth={6} fill="none" />)}
+                    <path d="M0 -770 V-334" stroke="#c9ced6" strokeWidth={6} />
+                    <path d="M-110 -770 C-60 -800 60 -800 110 -770 L100 -742 C60 -760 -60 -760 -100 -742 Z" fill="#a37a55" stroke="#1d1a1c" strokeWidth={3} />
+                    <rect x={-120} y={-640} width={104} height={36} rx={6} fill="#fff" stroke="#1d1a1c" strokeWidth={3} />
+                    <text x={-68} y={-614} textAnchor="middle" fontFamily={MONT} fontWeight={900} fontSize={21} fill="#1e5bd8">СТАЖЁР</text>
                   </g>
                 } />
                 <Demon kind="nuance" x={nuance.X} y={FLOOR} s={NS} t={t} flip pose={nuance.pose} amp={A("nuance")} ph={0.7} extra={
