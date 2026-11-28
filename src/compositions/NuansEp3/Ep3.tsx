@@ -54,7 +54,7 @@ export const NuansEp3 = () => {
     [0, 1.0, 540, 960], [11.8, 1.04, 540, 960], [13.0, 1.04, 640, 960], [13.6, 1.45, 820, 880], [17.6, 1.45, 820, 880],
     [18.2, 1.5, 300, 1010], [23.8, 1.5, 300, 1010], [24.5, 1.06, 540, 960], [31, 1.06, 560, 960], [33.2, 1.16, 720, 940],
     [35.6, 1.06, 540, 960], [39.8, 1.06, 540, 960], [40.6, 1.12, 400, 960], [44.5, 1.06, 540, 960], [48, 1.0, 540, 960],
-    [49.0, 1.0, 540, 960], [49.4, 1.4, 300, 640], [55.0, 1.4, 300, 640], [55.6, 1.0, 540, 960], [63.05, 1.0, 540, 960], [63.1, 1.0, 540, 960], [75, 1.05, 540, 960],
+    [49.0, 1.0, 540, 960], [49.4, 1.4, 300, 640], [51.5, 1.55, 300, 560], [55.0, 1.55, 300, 560], [55.6, 1.0, 540, 960], [63.05, 1.0, 540, 960], [63.1, 1.0, 540, 960], [75, 1.05, 540, 960],
   ];
   const cam = (() => {
     let i = 0;
@@ -80,14 +80,14 @@ export const NuansEp3 = () => {
   /* ── состояние кухни ── */
   const fridgeX = interpolate(t, [0.1, 2.0], [1040, 925], { easing: Easing.out(Easing.cubic), extrapolateLeft: "clamp", extrapolateRight: "clamp" });
   const fridgeDrop = t < 2.0 ? -Math.max(0, 14 * Math.sin(((t - 0.1) / 1.9) * Math.PI)) : 0;
-  const topOpen = scene === 2 ? spr(f, 12.2) * (1 - spr(f, T_SLAM - 0.15)) : scene === 3 ? spr(f, 34.1) * (1 - spr(f, 41.6)) : scene === 4 ? spr(f, 49.2) : 0;
+  const topOpen = scene === 2 ? spr(f, 12.2) * (1 - spr(f, T_SLAM - 0.15)) : scene === 3 ? spr(f, 34.1) * (1 - spr(f, 41.6)) : 0;
   const frostK = scene === 2 ? ei(t, 12.3, 13.4) * (1 - ei(t, T_SLAM, 30)) : scene === 3 ? 0.35 * (1 - ei(t, 30, 32)) + 0.4 * ei(t, 34.1, 34.6) * (1 - ei(t, 41.6, 43)) : 0;
   const meterK = scene === 4 ? ei(t, 48.3, 48.8) : 0;
   const doorOpen = scene === 1 ? 1 - ei(t, 11.6, 12) : scene === 4 ? spr(f, 48.2) : 0;
 
   /* ── ДИМА ── */
   const DS = 0.92;
-  const DX = scene === 1 ? 220 : scene === 2 ? 760 - 530 * ei(t, 12.8, 14.6) : scene === 3 ? 230 : scene === 4 ? 680 : 380;
+  const DX = scene === 1 ? 290 : scene === 2 ? 760 - 470 * ei(t, 12.8, 14.6) : scene === 3 ? 290 : scene === 4 ? 680 : 380;
   const dimaPose = (() => {
     if (scene === 2) {
       const open = 1 - ei(t, 12.5, 13.2);
@@ -99,7 +99,7 @@ export const NuansEp3 = () => {
     }
     if (scene === 3) {
       const up = ei(t, 40.6, 41.0);
-      return { wL: [-30, -430] as P2, itemL: <MugP t={t} />, wR: [80 + 40 * up, -300 - 230 * up] as P2, itemR: <Umbrella open={spr(f, 40.8)} />, look: t > 40 ? 0.7 : 0.3, head: t > 40 ? -4 : 0 };
+      return { wL: [-30, -430] as P2, itemL: <MugP t={t} />, wR: [80 + 70 * up, -300 - 90 * up] as P2, itemR: <Umbrella open={spr(f, 40.8)} tilt={70 * up} />, look: t > 40 ? 0.7 : 0.3, head: t > 40 ? -4 : 0 };
     }
     return { wR: [96, -432] as P2, itemR: <MugP t={t} />, wL: [-74, -300] as P2, look: scene === 4 ? 0.8 : scene === 5 ? 0.15 : 0.6, head: scene === 5 ? 2 : -3 };
   })();
@@ -161,15 +161,15 @@ export const NuansEp3 = () => {
 
   /* ── курица ── */
   const chickK = ei(t, T_HIT - 2.05, T_HIT);
-  const chickX = 840 + (DX + 230 - 840) * chickK;
-  const chickY = 830 - Math.sin(chickK * Math.PI) * 160 + chickK * -60;
+  const chickX = 840 + (DX + 290 - 840) * chickK;
+  const chickY = 900 + (985 - 900) * chickK - Math.sin(chickK * Math.PI) * 50;
   const chickFall = t > T_HIT ? Math.min(1, (t - T_HIT) / 0.6) : 0;
 
   /* ── МАМА ── */
   const MS = 0.68;
-  const mamaX = 40 + 170 * ei(t, 48.6, 50.6);
+  const mamaX = 230 + 20 * ei(t, 48.6, 50.6);
   const swing = Math.max(ei(t, 51.8, 52.1) * (1 - ei(t, 52.3, 52.8)), ei(t, 53.9, 54.2) * (1 - ei(t, 54.4, 54.9)));
-  const mamaW = walk((mamaX - 40) / 36, t > 48.6 && t < 50.6 ? 1 : 0, 32, 2.1);
+  const mamaW = walk((mamaX - 230) / 10, t > 48.6 && t < 50.6 ? 1 : 0, 32, 2.1);
 
   const sub = (() => {
     const i = VOL.findIndex((l, k) => t >= START[k] && t < START[k] + l.dur + 0.1);
@@ -214,7 +214,7 @@ export const NuansEp3 = () => {
                     </g>
                   </g>
                 )}
-                {scene === 4 && <Demon kind="otm" x={880} y={FLOOR - (1 - ei(t, 49.4, 50.4)) * 160} s={0.75} t={t} cower={ei(t, 50, 50.6)} pose={{ wL: [-30, -980], wR: [40, -990], head: 8 }} amp={A("otm")} />}
+                {scene === 4 && <Demon kind="otm" x={880} y={FLOOR} s={0.75} t={t} cower={0.6 + 0.4 * ei(t, 48.6, 49.4)} pose={{ wL: [-30, -980], wR: [40, -990], head: 8 }} amp={A("otm")} />}
                 {/* Валера: толкает холодильник, считает купюры и уходит в дверь */}
                 {scene === 1 && (() => {
                   const X = 1000 - 180 * ei(t, 2.2, 3.4) - 880 * ei(t, 8.6, 11.8);
@@ -242,7 +242,7 @@ export const NuansEp3 = () => {
               {/* передний план VFX (параллакс 1.1) */}
               <g transform={layer(1.1)}>
                 <ArcticFrostVFX k={frostK} t={t} breath={scene === 2 ? [[DX + 10, 1430 - 580 * DS, 0], [OX - 30, OY - 840 * OS, 1.1]] : []} />
-                <SparkingMeterVFX x={95} y={470} t={t} k={meterK} frame={f} />
+                <SparkingMeterVFX x={250} y={430} t={t} k={meterK} frame={f} />
               </g>
             </>
           ) : (
@@ -278,7 +278,7 @@ export const NuansEp3 = () => {
         </svg>
         {impact && (
           <svg viewBox="0 0 1080 1920" width={1080} height={1920} style={{ position: "absolute", left: 0, top: 0 }}>
-            <ImpactFrameVFX cx={f < 1200 ? 735 : DX + 230} cy={f < 1200 ? 650 : 700} seed={f} />
+            <ImpactFrameVFX cx={f < 1200 ? 735 : DX + 290} cy={f < 1200 ? 650 : 985} seed={f} />
           </svg>
         )}
       </AbsoluteFill>

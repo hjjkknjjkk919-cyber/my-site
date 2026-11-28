@@ -121,9 +121,9 @@ export const SparkingMeterVFX = ({ x, y, t, k, frame }: { x: number; y: number; 
         {bolts.map((d, i) => <path key={i} d={d} stroke={i % 2 ? "#bfe3ff" : "#ffffff"} strokeWidth={i < 3 ? 5 : 3} fill="none" strokeLinejoin="round" />)}
       </g>
       {Array.from({ length: 30 }, (_, i) => {
-        const life = 1.1;
+        const life = 0.42;
         const ph = (t + rnd(i) * life) % life;
-        const vx = (rnd(i + 3) - 0.5) * 520;
+        const vx = (rnd(i + 3) - 0.5) * 420;
         const vy = -rnd(i + 5) * 380;
         const px = x + vx * ph;
         const py = y + vy * ph + 900 * ph * ph;

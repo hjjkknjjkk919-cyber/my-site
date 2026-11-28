@@ -249,7 +249,7 @@ export const Human = ({ kind, x, y, s = 1, t, flip = false, pose = {}, amp = 0, 
 export type DemonKind = "nuance" | "mama" | "otm";
 const DEMON = {
   nuance: { hipY: -600, hipX: 34, l1: 300, l2: 280, shY: -990, shX: 96, a1: 330, a2: 300, rim: "#ffc95e", headDy: 40 },
-  mama: { hipY: -560, hipX: 32, l1: 280, l2: 262, shY: -930, shX: 90, a1: 310, a2: 280, rim: "#ffc95e", headDy: 100 },
+  mama: { hipY: -560, hipX: 32, l1: 280, l2: 262, shY: -930, shX: 90, a1: 310, a2: 280, rim: "#ff9a2e", headDy: 100 },
   otm: { hipY: -370, hipX: 46, l1: 184, l2: 164, shY: -770, shX: 122, a1: 200, a2: 180, rim: "#5dade2", headDy: 270 },
 } as const;
 
@@ -333,7 +333,7 @@ export const Demon = ({ kind, x, y, s = 1, t, flip = false, pose = {}, amp = 0, 
             <g>
               {/* домашний халат в цветочек до колен */}
               <path d="M-104 -900 C-130 -700 -150 -520 -156 -330 L156 -330 C150 -520 130 -700 104 -900 C60 -930 -60 -930 -104 -900 Z" fill="#7b4fa0" stroke={LINE} strokeWidth={S3} />
-              {Array.from({ length: 12 }, (_, i) => <circle key={i} cx={-100 + (i % 4) * 66} cy={-820 + Math.floor(i / 4) * 160} r={10} fill="#f6c1df" />)}
+              {Array.from({ length: 12 }, (_, i) => <circle key={i} cx={-100 + (i % 4) * 66} cy={-820 + Math.floor(i / 4) * 160} r={10} fill="#9a6cc0" />)}
               <path d="M0 -910 L-30 -330 M-120 -560 H120" stroke="#5a3678" strokeWidth={8} fill="none" />
             </g>
           )}
@@ -354,6 +354,7 @@ export const Demon = ({ kind, x, y, s = 1, t, flip = false, pose = {}, amp = 0, 
                     <path d={`M${cx - 15} ${-1289 + Math.abs(cx) * 0.5} H${cx + 15}`} stroke="#fff" strokeWidth={2} opacity={0.7} />
                   </g>
                 ))}
+                <ellipse cx={0} cy={-1166} rx={62} ry={34} fill="#2B2E36" />
                 {/* горящие жёлтые глаза */}
                 {[-26, 26].map((cx) => (
                   <g key={cx}>
