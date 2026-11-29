@@ -33,7 +33,7 @@ def post(url, body, dest):
             dest.write_bytes(urllib.request.urlopen(req, timeout=180).read())
             return
         except urllib.error.HTTPError as e:
-            if e.code not in (429, 500, 502, 503) or i == 7:
+            if e.code not in (409, 429, 500, 502, 503) or i == 7:
                 raise
             time.sleep(5 * (i + 1))
 

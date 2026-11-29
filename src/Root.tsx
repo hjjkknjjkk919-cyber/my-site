@@ -17,6 +17,7 @@ import { HyperThumb } from "./compositions/Hyper/Thumb";
 import { ChannelBanner } from "./compositions/Banner/ChannelBanner";
 import { SHORT30_FRAMES, Short30 } from "./compositions/Short30/Short30";
 import { EP3_FRAMES, NuansEp3 } from "./compositions/NuansEp3/Ep3";
+import { EP4_FRAMES, NuansEp4 } from "./compositions/NuansEp4/Ep4";
 import { PRICE_FRAMES, PriceTag } from "./compositions/PriceTag/PriceTag";
 import { SCENES as HYPER_TL } from "./compositions/Hyper/engine";
 import { REMAKE_FRAMES, Remake90s } from "./compositions/Remake90s/Remake90s";
@@ -47,6 +48,7 @@ export const Root = () => (
     <Composition id="SleepParalysis" component={Sleep} width={1080} height={1920} fps={30} durationInFrames={SLEEP_FRAMES} />
     <Composition id="PriceTag" component={PriceTag} width={1080} height={1920} fps={30} durationInFrames={PRICE_FRAMES} />
     <Composition id="NuansEp3" component={NuansEp3} width={1080} height={1920} fps={30} durationInFrames={EP3_FRAMES} />
+    <Composition id="NuansEp4" component={NuansEp4} width={1080} height={1920} fps={30} durationInFrames={EP4_FRAMES} />
     <Composition id="Short30Ep1" component={Short30} width={1080} height={1920} fps={30} durationInFrames={SHORT30_FRAMES} />
     <Still id="ChannelBanner" component={ChannelBanner} width={2560} height={1440} />
     <Still id="HyperThumb" component={HyperThumb} width={1280} height={720} />

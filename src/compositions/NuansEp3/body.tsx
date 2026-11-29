@@ -100,7 +100,7 @@ const blinkLid = (t: number, ph: number, base: number) => ((t + ph) % 3 < 0.13 ?
 const breathOf = (t: number) => 2.5 * (0.5 + 0.5 * Math.sin(t * 2.4));
 
 /* ═══════════ ЧЕЛОВЕК (Дима, Валера, массовка): пропорции рига Димы ═══════════ */
-export type HumanKind = "dima" | "valera" | "guard" | "shopperW" | "shopperM" | "rich";
+export type HumanKind = "dima" | "valera" | "guard" | "shopperW" | "shopperM" | "rich" | "shram";
 const HUMAN: Record<HumanKind, { top: string; topSh: string; arm: string; pants: string; foot: React.ReactNode; skin?: string }> = {
   dima: { top: "#8a9488", topSh: "#6f786d", arm: "#8a9488", pants: "#3d5a99", foot: <Slipper c="#5b4a3a" /> },
   valera: { top: "#2a2224", topSh: "#171214", arm: "#2a2224", pants: "#1d1f26", foot: <Shoe c="#3b2a1e" /> },
@@ -108,6 +108,7 @@ const HUMAN: Record<HumanKind, { top: string; topSh: string; arm: string; pants:
   shopperW: { top: "#8e3b46", topSh: "#6d2c35", arm: "#8e3b46", pants: "#2e2f3a", foot: <Shoe c="#4a2e22" /> },
   shopperM: { top: "#3e5c4a", topSh: "#2c4436", arm: "#3e5c4a", pants: "#3a3a44", foot: <Shoe /> },
   rich: { top: "#1f2a4a", topSh: "#141c33", arm: "#1f2a4a", pants: "#1f2a4a", foot: <Shoe c="#3b2a1e" /> },
+  shram: { top: "#4a5240", topSh: "#353b2e", arm: "#4a5240", pants: "#2b2f38", foot: <Shoe c="#26221e" /> },
 };
 
 export const HumanHead = ({ kind, amp, lid, look, t }: { kind: HumanKind; amp: number; lid: number; look: number; t: number }) => {
@@ -149,6 +150,13 @@ export const HumanHead = ({ kind, amp, lid, look, t }: { kind: HumanKind; amp: n
           <path d="M-76 -712 H76" stroke="#d9d9d9" strokeWidth={9} />
         </g>
       )}
+      {kind === "shram" && (
+        <g>
+          <path d="M-70 -716 C-66 -786 66 -786 70 -716 C40 -736 -40 -736 -70 -716 Z" fill="#2a2522" stroke={LINE} strokeWidth={S3} />
+          <path d="M34 -670 L58 -626" stroke="#8a2f2f" strokeWidth={6} strokeLinecap="round" />
+          {[0, 1, 2].map((i) => <path key={i} d={`M${34 + i * 9} ${-660 + i * 15} l12 -5`} stroke="#8a2f2f" strokeWidth={3} strokeLinecap="round" />)}
+        </g>
+      )}
       {kind === "shopperW" && <path d="M-72 -700 C-70 -774 72 -780 74 -704 C40 -742 -10 -730 -30 -712 C-46 -716 -60 -712 -72 -700 Z" fill={hair} stroke={LINE} strokeWidth={S3} />}
       <DEye cx={-26} cy={-684} rx={16} ry={11} lid={lid} look={look} />
       <DEye cx={26} cy={-684} rx={16} ry={11} lid={lid} look={look} />
@@ -175,13 +183,14 @@ export const HumanHead = ({ kind, amp, lid, look, t }: { kind: HumanKind; amp: n
 };
 
 /** Человек целиком: ноги на полу (y=0), корпус дышит (sin(t·2.4)), голова моргает раз в 3 с. flip — смотрит влево. */
-export const Human = ({ kind, x, y, s = 1, t, flip = false, pose = {}, amp = 0, ph = 0, extra }: { kind: HumanKind; x: number; y: number; s?: number; t: number; flip?: boolean; pose?: BodyPose; amp?: number; ph?: number; extra?: React.ReactNode }) => {
+export const Human = ({ kind, x, y, s = 1, t, flip = false, pose = {}, amp = 0, ph = 0, extra, sit = 0 }: { kind: HumanKind; x: number; y: number; s?: number; t: number; flip?: boolean; pose?: BodyPose; amp?: number; ph?: number; extra?: React.ReactNode; sit?: number }) => {
   const L = HUMAN[kind];
   const br = breathOf(t + ph);
   const lift = pose.lift ?? 0;
-  const by = -br - lift;
-  const aL = pose.aL ?? [-30, -26];
-  const aR = pose.aR ?? [30, -26];
+  const drop = sit * 140; // сидит (унитаз/стул ~ высота 210): таз опускается, колени сгибаются вперёд
+  const by = -br - lift + drop;
+  const aL = pose.aL ?? [-30 + sit * 150, -26];
+  const aR = pose.aR ?? [30 + sit * 175, -26];
   const wL = pose.wL ?? [-72, -300];
   const wR = pose.wR ?? [72, -300];
   const lid = blinkLid(t, ph, pose.lid ?? (kind === "dima" ? 0.55 : kind === "valera" ? 0.45 : 0.3));
@@ -196,7 +205,7 @@ export const Human = ({ kind, x, y, s = 1, t, flip = false, pose = {}, amp = 0, 
       {[aL, aR].map((a, i) => <ellipse key={i} cx={a[0] + 14} cy={0} rx={34} ry={7} fill="#000" opacity={0.28} />)}
       <g transform={`rotate(${pose.lean ?? 0} 0 -350)`}>
         {[[-24, aL], [24, aR]].map(([hx, a], i) => (
-          <LegIK key={i} hip={[hx as number, -350 + by * 0.3]} ankle={a as P2} l1={170} l2={160} r={[24, 20, 16]} c1={L.pants} c2={L.pants} foot={L.foot} decor1={stripe} decor2={kind === "valera" ? <path d="M9 4 V150" stroke="#e8e8e8" strokeWidth={4} /> : undefined} />
+          <LegIK key={i} hip={[hx as number, -350 + (by - drop) * 0.3 + drop]} ankle={a as P2} l1={170} l2={160} r={[24, 20, 16]} c1={L.pants} c2={L.pants} foot={L.foot} decor1={stripe} decor2={kind === "valera" ? <path d="M9 4 V150" stroke="#e8e8e8" strokeWidth={4} /> : undefined} />
         ))}
         <g transform={`translate(0 ${by})`}>
           {/* торс по типу одежды + cel-тень */}
@@ -233,6 +242,15 @@ export const Human = ({ kind, x, y, s = 1, t, flip = false, pose = {}, amp = 0, 
               <rect x={-60} y={-500} width={66} height={24} rx={4} fill="#ffd166" stroke={LINE} strokeWidth={2} />
               <text x={-27} y={-482} textAnchor="middle" fontFamily={MONT} fontWeight={900} fontSize={14} fill="#111">ОХРАНА</text>
               <path d="M-90 -340 H90" stroke="#0b0d12" strokeWidth={10} />
+            </g>
+          )}
+          {kind === "shram" && (
+            <g>
+              <path d="M-92 -310 C-104 -410 -96 -510 -86 -540 C-78 -574 -40 -586 0 -586 C40 -586 78 -574 86 -540 C96 -510 104 -410 92 -310 Z" fill={L.top} stroke={LINE} strokeWidth={S3} />
+              {[0, 1, 2, 3, 4].map((i) => <path key={i} d={`M-90 ${-500 + i * 42} Q0 ${-490 + i * 42} 90 ${-500 + i * 42}`} stroke={L.topSh} strokeWidth={5} fill="none" />)}
+              <path d="M0 -584 V-312" stroke={L.topSh} strokeWidth={6} />
+              <path d="M-34 -586 L0 -530 L34 -586 Z" fill="#f2f2f0" stroke={LINE} strokeWidth={2} />
+              {[0, 1, 2].map((i) => <path key={i} d={`M${-26 + i * 9} ${-578 + i * 14} H${26 - i * 9}`} stroke="#2b4a8a" strokeWidth={5} />)}
             </g>
           )}
           {(kind === "shopperW" || kind === "shopperM") && (
