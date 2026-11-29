@@ -21,6 +21,7 @@ import { PRICE_FRAMES, PriceTag } from "./compositions/PriceTag/PriceTag";
 import { RBX_FRAMES, RobloxPrice } from "./compositions/RobloxPrice/RobloxPrice";
 import { PriceTagV2, V2_FRAMES } from "./compositions/RobloxPrice/PriceTagV2";
 import { GlbTest } from "./compositions/RobloxPrice/GlbTest";
+import { RoomTest } from "./compositions/RobloxPrice/RoomTest";
 import { BRAND_DEFAULT, RbxAvatar, RbxBanner, RbxCover } from "./compositions/RobloxPrice/Brand";
 import { SCENES as HYPER_TL } from "./compositions/Hyper/engine";
 import { REMAKE_FRAMES, Remake90s } from "./compositions/Remake90s/Remake90s";
@@ -53,6 +54,7 @@ export const Root = () => (
     <Still id="RbxAvatar" component={RbxAvatar} width={1080} height={1080} />
     <Still id="RbxBanner" component={RbxBanner} width={2560} height={1440} defaultProps={BRAND_DEFAULT} />
     <Still id="RbxCover" component={RbxCover} width={1080} height={1920} defaultProps={BRAND_DEFAULT} />
+    {[0, 1, 2, 3, 4].map((i) => <Still key={i} id={`RoomTest${i}`} component={RoomTest} width={540} height={960} defaultProps={{ i }} />)}
     <Still id="GlbTest" component={GlbTest} width={1200} height={960} />
     <Composition id="PriceTagV2" component={PriceTagV2} width={1080} height={1920} fps={30} durationInFrames={V2_FRAMES} />
     <Composition id="RobloxPriceTag" component={RobloxPrice} width={1080} height={1920} fps={30} durationInFrames={RBX_FRAMES} />
