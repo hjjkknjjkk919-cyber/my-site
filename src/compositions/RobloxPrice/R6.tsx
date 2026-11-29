@@ -307,12 +307,28 @@ export const R6 = (p: R6P) => {
             )}
             <group position={[0, 4.05, 0]} rotation={[hd[0], hd[1], 0]}>
               <group position={[0, 0.62, 0]}>
-                <RoundedBox args={[1.25, 1.2, 1.2]} radius={0.28} smoothness={4} castShadow receiveShadow>
-                  <meshStandardMaterial color={tone} roughness={0.6} />
-                </RoundedBox>
-                <mesh position={[0, 0, 0.605]}>
-                  <planeGeometry args={[1.15, 1.15]} />
-                  <meshStandardMaterial map={faceTex(p.face, !!p.hero)} transparent roughness={0.7} polygonOffset polygonOffsetFactor={-2} />
+                {/* голова Lego-минифигурки: цилиндр с мягкими краями, шип сверху, шея; лицо — на дуге 120° спереди */}
+                <mesh castShadow receiveShadow>
+                  <cylinderGeometry args={[0.62, 0.62, 1.0, 40]} />
+                  <meshStandardMaterial color={tone} roughness={0.35} />
+                </mesh>
+                {[0.5, -0.5].map((y) => (
+                  <mesh key={y} position={[0, y, 0]} castShadow>
+                    <cylinderGeometry args={[y > 0 ? 0.56 : 0.6, y > 0 ? 0.6 : 0.56, 0.1, 40]} />
+                    <meshStandardMaterial color={tone} roughness={0.35} />
+                  </mesh>
+                ))}
+                <mesh position={[0, 0.63, 0]} castShadow>
+                  <cylinderGeometry args={[0.34, 0.34, 0.18, 32]} />
+                  <meshStandardMaterial color={tone} roughness={0.35} />
+                </mesh>
+                <mesh position={[0, -0.62, 0]}>
+                  <cylinderGeometry args={[0.3, 0.3, 0.16, 24]} />
+                  <meshStandardMaterial color={tone} roughness={0.4} />
+                </mesh>
+                <mesh>
+                  <cylinderGeometry args={[0.626, 0.626, 1.1, 40, 1, true, -Math.PI / 3, (2 * Math.PI) / 3]} />
+                  <meshStandardMaterial map={faceTex(p.face, !!p.hero)} transparent roughness={0.5} polygonOffset polygonOffsetFactor={-2} depthWrite={false} />
                 </mesh>
                 {p.hero ? (
                   <>

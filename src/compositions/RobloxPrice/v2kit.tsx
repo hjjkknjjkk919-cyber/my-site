@@ -84,3 +84,12 @@ export const street = (kind: StreetKind, C0: V3, C1: V3 = C0, o: Partial<CamP> &
   const face = Math.atan2(off[0], off[2]);
   return { cam, face };
 };
+
+/* ── Крупный план «как в роликах»: широкоугольник почти вплотную к лицу (лёгкое искажение перспективы).
+   H — центр головы персонажа (y≈4.67 у стоящего), yaw — направление камеры от лица (0 = камера на +Z). */
+export const closeUp = (H: V3, yaw = 0, o: Partial<CamP> & { dist?: number; up?: number } = {}): CamP => {
+  const d = o.dist ?? 3.4;
+  const up = o.up ?? 0.35;
+  const at = (dd: number): V3 => [H[0] + Math.sin(yaw) * dd, H[1] + up, H[2] + Math.cos(yaw) * dd];
+  return { a: at(d), b: at(d * 0.86), la: [H[0], H[1] + 0.15, H[2]], lb: [H[0], H[1] + 0.18, H[2]], fov: 72, ...o };
+};
