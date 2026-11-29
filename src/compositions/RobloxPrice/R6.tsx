@@ -25,7 +25,11 @@ export type R6P = {
   kneel?: number;
   frame?: number;
   tag?: TagSpec;
-  phone?: "buy" | "market" | "dark" | null;
+  phone?: "buy" | "market" | "dark" | "rules" | null;
+  hold?: "mop" | "pan" | "shawarma" | "papers" | null;
+  apron?: boolean;
+  shades?: boolean;
+  upside?: boolean;
   bill?: boolean;
   coin?: boolean;
   tint?: string;
@@ -106,7 +110,7 @@ export const Crown = ({ spin = 0 }: { spin?: number }) => (
   </group>
 );
 
-export const PhoneMesh = ({ mode }: { mode: "buy" | "market" | "dark" }) => (
+export const PhoneMesh = ({ mode }: { mode: "buy" | "market" | "dark" | "rules" }) => (
   <group>
     <RoundedBox args={[0.56, 1.05, 0.08]} radius={0.04} smoothness={3} castShadow>
       <meshStandardMaterial color="#1a1c22" roughness={0.35} metalness={0.4} />
@@ -117,6 +121,67 @@ export const PhoneMesh = ({ mode }: { mode: "buy" | "market" | "dark" }) => (
     </mesh>
   </group>
 );
+
+/* предметы в правой руке (сэндвич: кисть → предмет) */
+export const Held = ({ kind }: { kind: "mop" | "pan" | "shawarma" | "papers" }) => {
+  if (kind === "mop")
+    return (
+      <group position={[0, -1.75, 0.2]} rotation={[0.5, 0, 0]}>
+        <mesh position={[0, -1.2, 0]} castShadow>
+          <cylinderGeometry args={[0.07, 0.07, 3.6, 10]} />
+          <meshStandardMaterial color="#c58a4b" roughness={0.6} />
+        </mesh>
+        <mesh position={[0, -3.0, 0]} castShadow>
+          <boxGeometry args={[1.1, 0.35, 0.5]} />
+          <meshStandardMaterial color="#5fb7e8" roughness={0.9} />
+        </mesh>
+      </group>
+    );
+  if (kind === "pan")
+    return (
+      <group position={[0, -1.85, 0.5]} rotation={[-1.2, 0, 0]}>
+        <mesh position={[0, -0.6, 0]} castShadow>
+          <cylinderGeometry args={[0.07, 0.07, 1.0, 10]} />
+          <meshStandardMaterial color="#222" roughness={0.5} />
+        </mesh>
+        <mesh position={[0, -1.35, 0]} rotation={[Math.PI / 2, 0, 0]} castShadow>
+          <cylinderGeometry args={[0.6, 0.5, 0.16, 24]} />
+          <meshStandardMaterial color="#2b2b30" metalness={0.6} roughness={0.35} />
+        </mesh>
+        <mesh position={[0, -1.35, 0.09]} rotation={[Math.PI / 2, 0, 0]}>
+          <cylinderGeometry args={[0.26, 0.26, 0.04, 20]} />
+          <meshStandardMaterial color="#ffd23a" roughness={0.6} />
+        </mesh>
+      </group>
+    );
+  if (kind === "shawarma")
+    return (
+      <group position={[0, -2.0, 0.45]} rotation={[0.2, 0, 0.1]}>
+        <mesh castShadow>
+          <cylinderGeometry args={[0.28, 0.22, 1.1, 16]} />
+          <meshStandardMaterial color="#e9cf9a" roughness={0.85} />
+        </mesh>
+        <mesh position={[0, 0.58, 0]}>
+          <cylinderGeometry args={[0.27, 0.28, 0.12, 16]} />
+          <meshStandardMaterial color="#8a4a22" roughness={0.8} />
+        </mesh>
+        <mesh position={[0, 0.66, 0.05]}>
+          <sphereGeometry args={[0.12, 10, 8]} />
+          <meshStandardMaterial color="#4fae3a" roughness={0.8} />
+        </mesh>
+      </group>
+    );
+  return (
+    <group position={[0, -1.95, 0.5]} rotation={[-0.9, 0, 0]}>
+      {[0, 1, 2].map((i) => (
+        <mesh key={i} position={[i * 0.05, i * 0.03, -i * 0.02]} rotation={[0, 0, (i - 1) * 0.15]}>
+          <boxGeometry args={[0.8, 1.0, 0.02]} />
+          <meshStandardMaterial color="#f5f5ef" roughness={0.9} />
+        </mesh>
+      ))}
+    </group>
+  );
+};
 
 export const R6 = (p: R6P) => {
   const L = LOOK[p.skin];
@@ -157,6 +222,7 @@ export const R6 = (p: R6P) => {
             <PhoneMesh mode={p.phone ?? "dark"} />
           </group>
         )}
+        {side > 0 && p.hold && <Held kind={p.hold} />}
         {side > 0 && p.coin && (
           <mesh position={[0, -1.85, 0.45]} rotation={[Math.PI / 2, 0, 0]} castShadow>
             <cylinderGeometry args={[0.36, 0.36, 0.08, 32]} />
@@ -176,7 +242,7 @@ export const R6 = (p: R6P) => {
   };
 
   return (
-    <group position={p.pos} rotation={[0, p.rot ?? 0, 0]} scale={p.scale ?? 1}>
+    <group position={p.pos} rotation={[0, p.rot ?? 0, p.upside ? Math.PI : 0]} scale={p.scale ?? 1}>
       <group position={[0, bob - k * 1.5, 0]}>
         {/* ноги: пивот в тазобедренном суставе; при коленях — назад горизонтально, целые */}
         {[-1, 1].map((s) => (
@@ -230,6 +296,12 @@ export const R6 = (p: R6P) => {
             {arm(-1)}
             {arm(1)}
             {/* шея → голова */}
+            {p.apron && (
+              <>
+                <Part s={[1.7, 1.9, 0.06]} p={[0, 2.85, 0.53]} c="#ff7fb5" rad={0.05} />
+                <Part s={[0.9, 0.5, 0.05]} p={[0, 2.4, 0.57]} c="#ffc2dc" rad={0.03} />
+              </>
+            )}
             <group position={[0, 4.05, 0]} rotation={[hd[0], hd[1], 0]}>
               <group position={[0, 0.62, 0]}>
                 <RoundedBox args={[1.25, 1.2, 1.2]} radius={0.28} smoothness={4} castShadow receiveShadow>
@@ -295,6 +367,7 @@ export const R6 = (p: R6P) => {
                     )}
                   </>
                 )}
+                {p.shades && <Part s={[1.08, 0.24, 0.08]} p={[0, 0.06, 0.66]} c="#0b0b0b" r={0.15} m={0.4} rad={0.05} />}
                 {p.skin === "rich" && <Part s={[1.05, 0.22, 0.08]} p={[0, 0.06, 0.64]} c="#0b0b0b" r={0.15} m={0.4} rad={0.05} />}
                 {p.skin === "boss" && p.hero && (
                   <group position={[0, 1.55 + (p.crownY ?? 0) + Math.sin(f * 0.1) * 0.08, 0]}>

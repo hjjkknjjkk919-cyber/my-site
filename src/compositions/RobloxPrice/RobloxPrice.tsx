@@ -10,6 +10,7 @@ import LINES from "../../data/lines.json";
 import { R6, Tag, PhoneMesh, type R6P, type TagSpec, type V3 } from "./R6";
 import { Alley, Bank, Briefcase, Burst, Car, Coin, DoorHall, FlyingBills, Lights, NightRoom, Penthouse, Shadow, Sparks, Street, Tower } from "./world";
 import { tagTex, type TagStyle } from "./tex";
+import { BUBBLES, FX, SCENES } from "./scenes2";
 
 /* ══ Roblox-шортс «Ценник над головой»: 1080×1920, 30 fps, 1200 кадров (40.0 с).
    Полноэкранная 3D-анимация в стиле Roblox (как референс): R6-герой (бини с рожками, визор, пластырь, треснувший телефон),
@@ -61,7 +62,7 @@ const NPCS: { x: number; z: number; dir: number; tint: string; sp: number; tone:
 ];
 const npcLook = (n: (typeof NPCS)[number]) => ({ tint: n.tint, tone: n.tone, hair: n.hair, hairStyle: n.hs, pattern: n.pat });
 
-const SHOTS: Shot[] = [
+export const SHOTS: Shot[] = [
   {
     from: B[0], to: B[1], r: (f, d) => (
       <>
@@ -335,7 +336,7 @@ const SHOTS: Shot[] = [
 type Wd = { word: string; start: number; end: number };
 const WL = WORDS as Wd[];
 const QSTART = WL.length - 4; // «А сколько стоишь ты?» собирается на финальной карточке
-const COLORS = ["#FFFFFF", "#FFE14D", "#FFFFFF", "#7CFF6B"];
+const COLORS = ["#FFFFFF", "#7CFF6B", "#FF7AD9", "#FFE14D", "#5CE1FF"];
 const clean = (w: string) => w.replace(/[.,!?…:;«»"—-]/g, "").toUpperCase();
 
 const Subs = ({ frame }: { frame: number }) => {
@@ -359,10 +360,10 @@ const Subs = ({ frame }: { frame: number }) => {
           fontWeight: 900,
           fontSize: 88,
           letterSpacing: 1,
-          color: COLORS[i % 4],
+          color: COLORS[i % 5],
           WebkitTextStroke: "14px #000",
           paintOrder: "stroke fill",
-          textShadow: "0 9px 0 rgba(0,0,0,.9), 0 14px 18px rgba(0,0,0,.5)",
+          textShadow: `0 8px 0 rgba(0,0,0,.9), 0 0 26px ${COLORS[i % 5]}88`,
           transform: `translateX(${x}px) scale(${sc})`,
           filter: blur,
           whiteSpace: "nowrap",
@@ -373,6 +374,48 @@ const Subs = ({ frame }: { frame: number }) => {
     </div>
   );
 };
+
+/* звуки текстом в кадре (поп-ап) + пузырь-мысль с шаурмой */
+const Shawarma = () => (
+  <svg width={300} height={250} viewBox="0 0 300 250">
+    <ellipse cx={150} cy={110} rx={135} ry={95} fill="#fff" stroke="#000" strokeWidth={10} />
+    <circle cx={60} cy={225} r={14} fill="#fff" stroke="#000" strokeWidth={7} />
+    <circle cx={95} cy={200} r={20} fill="#fff" stroke="#000" strokeWidth={8} />
+    <g transform="rotate(-25 150 110)">
+      <rect x={95} y={70} width={110} height={70} rx={30} fill="#e9cf9a" stroke="#000" strokeWidth={8} />
+      <rect x={180} y={64} width={40} height={82} rx={18} fill="#8a4a22" stroke="#000" strokeWidth={8} />
+      <circle cx={205} cy={80} r={10} fill="#4fae3a" />
+      <circle cx={210} cy={122} r={9} fill="#e24a3a" />
+      <path d="M110 92 L170 92 M110 118 L165 118" stroke="#c9a46a" strokeWidth={6} />
+    </g>
+  </svg>
+);
+const FxLayer = ({ frame }: { frame: number }) => (
+  <>
+    {FX.map(([li, f0, text, color, x, y, rot], k) => {
+      const g = B[li] + f0;
+      const a = frame - g;
+      if (a < 0 || a > 20) return null;
+      const sc = interpolate(a, [0, 3, 6], [0.3, 1.25, 1], { extrapolateRight: "clamp" });
+      const op = interpolate(a, [14, 20], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+      return (
+        <div key={k} style={{ position: "absolute", left: x, top: y, transform: `translate(-50%,-50%) rotate(${rot}deg) scale(${sc})`, opacity: op, fontFamily: fNorm.fontFamily, fontWeight: 900, fontSize: text.length > 6 ? 104 : 150, color, WebkitTextStroke: "16px #000", paintOrder: "stroke fill", textShadow: `0 10px 0 #000, 0 0 40px ${color}`, whiteSpace: "nowrap" }}>
+          {text}
+        </div>
+      );
+    })}
+    {BUBBLES.map(([li, f0, f1], k) => {
+      const a = frame - (B[li] + f0);
+      if (a < 0 || frame >= Math.min(B[li] + f1, B[li + 1])) return null;
+      const sc = interpolate(a, [0, 4, 7], [0.2, 1.1, 1], { extrapolateRight: "clamp" });
+      return (
+        <div key={k} style={{ position: "absolute", left: 560, top: 230, transform: `scale(${sc * 1.35}) rotate(${Math.sin(frame * 0.2) * 3}deg)`, transformOrigin: "20% 100%" }}>
+          <Shawarma />
+        </div>
+      );
+    })}
+  </>
+);
 
 const FinalCard = ({ f }: { f: number }) => {
   const g = f < 8 ? (Math.floor(f / 2) % 2 ? 14 : -10) : 0;
@@ -406,7 +449,8 @@ export const RobloxPrice = () => {
       continueRender(handle);
     });
   }, [handle]);
-  const shot = SHOTS.find((s) => frame >= s.from && frame < s.to);
+  const si = SHOTS.findIndex((s) => frame >= s.from && frame < s.to);
+  const shot = si >= 0 ? SHOTS[si] : undefined;
   const local = shot ? frame - shot.from : 0;
   const zoom = shot ? 1 + 0.07 * (local / (shot.to - shot.from)) : 1;
   const flash = frame >= B[6] && frame < B[6] + 12 ? 1 - (frame - B[6]) / 12 : frame >= B[9] && frame < B[9] + 12 ? 1 - (frame - B[9]) / 12 : 0;
@@ -424,13 +468,14 @@ export const RobloxPrice = () => {
       {ready && shot && (
         <AbsoluteFill style={{ transform: `scale(${zoom})` }}>
           <ThreeCanvas width={W} height={H} shadows dpr={1} gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.18, preserveDrawingBuffer: true }}>
-            {shot.r(local, shot.to - shot.from)}
+            {SCENES[si](local, shot.to - shot.from)}
           </ThreeCanvas>
         </AbsoluteFill>
       )}
       {!shot && <FinalCard f={frame - CARD} />}
       <AbsoluteFill style={{ background: "radial-gradient(ellipse at center, rgba(0,0,0,0) 65%, rgba(0,0,0,.18) 100%)", pointerEvents: "none" }} />
       {flash > 0 && <AbsoluteFill style={{ background: flashC, opacity: flash }} />}
+      <FxLayer frame={frame} />
       <Subs frame={frame} />
       <Audio src={staticFile("audio_mix.wav")} />
     </AbsoluteFill>

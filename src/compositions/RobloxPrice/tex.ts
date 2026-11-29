@@ -34,7 +34,7 @@ const rr = (c: CanvasRenderingContext2D, x: number, y: number, w: number, h: num
 };
 
 /* ── Лица (512×512, прозрачный фон, классический Roblox-декаль + белый пластырь у героя) ── */
-export type Face = "tired" | "panic" | "scheming" | "smug" | "rich_eyes" | "shocked" | "npc" | "npc_mock" | "npc_sad" | "blink";
+export type Face = "tired" | "panic" | "scheming" | "smug" | "rich_eyes" | "shocked" | "npc" | "npc_mock" | "npc_sad" | "blink" | "angry" | "cry" | "laugh" | "surprised" | "happy";
 
 export const faceTex = (f: Face, plaster: boolean) =>
   make(`face:${f}:${plaster}`, 512, 512, (c) => {
@@ -65,7 +65,7 @@ export const faceTex = (f: Face, plaster: boolean) =>
         c.fill();
       });
     };
-    if (f !== "shocked" && f !== "panic") blush();
+    if (f !== "shocked" && f !== "panic" && f !== "angry") blush();
     const line = (pts: number[], w = 16, col = K) => {
       c.strokeStyle = col;
       c.lineWidth = w;
@@ -167,6 +167,58 @@ export const faceTex = (f: Face, plaster: boolean) =>
       c.fillStyle = K;
       c.beginPath();
       c.ellipse(256, 404, 38, 50, 0, 0, Math.PI * 2);
+      c.fill();
+    } else if (f === "angry") {
+      eye(L, Y + 14, 28, 26);
+      eye(R, Y + 14, 28, 26);
+      line([L - 44, Y - 44, L + 34, Y - 14], 18);
+      line([R - 34, Y - 14, R + 44, Y - 44], 18);
+      c.strokeStyle = K;
+      c.lineWidth = 15;
+      c.beginPath();
+      c.moveTo(200, 410);
+      c.quadraticCurveTo(256, 370, 312, 410);
+      c.stroke();
+    } else if (f === "cry") {
+      line([L - 30, Y + 4, L + 30, Y + 14], 14);
+      line([R - 30, Y + 14, R + 30, Y + 4], 14);
+      line([L - 36, Y - 40, L + 34, Y - 58], 13);
+      line([R - 34, Y - 58, R + 36, Y - 40], 13);
+      c.fillStyle = "#6fd0ff";
+      [L, R].forEach((x) => {
+        c.beginPath();
+        c.moveTo(x - 14, Y + 20);
+        c.lineTo(x + 14, Y + 20);
+        c.lineTo(x + 18, 512);
+        c.lineTo(x - 18, 512);
+        c.fill();
+      });
+      c.fillStyle = K;
+      c.beginPath();
+      c.ellipse(256, 410, 46, 30, 0, Math.PI, 0);
+      c.fill();
+    } else if (f === "laugh" || f === "happy") {
+      // глаза-дуги ^^ и широкий открытый рот
+      line([L - 32, Y + 20, L, Y - 10, L + 32, Y + 20], 16);
+      line([R - 32, Y + 20, R, Y - 10, R + 32, Y + 20], 16);
+      c.fillStyle = K;
+      c.beginPath();
+      c.moveTo(180, 340);
+      c.quadraticCurveTo(256, f === "laugh" ? 490 : 440, 332, 340);
+      c.closePath();
+      c.fill();
+      c.fillStyle = "#e8657a";
+      c.beginPath();
+      c.ellipse(256, f === "laugh" ? 420 : 392, 40, 20, 0, 0, Math.PI * 2);
+      c.fill();
+    } else if (f === "surprised") {
+      eye(L, Y, 30, 42);
+      eye(R, Y, 30, 42);
+      line([L - 40, Y - 84, L + 34, Y - 92], 13);
+      line([R - 34, Y - 92, R + 40, Y - 84], 13);
+      c.fillStyle = K;
+      c.beginPath();
+      c.ellipse(256, 410, 26, 34, 0, 0, Math.PI * 2);
       c.fill();
     } else {
       // NPC: классика Roblox
@@ -387,7 +439,7 @@ export const coinTex = () =>
   });
 
 /* ── Экран треснувшего телефона ── */
-export const phoneTex = (mode: "buy" | "market" | "dark") =>
+export const phoneTex = (mode: "buy" | "market" | "dark" | "rules") =>
   make(`phone:${mode}`, 360, 720, (c) => {
     c.fillStyle = mode === "dark" ? "#06070c" : "#0d1424";
     c.fillRect(0, 0, 360, 720);
@@ -410,6 +462,19 @@ export const phoneTex = (mode: "buy" | "market" | "dark") =>
       c.font = `900 44px ${FONT}`;
       c.fillText("КУПИТЬ", 180, 475);
       c.fillText("СЕБЯ", 180, 522);
+    } else if (mode === "rules") {
+      c.fillStyle = "#ffd34f";
+      c.font = `900 40px ${FONT}`;
+      c.fillText("ПРАВИЛА", 180, 80);
+      c.fillStyle = "#c9d3e6";
+      c.font = `700 24px ${FONT}`;
+      ["§1. Цена видна всем", "§2. Купить можно", "", "§3. Сдачи нет", "§4. Возврату не", "подлежит"].forEach((t, i) => c.fillText(t, 180, 160 + i * 52));
+      c.fillStyle = "#ff3b48";
+      c.font = `900 46px ${FONT}`;
+      c.fillText("ЛЮБОГО", 180, 262);
+      c.strokeStyle = "#ff3b48";
+      c.lineWidth = 6;
+      c.strokeRect(70, 232, 220, 60);
     } else if (mode === "market") {
       c.fillStyle = "#00F0FF";
       c.font = `900 44px ${FONT}`;
