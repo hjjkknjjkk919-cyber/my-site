@@ -2,10 +2,13 @@ import React from "react";
 import { R6, Tag } from "./R6";
 import type { TagSpec, V3 } from "./R6";
 import type { Face } from "./tex";
-import { Cam, beat, ei, safe, tg } from "./v2kit";
+import { Cam, beat, ei, safe, street, tg } from "./v2kit";
+import type { CamP, StreetKind } from "./v2kit";
 import { Burst, Lights, Shadow, Sparks } from "./world";
-import { DayLights, FRIDGE_TOP, HomeInterior, NightLights, PenthouseV3, Plaza, SchoolDesk, StreetV3 } from "./world3";
+import { DayLights, FRIDGE_TOP, HomeInterior, NightLights, PenthouseV3, Plaza, SchoolDesk } from "./world3";
 import { Arthur, BigPhone, Briefcase3, Cat, FeedMachine, Notebook, Parent, PhoneScreenTex, PigeonFlock, SukharikiSign, Terminal } from "./props3";
+import { SuburbLights, SuburbStreet } from "./world4";
+import { Crowd4 } from "./crowd4";
 
 /* ══ Сцены «Ценник над головой» v2: 16 фраз = 16 функций (индекс = номер фразы).
    Каждая сцена возвращает свет, окружение, персонажей и ровно один <Cam>. ══ */
@@ -13,6 +16,27 @@ import { Arthur, BigPhone, Briefcase3, Cat, FeedMachine, Notebook, Parent, Phone
 const one = (f: number): TagSpec => tg("$1", "red", f, true);
 const BIG = (f: number, st: "gold" | "cyan" = "gold"): TagSpec => tg("$1,000,000,000", st, f, false, 0.55);
 const ARTHUR_TAG = (f: number): TagSpec => tg("$500,000", "gold", f);
+
+/* скорость ходьбы героя по тротуару (ед./кадр); камера едет с той же скоростью */
+const WALK = 0.07;
+/* камера для интерьеров: ближе и на уровне глаз, персонаж ≈45% высоты кадра */
+const CLOSE = { dist: 15, fov: 55 };
+
+/* Камера на тротуаре: helper street() ставит 3/4, сверху и «два» за дорогой (z>6.4) —
+   прижимаем камеру к бровке (z ≤ 4.6), чтобы не смотреть на людей через проезжую часть. */
+const SW = (kind: StreetKind, C0: V3, C1: V3 = C0, o: Partial<CamP> & { side?: 1 | -1 } = {}): CamP => {
+  const { cam } = street(kind, C0, C1, o);
+  // камера остаётся на тротуаре (z ≤ 4.6), но сохраняет дистанцию: уходит вдоль улицы, а не подъезжает вплотную
+  const keep = (p: V3, l: V3): V3 => {
+    if (p[2] <= 4.6) return p;
+    const dx = p[0] - l[0], dz = p[2] - l[2];
+    const r = Math.hypot(dx, dz);
+    const nz = 4.6 - l[2];
+    const nx = (dx >= 0 ? 1 : -1) * Math.sqrt(Math.max(0, r * r - nz * nz));
+    return [l[0] + nx, p[1], l[2] + nz];
+  };
+  return { ...cam, a: keep(cam.a, cam.la), b: keep(cam.b, cam.lb) };
+};
 
 type Npc = {
   x0: number;
@@ -59,11 +83,12 @@ const S0 = (f: number, d: number): React.ReactNode => {
   if (i === 0) {
     return (
       <>
-        <DayLights />
-        <StreetV3 />
+        <SuburbLights />
+        <SuburbStreet f={f} />
+        <Crowd4 f={f} />
         {CROWD.map((c, k) => npc(c, f, k))}
-        <R6 hero skin="broke" face="tired" pos={[0, 0, -2 + f * 0.02]} walk={f * 0.12} swing={0.35} frame={f} tag={one(f)} />
-        <Cam f={bf} d={bd} {...safe("wide", [0, 0, 0], 0.25)} />
+        <R6 hero skin="broke" face="tired" pos={[-5.5 + bf * WALK, 0, -1.2]} rot={Math.PI / 2} walk={bf * 0.22} swing={0.55} frame={f} tag={one(f)} />
+        <Cam f={bf} d={bd} {...SW("establish", [-5.5, 0, -1.2], [-5.5 + bd * WALK, 0, -1.2])} />
       </>
     );
   }
@@ -71,9 +96,10 @@ const S0 = (f: number, d: number): React.ReactNode => {
     const sold = bf > 20;
     return (
       <>
-        <DayLights />
-        <StreetV3 />
-        <R6 skin="npc" face="smug" tint="#3f8fe0" tone="#8d5a3b" hair="#4a4038" hairStyle="short" pos={[1.8, 0, 0]} rot={-1.2} armR={[1.5, 0]} phone="buy" frame={f} tag={tg("$250,000", "gold", f)} />
+        <SuburbLights />
+        <SuburbStreet f={f} />
+        <Crowd4 f={f} />
+        <R6 skin="npc" face="smug" tint="#3f8fe0" tone="#8d5a3b" hair="#4a4038" hairStyle="short" pos={[0, 0, 1.8]} rot={Math.PI} armR={[1.5, 0]} phone="buy" frame={f} tag={tg("$250,000", "gold", f)} />
         <R6
           skin="npc"
           face={sold ? "surprised" : "npc"}
@@ -81,21 +107,21 @@ const S0 = (f: number, d: number): React.ReactNode => {
           tone="#f3cfa9"
           hair="#2b1d14"
           hairStyle="short"
-          pos={[-1.8, 0, 0]}
-          rot={1.2}
+          pos={[0, 0, -1.8]}
+          rot={0}
           frame={f}
           tag={sold ? tg("ПРОДАНО", "red", f, true) : tg("$100,000", "green", f)}
         />
-        <Cam f={bf} d={bd} {...safe("front", [0, 0, 0], 0.2)} />
+        <Cam f={bf} d={bd} {...SW("two", [0, 0, 0], [0, 0, 0], { side: 1 })} />
       </>
     );
   }
-  const T: V3 = [0.12 * bf, 0, 0];
   return (
     <>
-      <DayLights />
-      <StreetV3 />
-      <R6 skin="npc" face="smug" tint="#3f8fe0" tone="#8d5a3b" hair="#4a4038" hairStyle="short" pos={[1.8 + bf * 0.12, 0, 0]} rot={Math.PI / 2} walk={bf * 0.22} frame={f} tag={tg("$250,000", "gold", f)} />
+      <SuburbLights />
+      <SuburbStreet f={f} />
+      <Crowd4 f={f} />
+      <R6 skin="npc" face="smug" tint="#3f8fe0" tone="#8d5a3b" hair="#4a4038" hairStyle="short" pos={[1.8 + bf * WALK, 0, 0]} rot={Math.PI / 2} walk={bf * 0.22} frame={f} tag={tg("$250,000", "gold", f)} />
       <R6
         skin="npc"
         face="npc_sad"
@@ -103,13 +129,13 @@ const S0 = (f: number, d: number): React.ReactNode => {
         tone="#f3cfa9"
         hair="#2b1d14"
         hairStyle="short"
-        pos={[-1.8 + bf * 0.12, 0, 0]}
+        pos={[-1.8 + bf * WALK, 0, 0]}
         rot={Math.PI / 2}
         walk={bf * 0.22}
         frame={f}
         tag={tg("ПРОДАНО", "red", f, true)}
       />
-      <Cam f={bf} d={bd} {...safe("side", T, -Math.PI / 2)} />
+      <Cam f={bf} d={bd} {...SW("threeq", [0, 0, 0], [bd * WALK, 0, 0])} />
     </>
   );
 };
@@ -128,7 +154,7 @@ const S1 = (f: number, d: number): React.ReactNode => {
       <>
         {env}
         <Parent who="dad" pos={[-2, 0, -2]} face="laugh" armR={[2.5 + 0.4 * Math.sin(f * 0.35), 0.5]} frame={f} tag={tg("$50,000", "green", f)} />
-        <Cam f={bf} d={bd} {...safe("threeq", [-2, 0, -2], 0.3)} />
+        <Cam f={bf} d={bd} {...safe("threeq", [-2, 0, -2], 0.3, CLOSE)} />
       </>
     );
   }
@@ -137,7 +163,7 @@ const S1 = (f: number, d: number): React.ReactNode => {
       <>
         {env}
         <Parent who="mom" pos={[1, 0, -2]} face="happy" armL={[2.9, 0.3]} armR={[2.9, 0.3]} frame={f} tag={tg("$100,000", "green", f)} />
-        <Cam f={bf} d={bd} {...safe("front", [1, 0, -2], -0.2)} />
+        <Cam f={bf} d={bd} {...safe("front", [1, 0, -2], -0.2, CLOSE)} />
       </>
     );
   }
@@ -150,7 +176,7 @@ const S1 = (f: number, d: number): React.ReactNode => {
         <group position={[FRIDGE_TOP[0], FRIDGE_TOP[1] + 2.6, FRIDGE_TOP[2]]}>
           <Tag t={tg("$3,000", "green", f)} y={0} />
         </group>
-        <Cam f={bf} d={bd} {...safe("low", T, 0.3, { dist: 18 })} />
+        <Cam f={bf} d={bd} {...safe("low", T, 0.3, CLOSE)} />
       </>
     );
   }
@@ -161,7 +187,7 @@ const S1 = (f: number, d: number): React.ReactNode => {
       <Parent who="mom" pos={[1, 0, -2]} face="happy" frame={f} />
       <R6 hero skin="broke" face="npc_sad" pos={[-0.5, 0, 0.5]} frame={f} tag={tg("$1", "red", f, true)} />
       <Cat p={FRIDGE_TOP} f={f} />
-      <Cam f={bf} d={bd} {...safe("wide", [2.5, 0, -2], 0.2)} />
+      <Cam f={bf} d={bd} {...safe("wide", [2.5, 0, -2], 0.2, CLOSE)} />
     </>
   );
 };
@@ -172,20 +198,22 @@ const S2 = (f: number, d: number): React.ReactNode => {
   if (i === 0) {
     return (
       <>
-        <DayLights />
-        <StreetV3 />
-        <R6 hero skin="broke" face="tired" head={[-0.35, 0]} frame={f} tag={one(f)} />
-        <Cam f={bf} d={bd} {...safe("front", [0, 0, 0], 0.2)} />
+        <SuburbLights />
+        <SuburbStreet f={f} />
+        <Crowd4 f={f} />
+        <R6 hero skin="broke" face="tired" pos={[-5.5 + bf * WALK, 0, 0]} rot={Math.PI / 2} walk={bf * 0.22} swing={0.55} frame={f} tag={one(f)} />
+        <Cam f={bf} d={bd} {...SW("lead", [-5.5, 0, 0], [-5.5 + bd * WALK, 0, 0])} />
       </>
     );
   }
   return (
     <>
-      <DayLights />
-      <StreetV3 />
+      <SuburbLights />
+      <SuburbStreet f={f} />
+      <Crowd4 f={f} />
       <SukharikiSign p={[2.5, 0, 0.5]} />
       <R6 hero skin="broke" face="cry" frame={f} tag={one(f)} />
-      <Cam f={bf} d={bd} {...safe("threeq", [1.25, 0, 0.25], -0.3)} />
+      <Cam f={bf} d={bd} {...SW("high", [0, 0, 0])} />
     </>
   );
 };
@@ -195,45 +223,47 @@ const S3 = (f: number, d: number): React.ReactNode => {
   const { i, bf, bd } = beat(f, d, [0, 80, 107, 156]);
   const heroTag = f > 122 ? tg("ВЛАДЕЛЕЦ: АРТУР", "red", f, false, 0.55) : one(f);
   if (i === 0) {
-    const T: V3 = [-4 + bf * 0.1, 0, 0];
     return (
       <>
-        <DayLights />
-        <StreetV3 />
-        <R6 hero skin="broke" face="tired" pos={T} rot={Math.PI / 2} walk={bf * 0.22} frame={f} tag={one(f)} />
-        <Cam f={bf} d={bd} {...safe("side", T, -Math.PI / 2)} />
+        <SuburbLights />
+        <SuburbStreet f={f} />
+        <Crowd4 f={f} />
+        <R6 hero skin="broke" face="tired" pos={[-4 + bf * WALK, 0, 0]} rot={Math.PI / 2} walk={bf * 0.22} swing={0.55} frame={f} tag={one(f)} />
+        <Cam f={bf} d={bd} {...SW("follow", [-4, 0, 0], [-4 + bd * WALK, 0, 0])} />
       </>
     );
   }
   if (i === 1) {
     return (
       <>
-        <DayLights />
-        <StreetV3 />
+        <SuburbLights />
+        <SuburbStreet f={f} />
+        <Crowd4 f={f} />
         <Arthur pos={[0, 0, 0]} face="npc_mock" frame={f} tag={ARTHUR_TAG(f)} />
-        <Cam f={bf} d={bd} {...safe("low", [0, 0, 0], 0.3)} />
+        <Cam f={bf} d={bd} {...SW("low", [0, 0, 0])} />
       </>
     );
   }
   if (i === 2) {
     return (
       <>
-        <DayLights />
-        <StreetV3 />
-        <Arthur pos={[1.8, 0, 0]} rot={-1.2} face="npc_mock" armR={[1.5, 0]} phone="buy" frame={f} tag={ARTHUR_TAG(f)} />
-        <R6 hero skin="broke" face="angry" pos={[-1.8, 0, 0]} rot={1.2} frame={f} tag={heroTag} />
-        <Cam f={bf} d={bd} {...safe("front", [0, 0, 0], 0.2)} />
+        <SuburbLights />
+        <SuburbStreet f={f} />
+        <Crowd4 f={f} />
+        <Arthur pos={[0, 0, 1.8]} rot={Math.PI} face="npc_mock" armR={[1.5, 0]} phone="buy" frame={f} tag={ARTHUR_TAG(f)} />
+        <R6 hero skin="broke" face="angry" pos={[0, 0, -1.8]} rot={0} frame={f} tag={heroTag} />
+        <Cam f={bf} d={bd} {...SW("two", [0, 0, 0], [0, 0, 0], { side: 1 })} />
       </>
     );
   }
-  const T: V3 = [bf * 0.12, 0, 0];
   return (
     <>
-      <DayLights />
-      <StreetV3 />
-      <Arthur pos={[1.8 + bf * 0.12, 0, 0]} rot={Math.PI / 2} walk={bf * 0.22} face="npc_mock" frame={f} tag={ARTHUR_TAG(f)} />
-      <R6 hero skin="broke" face="tired" pos={[-1.8 + bf * 0.12, 0, 0]} rot={Math.PI / 2} walk={bf * 0.22} hold="papers" frame={f} tag={heroTag} />
-      <Cam f={bf} d={bd} {...safe("threeq", T, -0.3)} />
+      <SuburbLights />
+      <SuburbStreet f={f} />
+      <Crowd4 f={f} />
+      <Arthur pos={[1.8 + bf * WALK, 0, 0]} rot={Math.PI / 2} walk={bf * 0.22} face="npc_mock" frame={f} tag={ARTHUR_TAG(f)} />
+      <R6 hero skin="broke" face="tired" pos={[-1.8 + bf * WALK, 0, 0]} rot={Math.PI / 2} walk={bf * 0.22} hold="papers" frame={f} tag={heroTag} />
+      <Cam f={bf} d={bd} {...SW("threeq", [0, 0, 0], [bd * WALK, 0, 0])} />
     </>
   );
 };
@@ -245,6 +275,7 @@ const S4 = (f: number, d: number): React.ReactNode => {
     <>
       <DayLights />
       <Plaza f={f} />
+      <Crowd4 f={f} area="plaza" />
     </>
   );
   if (i === 0) {
@@ -256,7 +287,7 @@ const S4 = (f: number, d: number): React.ReactNode => {
           <cylinderGeometry args={[1, 1, 2.2, 20]} />
           <meshStandardMaterial color="#2f9e5a" roughness={0.6} />
         </mesh>
-        <Cam f={bf} d={bd} {...safe("front", [0, 0, 0], -0.25)} />
+        <Cam f={bf} d={bd} {...safe("front", [0, 0, 0], -0.25, CLOSE)} />
       </>
     );
   }
@@ -275,7 +306,7 @@ const S4 = (f: number, d: number): React.ReactNode => {
           frame={f}
           tag={bf > 14 ? tg("ВЛАДЕЛЕЦ: АВТОМАТ", "red", f, false, 0.55) : one(f)}
         />
-        <Cam f={bf} d={bd} {...safe("threeq", T, 0.2)} />
+        <Cam f={bf} d={bd} {...safe("threeq", T, 0.2, CLOSE)} />
       </>
     );
   }
@@ -285,7 +316,7 @@ const S4 = (f: number, d: number): React.ReactNode => {
       {env}
       <R6 hero skin="broke" face="angry" armL={[2.2 + 0.7 * s, 0.3]} armR={[2.2 + 0.7 * s, 0.3]} frame={f} tag={one(f)} />
       <PigeonFlock center={[0, 0, 0]} f={f} n={14} radius={5} />
-      <Cam f={bf} d={bd} {...safe("high", [0, 0, 0], 0.3)} />
+      <Cam f={bf} d={bd} {...safe("high", [0, 0, 0], 0.3, CLOSE)} />
     </>
   );
 };
@@ -297,9 +328,10 @@ const S5 = (f: number, d: number): React.ReactNode => {
     return (
       <>
         <Lights kind="dusk" />
-        <StreetV3 night={false} />
+        <SuburbStreet f={f} />
+        <Crowd4 f={f} />
         <R6 hero skin="broke" face="tired" phone="rules" armL={[0.95, 0.1]} head={[0.35, 0]} frame={f} tag={one(f)} />
-        <Cam f={bf} d={bd} {...safe("low", [0, 0, 0], 0.3)} />
+        <Cam f={bf} d={bd} {...SW("low", [0, 0, 0])} />
       </>
     );
   }
@@ -315,9 +347,10 @@ const S5 = (f: number, d: number): React.ReactNode => {
   return (
     <>
       <Lights kind="dusk" />
-      <StreetV3 night={false} />
+      <SuburbStreet f={f} />
+      <Crowd4 f={f} />
       <R6 hero skin="broke" face="scheming" armR={[2.2, -0.6]} frame={f} tag={one(f)} />
-      <Cam f={bf} d={bd} {...safe("threeq", [0, 0, 0], -0.3)} />
+      <Cam f={bf} d={bd} {...SW("high", [0, 0, 0])} />
     </>
   );
 };
@@ -329,9 +362,10 @@ const S6 = (f: number, d: number): React.ReactNode => {
     return (
       <>
         <Lights kind="dusk" />
-        <StreetV3 />
+        <SuburbStreet f={f} />
+        <Crowd4 f={f} />
         <R6 hero skin="broke" face="npc_sad" head={[-0.45, 0]} frame={f} tag={one(f)} />
-        <Cam f={bf} d={bd} {...safe("low", [0, 0, 0], 0.2)} />
+        <Cam f={bf} d={bd} {...SW("low", [0, 0, 0])} />
       </>
     );
   }
@@ -339,18 +373,20 @@ const S6 = (f: number, d: number): React.ReactNode => {
     return (
       <>
         <Lights kind="dusk" />
-        <StreetV3 />
+        <SuburbStreet f={f} />
+        <Crowd4 f={f} />
         <R6 hero skin="broke" face="surprised" armR={[-0.3, 0.1]} lean={0.1} frame={f} tag={one(f)} />
-        <Cam f={bf} d={bd} {...safe("side", [0, 0, 0], -1.1)} />
+        <Cam f={bf} d={bd} {...SW("threeq", [0, 0, 0])} />
       </>
     );
   }
   return (
     <>
       <Lights kind="dusk" />
-      <StreetV3 />
-      <R6 hero skin="broke" face="scheming" bill armR={[2.3, 0.1]} frame={f} tag={one(f)} />
-      <Cam f={bf} d={bd} {...safe("front", [0, 0, 0], -0.2)} />
+      <SuburbStreet f={f} />
+      <Crowd4 f={f} />
+      <R6 hero skin="broke" face="scheming" bill pos={[bf * WALK, 0, 0]} rot={Math.PI / 2} walk={bf * 0.22} swing={0.55} armR={[2.3, 0.1]} frame={f} tag={one(f)} />
+      <Cam f={bf} d={bd} {...SW("lead", [0, 0, 0], [bd * WALK, 0, 0])} />
     </>
   );
 };
@@ -364,8 +400,8 @@ const S7 = (f: number, d: number): React.ReactNode => {
   const shake = f >= 6 && f <= 14 ? 0.03 : 0;
   return (
     <>
-      <Lights kind="dusk" />
-      <StreetV3 />
+      <SuburbLights />
+      <SuburbStreet f={f} />
       <BigPhone p={[0, 4, 0]} rot={[0, 0, 0]} s={4} tex={PhoneScreenTex("buyself")} />
       <mesh position={[fx, fy, fz]}>
         <boxGeometry args={[0.35, 0.35, 1.2]} />
@@ -386,7 +422,8 @@ const S8 = (f: number, d: number): React.ReactNode => {
     return (
       <>
         <Lights kind="alley" />
-        <StreetV3 night />
+        <SuburbStreet f={f} night />
+        <Crowd4 f={f} />
         <R6
           hero
           skin={skin}
@@ -398,7 +435,7 @@ const S8 = (f: number, d: number): React.ReactNode => {
         />
         {awake && <Burst f={f - 8} c="#00F0FF" center={[0, 3.2, 0]} />}
         <Sparks f={f} p={[0, 6.8, 0]} />
-        <Cam f={bf} d={bd} {...safe("front", [0, 0, 0], -0.25)} />
+        <Cam f={bf} d={bd} {...SW("threeq", [0, 0, 0])} />
       </>
     );
   }
@@ -406,9 +443,10 @@ const S8 = (f: number, d: number): React.ReactNode => {
     return (
       <>
         <Lights kind="alley" />
-        <StreetV3 night />
+        <SuburbStreet f={f} night />
+        <Crowd4 f={f} />
         <R6 hero skin="hustle" face="happy" armL={[2.9, 0.3]} armR={[2.9, 0.3]} frame={f} tag={tg("ВЛАДЕЛЕЦ: АРТУР", "red", f, true, 0.55)} />
-        <Cam f={bf} d={bd} a={[0, 7.6, 8.5]} b={[0, 7.6, 7.8]} la={[0, 7.0, 0]} lb={[0, 7.0, 0]} fov={44} />
+        <Cam f={bf} d={bd} {...SW("low", [0, 0, 0])} />
         <pointLight position={[0, 7.4, 3]} color="#ffffff" intensity={6} distance={6} />
       </>
     );
@@ -416,9 +454,10 @@ const S8 = (f: number, d: number): React.ReactNode => {
   return (
     <>
       <Lights kind="alley" />
-      <StreetV3 night />
+      <SuburbStreet f={f} night />
+      <Crowd4 f={f} />
       <R6 hero skin="hustle" face="smug" frame={f} tag={tg("ВЛАДЕЛЕЦ: САМ СЕБЕ", "cyan", f, false, 0.55)} />
-      <Cam f={bf} d={bd} {...safe("threeq", [0, 0, 0], 0.3)} />
+      <Cam f={bf} d={bd} {...SW("high", [0, 0, 0])} />
     </>
   );
 };
@@ -429,10 +468,11 @@ const S9 = (f: number, d: number): React.ReactNode => {
   if (i === 0) {
     return (
       <>
-        <Lights kind="dusk" />
-        <StreetV3 />
+        <SuburbLights />
+        <SuburbStreet f={f} />
+        <Crowd4 f={f} />
         <R6 hero skin="hustle" face="smug" phone="market" armL={[0.95, 0.1]} frame={f} tag={tg("ВЛАДЕЛЕЦ: САМ СЕБЕ", "cyan", f, false, 0.55)} />
-        <Cam f={bf} d={bd} {...safe("front", [0, 0, 0], 0.2)} />
+        <Cam f={bf} d={bd} {...SW("threeq", [0, 0, 0])} />
       </>
     );
   }
@@ -448,10 +488,11 @@ const S9 = (f: number, d: number): React.ReactNode => {
   }
   return (
     <>
-      <Lights kind="dusk" />
-      <StreetV3 />
-      <R6 hero skin="hustle" face="rich_eyes" armL={[2.9, 0.3]} armR={[2.9, 0.3]} frame={f} tag={BIG(f)} />
-      <Cam f={bf} d={bd} {...safe("low", [0, 0, 0], -0.2)} />
+      <SuburbLights />
+      <SuburbStreet f={f} />
+      <Crowd4 f={f} />
+      <R6 hero skin="hustle" face="rich_eyes" pos={[bf * WALK, 0, 0]} rot={Math.PI / 2} walk={bf * 0.22} swing={0.55} armL={[2.9, 0.3]} armR={[2.9, 0.3]} frame={f} tag={BIG(f)} />
+      <Cam f={bf} d={bd} {...SW("lead", [0, 0, 0], [bd * WALK, 0, 0])} />
     </>
   );
 };
@@ -461,26 +502,27 @@ const S10 = (f: number, d: number): React.ReactNode => {
   const { i, bf, bd } = beat(f, d, [0, 75, 98, 153]);
   if (i === 0) {
     const ax = 6 - 4 * Math.min(1, bf / 75);
-    const T: V3 = [(ax - 1.8) / 2, 0, 0];
     return (
       <>
-        <DayLights />
-        <StreetV3 />
+        <SuburbLights />
+        <SuburbStreet f={f} />
+        <Crowd4 f={f} />
         <Arthur pos={[ax, 0, 0]} rot={-Math.PI / 2} walk={bf * 0.22} bill face="npc_mock" frame={f} tag={ARTHUR_TAG(f)} />
-        <R6 hero skin="hustle" face="smug" pos={[-1.8, 0, 0]} rot={1.2} frame={f} tag={BIG(f)} />
-        <Cam f={bf} d={bd} {...safe("side", T, -Math.PI / 2)} />
+        <R6 hero skin="hustle" face="smug" pos={[-1.8, 0, 0]} rot={Math.PI / 2} frame={f} tag={BIG(f)} />
+        <Cam f={bf} d={bd} {...SW("high", [0, 0, 0])} />
       </>
     );
   }
   if (i === 1) {
     return (
       <>
-        <DayLights />
-        <StreetV3 />
-        <Arthur pos={[1.8, 0, 0]} rot={-1.2} face="npc_mock" armR={[1.5, 0]} frame={f} tag={ARTHUR_TAG(f)} />
+        <SuburbLights />
+        <SuburbStreet f={f} />
+        <Crowd4 f={f} />
+        <Arthur pos={[1.8, 0, 0]} rot={-Math.PI / 2} face="npc_mock" armR={[1.5, 0]} frame={f} tag={ARTHUR_TAG(f)} />
         <Terminal p={[1.8 - 0.9, 2.3, 1.0]} f={f} />
-        <R6 hero skin="hustle" face="smug" pos={[-1.8, 0, 0]} rot={1.2} frame={f} tag={BIG(f)} />
-        <Cam f={bf} d={bd} {...safe("front", [0, 0, 0], 0.2)} />
+        <R6 hero skin="hustle" face="smug" pos={[-1.8, 0, 0]} rot={Math.PI / 2} frame={f} tag={BIG(f)} />
+        <Cam f={bf} d={bd} {...SW("low", [0, 0, 0])} />
       </>
     );
   }
@@ -497,11 +539,12 @@ const S10 = (f: number, d: number): React.ReactNode => {
   }
   return (
     <>
-      <DayLights />
-      <StreetV3 />
-      <Arthur pos={[1.8, 0, 0]} rot={-1.2} face="angry" frame={f} tag={ARTHUR_TAG(f)} />
-      <R6 hero skin="hustle" face="laugh" pos={[-1.8, 0, 0]} rot={1.2} frame={f} tag={BIG(f)} />
-      <Cam f={bf} d={bd} {...safe("threeq", [0, 0, 0], -0.3)} />
+      <SuburbLights />
+      <SuburbStreet f={f} />
+      <Crowd4 f={f} />
+      <Arthur pos={[1.8, 0, 0]} rot={-Math.PI / 2} face="angry" frame={f} tag={ARTHUR_TAG(f)} />
+      <R6 hero skin="hustle" face="laugh" pos={[-1.8 + bf * WALK, 0, 0]} rot={Math.PI / 2} walk={bf * 0.22} swing={0.55} frame={f} tag={BIG(f)} />
+      <Cam f={bf} d={bd} {...SW("follow", [-1.8, 0, 0], [-1.8 + bd * WALK, 0, 0])} />
     </>
   );
 };
@@ -512,37 +555,40 @@ const S11 = (f: number, d: number): React.ReactNode => {
   if (i === 0) {
     return (
       <>
-        <DayLights />
-        <StreetV3 />
+        <SuburbLights />
+        <SuburbStreet f={f} />
+        <Crowd4 f={f} />
         <Arthur pos={[0, 0, 0]} face="surprised" frame={f} tag={tg("$5", "grey", f, true)} />
-        <Cam f={bf} d={bd} {...safe("low", [0, 0, 0], 0.3)} />
+        <Cam f={bf} d={bd} {...SW("low", [0, 0, 0])} />
       </>
     );
   }
   if (i === 1) {
     return (
       <>
-        <DayLights />
-        <StreetV3 />
+        <SuburbLights />
+        <SuburbStreet f={f} />
+        <Crowd4 f={f} />
         <Arthur pos={[0, 0, 0]} face="cry" head={[0.3, 0]} frame={f} tag={tg("$5", "grey", f, true)} />
-        <Cam f={bf} d={bd} {...safe("threeq", [0, 0, 0], -0.3)} />
+        <Cam f={bf} d={bd} {...SW("threeq", [0, 0, 0])} />
       </>
     );
   }
   if (i === 2) {
     return (
       <>
-        <DayLights />
-        <StreetV3 />
+        <SuburbLights />
+        <SuburbStreet f={f} />
+        <Crowd4 f={f} />
         <Arthur
-          pos={[1.8, 0, 0]}
-          rot={-1.2}
+          pos={[0, 0, 1.8]}
+          rot={Math.PI}
           face="cry"
           frame={f}
           tag={bf > 10 ? tg("ВЛАДЕЛЕЦ: ОН", "red", f, false, 0.55) : tg("$5", "grey", f, true)}
         />
-        <R6 hero skin="hustle" face="smug" pos={[-1.8, 0, 0]} rot={1.2} armL={[1.5, 0]} phone="market" frame={f} tag={BIG(f)} />
-        <Cam f={bf} d={bd} {...safe("front", [0, 0, 0], -0.2)} />
+        <R6 hero skin="hustle" face="smug" pos={[0, 0, -1.8]} rot={0} armL={[1.5, 0]} phone="market" frame={f} tag={BIG(f)} />
+        <Cam f={bf} d={bd} {...SW("two", [0, 0, 0], [0, 0, 0], { side: 1 })} />
       </>
     );
   }
@@ -555,7 +601,7 @@ const S11 = (f: number, d: number): React.ReactNode => {
       <Arthur pos={[0, -1.0, -1.6]} face="cry" frame={f} />
       <Notebook p={[0, 3.1, 0.2]} open={1} />
       <R6 hero skin="hustle" face="smug" pos={[2.6, 0, 0.8]} rot={-0.6} frame={f} tag={BIG(f)} />
-      <Cam f={bf} d={bd} {...safe("high", T, 0.2)} />
+      <Cam f={bf} d={bd} {...safe("high", T, 0.2, CLOSE)} />
     </>
   );
 };
@@ -572,21 +618,23 @@ const S12 = (f: number, d: number): React.ReactNode => {
   if (i === 0) {
     return (
       <>
-        <DayLights />
-        <StreetV3 />
-        <R6 hero skin="hustle" face="smug" armL={[0.3, 0.6]} armR={[0.3, 0.6]} frame={f} tag={BIG(f)} />
-        <Cam f={bf} d={bd} {...safe("front", [0, 0, 0], 0.2)} />
+        <SuburbLights />
+        <SuburbStreet f={f} />
+        <Crowd4 f={f} />
+        <R6 hero skin="hustle" face="smug" pos={[-4.5 + bf * WALK, 0, 0]} rot={Math.PI / 2} walk={bf * 0.22} swing={0.55} armL={[0.3, 0.6]} armR={[0.3, 0.6]} frame={f} tag={BIG(f)} />
+        <Cam f={bf} d={bd} {...SW("lead", [-4.5, 0, 0], [-4.5 + bd * WALK, 0, 0])} />
       </>
     );
   }
   if (i === 1) {
     return (
       <>
-        <DayLights />
-        <StreetV3 />
+        <SuburbLights />
+        <SuburbStreet f={f} />
+        <Crowd4 f={f} />
         <R6 hero skin="boss" face="rich_eyes" frame={f} tag={BIG(f)} />
         <Burst f={bf} c="#FFC93C" center={[0, 3.2, 0]} />
-        <Cam f={bf} d={bd} {...safe("low", [0, 0, 0], 0.3)} />
+        <Cam f={bf} d={bd} {...SW("low", [0, 0, 0])} />
       </>
     );
   }
@@ -597,7 +645,7 @@ const S12 = (f: number, d: number): React.ReactNode => {
         <DayLights />
         <PenthouseV3 />
         <R6 hero skin="boss" face="happy" pos={[0, 0, -4 + bf * 0.05]} rot={0.3} walk={bf * 0.22} frame={f} tag={BIG(f)} />
-        <Cam f={bf} d={bd} {...safe("wide", T, 0.2)} />
+        <Cam f={bf} d={bd} {...safe("wide", T, 0.2, CLOSE)} />
       </>
     );
   }
@@ -606,7 +654,7 @@ const S12 = (f: number, d: number): React.ReactNode => {
       <DayLights />
       <PenthouseV3 />
       {lying(f, "blink", BIG(f))}
-      <Cam f={bf} d={bd} {...safe("high", [-5, 0, -1], 0.2)} />
+      <Cam f={bf} d={bd} {...safe("high", [-5, 0, -1], 0.2, CLOSE)} />
     </>
   );
 };
@@ -626,7 +674,7 @@ const S13 = (f: number, d: number): React.ReactNode => {
       <>
         {env}
         {lying(f, "blink", BIG(f))}
-        <Cam f={bf} d={bd} {...safe("high", [-5, 0, -1], 0.2)} />
+        <Cam f={bf} d={bd} {...safe("high", [-5, 0, -1], 0.2, CLOSE)} />
       </>
     );
   }
@@ -635,7 +683,7 @@ const S13 = (f: number, d: number): React.ReactNode => {
       <>
         {env}
         {lying(f, "shocked", tg("ПРОДАНО", "red", f, true))}
-        <Cam f={bf} d={bd} {...safe("threeq", [-5, 0, -1], 0.2)} />
+        <Cam f={bf} d={bd} {...safe("threeq", [-5, 0, -1], 0.2, CLOSE)} />
       </>
     );
   }
@@ -643,7 +691,7 @@ const S13 = (f: number, d: number): React.ReactNode => {
     <>
       {env}
       <R6 hero skin="boss" face="shocked" pos={[-1, 0, 0]} frame={f} tag={tg("ПРОДАНО", "red", f, true)} />
-      <Cam f={bf} d={bd} a={[-1, 6.9, 6]} b={[-1, 6.9, 5.2]} la={[-1, 6.9, 0]} lb={[-1, 6.9, 0]} fov={42} />
+      <Cam f={bf} d={bd} {...safe("front", [-1, 0, 0], 0, CLOSE)} />
     </>
   );
 };
@@ -668,7 +716,7 @@ const S14 = (f: number, d: number): React.ReactNode => {
         <PenthouseV3 night />
         <Briefcase3 p={[ei(bf, 0, 30, 9.5, 4), 0, 0]} open={0} />
         <R6 hero skin="boss" face="surprised" pos={[0, 0, 0]} rot={(Math.PI / 2) * 0.8} frame={f} />
-        <Cam f={bf} d={bd} {...safe("low", [2, 0, 0], 0.2)} />
+        <Cam f={bf} d={bd} {...safe("low", [2, 0, 0], 0.2, CLOSE)} />
       </>
     );
   }
@@ -697,7 +745,7 @@ const S15 = (f: number, d: number): React.ReactNode => {
         <Shadow p={[0, 0, -3]} eyes={ei(bf, 10, 40)} />
         <Shadow p={[2.6, 0, -3]} eyes={ei(bf, 10, 40)} />
         <R6 hero skin="boss" face="shocked" frame={f} tag={tg("ПРОДАНО", "red", f, true)} />
-        <Cam f={bf} d={bd} {...safe("front", [0, 0, 0], 0.2)} />
+        <Cam f={bf} d={bd} {...safe("front", [0, 0, 0], 0.2, CLOSE)} />
       </>
     );
   }
@@ -711,13 +759,13 @@ const S15 = (f: number, d: number): React.ReactNode => {
         <Shadow p={[0, 0, z]} eyes={1} />
         <Shadow p={[2.6, 0, z]} eyes={1} />
         <R6 hero skin="boss" face="panic" frame={f} tag={tg("ПРОДАНО", "red", f, true)} />
-        <Cam f={bf} d={bd} {...safe("low", [0, 0, 0], -0.2)} />
+        <Cam f={bf} d={bd} {...safe("low", [0, 0, 0], -0.2, CLOSE)} />
       </>
     );
   }
   return (
     <>
-      <Cam f={bf} d={bd} {...safe("front", [0, 0, 0], 0)} />
+      <Cam f={bf} d={bd} {...safe("front", [0, 0, 0], 0, CLOSE)} />
     </>
   );
 };

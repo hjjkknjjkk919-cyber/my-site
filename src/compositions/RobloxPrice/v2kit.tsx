@@ -41,8 +41,8 @@ export type Kind = "front" | "low" | "high" | "side" | "threeq" | "wide";
 export const safe = (kind: Kind, T: V3, yaw = 0, o: Partial<CamP> & { dist?: number } = {}): CamP => {
   const D = (o.dist ?? 24) * (kind === "wide" ? 1.35 : 1);
   const ang = yaw + (kind === "side" ? Math.PI / 2 : kind === "threeq" ? 0.6 : kind === "low" ? -0.45 : kind === "high" ? 0.35 : 0);
-  const h = T[1] + (kind === "low" ? 1.0 : kind === "high" ? 15 : kind === "wide" ? 7 : 4.2);
-  const look: V3 = [T[0], T[1] + (kind === "high" ? 2.6 : kind === "low" ? 4.4 : 3.7), T[2]];
+  const h = T[1] + (kind === "low" ? 2.4 : kind === "high" ? 16 : kind === "wide" ? 11 : 8.5);
+  const look: V3 = [T[0], T[1] + (kind === "high" ? 2.2 : kind === "low" ? 4.4 : 3.1), T[2]];
   const at = (dd: number): V3 => [T[0] + Math.sin(ang) * dd, h, T[2] + Math.cos(ang) * dd];
   return { a: at(D), b: at(D * 0.94), la: look, lb: [look[0], look[1] + 0.15, look[2]], fov: 42, ...o };
 };
@@ -60,19 +60,19 @@ export const beat = (f: number, d: number, cuts: number[]) => {
    Дистанция ~16 ед. при FOV 55° → персонаж с ценником ≈ 40–45% высоты. face — угол rot для персонажа «лицом в камеру». */
 export type StreetKind = "lead" | "follow" | "threeq" | "high" | "low" | "establish" | "two";
 const OFF: Record<StreetKind, V3> = {
-  lead: [15, 5.0, 4.5], // спереди по ходу, камера отъезжает перед идущим
-  follow: [-14, 5.6, 4.0], // сзади-сбоку, едет следом
-  threeq: [11, 4.6, 10.5], // 3/4 спереди с края тротуара
-  high: [8, 13, 8], // сверху
-  low: [9, 1.1, 6.5], // снизу-сбоку
-  establish: [22, 8, 6], // общий вдоль улицы
-  two: [3, 4.8, 15.5], // двое лицом друг к другу (по X), камера сбоку с края тротуара
+  lead: [13, 10, 4.5], // спереди по ходу, камера отъезжает перед идущим
+  follow: [-12, 11, 4.0], // сзади-сбоку, едет следом
+  threeq: [10, 10, 9], // 3/4 спереди с края тротуара
+  high: [7, 17, 7], // сверху
+  low: [9, 2.6, 6.5], // снизу-сбоку
+  establish: [20, 15, 6], // общий вдоль улицы
+  two: [3, 10, 15], // двое лицом друг к другу (по X), камера сбоку с края тротуара
 };
 export const street = (kind: StreetKind, C0: V3, C1: V3 = C0, o: Partial<CamP> & { side?: 1 | -1 } = {}) => {
   const sx = o.side ?? 1; // 1 — камера со стороны +X, −1 — со стороны −X
   const v = OFF[kind];
   const off: V3 = [v[0] * sx, v[1], v[2]];
-  const head = kind === "high" ? 2.6 : kind === "low" ? 4.6 : 3.8;
+  const head = kind === "high" ? 2.2 : kind === "low" ? 4.4 : 3.0; // камера выше и смотрит на персонажа сверху вниз, как в Roblox
   const cam: CamP = {
     a: [C0[0] + off[0], C0[1] + off[1], C0[2] + off[2]],
     b: [C1[0] + off[0] * 0.94, C1[1] + off[1], C1[2] + off[2] * 0.94],

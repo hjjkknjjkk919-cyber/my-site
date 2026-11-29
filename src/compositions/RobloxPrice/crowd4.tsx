@@ -279,7 +279,7 @@ function Actor({ s, f }: { s: CrowdSpec; f: number }) {
 
 export const crowdPreset = (name: "street" | "plaza"): CrowdSpec[] => {
   if (name === "plaza") {
-    const R = 10;
+    const R = 17;
     const c = { cx: 0, cz: 0 };
     return [
       { kind: "walker", x: 0, z: 0, ring: { ...c, R, th0: 0, dir: 1 }, seed: 11 },
@@ -290,8 +290,8 @@ export const crowdPreset = (name: "street" | "plaza"): CrowdSpec[] => {
       { kind: "dogwalker", x: 0, z: 0, ring: { ...c, R, th0: 2.2, dir: 1 }, seed: 16 },
       { kind: "talkers", x: -4, z: -4, seed: 17 },
       { kind: "bench", x: 6, z: -6, yaw: Math.atan2(-6, 6), seed: 18 },
-      { kind: "phone", x: 8, z: 4, yaw: Math.atan2(-8, -4), seed: 19 },
-      { kind: "pointer", x: -7, z: 7, seed: 20 },
+      { kind: "phone", x: -9, z: -9, yaw: Math.atan2(9, 9), seed: 19 },
+      { kind: "pointer", x: -11, z: -6, seed: 20 },
     ];
   }
   return [
@@ -302,8 +302,8 @@ export const crowdPreset = (name: "street" | "plaza"): CrowdSpec[] => {
     { kind: "kid", x: -15, z: -4.2, dir: 1, seed: 4 },
     { kind: "dogwalker", x: 30, z: -4.8, dir: -1, seed: 5 },
     { kind: "stroller", x: -36, z: -4.5, dir: 1, seed: 6 },
-    { kind: "phone", x: -2, z: -4.6, seed: 7 },
-    { kind: "talkers", x: 12, z: -4.6, seed: 8 },
+    { kind: "phone", x: -24, z: -5.0, seed: 7 },
+    { kind: "talkers", x: 27, z: -5.0, seed: 8 },
     // южный тротуар (z ∈ [21, 25])
     { kind: "walker", x: -30, z: 22.5, dir: 1, seed: 9 },
     { kind: "jogger", x: 10, z: 23.5, dir: -1, seed: 10 },
