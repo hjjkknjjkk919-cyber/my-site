@@ -21,13 +21,13 @@ const PRE: Record<string, Preset> = {
   void: { bg: "#030305", fog: [6, 22], sky: "#203050", gnd: "#000", hemi: 0.18, sun: "#9fb4ff", sunI: 0.9, sunP: [3, 10, 12], amb: 0.04 },
 };
 
-export const Lights = ({ kind, flash = 0 }: { kind: keyof typeof PRE; flash?: number }) => {
+export const Lights = ({ kind, flash = 0, noBg = false }: { kind: keyof typeof PRE; flash?: number; noBg?: boolean }) => {
   const p = PRE[kind];
   const bg = new THREE.Color(p.bg).lerp(new THREE.Color("#ffffff"), flash);
   return (
     <>
-      <color attach="background" args={[bg]} />
-      <fog attach="fog" args={[bg, p.fog[0], p.fog[1]]} />
+      {!noBg && <color attach="background" args={[bg]} />}
+      {!noBg && <fog attach="fog" args={[bg, p.fog[0], p.fog[1]]} />}
       <hemisphereLight args={[p.sky, p.gnd, p.hemi + flash * 2]} />
       <ambientLight intensity={p.amb} />
       <directionalLight

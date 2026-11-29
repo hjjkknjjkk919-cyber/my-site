@@ -15,8 +15,8 @@ import { tagTex, type TagStyle } from "./tex";
    3 скина, 16 планов, пословные субтитры с горизонтальным motion blur. ══ */
 export const RBX_FRAMES = 1200;
 const W = 1080, H = 1920;
-const fNorm = loadFont("normal", { weights: ["900"], subsets: ["cyrillic", "latin"] });
-const fIt = loadFont("italic", { weights: ["900"], subsets: ["cyrillic", "latin"] });
+export const fNorm = loadFont("normal", { weights: ["900"], subsets: ["cyrillic", "latin"] });
+export const fIt = loadFont("italic", { weights: ["900"], subsets: ["cyrillic", "latin"] });
 
 const EIO = Easing.inOut(Easing.cubic);
 const ei = (t: number, a: number, b: number, from = 0, to = 1) => interpolate(t, [a, b], [from, to], { easing: EIO, extrapolateLeft: "clamp", extrapolateRight: "clamp" });
