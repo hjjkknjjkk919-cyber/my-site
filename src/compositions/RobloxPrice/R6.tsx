@@ -2,6 +2,7 @@ import React, { useLayoutEffect, useRef } from "react";
 import { useThree } from "@react-three/fiber";
 import { RoundedBox } from "@react-three/drei";
 import * as THREE from "three";
+import { Model } from "./Model";
 import { billTex, coinTex, faceTex, knitTex, phoneTex, tagTex, type Face, type TagStyle } from "./tex";
 
 /* ══ R6-риг (Roblox-пропорции): ноги 1×2×1, торс 2×2×1, руки 1×2×1, голова 1.25×1.2×1.2.
@@ -23,6 +24,7 @@ export type R6P = {
   head?: [number, number]; // [кивок, поворот]
   lean?: number;
   kneel?: number;
+  sit?: number; // 0..1 — сидит (ноги вперёд, таз опущен на 1.9)
   frame?: number;
   tag?: TagSpec;
   phone?: "buy" | "market" | "dark" | "rules" | null;
@@ -191,6 +193,7 @@ export const R6 = (p: R6P) => {
   const walking = p.walk !== undefined;
   const legA = walking ? Math.sin(ph) * sw : 0;
   const k = p.kneel ?? 0;
+  const st = p.sit ?? 0;
   const breathe = Math.sin(f * 0.09) * 0.025;
   const bob = walking ? Math.abs(Math.cos(ph)) * 0.12 : 0;
   const aL = p.armL ?? [0, 0];
@@ -243,10 +246,10 @@ export const R6 = (p: R6P) => {
 
   return (
     <group position={p.pos} rotation={[0, p.rot ?? 0, p.upside ? Math.PI : 0]} scale={p.scale ?? 1}>
-      <group position={[0, bob - k * 1.5, 0]}>
+      <group position={[0, bob - k * 1.5 - st * 1.9, 0]}>
         {/* ноги: пивот в тазобедренном суставе; при коленях — назад горизонтально, целые */}
         {[-1, 1].map((s) => (
-          <group key={s} position={[s * 0.5, 2, 0]} rotation={[k * 1.45 + (walking ? s * legA : 0), 0, 0]}>
+          <group key={s} position={[s * 0.5, 2, 0]} rotation={[k * 1.45 - st * 1.5 + (walking ? s * legA : 0), 0, 0]}>
             <Part s={[0.98, 1.65, 0.98]} p={[0, -0.85, 0]} c={L.pants} />
             <Part s={[1.0, 0.4, 1.06]} p={[0, -1.8, 0.03]} c={L.shoes} />
           </group>
@@ -313,55 +316,17 @@ export const R6 = (p: R6P) => {
                 </mesh>
                 {p.hero ? (
                   <>
-                    {/* асимметричная гладкая чёлка (над бровями, не закрывает глаза) */}
-                    <RoundedBox args={[0.78, 0.2, 0.16]} radius={0.08} smoothness={4} position={[-0.2, 0.34, 0.6]} rotation={[0, 0, 0.2]} castShadow>
-                      <meshStandardMaterial color="#231d2b" roughness={0.45} />
-                    </RoundedBox>
-                    <RoundedBox args={[0.3, 0.3, 0.14]} radius={0.12} smoothness={4} position={[0.3, 0.3, 0.6]} rotation={[0, 0, -0.35]} castShadow>
-                      <meshStandardMaterial color="#231d2b" roughness={0.45} />
-                    </RoundedBox>
-                    <RoundedBox args={[0.16, 0.44, 0.62]} radius={0.07} smoothness={4} position={[-0.66, 0.16, 0.08]} castShadow>
-                      <meshStandardMaterial color="#231d2b" roughness={0.45} />
-                    </RoundedBox>
-                    <RoundedBox args={[0.16, 0.32, 0.62]} radius={0.07} smoothness={4} position={[0.66, 0.22, 0.08]} castShadow>
-                      <meshStandardMaterial color="#231d2b" roughness={0.45} />
-                    </RoundedBox>
-                    {/* бини с рожками */}
-                    <Part s={[1.4, 0.2, 1.36]} p={[0, 0.4, 0]} c="#26262d" rad={0.08} />
-                    <Part s={[1.32, 0.46, 1.28]} p={[0, 0.66, -0.02]} c="#141418" rad={0.2} />
-                    {[-1, 1].map((s) => (
-                      <mesh key={s} position={[s * 0.4, 1.0, 0]} rotation={[0, 0, -s * 0.35]} castShadow>
-                        <coneGeometry args={[0.15, 0.36, 12]} />
-                        <meshStandardMaterial color="#141418" roughness={0.55} />
-                      </mesh>
-                    ))}
-                    {/* неоновый визор на лбу */}
-                    <Part s={[1.16, 0.2, 0.12]} p={[0, 0.56, 0.7]} c="#06424c" e="#00F0FF" ei={0.35} r={0.1} m={0.3} rad={0.06} />
-                    <Part s={[1.0, 0.035, 0.02]} p={[0, 0.6, 0.765]} c="#00F0FF" e="#00F0FF" ei={1.6} rad={0.01} />
-                    <Part s={[1.46, 0.08, 1.42]} p={[0, 0.56, 0]} c="#0b0b0e" rad={0.04} />
+                    {/* Blender: взъерошенная чёлка, вязаная бини с рожками, изогнутый неоновый визор */}
+                    <Model name="bangs" />
+                    <Model name="beanie" />
+                    <Model name="visor" />
                   </>
                 ) : (
                   <>
-                    {/* гладкие волосы-меши */}
-                    <RoundedBox args={[1.36, 0.5, 1.32]} radius={0.24} smoothness={4} position={[0, 0.5, -0.04]} castShadow>
-                      <meshStandardMaterial color={hair} roughness={0.45} />
-                    </RoundedBox>
+                    {/* Blender: гладкие волосы / кепка (цвет — из пропсов) */}
+                    {p.hairStyle === "cap" ? <Model name="cap" color={p.tint ?? "#d83b3b"} /> : <Model name="hair_short" color={hair} />}
                     {p.hairStyle === "long" && (
                       <RoundedBox args={[1.38, 1.2, 0.5]} radius={0.22} smoothness={4} position={[0, -0.05, -0.48]} castShadow>
-                        <meshStandardMaterial color={hair} roughness={0.45} />
-                      </RoundedBox>
-                    )}
-                    {p.hairStyle === "cap" ? (
-                      <>
-                        <RoundedBox args={[1.4, 0.4, 1.36]} radius={0.18} smoothness={4} position={[0, 0.66, -0.02]} castShadow>
-                          <meshStandardMaterial color={p.tint ?? "#d83b3b"} roughness={0.6} />
-                        </RoundedBox>
-                        <RoundedBox args={[1.1, 0.08, 0.6]} radius={0.04} smoothness={3} position={[0, 0.5, 0.8]} castShadow>
-                          <meshStandardMaterial color={p.tint ?? "#d83b3b"} roughness={0.6} />
-                        </RoundedBox>
-                      </>
-                    ) : (
-                      <RoundedBox args={[0.9, 0.2, 0.16]} radius={0.09} smoothness={4} position={[-0.15, 0.38, 0.6]} rotation={[0, 0, 0.12]} castShadow>
                         <meshStandardMaterial color={hair} roughness={0.45} />
                       </RoundedBox>
                     )}
@@ -371,7 +336,9 @@ export const R6 = (p: R6P) => {
                 {p.skin === "rich" && <Part s={[1.05, 0.22, 0.08]} p={[0, 0.06, 0.64]} c="#0b0b0b" r={0.15} m={0.4} rad={0.05} />}
                 {p.skin === "boss" && p.hero && (
                   <group position={[0, 1.55 + (p.crownY ?? 0) + Math.sin(f * 0.1) * 0.08, 0]}>
-                    <Crown spin={p.crownSpin ?? f * 0.04} />
+                    <group rotation={[0, p.crownSpin ?? f * 0.04, 0]}>
+                      <Model name="crown" />
+                    </group>
                   </group>
                 )}
               </group>

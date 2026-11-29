@@ -2,7 +2,8 @@ import React from "react";
 import { RoundedBox } from "@react-three/drei";
 import * as THREE from "three";
 import { glassTex, signTex } from "./tex";
-import { Building, CityBelow, Car, Lamp, Tree } from "./world";
+import { Building, CityBelow } from "./world";
+import { Model } from "./Model";
 import type { V3 } from "./R6";
 
 /* ══ Мир 3D для Roblox-ролика: улица, квартира, пентхаус, ночь/день, площадь, школа. Всё детерминировано. ══ */
@@ -303,16 +304,19 @@ export const StreetV3 = ({ night = false, f = 0 }: { night?: boolean; f?: number
     ))}
 
     {/* передний план: скамейки, урны, гидранты, фонари */}
-    <Bench p={[-30, 0, -1.5]} />
-    <Bench p={[-10, 0, -1.5]} />
-    <Bench p={[14, 0, -1.5]} />
-    <Bin p={[-27, 0, 3.6]} />
-    <Bin p={[9, 0, 3.6]} />
-    <Bin p={[27, 0, 3.6]} />
-    <Hydrant p={[-9, 0.5, 3.4]} />
-    <Hydrant p={[30, 0.5, 3.4]} />
+    <Model name="bench" p={[-30, 0, -1.5]} />
+    <Model name="bench" p={[-10, 0, -1.5]} />
+    <Model name="bench" p={[14, 0, -1.5]} />
+    <Model name="bin" p={[-27, 0, 3.6]} />
+    <Model name="bin" p={[9, 0, 3.6]} />
+    <Model name="bin" p={[27, 0, 3.6]} />
+    <Model name="hydrant" p={[-9, 0, 3.4]} />
+    <Model name="hydrant" p={[30, 0, 3.4]} />
     {[-36, -20, -10, 10, 20, 36].map((x) => (
-      <Lamp key={`l${x}`} p={[x, 0.5, 4.2]} on={night ? 1 : 0.3} />
+      <group key={`l${x}`}>
+        <Model name="lamp" p={[x, 0, 4.2]} rot={Math.PI} />
+        {night && <pointLight position={[x, 6.2, 4.2]} color="#ffd98a" intensity={14} distance={10} />}
+      </group>
     ))}
 
     {/* средний план: 9 домов, вывески, подоконники */}
@@ -334,11 +338,11 @@ export const StreetV3 = ({ night = false, f = 0 }: { night?: boolean; f?: number
       );
     })}
     {[-44, -24, -12, 13, 34].map((x) => (
-      <Tree key={`t${x}`} p={[x, 0, -7.5]} s={0.9} />
+      <Model key={`t${x}`} name="tree" p={[x, 0, -7.5]} s={0.95} />
     ))}
-    <Car p={[-30, 0, 9.5]} c="#2f6fd6" />
-    <Car p={[17, 0, 9.5]} c="#d64545" />
-    <Car p={[-22, 0, 15]} c="#f0c419" sport />
+    <Model name="car" p={[-30, 0, 9.5]} />
+    <Model name="car" p={[17, 0, 9.5]} color={undefined} />
+    <Model name="sportscar" p={[-22, 0, 15]} rot={Math.PI} />
 
     {/* дальний план: небоскрёбы и облака */}
     {SKYLINE.map((b, i) => (
@@ -405,13 +409,8 @@ export const HomeInterior = ({ f = 0 }: { f?: number }) => (
       <meshStandardMaterial map={rugTex()} roughness={0.95} />
     </mesh>
 
-    {/* диван (бирюзовый) */}
-    <Blk s={[7, 1.2, 2.8]} p={[-4, 1.2, -5.2]} c="#2a8c8c" r={0.9} />
-    <Blk s={[7, 2.6, 0.9]} p={[-4, 2.9, -6.4]} c="#2a8c8c" r={0.9} />
-    <Blk s={[0.9, 2.4, 2.8]} p={[-7.05, 1.9, -5.2]} c="#237575" r={0.9} />
-    <Blk s={[0.9, 2.4, 2.8]} p={[-0.95, 1.9, -5.2]} c="#237575" r={0.9} />
-    <Blk s={[3.1, 0.4, 2.4]} p={[-5.6, 1.9, -5.0]} c="#3aa3a3" r={0.95} />
-    <Blk s={[3.1, 0.4, 2.4]} p={[-2.4, 1.9, -5.0]} c="#3aa3a3" r={0.95} />
+    {/* диван (Blender) */}
+    <Model name="sofa" p={[-4, 0, -5.6]} s={1.35} />
 
     {/* книжный шкаф в левом углу */}
     <Blk s={[4, 7, 0.3]} p={[-8.8, 3.5, -7.85]} c="#7a5230" r={0.7} />
@@ -507,13 +506,8 @@ export const PenthouseV3 = ({ night = false, bolt = 0 }: { night?: boolean; bolt
       <CityBelow night={night} />
     </group>
 
-    {/* кровать: x≈-5 */}
-    <Blk s={[6.4, 1.4, 8.6]} p={[-5, 0.7, -2.2]} c="#2b2420" r={0.5} />
-    <Blk s={[6.6, 3.4, 0.4]} p={[-5, 1.7, -6.3]} c="#2b2420" r={0.5} />
-    <Blk s={[6, 1.0, 8]} p={[-5, 1.9, -2.2]} c="#f5f5f0" r={0.9} />
-    <Blk s={[2.4, 0.6, 1.3]} p={[-6.4, 2.6, -5.2]} c="#ffffff" r={0.95} />
-    <Blk s={[2.4, 0.6, 1.3]} p={[-3.6, 2.6, -5.2]} c="#ffffff" r={0.95} />
-    <Blk s={[6.3, 0.3, 5.2]} p={[-5, 2.45, -0.6]} c="#d4a53a" m={0.2} r={0.5} />
+    {/* кровать (Blender): изголовье к окну */}
+    <Model name="bed" p={[-5, 0, -2.2]} />
 
     {/* тумбочка с тёплой лампой */}
     <Blk s={[1.6, 1.4, 1.6]} p={[-9.3, 0.7, -5.5]} c="#2b2420" r={0.5} />
@@ -614,13 +608,13 @@ export const Plaza = ({ f = 0 }: { f?: number }) => {
       </mesh>
 
       {/* 4 скамейки вокруг фонтана */}
-      <Bench p={[-4 + 7, 0, -6]} rot={Math.PI / 2} />
-      <Bench p={[-4 - 7, 0, -6]} rot={Math.PI / 2} />
-      <Bench p={[-4, 0, -6 + 7]} />
-      <Bench p={[-4, 0, -6 - 7]} />
+      <Model name="bench" p={[-4 + 7, 0, -6]} rot={Math.PI / 2} />
+      <Model name="bench" p={[-4 - 7, 0, -6]} rot={Math.PI / 2} />
+      <Model name="bench" p={[-4, 0, -6 + 7]} />
+      <Model name="bench" p={[-4, 0, -6 - 7]} />
 
-      <Tree p={[-15, 0, -3]} />
-      <Tree p={[11, 0, -14]} />
+      <Model name="tree" p={[-15, 0, -3]} />
+      <Model name="tree" p={[11, 0, -14]} />
 
       {/* ряд домов позади */}
       {Array.from({ length: 5 }, (_, i) => (

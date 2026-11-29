@@ -54,3 +54,33 @@ export const beat = (f: number, d: number, cuts: number[]) => {
   const end = i + 1 < cuts.length ? cuts[i + 1] : d;
   return { i, bf: f - cuts[i], bd: end - cuts[i] };
 };
+
+/* ── Камера «как в кино» на тротуаре (v3): стоит на дорожке для пешеходов, смотрит вдоль улицы под углом,
+   едет вместе с персонажем от C0 (начало плана) к C1 (конец плана). Улица идёт вдоль X, тротуар z∈[-6,6], дорога z>6.
+   Дистанция ~16 ед. при FOV 55° → персонаж с ценником ≈ 40–45% высоты. face — угол rot для персонажа «лицом в камеру». */
+export type StreetKind = "lead" | "follow" | "threeq" | "high" | "low" | "establish" | "two";
+const OFF: Record<StreetKind, V3> = {
+  lead: [15, 5.0, 4.5], // спереди по ходу, камера отъезжает перед идущим
+  follow: [-14, 5.6, 4.0], // сзади-сбоку, едет следом
+  threeq: [11, 4.6, 10.5], // 3/4 спереди с края тротуара
+  high: [8, 13, 8], // сверху
+  low: [9, 1.1, 6.5], // снизу-сбоку
+  establish: [22, 8, 6], // общий вдоль улицы
+  two: [3, 4.8, 15.5], // двое лицом друг к другу (по X), камера сбоку с края тротуара
+};
+export const street = (kind: StreetKind, C0: V3, C1: V3 = C0, o: Partial<CamP> & { side?: 1 | -1 } = {}) => {
+  const sx = o.side ?? 1; // 1 — камера со стороны +X, −1 — со стороны −X
+  const v = OFF[kind];
+  const off: V3 = [v[0] * sx, v[1], v[2]];
+  const head = kind === "high" ? 2.6 : kind === "low" ? 4.6 : 3.8;
+  const cam: CamP = {
+    a: [C0[0] + off[0], C0[1] + off[1], C0[2] + off[2]],
+    b: [C1[0] + off[0] * 0.94, C1[1] + off[1], C1[2] + off[2] * 0.94],
+    la: [C0[0], C0[1] + head, C0[2]],
+    lb: [C1[0], C1[1] + head + 0.1, C1[2]],
+    fov: 55,
+    ...o,
+  };
+  const face = Math.atan2(off[0], off[2]);
+  return { cam, face };
+};
