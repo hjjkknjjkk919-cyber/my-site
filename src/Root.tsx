@@ -7,6 +7,7 @@ import { GostTest, GOST_TEST_FRAMES } from "./train/Gost";
 import { Ep1Test, EP1_TEST_FRAMES } from "./train/Ep1Test";
 import { Ep1, EP1_FRAMES } from "./train/Ep1";
 import { DontOpen1, DO1_FRAMES } from "./dontopen/DontOpen";
+import { Street1, ST1_FRAMES } from "./street/Street1";
 import { Pelmeni43, PEL_FRAMES } from "./pelmeni/Pelmeni43";
 import { PUSH_FRAMES, Pushistik1 } from "./compositions/Pushistik/Pushistik1";
 import { Avatar } from "./compositions/Avatar/Avatar";
@@ -56,6 +57,7 @@ export const Root = () => (
     <Composition id="NuansEp2" component={NuansEp2} width={1080} height={1920} fps={30} durationInFrames={NUANS2_FRAMES} />
     <Composition id="AvitoWardrobe" component={AvitoWardrobe} width={1080} height={1920} fps={30} durationInFrames={AVITO_DEFAULT_FRAMES} defaultProps={{ durs: [] as number[] }} calculateMetadata={calcAvitoMetadata} />
     <Composition id="Pelmeni43" component={Pelmeni43} width={1080} height={1920} fps={30} durationInFrames={PEL_FRAMES} />
+    <Composition id="Street1" component={Street1} width={1080} height={1920} fps={30} durationInFrames={ST1_FRAMES} />
     <Composition id="DontOpen1" component={DontOpen1} width={1080} height={1920} fps={30} durationInFrames={DO1_FRAMES} />
     <Composition id="Ep1" component={Ep1} width={1080} height={1920} fps={30} durationInFrames={EP1_FRAMES} />
   </>
