@@ -6,7 +6,8 @@ import * as THREE from "three";
 import WORDS from "../../data/v3_words.json";
 import LINES from "../../data/v3_lines.json";
 import { fIt, fNorm } from "./RobloxPrice";
-import { SCENES_V3 as SCENES_V2, FX_V3 as FX_V2, POPUPS_V3 as POPUPS_V2 } from "./scenesV3";
+import { SCENES_V3 as SCENES_V2, FX_V3 as FX_V2, POPUPS_V3 as POPUPS_V2, DIO_V3 } from "./scenesV3";
+import { DioramaCSS } from "./Diorama";
 import { ProtonBurst, type ProtonPreset } from "./ProtonFx";
 
 /* ══ «Ценник над головой» v3 (out/price_tag_v3.mp4, ~60 с, Lego-головы, диорама, толпы): 1080×1920, 30 fps, 16 сцен = 16 фраз (scripts/price_v2_audio.py).
@@ -196,6 +197,7 @@ export const PriceTagV3 = () => {
         </ThreeCanvas>
         </AbsoluteFill>
       )}
+      {DIO_V3.some(([li, a, b]) => si === li && local >= a && local < b) && <DioramaCSS blur={6} />}
       <AbsoluteFill style={{ background: "radial-gradient(ellipse at 50% 47%, rgba(0,0,0,0) 52%, rgba(10,5,20,.32) 100%)", pointerEvents: "none" }} />
       <Grain frame={frame} />
       {punch > 0.05 && <AbsoluteFill style={{ background: "#fff", opacity: punch * 0.55, pointerEvents: "none" }} />}

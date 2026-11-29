@@ -20,6 +20,7 @@ import { EP3_FRAMES, NuansEp3 } from "./compositions/NuansEp3/Ep3";
 import { PRICE_FRAMES, PriceTag } from "./compositions/PriceTag/PriceTag";
 import { RBX_FRAMES, RobloxPrice } from "./compositions/RobloxPrice/RobloxPrice";
 import { PriceTagV2, V2_FRAMES } from "./compositions/RobloxPrice/PriceTagV2";
+import { PriceTagV3, V3_FRAMES } from "./compositions/RobloxPrice/PriceTagV3";
 import { GlbTest } from "./compositions/RobloxPrice/GlbTest";
 import { RoomTest } from "./compositions/RobloxPrice/RoomTest";
 import { BRAND_DEFAULT, RbxAvatar, RbxBanner, RbxCover } from "./compositions/RobloxPrice/Brand";
@@ -56,6 +57,7 @@ export const Root = () => (
     <Still id="RbxCover" component={RbxCover} width={1080} height={1920} defaultProps={BRAND_DEFAULT} />
     {[0, 1, 2, 3, 4].map((i) => <Still key={i} id={`RoomTest${i}`} component={RoomTest} width={540} height={960} defaultProps={{ i }} />)}
     <Still id="GlbTest" component={GlbTest} width={1200} height={960} />
+    <Composition id="PriceTagV3" component={PriceTagV3} width={1080} height={1920} fps={30} durationInFrames={V3_FRAMES} />
     <Composition id="PriceTagV2" component={PriceTagV2} width={1080} height={1920} fps={30} durationInFrames={V2_FRAMES} />
     <Composition id="RobloxPriceTag" component={RobloxPrice} width={1080} height={1920} fps={30} durationInFrames={RBX_FRAMES} />
     <Composition id="NuansEp3" component={NuansEp3} width={1080} height={1920} fps={30} durationInFrames={EP3_FRAMES} />
