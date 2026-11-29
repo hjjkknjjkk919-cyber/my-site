@@ -7,6 +7,7 @@ import WORDS from "../../data/v2_words.json";
 import LINES from "../../data/v2_lines.json";
 import { fIt, fNorm } from "./RobloxPrice";
 import { SCENES_V2, FX_V2, POPUPS_V2 } from "./scenesV2";
+import { ProtonBurst, type ProtonPreset } from "./ProtonFx";
 
 /* ══ «Ценник над головой» v2 (out/price_tag_v2.mp4): 1080×1920, 30 fps, 16 сцен = 16 фраз (scripts/price_v2_audio.py).
    Сцена N начинается со своей фразы; ролик обрывается ровно в конце дорожки (без чёрного хвоста). ══ */
@@ -145,6 +146,18 @@ const Grain = ({ frame }: { frame: number }) => {
   return <AbsoluteFill style={{ backgroundImage: `url(${url})`, backgroundPosition: `${(frame * 97) % 256}px ${(frame * 53) % 256}px`, mixBlendMode: "overlay", opacity: 0.07, pointerEvents: "none" }} />;
 };
 
+/* частицы Proton (детерминированный 2D-слой): [сцена, локальный кадр, пресет, x, y, длительность] */
+const BURSTS: [number, number, ProtonPreset, number, number, number][] = [
+  [7, 6, "sparks", 560, 1020, 30],
+  [8, 8, "cyan", 540, 880, 50],
+  [10, 98, "smoke", 540, 900, 60],
+  [10, 98, "sparks", 540, 880, 30],
+  [11, 191, "money", 540, 0, 90],
+  [12, 68, "gold", 540, 860, 60],
+  [14, 112, "money", 540, 0, 44],
+  [15, 124, "smoke", 540, 1500, 51],
+];
+
 export const PriceTagV2 = () => {
   const frame = useCurrentFrame();
   const [handle] = useState(() => delayRender("fonts"));
@@ -187,6 +200,9 @@ export const PriceTagV2 = () => {
       <Grain frame={frame} />
       {punch > 0.05 && <AbsoluteFill style={{ background: "#fff", opacity: punch * 0.55, pointerEvents: "none" }} />}
       {card && <Card f={local - CARD_AT} frame={frame} />}
+      {BURSTS.map(([li, f0, preset, x, y, dur], k) => (
+        <ProtonBurst key={k} frame={frame} start={V2_B[li] + f0} preset={preset} x={x} y={y} duration={dur} />
+      ))}
       <FxLayer frame={frame} />
       <Subs frame={frame} />
       <Audio src={staticFile("price_v2/audio_mix.wav")} />
