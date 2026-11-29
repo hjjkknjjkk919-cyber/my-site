@@ -956,17 +956,17 @@ const Kamorka = ({ t, flicker }: { t: number; flicker: number }) => {
       {[-1.85, -1.6, -1.35, -1.1].map((x, i) => <Cyl key={x} p={[x, 2.42, -1.85]} r={0.06} h={0.2} c={["#8a9a7a", "#b0a080", "#7a8a9a", "#9a7a6a"][i]} />)}
       {/* гвоздь и связка ключей — одного ключа нет */}
       <Cyl p={[-2.18, 1.66, -0.6]} r={0.012} h={0.08} c="#2a2a26" rot={[0, 0, Math.PI / 2]} />
-      <group position={[-2.16, 1.6, -0.6]} rotation={[sway, 0, 0]}>
-        <mesh rotation={[0, Math.PI / 2, 0]} material={M("#a8a59a")}><torusGeometry args={[0.07, 0.008, 6, 20]} /></mesh>
+      <group position={[-2.16, 1.6, -0.6]} rotation={[sway, 0, 0]} scale={1.8}>
+        <mesh rotation={[0, Math.PI / 2, 0]} material={M("#4e4c47")}><torusGeometry args={[0.07, 0.008, 6, 20]} /></mesh>
         {[-0.9, -0.45, 0.45, 0.9].map((a, i) => (
           <group key={i} position={[0, -0.07 * Math.cos(a), 0.07 * Math.sin(a)]} rotation={[a * 0.6, 0, 0]}>
-            <Box p={[0, -0.07, 0]} s={[0.006, 0.12, 0.025]} c={i % 2 ? "#c9a85c" : "#a8a59a"} />
-            <Cyl p={[0, 0, 0]} r={0.022} h={0.006} c={i % 2 ? "#c9a85c" : "#a8a59a"} rot={[0, 0, Math.PI / 2]} />
+            <Box p={[0, -0.07, 0]} s={[0.006, 0.12, 0.025]} c={i % 2 ? "#b8862a" : "#6c6a63"} />
+            <Cyl p={[0, 0, 0]} r={0.022} h={0.006} c={i % 2 ? "#b8862a" : "#6c6a63"} rot={[0, 0, Math.PI / 2]} />
           </group>
         ))}
       </group>
       {/* «тень» пропавшего ключа на пыльной стене */}
-      <Plane p={[-2.195, 1.47, -0.6]} s={[0.05, 0.14]} r={[0, Math.PI / 2, 0]} c="#cfc6ae" />
+      <Plane p={[-2.195, 1.36, -0.6]} s={[0.09, 0.26]} r={[0, Math.PI / 2, 0]} c="#e6e0cf" />
       <Cyl p={[1.85, 0.9, 1.2]} r={0.025} h={1.8} c="#7d5e40" rot={[0, 0, 0.12]} />
       <mesh position={[1.75, 0.15, 1.2]} rotation={[0, 0, 0.12]} material={M("#8f7444")}><coneGeometry args={[0.18, 0.4, 8]} /></mesh>
       <Box p={[2.0, 0.7, 0.4]} s={[0.05, 1.3, 0.25]} c="#5a5a52" r={[0, 0, 0.1]} />

@@ -34,9 +34,9 @@ const walk = (t: number, amp = 1): Pose => {
   return { lHip: ph * 14, rHip: -ph * 14, lKn: Math.max(0, -ph) * 30, rKn: Math.max(0, ph) * 30, bob: -Math.abs(ph) * 10 };
 };
 const GARAGE_CROWD: Person[] = [
-  { x: 440, y: 1168, h: 270, seed: 1, cig: true }, { x: 520, y: 1160, h: 262, seed: 2, back: true }, { x: 640, y: 1162, h: 265, seed: 3, flip: true },
+  { x: 440, y: 1168, h: 270, seed: 1, cig: true }, { x: 640, y: 1162, h: 265, seed: 3, flip: true },
   { x: 730, y: 1172, h: 280, seed: 4, cig: true, flip: true }, { x: 360, y: 1215, h: 340, seed: 5, flip: true }, { x: 840, y: 1225, h: 350, seed: 6 },
-  { x: 930, y: 1300, h: 430, seed: 7, flip: true, cig: true }, { x: 230, y: 1290, h: 420, seed: 8 }, { x: 760, y: 1440, h: 600, seed: 9, back: true },
+  { x: 930, y: 1300, h: 430, seed: 7, flip: true, cig: true }, { x: 230, y: 1290, h: 420, seed: 8 }, { x: 990, y: 1440, h: 600, seed: 9, back: true },
 ];
 const BUGOR_CROWD: Person[] = [
   { x: 150, y: 1400, h: 720, seed: 11, cig: true }, { x: 330, y: 1280, h: 560, seed: 12 }, { x: 770, y: 1270, h: 560, seed: 13, flip: true },
@@ -161,7 +161,7 @@ const SHOTS: Shot[] = [
     ),
   },
   // 11 связка ключей — одного нет
-  { loc: "kamorka", light: "dusk", a: [[-1.25, 1.66, -0.15], [-1.96, 1.56, -0.6]], b: [[-1.55, 1.62, -0.4], [-1.96, 1.56, -0.6]], fov: 45, punch: "push", label: "СУББОТА · 17:40", flicker: 0.3 },
+  { loc: "kamorka", light: "dusk", a: [[-1.2, 1.5, -0.3], [-2.16, 1.45, -0.6]], b: [[-1.2, 1.5, -0.3], [-2.16, 1.45, -0.6]], fov: 45, punch: "push", label: "СУББОТА · 17:40", flicker: 0.3 },
   // 12 Саша крупно: «Ты знаешь, кто»
   {
     loc: "kamorka", light: "dusk", a: [[0.6, 1.6, 1.4], [-2, 1.7, 0.6]], b: [[0.4, 1.6, 1.3], [-2, 1.7, 0.6]], fov: 50, punch: "none", label: "СУББОТА · 17:41", flicker: 0.1, zoom: 0.04,
@@ -220,10 +220,10 @@ const shotAt = (t: number) => {
 };
 
 const camOf = (sh: Shot, tl: number, dur: number, t: number) => {
-  const k = io(clamp(tl / dur));
+  const k = 0.5; // статичная камера
   let pos = lerp3(sh.a[0], sh.b[0], k);
   let tgt = lerp3(sh.a[1], sh.b[1], k);
-  const p = 1 - out3(clamp(tl / 0.45));
+  const p = 0;
   const dir = new THREE.Vector3(tgt[0] - pos[0], tgt[1] - pos[1], tgt[2] - pos[2]);
   if (sh.punch === "push" && p > 0) pos = [pos[0] - dir.x * 0.35 * p, pos[1] - dir.y * 0.35 * p, pos[2] - dir.z * 0.35 * p];
   if (sh.punch === "whip" && p > 0) {
@@ -231,7 +231,7 @@ const camOf = (sh: Shot, tl: number, dur: number, t: number) => {
     tgt = [tgt[0] - r.x, tgt[1], tgt[2] - r.z];
   }
   // «ручная» камера
-  const hx = Math.sin(t * 0.9) * 0.012 + Math.sin(t * 2.3) * 0.006, hy = Math.sin(t * 1.3) * 0.01;
+  const hx = 0, hy = 0;
   tgt = [tgt[0] + hx * dir.length() * 0.2, tgt[1] + hy * dir.length() * 0.2, tgt[2]];
   return { pos, tgt, p, k };
 };
@@ -348,7 +348,7 @@ export const Seans1: React.FC = () => {
       {t < 3.6 && (
         <div style={{ position: "absolute", top: 210, left: 54, fontFamily: RUSSO, fontSize: 34, color: "#ffcf4a", opacity: 1 - clamp((t - 3) / 0.6), letterSpacing: 3 }}>СЕРИЯ 1 · «СЕАНС В ВОСЕМЬ»</div>
       )}
-      <Subs t={t} />
+      {endK < 0.05 && <Subs t={t} />}
       {/* обрыв: затемнение + титр */}
       <AbsoluteFill style={{ background: "#0b0c0e", opacity: endK }} />
       {endK > 0 && (

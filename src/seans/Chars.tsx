@@ -380,7 +380,8 @@ const GenericHead = ({ who, p, uid, back, hat = "none", hatColor = "#4f4438" }: 
 /** Голова Саши = лицо Димы (DimaFace) без куртки + кепка-«аэродром». Мимика через fear/eyes/mouth DimaFace. */
 const SashaHead = ({ p, uid }: { p: FaceP; uid: string }) => {
   const emo = p.emo ?? "neutral";
-  const mouth = (p.mouth ?? 0) > 0.15 ? "open" : emo === "hard" || emo === "angry" ? "clench" : "closed";
+  const hardE = emo === "hard" || emo === "angry";
+  const mouth = (p.mouth ?? 0) > 0.15 ? (hardE ? ((p.mouth ?? 0) > 0.6 ? "grit" : "clench") : "open") : hardE ? "clench" : "closed";
   const fear = p.fear ?? (emo === "scared" ? 0.7 : emo === "worried" ? 0.45 : 0.08);
   return (
     <g>
