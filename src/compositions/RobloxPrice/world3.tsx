@@ -311,7 +311,7 @@ export const StreetV3 = ({ night = false, f = 0 }: { night?: boolean; f?: number
     <Bin p={[27, 0, 3.6]} />
     <Hydrant p={[-9, 0.5, 3.4]} />
     <Hydrant p={[30, 0.5, 3.4]} />
-    {[-36, -18, 0, 18, 36].map((x) => (
+    {[-36, -20, -10, 10, 20, 36].map((x) => (
       <Lamp key={`l${x}`} p={[x, 0.5, 4.2]} on={night ? 1 : 0.3} />
     ))}
 
@@ -333,12 +333,12 @@ export const StreetV3 = ({ night = false, f = 0 }: { night?: boolean; f?: number
         </group>
       );
     })}
-    {[-44, -24, 4, 34].map((x) => (
-      <Tree key={`t${x}`} p={[x, 0, 1.2]} s={0.9} />
+    {[-44, -24, -12, 13, 34].map((x) => (
+      <Tree key={`t${x}`} p={[x, 0, -7.5]} s={0.9} />
     ))}
     <Car p={[-30, 0, 9.5]} c="#2f6fd6" />
-    <Car p={[8, 0, 9.5]} c="#d64545" />
-    <Car p={[-12, 0, 15]} c="#f0c419" sport />
+    <Car p={[17, 0, 9.5]} c="#d64545" />
+    <Car p={[-22, 0, 15]} c="#f0c419" sport />
 
     {/* дальний план: небоскрёбы и облака */}
     {SKYLINE.map((b, i) => (
@@ -556,8 +556,10 @@ export const NightLights = ({ door = 1 }: { door?: number }) => (
   <>
     <color attach="background" args={["#0F172A"]} />
     <fog attach="fog" args={["#0F172A", 18, 90]} />
-    <hemisphereLight args={["#334155", "#1e293b", 0.4]} />
-    <directionalLight color="#3B82F6" intensity={1.6} position={[-12, 14, -14]} castShadow />
+    <hemisphereLight args={["#7486c4", "#252b45", 1.05]} />
+    <ambientLight intensity={0.22} />
+    <directionalLight color="#3B82F6" intensity={2.6} position={[-12, 14, -14]} castShadow />
+    <directionalLight color="#a9b8ff" intensity={0.7} position={[6, 9, 16]} />
     <pointLight color="#F59E0B" intensity={30 * door} distance={16} position={[8.5, 3, 5]} />
   </>
 );

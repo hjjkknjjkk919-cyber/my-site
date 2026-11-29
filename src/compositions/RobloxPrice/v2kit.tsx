@@ -38,8 +38,8 @@ export type Kind = "front" | "low" | "high" | "side" | "threeq" | "wide";
 export const safe = (kind: Kind, T: V3, yaw = 0, o: Partial<CamP> & { dist?: number } = {}): CamP => {
   const D = (o.dist ?? 24) * (kind === "wide" ? 1.35 : 1);
   const ang = yaw + (kind === "side" ? Math.PI / 2 : kind === "threeq" ? 0.6 : kind === "low" ? -0.45 : kind === "high" ? 0.35 : 0);
-  const h = kind === "low" ? 1.0 : kind === "high" ? 15 : kind === "wide" ? 7 : 4.2;
-  const look: V3 = [T[0], kind === "high" ? 2.6 : kind === "low" ? 4.4 : 3.7, T[2]];
+  const h = T[1] + (kind === "low" ? 1.0 : kind === "high" ? 15 : kind === "wide" ? 7 : 4.2);
+  const look: V3 = [T[0], T[1] + (kind === "high" ? 2.6 : kind === "low" ? 4.4 : 3.7), T[2]];
   const at = (dd: number): V3 => [T[0] + Math.sin(ang) * dd, h, T[2] + Math.cos(ang) * dd];
   return { a: at(D), b: at(D * 0.94), la: look, lb: [look[0], look[1] + 0.15, look[2]], fov: 42, ...o };
 };
