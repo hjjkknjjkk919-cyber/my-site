@@ -6,6 +6,7 @@ import { useThree } from "@react-three/fiber";
 import { loadFont } from "@remotion/google-fonts/Montserrat";
 import * as THREE from "three";
 import WORDS from "../../data/words.json";
+import LINES from "../../data/lines.json";
 import { R6, Tag, PhoneMesh, type R6P, type TagSpec, type V3 } from "./R6";
 import { Alley, Bank, Briefcase, Burst, Car, Coin, DoorHall, FlyingBills, Lights, NightRoom, Penthouse, Shadow, Sparks, Street, Tower } from "./world";
 import { tagTex, type TagStyle } from "./tex";
@@ -13,7 +14,11 @@ import { tagTex, type TagStyle } from "./tex";
 /* ══ Roblox-шортс «Ценник над головой»: 1080×1920, 30 fps, 1200 кадров (40.0 с).
    Полноэкранная 3D-анимация в стиле Roblox (как референс): R6-герой (бини с рожками, визор, пластырь, треснувший телефон),
    3 скина, 16 планов, пословные субтитры с горизонтальным motion blur. ══ */
-export const RBX_FRAMES = 1200;
+/* план N начинается с реплики N (src/data/lines.json от scripts/roblox_audio2.py); хронометраж — от голоса */
+const LS = (LINES as { starts: number[]; total: number }).starts.map((t, i) => (i === 0 ? 0 : Math.round(t * 30)));
+export const RBX_FRAMES = Math.round((LINES as { total: number }).total * 30);
+const CARD = LS[15] - 6;
+const B = [...LS.slice(0, 15), CARD];
 const W = 1080, H = 1920;
 export const fNorm = loadFont("normal", { weights: ["900"], subsets: ["cyrillic", "latin"] });
 export const fIt = loadFont("italic", { weights: ["900"], subsets: ["cyrillic", "latin"] });
@@ -46,7 +51,7 @@ const Cam = ({ f, d, a, b, la, lb, fov = 42, shake = 0 }: { f: number; d: number
 const fmt = (v: number) => "$" + Math.round(v).toLocaleString("en-US");
 
 /* ── 16 планов (кадры по ТЗ) ── */
-type Shot = { from: number; to: number; r: (f: number) => React.ReactNode };
+type Shot = { from: number; to: number; r: (f: number, d: number) => React.ReactNode };
 const NPCS: { x: number; z: number; dir: number; tint: string; sp: number; tone: string; hair: string; hs: "short" | "long" | "cap"; pat: "knit" | "dots" | "stripes" }[] = [
   { x: -8, z: -4, dir: 1, tint: "#e2504a", sp: 0.06, tone: "#f3cfa9", hair: "#6b3d1f", hs: "short", pat: "knit" },
   { x: 8, z: -6.5, dir: -1, tint: "#3f8fe0", sp: 0.07, tone: "#8d5a3b", hair: "#1c1612", hs: "cap", pat: "stripes" },
@@ -58,11 +63,11 @@ const npcLook = (n: (typeof NPCS)[number]) => ({ tint: n.tint, tone: n.tone, hai
 
 const SHOTS: Shot[] = [
   {
-    from: 0, to: 75, r: (f) => (
+    from: B[0], to: B[1], r: (f, d) => (
       <>
         <Lights kind="day" />
         <Street />
-        <Cam f={f} d={75} a={[0, 4.6, 14]} b={[0, 4.3, 10.5]} la={[0, 3.6, -1]} lb={[0, 3.9, 0]} fov={46} />
+        <Cam f={f} d={d} a={[0, 4.6, 14]} b={[0, 4.3, 10.5]} la={[0, 3.6, -1]} lb={[0, 3.9, 0]} fov={46} />
         <Hero skin="broke" face="tired" pos={[0, 0, -1.6 + f * 0.022]} walk={f * 0.2} swing={0.45} head={[0.22, 0]} frame={f} tag={RED(f)} />
         {NPCS.map((n, i) => (
           <R6 key={i} skin="npc" face="npc" {...npcLook(n)} pos={[n.x + n.dir * n.sp * f, 0, n.z]} rot={(n.dir * Math.PI) / 2} walk={f * 0.22 + i} swing={0.6} frame={f + i * 9} tag={tg("$50,000", "green", f + i * 7, false, 0.7)} />
@@ -71,11 +76,11 @@ const SHOTS: Shot[] = [
     ),
   },
   {
-    from: 75, to: 135, r: (f) => (
+    from: B[1], to: B[2], r: (f, d) => (
       <>
         <Lights kind="day" />
         <Street />
-        <Cam f={f} d={60} a={[1.3, 6.0, 5.4]} b={[0.8, 5.9, 4.5]} la={[0, 5.55, 0]} lb={[0, 5.65, 0]} fov={40} />
+        <Cam f={f} d={d} a={[1.3, 6.0, 5.4]} b={[0.8, 5.9, 4.5]} la={[0, 5.55, 0]} lb={[0, 5.65, 0]} fov={40} />
         <Hero skin="broke" face={f >= 34 && f < 38 ? "blink" : "tired"} pos={[0, 0, 0]} head={[0.12, 0.08]} frame={f} tag={{ ...RED(f), blink: Math.sin(f * 1.7) * Math.sin(f * 0.53) > -0.25 }} />
         <Sparks f={f} p={[0, 6.75, 0]} />
         <pointLight position={[0, 6.9, 0.8]} color="#ff3a3a" intensity={Math.sin(f * 1.7) > 0 ? 6 : 1} distance={5} />
@@ -83,35 +88,35 @@ const SHOTS: Shot[] = [
     ),
   },
   {
-    from: 135, to: 210, r: (f) => (
+    from: B[2], to: B[3], r: (f, d) => (
       <>
         <Lights kind="day" />
         <Street />
-        <Cam f={f} d={75} a={[0.2, 4.4, 14]} b={[0.1, 4.3, 12.2]} la={[0.1, 3.9, 0]} lb={[0.1, 4.0, 0]} fov={44} />
+        <Cam f={f} d={d} a={[0.2, 4.4, 14]} b={[0.1, 4.3, 12.2]} la={[0.1, 3.9, 0]} lb={[0.1, 4.0, 0]} fov={44} />
         <Hero skin="broke" face={f < 30 ? "tired" : "panic"} pos={[-1.6, 0, 0]} rot={0.7} head={[0.22, -0.2]} frame={f} tag={RED(f)} />
         <R6 skin="rich" face="npc_mock" pos={[1.8, 0, 0.3]} rot={-1.05} armR={[1.45 + Math.sin(f * 0.55) * 0.14, -0.1]} armL={[0, 0.05]} head={[-0.05, 0.15]} bill frame={f} tag={tg("$500,000", "gold", f, false, 0.85)} />
       </>
     ),
   },
   {
-    from: 210, to: 285, r: (f) => (
+    from: B[3], to: B[4], r: (f, d) => (
       <>
         <Lights kind="alley" />
         <Alley />
-        <Cam f={f} d={75} a={[2.4, 5.2, 5.4]} b={[1.6, 5.0, 4.0]} la={[0, 4.2, -2]} lb={[0, 4.3, -2]} fov={44} />
+        <Cam f={f} d={d} a={[2.4, 5.2, 5.4]} b={[1.6, 5.0, 4.0]} la={[0, 4.2, -2]} lb={[0, 4.3, -2]} fov={44} />
         <Hero skin="broke" face="panic" pos={[0, 0, -2]} rot={0.15 + Math.sin(f * 1.7) * 0.02} armL={[0.85, 0.22]} head={[0.42, 0.12]} phone="buy" frame={f} tag={RED(f)} />
       </>
     ),
   },
   {
-    from: 285, to: 360, r: (f) => {
+    from: B[4], to: B[5], r: (f, d) => {
       const got = f >= 40;
       const k = ei(f, 22, 40);
       return (
         <>
           <Lights kind="dusk" />
           <Street lampOn={0.7} />
-          <Cam f={f} d={75} a={[5.6, 3.4, 13]} b={[4.6, 3.0, 11.4]} la={[0.8, 2.3, 4]} lb={[0.6, 2.6, 4]} fov={44} />
+          <Cam f={f} d={d} a={[5.6, 3.4, 13]} b={[4.6, 3.0, 11.4]} la={[0.8, 2.3, 4]} lb={[0.6, 2.6, 4]} fov={44} />
           <Hero
             skin="broke"
             face="scheming"
@@ -136,7 +141,7 @@ const SHOTS: Shot[] = [
     },
   },
   {
-    from: 360, to: 435, r: (f) => {
+    from: B[5], to: B[6], r: (f, d) => {
       const tap = ei(f, 0, 8);
       const back = ei(f, 16, 30);
       const cp = lerp3(lerp3([-1.4, 2.4, 7.6], [0.05, 3.7, 5.66], tap), [-0.9, 2.6, 7.2], back);
@@ -146,7 +151,7 @@ const SHOTS: Shot[] = [
         <>
           <Lights kind="dusk" />
           <Street lampOn={0.7} />
-          <Cam f={f} d={75} a={[0, 4, 10]} b={[0, 4, 9.6]} la={[0, 3.9, 0]} lb={[0, 3.9, 0]} fov={40} shake={sh} />
+          <Cam f={f} d={d} a={[0, 4, 10]} b={[0, 4, 9.6]} la={[0, 3.9, 0]} lb={[0, 3.9, 0]} fov={40} shake={sh} />
           <group position={[0.05, 4.1, 5.5]} rotation={[-0.05, -0.12, 0.04]} scale={2.25}>
             <PhoneMesh mode="buy" />
             <mesh position={[0, -0.18, 0.05]}>
@@ -166,13 +171,13 @@ const SHOTS: Shot[] = [
     },
   },
   {
-    from: 435, to: 510, r: (f) => {
+    from: B[6], to: B[7], r: (f, d) => {
       const on = f >= 5;
       return (
         <>
           <Lights kind="alley" flash={Math.max(0, 1 - f / 8)} />
           <Alley neon="#00F0FF" />
-          <Cam f={f} d={75} a={[0, 4.4, 12.5]} b={[0, 4.5, 9.5]} la={[0, 4.0, -1]} lb={[0, 4.3, -1]} fov={44} />
+          <Cam f={f} d={d} a={[0, 4.4, 12.5]} b={[0, 4.5, 9.5]} la={[0, 4.0, -1]} lb={[0, 4.3, -1]} fov={44} />
           <pointLight position={[0, 5.5, 4]} color="#bfe9ff" intensity={16} distance={12} />
           <Hero
             skin={on ? "hustle" : "broke"}
@@ -192,43 +197,43 @@ const SHOTS: Shot[] = [
     },
   },
   {
-    from: 510, to: 585, r: (f) => (
+    from: B[7], to: B[8], r: (f, d) => (
       <>
         <Lights kind="bank" />
         <Bank />
-        <Cam f={f} d={75} a={[0, 4.6, 12]} b={[0, 4.4, 9.2]} la={[0, 3.8, -3]} lb={[0, 3.9, -2]} fov={46} />
+        <Cam f={f} d={d} a={[0, 4.6, 12]} b={[0, 4.4, 9.2]} la={[0, 3.8, -3]} lb={[0, 3.9, -2]} fov={46} />
         <Hero skin="hustle" face="smug" pos={[0, 0, -5.5 + f * 0.05]} walk={f * 0.2} swing={0.4} armL={[0.95, 0.1]} phone="market" head={[0.05, 0]} frame={f} tag={CYAN(f)} />
         <FlyingBills f={f} center={[0, 0, -3]} />
       </>
     ),
   },
   {
-    from: 585, to: 660, r: (f) =>
-      f < 38 ? (
+    from: B[8], to: B[9], r: (f, d) =>
+      f < Math.round(d / 2) ? (
         <>
           <Lights kind="day" />
           <Tower sold={f < 6 ? 0 : interpolate(f, [6, 10, 14], [2.2, 0.9, 1], { extrapolateRight: "clamp" })} />
-          <Cam f={f} d={38} a={[0, 3, 23]} b={[0, 2.8, 21]} la={[0, 9.5, -14]} lb={[0, 10.5, -14]} fov={58} />
+          <Cam f={f} d={Math.round(d / 2)} a={[0, 3, 23]} b={[0, 2.8, 21]} la={[0, 9.5, -14]} lb={[0, 10.5, -14]} fov={58} />
           <Hero skin="hustle" face="smug" pos={[0, 0, 2]} rot={Math.PI} armR={[2.7, 0]} head={[-0.4, 0]} frame={f} tag={CYAN(f)} />
         </>
       ) : (
         <>
           <Lights kind="dusk" />
           <Street lampOn={0.7} />
-          <Cam f={f - 38} d={37} a={[5.5, 3.8, 19]} b={[4.5, 3.4, 16.5]} la={[0.8, 2.6, 2.5]} lb={[0.8, 2.8, 2.5]} fov={44} shake={0.03} />
-          <Car p={[-2.5 + (f - 38) * 0.03, 0, 2.6]} c="#d61a2a" sport />
+          <Cam f={f - Math.round(d / 2)} d={d - Math.round(d / 2)} a={[5.5, 3.8, 19]} b={[4.5, 3.4, 16.5]} la={[0.8, 2.6, 2.5]} lb={[0.8, 2.8, 2.5]} fov={44} shake={0.03} />
+          <Car p={[-2.5 + (f - Math.round(d / 2)) * 0.03, 0, 2.6]} c="#d61a2a" sport />
           <Hero skin="hustle" face="smug" pos={[3.6, 0, 1.4]} rot={-0.75} armR={[0.3, 0.45]} armL={[0.9, 0.1]} phone="market" frame={f} tag={CYAN(f)} />
         </>
       ),
   },
   {
-    from: 660, to: 735, r: (f) => {
+    from: B[9], to: B[10], r: (f, d) => {
       const on = f >= 5;
       return (
         <>
           <Lights kind="sunset" flash={Math.max(0, 1 - f / 9)} />
           <Penthouse />
-          <Cam f={f} d={75} a={[0, 4.9, 9.2]} b={[0, 5.2, 7.2]} la={[0, 4.6, 0]} lb={[0, 5.0, 0]} fov={44} />
+          <Cam f={f} d={d} a={[0, 4.9, 9.2]} b={[0, 5.2, 7.2]} la={[0, 4.6, 0]} lb={[0, 5.0, 0]} fov={44} />
           <Hero
             skin={on ? "boss" : "hustle"}
             face={on ? "rich_eyes" : "shocked"}
@@ -246,26 +251,26 @@ const SHOTS: Shot[] = [
     },
   },
   {
-    from: 735, to: 810, r: (f) => {
-      const k = ei(f, 4, 62);
+    from: B[10], to: B[11], r: (f, d) => {
+      const k = ei(f, 4, d - 14);
       const v = 1e6 + (999999999 - 1e6) * Math.pow(k, 2.2);
-      const a = -0.75 + ei(f, 0, 75) * 1.2;
+      const a = -0.75 + ei(f, 0, d) * 1.2;
       return (
         <>
           <Lights kind="sunset" />
           <Penthouse />
-          <Cam f={f} d={75} a={[Math.sin(a) * 9.5, 5.4, Math.cos(a) * 9.5]} b={[Math.sin(a) * 9.5, 5.4, Math.cos(a) * 9.5]} la={[0, 5.4, 0]} lb={[0, 5.6, 0]} fov={46} />
-          <Hero skin="boss" face="smug" pos={[0, 0, 0]} armL={[0.25, 0.55]} armR={[0.25, 0.55]} head={[-0.08, 0]} frame={f + 75} tag={tg(f >= 62 ? "$999,999,999" : fmt(Math.floor(v / 1e4) * 1e4 + (f % 10) * 1111), "gold", f, false, 1.05)} />
+          <Cam f={f} d={d} a={[Math.sin(a) * 9.5, 5.4, Math.cos(a) * 9.5]} b={[Math.sin(a) * 9.5, 5.4, Math.cos(a) * 9.5]} la={[0, 5.4, 0]} lb={[0, 5.6, 0]} fov={46} />
+          <Hero skin="boss" face="smug" pos={[0, 0, 0]} armL={[0.25, 0.55]} armR={[0.25, 0.55]} head={[-0.08, 0]} frame={f + 75} tag={tg(f >= d - 14 ? "$999,999,999" : fmt(Math.floor(v / 1e4) * 1e4 + (f % 10) * 1111), "gold", f, false, 1.05)} />
         </>
       );
     },
   },
   {
-    from: 810, to: 885, r: (f) => (
+    from: B[11], to: B[12], r: (f, d) => (
       <>
         <Lights kind="dusk" />
         <Street lampOn={0.7} />
-        <Cam f={f} d={75} a={[0.6, 4.6, 15]} b={[0.4, 4.3, 12.5]} la={[0, 3.0, 0]} lb={[0, 3.2, 0]} fov={44} />
+        <Cam f={f} d={d} a={[0.6, 4.6, 15]} b={[0.4, 4.3, 12.5]} la={[0, 3.0, 0]} lb={[0, 3.2, 0]} fov={44} />
         <R6 skin="rich" face="npc_sad" pos={[0, 0, 0]} rot={0.15} kneel={ei(f, 8, 22)} head={[-0.42 * ei(f, 14, 30), 0]} armR={[ei(f, 26, 40) * 2.3, 0.1]} frame={f} tag={tg("$500,000", "grey", f, false, 0.85)} />
         {[
           [-4.5, -3, 0.5],
@@ -279,14 +284,14 @@ const SHOTS: Shot[] = [
     ),
   },
   {
-    from: 885, to: 960, r: (f) => {
+    from: B[12], to: B[13], r: (f, d) => {
       const bolt = f < 6 ? 1 - f / 6 : f >= 40 && f < 46 ? 1 - (f - 40) / 6 : 0;
       const glitch = f < 12 && Math.floor(f / 2) % 2 === 0;
       return (
         <>
           <Lights kind="night" flash={bolt * 0.35} />
           <NightRoom bolt={bolt} />
-          <Cam f={f} d={75} a={[2.4, 5.7, 10.8]} b={[1.5, 5.6, 9]} la={[0, 5.0, 0]} lb={[0, 5.1, 0]} fov={44} shake={bolt * 0.05} />
+          <Cam f={f} d={d} a={[2.4, 5.7, 10.8]} b={[1.5, 5.6, 9]} la={[0, 5.0, 0]} lb={[0, 5.1, 0]} fov={44} shake={bolt * 0.05} />
           <Hero skin="boss" face={f < 12 ? "smug" : "panic"} pos={[0, 0, 0]} head={f < 12 ? [0, 0] : [-0.1, 0.25 * Math.sin(f * 0.3)]} frame={f} tag={glitch ? tg("$999,999,999", "gold", f, false, 1.05) : SOLD(f)} />
           <pointLight position={[0, 6, 4]} color="#7f9bff" intensity={10} distance={14} />
         </>
@@ -294,7 +299,7 @@ const SHOTS: Shot[] = [
     },
   },
   {
-    from: 960, to: 1035, r: (f) => {
+    from: B[13], to: B[14], r: (f, d) => {
       const knock = [0, 9, 18].reduce((s, t) => s + (f >= t ? Math.max(0, 1 - (f - t) / 5) : 0), 0);
       const cz = interpolate(f, [28, 56], [-3.6, 0.3], { easing: Easing.out(Easing.cubic), extrapolateLeft: "clamp", extrapolateRight: "clamp" });
       const label = tagTex("$1,000,000,000", "gold").tex;
@@ -302,7 +307,7 @@ const SHOTS: Shot[] = [
         <>
           <Lights kind="night" />
           <DoorHall knock={knock} leak={ei(f, 22, 50)} />
-          <Cam f={f} d={75} a={[2.0, 1.9, 7.4]} b={[1.4, 1.5, 6.2]} la={[0, 1.8, -2]} lb={[0, 1.4, -1.5]} fov={44} shake={knock * 0.04} />
+          <Cam f={f} d={d} a={[2.0, 1.9, 7.4]} b={[1.4, 1.5, 6.2]} la={[0, 1.8, -2]} lb={[0, 1.4, -1.5]} fov={44} shake={knock * 0.04} />
           <Briefcase p={[0, 0, cz]} label={label} />
           {f >= 50 && (
             <group position={[0, 0, cz]}>
@@ -314,10 +319,10 @@ const SHOTS: Shot[] = [
     },
   },
   {
-    from: 1035, to: 1125, r: (f) => (
+    from: B[14], to: B[15], r: (f, d) => (
       <>
         <Lights kind="void" />
-        <Cam f={f} d={90} a={[0, 4.85, 4.4]} b={[0, 4.83, 3.7]} la={[0.6, 4.85, -1]} lb={[0.6, 4.8, -1]} fov={40} shake={0.008} />
+        <Cam f={f} d={d} a={[0, 4.85, 4.4]} b={[0, 4.83, 3.7]} la={[0.6, 4.85, -1]} lb={[0.6, 4.8, -1]} fov={40} shake={0.008} />
         <Hero skin="boss" face="shocked" pos={[0, 0, 0]} frame={f} crownY={0} tag={SOLD(f)} />
         <Shadow p={[2.3, 0, -5.5]} eyes={ei(f, 22, 44)} />
         <pointLight position={[0, 7, 3.2]} color="#9fb4ff" intensity={9} distance={9} />
@@ -372,7 +377,7 @@ const Subs = ({ frame }: { frame: number }) => {
 const FinalCard = ({ f }: { f: number }) => {
   const g = f < 8 ? (Math.floor(f / 2) % 2 ? 14 : -10) : 0;
   const sc = interpolate(f, [0, 5, 9], [1.8, 0.92, 1], { extrapolateRight: "clamp" });
-  const frame = f + 1125;
+  const frame = f + CARD;
   const shown = WL.slice(QSTART).filter((w) => Math.round(w.start * 30) <= frame);
   return (
     <AbsoluteFill style={{ background: "#000", alignItems: "center" }}>
@@ -383,7 +388,7 @@ const FinalCard = ({ f }: { f: number }) => {
         {shown.map((w) => clean(w.word)).join(" ")}
         {shown.length === 4 ? "?" : ""}
       </div>
-      <div style={{ position: "absolute", top: 1560, left: 0, right: 0, textAlign: "center", opacity: interpolate(f, [52, 58], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }), transform: `scale(${interpolate(f, [52, 58, 62], [0.7, 1.08, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })})` }}>
+      <div style={{ position: "absolute", top: 1560, left: 0, right: 0, textAlign: "center", opacity: interpolate(frame, [RBX_FRAMES - 30, RBX_FRAMES - 24], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }), transform: `scale(${interpolate(frame, [RBX_FRAMES - 30, RBX_FRAMES - 24, RBX_FRAMES - 20], [0.7, 1.08, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })})` }}>
         <div style={{ fontFamily: fNorm.fontFamily, fontWeight: 900, fontSize: 96, color: "#FFE14D", WebkitTextStroke: "12px #000", paintOrder: "stroke fill" }}>ПОДПИШИСЬ</div>
         <div style={{ fontFamily: fNorm.fontFamily, fontWeight: 900, fontSize: 44, color: "#fff", WebkitTextStroke: "8px #000", paintOrder: "stroke fill" }}>ЕЩЁ ИСТОРИИ — НА КАНАЛЕ</div>
       </div>
@@ -404,8 +409,8 @@ export const RobloxPrice = () => {
   const shot = SHOTS.find((s) => frame >= s.from && frame < s.to);
   const local = shot ? frame - shot.from : 0;
   const zoom = shot ? 1 + 0.07 * (local / (shot.to - shot.from)) : 1;
-  const flash = frame >= 435 && frame < 447 ? 1 - (frame - 435) / 12 : frame >= 660 && frame < 672 ? 1 - (frame - 660) / 12 : 0;
-  const flashC = frame >= 660 ? "#fff3c4" : "#d8fdff";
+  const flash = frame >= B[6] && frame < B[6] + 12 ? 1 - (frame - B[6]) / 12 : frame >= B[9] && frame < B[9] + 12 ? 1 - (frame - B[9]) / 12 : 0;
+  const flashC = frame >= B[9] ? "#fff3c4" : "#d8fdff";
   return (
     <AbsoluteFill style={{ background: "#000" }}>
       <svg width={0} height={0} style={{ position: "absolute" }}>
@@ -419,11 +424,11 @@ export const RobloxPrice = () => {
       {ready && shot && (
         <AbsoluteFill style={{ transform: `scale(${zoom})` }}>
           <ThreeCanvas width={W} height={H} shadows dpr={1} gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.18, preserveDrawingBuffer: true }}>
-            {shot.r(local)}
+            {shot.r(local, shot.to - shot.from)}
           </ThreeCanvas>
         </AbsoluteFill>
       )}
-      {!shot && <FinalCard f={frame - 1125} />}
+      {!shot && <FinalCard f={frame - CARD} />}
       <AbsoluteFill style={{ background: "radial-gradient(ellipse at center, rgba(0,0,0,0) 65%, rgba(0,0,0,.18) 100%)", pointerEvents: "none" }} />
       {flash > 0 && <AbsoluteFill style={{ background: flashC, opacity: flash }} />}
       <Subs frame={frame} />
