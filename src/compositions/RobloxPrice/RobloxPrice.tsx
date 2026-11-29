@@ -207,7 +207,7 @@ const SHOTS: Shot[] = [
         <>
           <Lights kind="day" />
           <Tower sold={f < 6 ? 0 : interpolate(f, [6, 10, 14], [2.2, 0.9, 1], { extrapolateRight: "clamp" })} />
-          <Cam f={f} d={38} a={[0, 1.6, 13]} b={[0, 1.4, 11.5]} la={[0, 12, -14]} lb={[0, 15, -14]} fov={58} />
+          <Cam f={f} d={38} a={[0, 3, 23]} b={[0, 2.8, 21]} la={[0, 9.5, -14]} lb={[0, 10.5, -14]} fov={58} />
           <Hero skin="hustle" face="smug" pos={[0, 0, 2]} rot={Math.PI} armR={[2.7, 0]} head={[-0.4, 0]} frame={f} tag={CYAN(f)} />
         </>
       ) : (

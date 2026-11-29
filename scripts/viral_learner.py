@@ -250,7 +250,11 @@ def transcribe(path: Path, work: Path, lang: str | None, model_name: str) -> lis
 
     if model_name not in _MODELS:
         _MODELS[model_name] = WhisperModel(model_name, device="cpu", compute_type="int8")
-    segments, _ = _MODELS[model_name].transcribe(str(wav), language=lang, vad_filter=True, beam_size=5)
+    import wave
+    import numpy as np  # PCM в numpy: новые PyAV не принимают metadata_errors из faster-whisper
+    with wave.open(str(wav)) as wf:
+        pcm = np.frombuffer(wf.readframes(wf.getnframes()), np.int16).astype(np.float32) / 32768
+    segments, _ = _MODELS[model_name].transcribe(pcm, language=lang, vad_filter=True, beam_size=5)
     out = [{"t": round(s.start, 1), "end": round(s.end, 1), "text": s.text.strip(), "logprob": round(s.avg_logprob, 2)}
            for s in segments if s.text.strip()]
     wav.unlink(missing_ok=True)
