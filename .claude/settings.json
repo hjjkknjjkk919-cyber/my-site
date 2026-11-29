@@ -10,5 +10,10 @@
         ]
       }
     ]
+  },
+  "model": "opus",
+  "effortLevel": "high",
+  "env": {
+    "CLAUDE_AUTOCOMPACT_PCT_OVERRIDE": "40"
   }
 }
