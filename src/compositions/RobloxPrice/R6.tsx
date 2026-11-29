@@ -24,7 +24,7 @@ export type R6P = {
   head?: [number, number]; // [кивок, поворот]
   lean?: number;
   kneel?: number;
-  sit?: number; // 0..1 — сидит (ноги вперёд, таз опущен на 1.9)
+  sit?: number; // 0..1 — сидит (ноги вперёд, таз опущен на 1.5 → высота сиденья 0.5)
   frame?: number;
   tag?: TagSpec;
   phone?: "buy" | "market" | "dark" | "rules" | null;
@@ -246,7 +246,7 @@ export const R6 = (p: R6P) => {
 
   return (
     <group position={p.pos} rotation={[0, p.rot ?? 0, p.upside ? Math.PI : 0]} scale={p.scale ?? 1}>
-      <group position={[0, bob - k * 1.5 - st * 1.9, 0]}>
+      <group position={[0, bob - k * 1.5 - st * 1.5, 0]}>
         {/* ноги: пивот в тазобедренном суставе; при коленях — назад горизонтально, целые */}
         {[-1, 1].map((s) => (
           <group key={s} position={[s * 0.5, 2, 0]} rotation={[k * 1.45 - st * 1.5 + (walking ? s * legA : 0), 0, 0]}>
