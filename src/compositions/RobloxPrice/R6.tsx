@@ -2,7 +2,7 @@ import React, { useLayoutEffect, useRef } from "react";
 import { useThree } from "@react-three/fiber";
 import { RoundedBox } from "@react-three/drei";
 import * as THREE from "three";
-import { billTex, coinTex, faceTex, phoneTex, tagTex, type Face, type TagStyle } from "./tex";
+import { billTex, coinTex, faceTex, knitTex, phoneTex, tagTex, type Face, type TagStyle } from "./tex";
 
 /* ══ R6-риг (Roblox-пропорции): ноги 1×2×1, торс 2×2×1, руки 1×2×1, голова 1.25×1.2×1.2.
    Иерархия: root → hips(ноги с пивотом в тазобедренном суставе) / torso → shoulders(пивот в плече) → кисть+предмет, neck → head. ══ */
@@ -29,17 +29,20 @@ export type R6P = {
   bill?: boolean;
   coin?: boolean;
   tint?: string;
+  tone?: string; // цвет кожи
+  pattern?: "knit" | "dots" | "stripes";
+  hairStyle?: "short" | "long" | "cap";
   hair?: string;
   crownSpin?: number;
   crownY?: number;
 };
 
-const M = ({ c, r = 0.62, m = 0, e, ei = 1 }: { c: string; r?: number; m?: number; e?: string; ei?: number }) => (
-  <meshStandardMaterial color={c} roughness={r} metalness={m} emissive={e ?? "#000"} emissiveIntensity={e ? ei : 0} />
+const M = ({ c, r = 0.62, m = 0, e, ei = 1, map }: { c: string; r?: number; m?: number; e?: string; ei?: number; map?: THREE.Texture }) => (
+  <meshStandardMaterial color={map ? "#ffffff" : c} map={map} roughness={r} metalness={m} emissive={e ?? "#000"} emissiveIntensity={e ? ei : 0} />
 );
-const Part = ({ s, p, c, r, m, e, ei, rad = 0.08, rot }: { s: V3; p: V3; c: string; r?: number; m?: number; e?: string; ei?: number; rad?: number; rot?: V3 }) => (
+const Part = ({ s, p, c, r, m, e, ei, rad = 0.08, rot, map }: { s: V3; p: V3; c: string; r?: number; m?: number; e?: string; ei?: number; rad?: number; rot?: V3; map?: THREE.Texture }) => (
   <RoundedBox args={s} radius={rad} smoothness={3} position={p} rotation={rot} castShadow receiveShadow>
-    <M c={c} r={r} m={m} e={e} ei={ei} />
+    <M c={c} r={r} m={m} e={e} ei={ei} map={map} />
   </RoundedBox>
 );
 
@@ -49,7 +52,7 @@ const LOOK: Record<Skin, Look> = {
   broke: { shirt: "#5f6f86", sleeve: "#5a6a80", pants: "#34445f", shoes: "#2b2b30", hand: SKIN },
   hustle: { shirt: "#121216", sleeve: "#121216", pants: "#1b1b22", shoes: "#f2f2f2", hand: SKIN, gloss: true },
   boss: { shirt: "#f5f1e6", sleeve: "#f5f1e6", pants: "#efe9da", shoes: "#d9a521", hand: SKIN },
-  npc: { shirt: "#8f969e", sleeve: "#8f969e", pants: "#5b6168", shoes: "#3a3d42", hand: "#c9c9c9" },
+  npc: { shirt: "#8f969e", sleeve: "#8f969e", pants: "#3f5a8a", shoes: "#3a3d42", hand: SKIN },
   rich: { shirt: "#6b2659", sleeve: "#6b2659", pants: "#3e1736", shoes: "#111", hand: SKIN },
 };
 
@@ -133,6 +136,8 @@ export const R6 = (p: R6P) => {
   const tagY = 6.75 + (p.skin === "boss" && p.hero ? 0.65 : 0);
   const shirtR = L.gloss ? 0.22 : 0.68;
   const shirtM = L.gloss ? 0.35 : 0;
+  const tone = p.tone ?? SKIN;
+  const knit = p.skin === "broke" || p.skin === "npc" ? knitTex(p.tint ?? L.shirt, [1, 1], p.pattern ?? "knit") : undefined;
   const shirt = p.tint ?? L.shirt;
   const sleeve = p.tint ?? L.sleeve;
 
@@ -142,8 +147,8 @@ export const R6 = (p: R6P) => {
     const rz = side * a[1];
     return (
       <group position={[side * 1.5, 3.75, 0]} rotation={[rx, 0, rz]}>
-        <Part s={[0.98, 1.6, 0.98]} p={[0, -0.55, 0]} c={sleeve} r={shirtR} m={shirtM} />
-        <Part s={[0.94, 0.5, 0.94]} p={[0, -1.5, 0]} c={L.hand} rad={0.12} />
+        <Part s={[0.98, 1.6, 0.98]} p={[0, -0.55, 0]} c={sleeve} r={shirtR} m={shirtM} map={knit} />
+        <Part s={[0.94, 0.5, 0.94]} p={[0, -1.5, 0]} c={tone} rad={0.12} />
         {p.skin === "hustle" && <Part s={[0.06, 1.5, 0.06]} p={[side * 0.5, -0.55, 0.2]} c="#00F0FF" e="#00F0FF" ei={2.2} rad={0.02} />}
         {p.skin === "boss" && <Part s={[1.0, 0.12, 1.0]} p={[0, -1.22, 0]} c="#ffc93c" m={0.9} r={0.25} rad={0.03} />}
         {p.skin === "rich" && side > 0 && <Part s={[1.0, 0.16, 1.0]} p={[0, -1.18, 0]} c="#ffcf40" m={0.9} r={0.2} rad={0.03} />}
@@ -183,7 +188,7 @@ export const R6 = (p: R6P) => {
         <group rotation={[(p.lean ?? 0) + k * 0.2, 0, 0]} position={[0, 2, 0]}>
           <group position={[0, -2 + breathe, 0]}>
             {/* торс */}
-            <Part s={[2, 2, 1]} p={[0, 3, 0]} c={shirt} r={shirtR} m={shirtM} rad={0.1} />
+            <Part s={[2, 2, 1]} p={[0, 3, 0]} c={shirt} r={shirtR} m={shirtM} rad={0.1} map={knit} />
             {p.skin === "broke" && (
               <>
                 <Part s={[1.55, 0.6, 0.45]} p={[0, 3.85, -0.62]} c="#56657a" rad={0.18} />
@@ -228,7 +233,7 @@ export const R6 = (p: R6P) => {
             <group position={[0, 4.05, 0]} rotation={[hd[0], hd[1], 0]}>
               <group position={[0, 0.62, 0]}>
                 <RoundedBox args={[1.25, 1.2, 1.2]} radius={0.28} smoothness={4} castShadow receiveShadow>
-                  <meshStandardMaterial color={p.skin === "npc" ? "#c9c9c9" : SKIN} roughness={0.6} />
+                  <meshStandardMaterial color={tone} roughness={0.6} />
                 </RoundedBox>
                 <mesh position={[0, 0, 0.605]}>
                   <planeGeometry args={[1.15, 1.15]} />
@@ -236,12 +241,19 @@ export const R6 = (p: R6P) => {
                 </mesh>
                 {p.hero ? (
                   <>
-                    {/* асимметричная чёлка из тёмных блоков (над бровями, не закрывает глаза) */}
-                    <Part s={[0.5, 0.16, 0.12]} p={[-0.3, 0.33, 0.6]} c="#1f1a24" rad={0.04} rot={[0, 0, 0.16]} />
-                    <Part s={[0.26, 0.26, 0.12]} p={[0.12, 0.3, 0.61]} c="#1f1a24" rad={0.04} rot={[0, 0, -0.12]} />
-                    <Part s={[0.16, 0.14, 0.1]} p={[0.42, 0.34, 0.59]} c="#1f1a24" rad={0.03} />
-                    <Part s={[0.14, 0.42, 0.6]} p={[-0.66, 0.16, 0.1]} c="#1f1a24" rad={0.04} />
-                    <Part s={[0.14, 0.3, 0.6]} p={[0.66, 0.22, 0.1]} c="#1f1a24" rad={0.04} />
+                    {/* асимметричная гладкая чёлка (над бровями, не закрывает глаза) */}
+                    <RoundedBox args={[0.78, 0.2, 0.16]} radius={0.08} smoothness={4} position={[-0.2, 0.34, 0.6]} rotation={[0, 0, 0.2]} castShadow>
+                      <meshStandardMaterial color="#231d2b" roughness={0.45} />
+                    </RoundedBox>
+                    <RoundedBox args={[0.3, 0.3, 0.14]} radius={0.12} smoothness={4} position={[0.3, 0.3, 0.6]} rotation={[0, 0, -0.35]} castShadow>
+                      <meshStandardMaterial color="#231d2b" roughness={0.45} />
+                    </RoundedBox>
+                    <RoundedBox args={[0.16, 0.44, 0.62]} radius={0.07} smoothness={4} position={[-0.66, 0.16, 0.08]} castShadow>
+                      <meshStandardMaterial color="#231d2b" roughness={0.45} />
+                    </RoundedBox>
+                    <RoundedBox args={[0.16, 0.32, 0.62]} radius={0.07} smoothness={4} position={[0.66, 0.22, 0.08]} castShadow>
+                      <meshStandardMaterial color="#231d2b" roughness={0.45} />
+                    </RoundedBox>
                     {/* бини с рожками */}
                     <Part s={[1.4, 0.2, 1.36]} p={[0, 0.4, 0]} c="#26262d" rad={0.08} />
                     <Part s={[1.32, 0.46, 1.28]} p={[0, 0.66, -0.02]} c="#141418" rad={0.2} />
@@ -257,7 +269,31 @@ export const R6 = (p: R6P) => {
                     <Part s={[1.46, 0.08, 1.42]} p={[0, 0.56, 0]} c="#0b0b0e" rad={0.04} />
                   </>
                 ) : (
-                  <Part s={[1.3, 0.3, 1.26]} p={[0, 0.5, -0.02]} c={hair} rad={0.12} />
+                  <>
+                    {/* гладкие волосы-меши */}
+                    <RoundedBox args={[1.36, 0.5, 1.32]} radius={0.24} smoothness={4} position={[0, 0.5, -0.04]} castShadow>
+                      <meshStandardMaterial color={hair} roughness={0.45} />
+                    </RoundedBox>
+                    {p.hairStyle === "long" && (
+                      <RoundedBox args={[1.38, 1.2, 0.5]} radius={0.22} smoothness={4} position={[0, -0.05, -0.48]} castShadow>
+                        <meshStandardMaterial color={hair} roughness={0.45} />
+                      </RoundedBox>
+                    )}
+                    {p.hairStyle === "cap" ? (
+                      <>
+                        <RoundedBox args={[1.4, 0.4, 1.36]} radius={0.18} smoothness={4} position={[0, 0.66, -0.02]} castShadow>
+                          <meshStandardMaterial color={p.tint ?? "#d83b3b"} roughness={0.6} />
+                        </RoundedBox>
+                        <RoundedBox args={[1.1, 0.08, 0.6]} radius={0.04} smoothness={3} position={[0, 0.5, 0.8]} castShadow>
+                          <meshStandardMaterial color={p.tint ?? "#d83b3b"} roughness={0.6} />
+                        </RoundedBox>
+                      </>
+                    ) : (
+                      <RoundedBox args={[0.9, 0.2, 0.16]} radius={0.09} smoothness={4} position={[-0.15, 0.38, 0.6]} rotation={[0, 0, 0.12]} castShadow>
+                        <meshStandardMaterial color={hair} roughness={0.45} />
+                      </RoundedBox>
+                    )}
+                  </>
                 )}
                 {p.skin === "rich" && <Part s={[1.05, 0.22, 0.08]} p={[0, 0.06, 0.64]} c="#0b0b0b" r={0.15} m={0.4} rad={0.05} />}
                 {p.skin === "boss" && p.hero && (

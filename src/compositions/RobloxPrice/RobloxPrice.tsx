@@ -47,13 +47,14 @@ const fmt = (v: number) => "$" + Math.round(v).toLocaleString("en-US");
 
 /* ── 16 планов (кадры по ТЗ) ── */
 type Shot = { from: number; to: number; r: (f: number) => React.ReactNode };
-const NPCS = [
-  { x: -8, z: -4, dir: 1, tint: "#7d8a96", sp: 0.06 },
-  { x: 8, z: -6.5, dir: -1, tint: "#8a7f75", sp: 0.07 },
-  { x: -3, z: -11, dir: 1, tint: "#6f7f6a", sp: 0.05 },
-  { x: 10, z: 1.5, dir: -1, tint: "#957e8e", sp: 0.08 },
-  { x: -11, z: 0.5, dir: 1, tint: "#8796a8", sp: 0.07 },
+const NPCS: { x: number; z: number; dir: number; tint: string; sp: number; tone: string; hair: string; hs: "short" | "long" | "cap"; pat: "knit" | "dots" | "stripes" }[] = [
+  { x: -8, z: -4, dir: 1, tint: "#e2504a", sp: 0.06, tone: "#f3cfa9", hair: "#6b3d1f", hs: "short", pat: "knit" },
+  { x: 8, z: -6.5, dir: -1, tint: "#3f8fe0", sp: 0.07, tone: "#8d5a3b", hair: "#1c1612", hs: "cap", pat: "stripes" },
+  { x: -3, z: -11, dir: 1, tint: "#4dbb6b", sp: 0.05, tone: "#ffd9b8", hair: "#e9c35a", hs: "long", pat: "dots" },
+  { x: 10, z: 1.5, dir: -1, tint: "#f2b632", sp: 0.08, tone: "#c58c5c", hair: "#3a2416", hs: "short", pat: "knit" },
+  { x: -11, z: 0.5, dir: 1, tint: "#a463d6", sp: 0.07, tone: "#f6d2b6", hair: "#a33a1d", hs: "long", pat: "dots" },
 ];
+const npcLook = (n: (typeof NPCS)[number]) => ({ tint: n.tint, tone: n.tone, hair: n.hair, hairStyle: n.hs, pattern: n.pat });
 
 const SHOTS: Shot[] = [
   {
@@ -64,7 +65,7 @@ const SHOTS: Shot[] = [
         <Cam f={f} d={75} a={[0, 4.6, 14]} b={[0, 4.3, 10.5]} la={[0, 3.6, -1]} lb={[0, 3.9, 0]} fov={46} />
         <Hero skin="broke" face="tired" pos={[0, 0, -1.6 + f * 0.022]} walk={f * 0.2} swing={0.45} head={[0.22, 0]} frame={f} tag={RED(f)} />
         {NPCS.map((n, i) => (
-          <R6 key={i} skin="npc" face="npc" tint={n.tint} pos={[n.x + n.dir * n.sp * f, 0, n.z]} rot={(n.dir * Math.PI) / 2} walk={f * 0.22 + i} swing={0.6} frame={f + i * 9} tag={tg("$50,000", "green", f + i * 7, false, 0.7)} />
+          <R6 key={i} skin="npc" face="npc" {...npcLook(n)} pos={[n.x + n.dir * n.sp * f, 0, n.z]} rot={(n.dir * Math.PI) / 2} walk={f * 0.22 + i} swing={0.6} frame={f + i * 9} tag={tg("$50,000", "green", f + i * 7, false, 0.7)} />
         ))}
       </>
     ),
@@ -271,7 +272,7 @@ const SHOTS: Shot[] = [
           [4.2, -4, -0.6],
           [-6.5, 1, 0.9],
         ].map(([x, z, r], i) => (
-          <R6 key={i} skin="npc" face="npc_sad" tint={NPCS[i].tint} pos={[x, 0, z]} rot={r} head={[-0.45, 0]} frame={f + i * 13} tag={tg("$50,000", "green", f, false, 0.65)} />
+          <R6 key={i} skin="npc" face="npc_sad" {...npcLook(NPCS[i])} pos={[x, 0, z]} rot={r} head={[-0.45, 0]} frame={f + i * 13} tag={tg("$50,000", "green", f, false, 0.65)} />
         ))}
         <pointLight position={[0, 14, 2]} color="#ffcf4a" intensity={40} distance={30} />
       </>
@@ -329,7 +330,7 @@ const SHOTS: Shot[] = [
 type Wd = { word: string; start: number; end: number };
 const WL = WORDS as Wd[];
 const QSTART = WL.length - 4; // «А сколько стоишь ты?» собирается на финальной карточке
-const COLORS = ["#FFD700", "#00E5FF", "#FFFFFF"];
+const COLORS = ["#FFFFFF", "#FFE14D", "#FFFFFF", "#7CFF6B"];
 const clean = (w: string) => w.replace(/[.,!?…:;«»"—-]/g, "").toUpperCase();
 
 const Subs = ({ frame }: { frame: number }) => {
@@ -349,12 +350,11 @@ const Subs = ({ frame }: { frame: number }) => {
     <div style={{ position: "absolute", left: 0, right: 0, top: 1240 - 60, height: 120, display: "flex", justifyContent: "center", alignItems: "center" }}>
       <div
         style={{
-          fontFamily: fIt.fontFamily,
-          fontStyle: "italic",
+          fontFamily: fNorm.fontFamily,
           fontWeight: 900,
-          fontSize: 86,
+          fontSize: 88,
           letterSpacing: 1,
-          color: COLORS[i % 3],
+          color: COLORS[i % 4],
           WebkitTextStroke: "14px #000",
           paintOrder: "stroke fill",
           textShadow: "0 9px 0 rgba(0,0,0,.9), 0 14px 18px rgba(0,0,0,.5)",
@@ -382,6 +382,10 @@ const FinalCard = ({ f }: { f: number }) => {
       <div style={{ position: "absolute", top: 1000, left: 60, right: 60, textAlign: "center", fontFamily: fIt.fontFamily, fontStyle: "italic", fontWeight: 900, fontSize: 104, lineHeight: 1.12, color: "#ff2b3a", WebkitTextStroke: "10px #000", paintOrder: "stroke fill", textShadow: "0 0 30px rgba(255,30,50,.6)" }}>
         {shown.map((w) => clean(w.word)).join(" ")}
         {shown.length === 4 ? "?" : ""}
+      </div>
+      <div style={{ position: "absolute", top: 1560, left: 0, right: 0, textAlign: "center", opacity: interpolate(f, [52, 58], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }), transform: `scale(${interpolate(f, [52, 58, 62], [0.7, 1.08, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })})` }}>
+        <div style={{ fontFamily: fNorm.fontFamily, fontWeight: 900, fontSize: 96, color: "#FFE14D", WebkitTextStroke: "12px #000", paintOrder: "stroke fill" }}>ПОДПИШИСЬ</div>
+        <div style={{ fontFamily: fNorm.fontFamily, fontWeight: 900, fontSize: 44, color: "#fff", WebkitTextStroke: "8px #000", paintOrder: "stroke fill" }}>ЕЩЁ ИСТОРИИ — НА КАНАЛЕ</div>
       </div>
     </AbsoluteFill>
   );
@@ -414,13 +418,13 @@ export const RobloxPrice = () => {
       </svg>
       {ready && shot && (
         <AbsoluteFill style={{ transform: `scale(${zoom})` }}>
-          <ThreeCanvas width={W} height={H} shadows dpr={1} gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.08, preserveDrawingBuffer: true }}>
+          <ThreeCanvas width={W} height={H} shadows dpr={1} gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.18, preserveDrawingBuffer: true }}>
             {shot.r(local)}
           </ThreeCanvas>
         </AbsoluteFill>
       )}
       {!shot && <FinalCard f={frame - 1125} />}
-      <AbsoluteFill style={{ background: "radial-gradient(ellipse at center, rgba(0,0,0,0) 55%, rgba(0,0,0,.35) 100%)", pointerEvents: "none" }} />
+      <AbsoluteFill style={{ background: "radial-gradient(ellipse at center, rgba(0,0,0,0) 65%, rgba(0,0,0,.18) 100%)", pointerEvents: "none" }} />
       {flash > 0 && <AbsoluteFill style={{ background: flashC, opacity: flash }} />}
       <Subs frame={frame} />
       <Audio src={staticFile("audio_mix.wav")} />

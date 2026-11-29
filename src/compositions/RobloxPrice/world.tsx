@@ -12,13 +12,13 @@ const rnd = (i: number) => {
 
 type Preset = { bg: string; fog: [number, number]; sky: string; gnd: string; hemi: number; sun: string; sunI: number; sunP: V3; amb: number };
 const PRE: Record<string, Preset> = {
-  day: { bg: "#9fd2f5", fog: [45, 140], sky: "#cfe9ff", gnd: "#b89a72", hemi: 0.9, sun: "#ffe0b0", sunI: 2.6, sunP: [28, 38, 22], amb: 0.25 },
-  dusk: { bg: "#f2a76d", fog: [35, 120], sky: "#ffc59a", gnd: "#7a5a4a", hemi: 0.8, sun: "#ffb070", sunI: 2.3, sunP: [-30, 18, 16], amb: 0.22 },
-  alley: { bg: "#0d1120", fog: [10, 48], sky: "#3a4a7a", gnd: "#1a1620", hemi: 0.55, sun: "#8fa6ff", sunI: 0.6, sunP: [8, 30, 10], amb: 0.12 },
-  bank: { bg: "#efe0bf", fog: [30, 80], sky: "#fff4dc", gnd: "#a88a5a", hemi: 0.95, sun: "#fff0d0", sunI: 1.6, sunP: [10, 30, 25], amb: 0.3 },
-  sunset: { bg: "#ff9a5c", fog: [80, 380], sky: "#ffcf9a", gnd: "#6a3b4a", hemi: 0.85, sun: "#ffad5e", sunI: 2.6, sunP: [-10, 14, -30], amb: 0.25 },
-  night: { bg: "#070b1a", fog: [20, 160], sky: "#2b3a70", gnd: "#0b0b14", hemi: 0.4, sun: "#7f95ff", sunI: 0.5, sunP: [-8, 20, -20], amb: 0.1 },
-  void: { bg: "#030305", fog: [6, 22], sky: "#203050", gnd: "#000", hemi: 0.18, sun: "#9fb4ff", sunI: 0.9, sunP: [3, 10, 12], amb: 0.04 },
+  day: { bg: "#9fd2f5", fog: [55, 160], sky: "#dff1ff", gnd: "#c9b08a", hemi: 1.5, sun: "#fff0d2", sunI: 2.1, sunP: [28, 38, 22], amb: 0.25 },
+  dusk: { bg: "#f6b27e", fog: [45, 140], sky: "#ffd6b0", gnd: "#9a7a6a", hemi: 1.35, sun: "#ffc08a", sunI: 2.0, sunP: [-30, 18, 16], amb: 0.22 },
+  alley: { bg: "#1c2850", fog: [16, 60], sky: "#6f86d6", gnd: "#2a2440", hemi: 1.1, sun: "#a9bcff", sunI: 0.9, sunP: [8, 30, 10], amb: 0.12 },
+  bank: { bg: "#efe0bf", fog: [30, 80], sky: "#fff4dc", gnd: "#c9ab7a", hemi: 1.45, sun: "#fff0d0", sunI: 1.6, sunP: [10, 30, 25], amb: 0.3 },
+  sunset: { bg: "#ffa66a", fog: [80, 380], sky: "#ffdcb0", gnd: "#8a5b6a", hemi: 1.35, sun: "#ffbd7a", sunI: 2.2, sunP: [-10, 14, -30], amb: 0.25 },
+  night: { bg: "#15204a", fog: [24, 170], sky: "#5a70c8", gnd: "#1c1a30", hemi: 0.95, sun: "#9fb2ff", sunI: 0.8, sunP: [-8, 20, -20], amb: 0.1 },
+  void: { bg: "#06070f", fog: [6, 22], sky: "#3a4a80", gnd: "#000", hemi: 0.45, sun: "#b4c4ff", sunI: 1.1, sunP: [3, 10, 12], amb: 0.04 },
 };
 
 export const Lights = ({ kind, flash = 0, noBg = false }: { kind: keyof typeof PRE; flash?: number; noBg?: boolean }) => {

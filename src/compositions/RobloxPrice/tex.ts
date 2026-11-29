@@ -46,11 +46,26 @@ export const faceTex = (f: Face, plaster: boolean) =>
       c.beginPath();
       c.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
       c.fill();
-      c.fillStyle = "#fff";
-      c.beginPath();
-      c.ellipse(x - rx * 0.3, y - ry * 0.4, rx * 0.32, ry * 0.22, 0, 0, Math.PI * 2);
-      c.fill();
+      if (ry > 8) {
+        // два блика — «живые» мультяшные глаза, как в эталонах
+        c.fillStyle = "#fff";
+        c.beginPath();
+        c.ellipse(x - rx * 0.28, y - ry * 0.38, rx * 0.36, ry * 0.26, 0, 0, Math.PI * 2);
+        c.fill();
+        c.beginPath();
+        c.arc(x + rx * 0.3, y + ry * 0.35, Math.max(3, rx * 0.14), 0, Math.PI * 2);
+        c.fill();
+      }
     };
+    const blush = () => {
+      c.fillStyle = "rgba(255,120,130,.33)";
+      [118, 394].forEach((x) => {
+        c.beginPath();
+        c.ellipse(x, 318, 42, 24, 0, 0, Math.PI * 2);
+        c.fill();
+      });
+    };
+    if (f !== "shocked" && f !== "panic") blush();
     const line = (pts: number[], w = 16, col = K) => {
       c.strokeStyle = col;
       c.lineWidth = w;
@@ -155,8 +170,8 @@ export const faceTex = (f: Face, plaster: boolean) =>
       c.fill();
     } else {
       // NPC: классика Roblox
-      eye(L + 10, Y + 10, 22, 30);
-      eye(R - 10, Y + 10, 22, 30);
+      eye(L + 10, Y + 8, 30, 40);
+      eye(R - 10, Y + 8, 30, 40);
       c.strokeStyle = K;
       c.lineWidth = 14;
       c.beginPath();
@@ -175,9 +190,17 @@ export const faceTex = (f: Face, plaster: boolean) =>
         line([L - 30, Y - 30, L + 36, Y - 50], 14);
         line([R - 36, Y - 50, R + 30, Y - 30], 14);
       } else {
-        c.moveTo(196, 370);
-        c.quadraticCurveTo(256, 420, 316, 370);
-        c.stroke();
+        // открытая улыбка «D» с языком
+        c.fillStyle = K;
+        c.beginPath();
+        c.moveTo(196, 356);
+        c.quadraticCurveTo(256, 456, 316, 356);
+        c.closePath();
+        c.fill();
+        c.fillStyle = "#e8657a";
+        c.beginPath();
+        c.ellipse(256, 398, 30, 16, 0, 0, Math.PI * 2);
+        c.fill();
       }
     }
     if (plaster) {
@@ -199,6 +222,35 @@ export const faceTex = (f: Face, plaster: boolean) =>
       c.restore();
     }
   });
+
+/* ── Вязаная/тканевая фактура одежды (как у эталонов) ── */
+export const knitTex = (base: string, rep: [number, number] = [1, 1], pattern: "knit" | "dots" | "stripes" = "knit") =>
+  make(`knit:${base}:${pattern}`, 128, 128, (c) => {
+    c.fillStyle = base;
+    c.fillRect(0, 0, 128, 128);
+    if (pattern === "dots") {
+      c.fillStyle = "rgba(255,255,255,.55)";
+      for (let y = 8; y < 128; y += 22) for (let x = (y / 22) % 2 ? 8 : 19; x < 128; x += 22) {
+        c.beginPath();
+        c.arc(x, y, 4, 0, Math.PI * 2);
+        c.fill();
+      }
+    } else if (pattern === "stripes") {
+      c.fillStyle = "rgba(255,255,255,.32)";
+      for (let y = 0; y < 128; y += 32) c.fillRect(0, y, 128, 12);
+    }
+    // рубчик вязки
+    for (let x = 0; x < 128; x += 8) {
+      c.fillStyle = "rgba(0,0,0,.10)";
+      c.fillRect(x, 0, 2, 128);
+      c.fillStyle = "rgba(255,255,255,.07)";
+      c.fillRect(x + 4, 0, 2, 128);
+    }
+    for (let i = 0; i < 260; i++) {
+      c.fillStyle = `rgba(${i % 2 ? "255,255,255" : "0,0,0"},.06)`;
+      c.fillRect((i * 37) % 128, (i * 61) % 128, 3, 2);
+    }
+  }, rep);
 
 /* ── Ценник над головой: ширина по тексту ── */
 export type TagStyle = "red" | "cyan" | "gold" | "grey" | "green";
