@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { AbsoluteFill, continueRender, delayRender, interpolate, staticFile, useCurrentFrame } from "remotion";
 import { Audio } from "@remotion/media";
 import { ThreeCanvas } from "@remotion/three";
@@ -98,6 +98,53 @@ const Card = ({ f, frame }: { f: number; frame: number }) => {
   );
 };
 
+/* ── приёмы из claude-animation-skills ── */
+// whip-переход: 6 кадров рывка + горизонтальный blur на выходе из сцены и столько же на входе (stick-figure/main.js)
+const WT = 6;
+const WHIP_INTO = new Set([1, 3, 4, 5, 6, 9, 10, 11, 12, 14]); // в какие сцены входим whip-ом (остальные — жёсткая склейка)
+const whipAt = (frame: number) => {
+  for (const k of WHIP_INTO) {
+    const b = V2_B[k];
+    const dir = k % 2 ? 1 : -1;
+    if (frame >= b - WT && frame < b) {
+      const p = Math.pow((frame - (b - WT)) / WT, 2);
+      return { dx: -dir * p * 420, blur: p * 260 };
+    }
+    if (frame >= b && frame < b + WT) {
+      const p = 1 - (1 - Math.pow(1 - (frame - b) / WT, 2));
+      return { dx: dir * p * 420, blur: p * 260 };
+    }
+  }
+  return { dx: 0, blur: 0 };
+};
+// удар = вспышка + тряска + рывок зума на звуках-словах
+const punchAt = (frame: number) => {
+  let v = 0;
+  for (const [li, f0] of FX_V2) {
+    const a = frame - (V2_B[li] + f0);
+    if (a >= 0 && a < 12) v = Math.max(v, Math.exp(-a * 0.35));
+  }
+  return v;
+};
+const Grain = ({ frame }: { frame: number }) => {
+  const url = useMemo(() => {
+    const c = document.createElement("canvas");
+    c.width = c.height = 256;
+    const x = c.getContext("2d")!;
+    const im = x.createImageData(256, 256);
+    let seed = 7;
+    for (let i = 0; i < im.data.length; i += 4) {
+      seed = (seed * 16807) % 2147483647;
+      const v = seed % 256;
+      im.data[i] = im.data[i + 1] = im.data[i + 2] = v;
+      im.data[i + 3] = 255;
+    }
+    x.putImageData(im, 0, 0);
+    return c.toDataURL();
+  }, []);
+  return <AbsoluteFill style={{ backgroundImage: `url(${url})`, backgroundPosition: `${(frame * 97) % 256}px ${(frame * 53) % 256}px`, mixBlendMode: "overlay", opacity: 0.07, pointerEvents: "none" }} />;
+};
+
 export const PriceTagV2 = () => {
   const frame = useCurrentFrame();
   const [handle] = useState(() => delayRender("fonts"));
@@ -113,6 +160,9 @@ export const PriceTagV2 = () => {
   const local = frame - V2_B[si];
   const d = V2_B[si + 1] - V2_B[si];
   const card = si === 15 && local >= CARD_AT;
+  const wh = whipAt(frame);
+  const punch = punchAt(frame);
+  if (typeof window !== "undefined") (window as unknown as { __punch?: number }).__punch = punch;
   return (
     <AbsoluteFill style={{ background: "#000" }}>
       <svg width={0} height={0} style={{ position: "absolute" }}>
@@ -122,12 +172,20 @@ export const PriceTagV2 = () => {
         <filter id="v2mb11" x="-30%" y="-30%" width="160%" height="160%">
           <feGaussianBlur stdDeviation="11 0" />
         </filter>
+        <filter id="v2whip" x="-20%" y="0%" width="140%" height="100%">
+          <feGaussianBlur stdDeviation={`${(wh.blur / 3).toFixed(1)} 0`} />
+        </filter>
       </svg>
       {ready && !card && (
+        <AbsoluteFill style={{ transform: `translateX(${wh.dx}px) scale(${1 + punch * 0.06})`, filter: wh.blur > 1 ? "url(#v2whip)" : "none" }}>
         <ThreeCanvas width={1080} height={1920} shadows dpr={1} gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.15, preserveDrawingBuffer: true }}>
           {SCENES_V2[si](local, d)}
         </ThreeCanvas>
+        </AbsoluteFill>
       )}
+      <AbsoluteFill style={{ background: "radial-gradient(ellipse at 50% 47%, rgba(0,0,0,0) 52%, rgba(10,5,20,.32) 100%)", pointerEvents: "none" }} />
+      <Grain frame={frame} />
+      {punch > 0.05 && <AbsoluteFill style={{ background: "#fff", opacity: punch * 0.55, pointerEvents: "none" }} />}
       {card && <Card f={local - CARD_AT} frame={frame} />}
       <FxLayer frame={frame} />
       <Subs frame={frame} />

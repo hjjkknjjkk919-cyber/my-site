@@ -19,8 +19,11 @@ export const Cam = ({ f, d, a, b, la, lb, fov = 42, roll = 0, shake = 0 }: CamP 
   const k = ei(f, 0, Math.max(1, d));
   const p = lerp3(a, b, k);
   const l = lerp3(la, lb, k);
-  const sx = shake * (Math.sin(f * 2.3) + Math.sin(f * 5.1) * 0.5);
-  const sy = shake * (Math.cos(f * 1.9) + Math.sin(f * 4.3) * 0.5);
+  // «ручная» камера (приём из stick-figure/zach-d-films): постоянный мягкий дрейф + тряска на ударах (window.__punch из композиции)
+  const g = typeof window !== "undefined" ? ((window as unknown as { __punch?: number }).__punch ?? 0) : 0;
+  const amp = shake + g * 0.18;
+  const sx = amp * (Math.sin(f * 2.3) + Math.sin(f * 5.1) * 0.5) + Math.sin(f * 0.07 + 1.3) * 0.07 + Math.sin(f * 0.13) * 0.03;
+  const sy = amp * (Math.cos(f * 1.9) + Math.sin(f * 4.3) * 0.5) + Math.sin(f * 0.09 + 0.4) * 0.05;
   cam.fov = fov;
   cam.near = 0.1;
   cam.far = 1500;
