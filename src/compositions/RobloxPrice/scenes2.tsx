@@ -292,8 +292,8 @@ export const SCENES: Scene[] = [
   },
   /* 6: «Пик! Я купил сам себя! Теперь я сам себе начальник, сам себе раб и сам себе мамочка! Хас-хас-хас!» */
   (f, d) => {
-    const { i, bf, bd } = beat(f, d, [0, 49, 79, 109, 136, 158]);
-    if (i <= 1)
+    const { i, bf, bd } = beat(f, d, [0, 49, 95, 117, 147, 175]);
+    if (i <= 2)
       return (
         <>
           <Lights kind="alley" flash={i === 0 ? Math.max(0, 1 - bf / 8) : 0} />
@@ -309,6 +309,13 @@ export const SCENES: Scene[] = [
           )}
           {i === 1 && (
             <>
+              <C f={bf} d={bd} p={rig("low", [0, 4.6, -1], 0.5, { roll: -0.14, fov: 52 })} />
+              <Hero skin="hustle" face="laugh" pos={[0, 0, -1]} rot={0.3} head={[Math.sin(f * 1.3) * 0.28, 0]} lean={Math.sin(f * 1.3) * 0.1} armL={[2.9 + Math.sin(f * 0.65) * 0.1, 0.35]} armR={[2.9 - Math.sin(f * 0.65) * 0.1, 0.35]} phone={null} frame={f} tag={CYAN(f)} />
+              <pointLight position={[0, 3, 2]} color="#ff4fd8" intensity={20 + Math.sin(f * 0.9) * 10} distance={12} />
+            </>
+          )}
+          {i === 2 && (
+            <>
               <C f={bf} d={bd} p={{ a: [2.6, 5.0, 7.5], b: [2.1, 4.8, 6.6], la: [0, 4.0, -1], lb: [0, 4.1, -1], fov: 44 }} />
               <Hero skin="hustle" face="smug" pos={[0, 0, -1]} rot={0.4} armL={[0.3, 0.9]} armR={[0.3, 0.9]} phone={null} frame={f} tag={CYAN(f)} />
             </>
@@ -319,29 +326,23 @@ export const SCENES: Scene[] = [
       <>
         <Lights kind="bank" />
         <Bank />
-        {i === 2 && (
+        {i === 3 && (
           <>
             <C f={bf} d={bd} p={{ a: [-1.6, 3.4, 1.8], b: [-1.2, 3.5, 1.0], la: [0, 4.3, -6], lb: [0, 4.4, -6], fov: 46 }} />
             <BossDesk p={[0, 0, -4.4]} />
             <Hero skin="hustle" face="smug" shades pos={[0, 0, -6]} armR={[1.2, 0.1]} phone={null} frame={f} tag={CYAN(f)} />
           </>
         )}
-        {i === 3 && (
+        {i === 4 && (
           <>
             <C f={bf} d={bd} p={rig("high", [0, 3.5, -3], 0.6)} />
             <Hero skin="hustle" face="tired" pos={[0, 0, -3]} rot={0.5 + Math.sin(bf * 0.3) * 0.15} lean={0.45} hold="mop" armR={[0.9 + Math.sin(bf * 0.5) * 0.3, 0]} phone={null} frame={f} tag={CYAN(f)} />
           </>
         )}
-        {i === 4 && (
+        {i === 5 && (
           <>
             <C f={bf} d={bd} p={rig("close", [0, 4.7, -3], -0.5, { la: [0, 4.2, -3], lb: [0, 4.3, -3] })} />
             <Hero skin="hustle" face="happy" apron hold="pan" armR={[1.3, 0.1]} pos={[0, 0, -3]} rot={-0.4} head={[0, 0.25]} phone={null} frame={f} tag={CYAN(f)} />
-          </>
-        )}
-        {i === 5 && (
-          <>
-            <C f={bf} d={bd} p={rig("low", [0, 4.7, -3], 0.3, { a: [-1.6, 2.6, 0.4], b: [-1.3, 2.8, 0.1], fov: 48, roll: -0.1 })} />
-            <Hero skin="hustle" face="laugh" pos={[0, 0, -3]} rot={0.3} lean={-0.12 + Math.sin(f * 0.9) * 0.08} armL={[0.6, 0.4]} armR={[0.6, 0.4]} phone={null} frame={f} tag={CYAN(f)} />
           </>
         )}
       </>
@@ -349,7 +350,7 @@ export const SCENES: Scene[] = [
   },
   /* 7: «Система зависла и такая: «Ну всё, бери весь рынок». Ой-ой-ой, что щас будет…» */
   (f, d) => {
-    const { i, bf, bd } = beat(f, d, [0, 53, 99]);
+    const { i, bf, bd } = beat(f, d, [0, 50, 110]);
     return (
       <>
         <Lights kind="bank" />
@@ -605,7 +606,7 @@ export const FX: [number, number, string, string, number, number, number][] = [
   [3, 101, "ПИК!", "#7CFF6B", 780, 560, 8],
   [4, 9, "БАЦ!", "#FF5A4D", 560, 520, -6],
   [6, 0, "ПИК!", "#00E5FF", 540, 470, -6],
-  [6, 158, "ХАС-ХАС-ХАС!", "#FFE14D", 540, 400, -5],
+  [6, 49, "РОК-Н-РОЛЛ!", "#FF5AA0", 540, 420, -6],
   [8, 80, "КА-ЧИНГ!", "#FFD23A", 560, 520, 5],
   [11, 84, "ХАС-ХАС-ХАС!", "#FFE14D", 540, 400, 5],
   [12, 81, "ЧЁ?!", "#FF5AA0", 560, 520, -8],
