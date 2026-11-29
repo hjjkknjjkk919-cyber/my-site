@@ -8,6 +8,7 @@ import { Ep1Test, EP1_TEST_FRAMES } from "./train/Ep1Test";
 import { Ep1, EP1_FRAMES } from "./train/Ep1";
 import { DontOpen1, DO1_FRAMES } from "./dontopen/DontOpen";
 import { Seans1, SEANS_FRAMES } from "./seans/Seans";
+import { AsfaltAvatar, AsfaltBanner } from "./seans/Brand";
 import { Pelmeni43, PEL_FRAMES } from "./pelmeni/Pelmeni43";
 import { PUSH_FRAMES, Pushistik1 } from "./compositions/Pushistik/Pushistik1";
 import { Avatar } from "./compositions/Avatar/Avatar";
@@ -28,6 +29,8 @@ import { Choice3D, Pov3D, Station3D } from "./train/Pov3D";
 // Серия 1 «Улыбка»: длина = сумма сцен (~2:20)
 export const Root = () => (
   <>
+    <Still id="AsfaltAvatar" component={AsfaltAvatar} width={1080} height={1080} />
+    <Still id="AsfaltBanner" component={AsfaltBanner} width={2560} height={1440} />
     <Composition id="Seans1" component={Seans1} width={1080} height={1920} fps={30} durationInFrames={SEANS_FRAMES} />
     <Composition id="Everest" component={Main} width={1080} height={1920} fps={30} durationInFrames={TOTAL_FRAMES} />
     {/* отдельный ролик «Один на 6000 метров» */}
