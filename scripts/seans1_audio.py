@@ -4,9 +4,10 @@ import json, os, re, subprocess, sys, base64, urllib.request
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = f"{ROOT}/public/audio/seans1"; os.makedirs(OUT, exist_ok=True)
 API = "https://api.elevenlabs.io/v1"
-VOICE = "ZleKRMCJL4E5Uc5viWNH"  # Омин
+VOICE = "lsAmGFzUYusakA482527"  # Андрей (басистый, ~18 лет)
+TEMPO = 1.12  # ускорение речи
 LINES = [l.strip() for l in open(f"{ROOT}/ep_seans1/voice_api_v3.txt", encoding="utf-8") if l.strip()]
-GAP = 0.32; LEAD = 0.25
+GAP = 0.16; LEAD = 0.2
 
 def tts(i, text):
     js = f"{OUT}/l{i:02d}.json"
@@ -15,10 +16,14 @@ def tts(i, text):
         data=json.dumps({"text": text, "model_id": "eleven_v3", "language_code": "ru", "voice_settings": {"stability": 0.5, "similarity_boost": 0.8}}).encode(),
         headers={"Content-Type": "application/json", "xi-api-key": "x"})
     d = json.load(urllib.request.urlopen(req, timeout=180))
-    open(f"{OUT}/l{i:02d}.mp3", "wb").write(base64.b64decode(d["audio_base64"]))
+    open(f"{OUT}/l{i:02d}_raw.mp3", "wb").write(base64.b64decode(d["audio_base64"]))
     a = d.get("normalized_alignment") or d["alignment"]
     json.dump({"chars": a["characters"], "st": a["character_start_times_seconds"], "en": a["character_end_times_seconds"]}, open(js, "w"), ensure_ascii=False)
     return json.load(open(js))
+
+def fast(i):
+    """Ускоряем строку TEMPO без смены тона, обрезаем тишину по краям."""
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", f"{OUT}/l{i:02d}_raw.mp3", "-af", f"atempo={TEMPO}", f"{OUT}/l{i:02d}.mp3"], check=True)
 
 def dur(p):
     return float(subprocess.check_output(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", p]).decode())
@@ -26,6 +31,8 @@ def dur(p):
 words, t, parts = [], LEAD, []
 for i, line in enumerate(LINES):
     al = tts(i, line)
+    fast(i)
+    al = {"chars": al["chars"], "st": [x / TEMPO for x in al["st"]], "en": [x / TEMPO for x in al["en"]]}
     # слова по выравниванию, теги [..] пропускаем
     cur, cs, ce, inside = "", None, None, False
     def flush():
