@@ -44,7 +44,7 @@ const SHOTS: Shot[] = [
   // 0 крюк: снизу от пола, Дима крупно, за ним морозилка с глазами; медленный наезд
   { at: 0, loc: "hook", from: { pos: [1.6, 0.45, 1.2], look: [0.5, 1.05, -4], fov: 50 }, to: { pos: [1.25, 0.5, 0.5], look: [-0.3, 1.05, -4], fov: 47 } },
   // 1–2 сбоку: рука Снегурочки тащит мясо, Нюанс слева, Дима справа
-  { at: S(1) - 0.3, loc: "side", from: { pos: [1.5, 1.5, 0.2], look: [-0.2, 0.9, -4.2], fov: 46 }, to: { pos: [1.3, 1.4, -0.6], look: [-0.2, 0.9, -4.2], fov: 46 }, jolt: true },
+  { at: S(1) - 0.3, loc: "side", from: { pos: [0.6, 1.6, 1.8], look: [0, 0.9, -4.2], fov: 52 }, to: { pos: [1.3, 1.4, -0.6], look: [-0.2, 0.9, -4.2], fov: 46 }, jolt: true },
   // 3–5 сверху 3/4: рука на крышке, стук изнутри
   { at: S(3) - 0.15, loc: "top", from: { pos: [2.2, 3.6, 0.4], look: [0, 0.7, -4], fov: 44 }, to: { pos: [1.7, 3.2, -0.6], look: [0, 0.7, -4], fov: 44 }, jolt: true },
   // 6–9 низко сбоку: Отморозок тащит ларь, ларь не едет
@@ -54,7 +54,7 @@ const SHOTS: Shot[] = [
   // 11 обратно к ларю: ладонь Снегурочки «зарплату»
   { at: S(11) - 0.15, loc: "palm", from: { pos: [0.2, 1.6, 1.9], look: [0, 0.95, -4], fov: 50 }, to: { pos: [1.2, 1.55, -0.4], look: [0, 0.95, -4], fov: 46 }, jolt: true },
   // 12 рывок к грилю: куры в инее
-  { at: S(12) - 0.45, loc: "grill", from: { pos: [-6.3, 1.6, -5.2], look: [-7.3, 1.0, -10], fov: 46 }, to: { pos: [-6.3, 1.6, -5.2], look: [-7.3, 1.0, -10], fov: 46 }, jolt: true },
+  { at: S(12) - 0.45, loc: "grill", from: { pos: [-6.3, 1.6, -4.6], look: [-7.3, 1.0, -10], fov: 50 }, to: { pos: [-6.3, 1.6, -5.2], look: [-7.3, 1.0, -10], fov: 46 }, jolt: true },
   // 13 с высоты вдоль прохода: мама у инфостойки с микрофоном
   { at: S(13) - 0.55, loc: "pa", from: { pos: [0, 3.8, -14], look: [0, 1.1, -24], fov: 42 }, to: { pos: [0, 3.3, -16.2], look: [0, 1.1, -24], fov: 42 }, jolt: true },
   // 14 Нюанс за тележкой
@@ -198,7 +198,6 @@ export const NuansEp4 = () => {
     browser("shopperM", [1.5, 0, -15.6], [1, 0], 0.55);
     browser("rich", [-1.4, 0, -18.4], [-1, 0], 0.8);
     walker("shopperM", [-5.8, 0, -25.6], [5.8, 0, -25.6], 0.7, 0.3, <g transform="translate(-10 0) scale(0.45)"><Cart /></g>);
-    walker("shopperW", [-10, 0, -12.4], [-5.7, 0, -12.4], 0.55, 0.0);
     walker("shopperM", [4.2, 0, 6.6], [10.5, 0, 6.6], 0.6, 0.5, <g transform="translate(-10 0) scale(0.45)"><Cart /></g>);
   }
   walker("guard", [-6, 0, -26.6], [6, 0, -26.6], 0.5, 0.65, <g transform="rotate(90)"><rect x={-8} y={-30} width={16} height={34} rx={3} fill="#222" /></g>);
@@ -211,8 +210,8 @@ export const NuansEp4 = () => {
   }
   if (loc === "side") {
     const scared = t > S(1) ? 1 : 0;
-    nuance([-1.2, 0, -2.9], false, scared ? { wL: [-160, -1150], wR: [140, -1180], head: -8, mouth: 1 } : { wR: [110 + sw * 30, -600], wL: [60 + sw * 30, -480], itemR: <Mop len={384} t={t} />, head: 8, guilty: 0.5 }, scared * 0.4);
-    dima([1.25, 0, -3.6], true, { look: t > S(2) ? 0.4 : 0.1, head: t > S(2) ? 4 : 0 });
+    nuance([-0.85, 0, -3.4], false, scared ? { wL: [-160, -1150], wR: [140, -1180], head: -8, mouth: 1 } : { wR: [110 + sw * 30, -600], wL: [60 + sw * 30, -480], itemR: <Mop len={384} t={t} />, head: 8, guilty: 0.5 }, scared * 0.4);
+    dima([0.95, 0, -3.9], true, { look: t > S(2) ? 0.4 : 0.1, head: t > S(2) ? 4 : 0 });
   }
   if (loc === "top") {
     const onLid = t > S(3) && t < S(4) - 0.6;
@@ -230,7 +229,7 @@ export const NuansEp4 = () => {
     dima([0.85, 0, -3.5], true, { look: mid ? 0.5 : 0.3, head: 2 });
   }
   if (loc === "grill") {
-    dima([-5.95, 0, -8.7], false, { look: -0.4, head: -2, wR: [120, -380] });
+    dima([-6.6, 0, -8.3], false, { look: -0.4, head: -2, wR: [120, -380] });
   }
   if (loc === "pa") {
     put([INFO[0] + 0.2, 0, INFO[2] + 0.7], (x, y, kk) => (
@@ -241,7 +240,7 @@ export const NuansEp4 = () => {
   }
   if (loc === "cart") {
     put([0.3, 0, -10.6], (x, y, kk) => <g transform={`translate(${x - 140 * kk * (1 / 300)} ${y}) scale(${kk / 300})`}><Cart /></g>);
-    nuance([-0.7, 0, -11.1], false, { head: 12, guilty: 1, wL: [-90, -760], wR: [120, -760] }, 0.85);
+    nuance([-0.45, 0, -11.1], false, { head: 12, guilty: 1, wL: [-90, -760], wR: [120, -760] }, 0.85);
   }
   if (loc === "dimaCU") {
     dima([0.6, 0, -9.6], true, { look: -0.15, head: 0 });
