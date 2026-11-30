@@ -53,6 +53,7 @@ const SHOTS: Shot[] = [
   { at: S(25) - 0.35, loc: "outro", from: { z: 1.3, cx: 700, cy: 1140 }, to: { z: 1.4, cx: 720, cy: 1120 } },
 ];
 
+const MAT = /(хул|хуй|хуе|ёб|еб[аи]|бля|сук|пизд|нахуй|охуен)/i;
 const KEY = /^(морозилк|смен|график|совест|гаранти|покойник|пельмен|курица|гриль|шрам|туалет|полночь|запомн|списк|отзыв|звёзд|торт|ультиматум)/i;
 const COLORS: Record<string, string> = { dima: "#ffffff", valera: "#33b5ff", otm: "#9fdcff", nuance: "#ffb347", mama: "#ff7ab8", shram: "#c9e07a", snow: "#bfe6ff" };
 const DS = 0.92;
@@ -93,6 +94,16 @@ export const NuansEp4 = () => {
   const sh = SHOTS[si];
   const tEnd = si < SHOTS.length - 1 ? SHOTS[si + 1].at : END_VO + TAIL;
   const k = ei(t, sh.at, tEnd);
+  /* плавный переход между локациями: свип-пан с размытием + лёгкий провал в темноту (±0.22 с вокруг склейки) */
+  const TW = 0.22;
+  let whip = 0;
+  SHOTS.forEach((x, i) => {
+    if (i === 0) return;
+    const d = t - x.at;
+    if (Math.abs(d) < TW) whip = d < 0 ? -Math.pow(1 + d / TW, 2.2) : Math.pow(1 - d / TW, 2.2);
+  });
+  const whipX = whip * 420;
+  const whipBlur = Math.abs(whip) * 28;
   const z = sh.from.z + (sh.to.z - sh.from.z) * k;
   const cx = Math.min(1080 - 540 / z, Math.max(540 / z, sh.from.cx + (sh.to.cx - sh.from.cx) * k));
   const cy = Math.min(1920 - 960 / z, Math.max(960 / z, sh.from.cy + (sh.to.cy - sh.from.cy) * k));
@@ -100,7 +111,9 @@ export const NuansEp4 = () => {
   const shk = shakeOf(S(4) - 0.55, 0.8) + shakeOf(S(6) + 0.4, 1.4) * 0.6 + shakeOf(S(8), 0.4) + shakeOf(END_VO + 0.25, 0.6);
   const shx = shk * Math.sin(f * 7.3);
   const shy = shk * Math.cos(f * 5.1);
-  const layer = (depth: number) => `translate(${540 + shx * depth} ${960 + shy * depth}) scale(${z}) translate(${-(540 + (cx - 540) * depth)} ${-(960 + (cy - 960) * depth)})`;
+  const dx = 7 * Math.sin(t * 0.47) + 4 * Math.sin(t * 1.13 + 2);
+  const dy = 5 * Math.sin(t * 0.39 + 1) + 3 * Math.sin(t * 0.91);
+  const layer = (depth: number) => `translate(${540 + shx * depth + (dx + whipX) * depth} ${960 + shy * depth + dy * depth}) scale(${z}) translate(${-(540 + (cx - 540) * depth)} ${-(960 + (cy - 960) * depth)})`;
   const L = sh.loc;
 
   /* ── голос: огибающая для губ ── */
@@ -138,23 +151,34 @@ export const NuansEp4 = () => {
       wL: (item ? [96, -330] : [-40 - 50 * Math.sin(g), -300]) as P2,
       wR: (item ? [100, -326] : [40 + 50 * Math.sin(g), -300]) as P2,
       itemR: item,
-      head: 2 * Math.sin(g * 0.5),
+      head: 2 * Math.sin(g * 0.5) - 8 * matNow,
+      shock: matNow,
     };
     crowd.push(<Human key={`w${crowd.length}`} kind={kind} x={x} y={BACK} s={CS} t={t} flip={back} pose={pose} ph={ph * 3} />);
   };
+  /* мат в эфире → массовка в шоке: замирает, глаза-блюдца, рот «О», голова к героям */
+  const matNow = (() => {
+    let v = 0;
+    VOL.forEach((l, i) => {
+      if (!MAT.test(l.text)) return;
+      v = Math.max(v, ei(t, START[i] + 0.3, START[i] + 0.6) * (1 - ei(t, START[i] + l.dur + 0.4, START[i] + l.dur + 1.0)));
+    });
+    return v;
+  })();
   const browser = (kind: "shopperW" | "shopperM" | "rich", x: number, flip: boolean, ph: number) => {
     const c = (t * 0.45 + ph) % 1;
     const reach = c < 0.25 ? Math.sin((c / 0.25) * Math.PI) : 0;
     const look = Math.sin(t * 0.9 + ph * 5);
-    crowd.push(<Human key={`b${crowd.length}`} kind={kind} x={x} y={BACK} s={CS} t={t} flip={flip} pose={{ wR: [70 + 90 * reach, -300 - 120 * reach], wL: [-60, -300], head: 6 * look + 10 * reach, look: 0.4 * look, aL: [-30 + 6 * Math.sin(t * 0.7 + ph), -26], aR: [30, -26] }} ph={ph * 2} />);
+    crowd.push(<Human key={`b${crowd.length}`} kind={kind} x={x} y={BACK} s={CS} t={t} flip={flip} pose={{ wR: matNow > 0.3 ? [40, -560] : [70 + 90 * reach, -300 - 120 * reach], wL: [-60, -300], head: matNow > 0.3 ? -10 : 6 * look + 10 * reach, look: 0.4 * look, aL: [-30 + 6 * Math.sin(t * 0.7 + ph), -26], aR: [30, -26], shock: matNow }} ph={ph * 2} />);
   };
   if (crowdOn) {
     browser("shopperW", 120, false, 0.1);
     browser("rich", 960, true, 0.8);
     walker("shopperM", 200, 880, 60, 0.3, <g transform="translate(-10 0) scale(0.45)"><Cart /></g>);
     browser("shopperM", 700, false, 0.55);
+    walker("shopperW", 120, 1000, 38, 0.15);
+    walker("guard", 60, 1020, 45, 0.65);
   }
-  walker("guard", 60, 1020, 45, 0.65);
 
   /* ── ледяная рука Снегурочки из-под крышки (без когтей) ── */
   const iceHand = L === "side" ? { up: ei(t, S(1) - 0.3, S(1) + 0.3) * (1 - ei(t, E(2) - 0.2, E(2) + 0.3)), open: false, tray: true } : L === "palm" ? { up: ei(t, S(11) - 0.1, S(11) + 0.5), open: true, tray: false } : null;
@@ -163,15 +187,45 @@ export const NuansEp4 = () => {
 
   /* ── герои по планам (позы меняются на словах) ── */
   const heroes: React.ReactNode[] = [];
-  const dima = (x: number, flip: boolean, pose: Record<string, unknown> = {}) =>
-    heroes.push(<Human key={`d${heroes.length}`} kind="dima" x={x} y={FLOOR} s={DS} t={t} flip={flip} pose={{ wL: [-62, -300], wR: [62, -300], lid: 0.62, look: 0.2, ...pose } as never} amp={A("dima")} />);
-  const nuance = (x: number, flip: boolean, pose: Record<string, unknown> = {}, cower = 0) =>
-    heroes.push(<Demon key={`n${heroes.length}`} kind="nuance" x={x} y={FLOOR} s={NS} t={t} flip={flip} pose={pose as never} amp={A("nuance")} cower={cower} ph={0.7} extra={NUANCE_VEST} />);
-  const otm = (x: number, flip: boolean, pose: Record<string, unknown> = {}) =>
-    heroes.push(<Demon key={`o${heroes.length}`} kind="otm" x={x} y={FLOOR} s={OS} t={t} flip={flip} coat pose={pose as never} amp={A("otm")} extra={OTM_COAT} />);
+  /* «живые» позы: дыхание головой, перенос веса, жесты свободной рукой и кивки на репликах */
+  const act = (who: string) => {
+    let v = 0;
+    VOL.forEach((l, i) => {
+      if (l.who !== who) return;
+      v = Math.max(v, ei(t, START[i] - 0.15, START[i] + 0.25) * (1 - ei(t, START[i] + l.dur - 0.1, START[i] + l.dur + 0.4)));
+    });
+    return v;
+  };
+  type PZ = Record<string, unknown> & { wL?: P2; wR?: P2; head?: number; lean?: number };
+  const alive = (who: string, ph: number, pose: PZ, free: "R" | "L" | null, amt = 1): PZ => {
+    const g = act(who) * amt;
+    const a = A(who);
+    const p: PZ = { ...pose };
+    p.head = (pose.head ?? 0) + 2.5 * Math.sin(t * 0.9 + ph) + 6 * a * g + 3 * g * Math.sin(t * 2.3 + ph);
+    p.lean = (pose.lean ?? 0) + 1.3 * Math.sin(t * 0.6 + ph) + 2 * g;
+    const key = free === "R" ? "wR" : "wL";
+    const b = free ? (pose[key] as P2 | undefined) : undefined;
+    if (b && g > 0.01) {
+      const sg = free === "R" ? 1 : -1;
+      p[key] = [b[0] + sg * (55 + 25 * Math.sin(t * 3.3 + ph)) * g, b[1] - (120 + 40 * Math.sin(t * 2.6 + ph) + 70 * a) * g];
+    }
+    return p;
+  };
+  const legs = (g: number) => ({ aL: [-4 + 58 * Math.sin(g), -26 - 38 * Math.max(0, Math.cos(g))] as P2, aR: [4 - 58 * Math.sin(g), -26 - 38 * Math.max(0, -Math.cos(g))] as P2 });
+  const dima = (x: number, flip: boolean, pose: Record<string, unknown> = {}, free: "R" | "L" | null = "R") =>
+    heroes.push(<Human key={`d${heroes.length}`} kind="dima" x={x} y={FLOOR} s={DS} t={t} flip={flip} pose={alive("dima", 0.3, { wL: [-62, -300], wR: [62, -300], lid: 0.36, look: 0.2, ...pose } as PZ, free, 0.6) as never} amp={A("dima")} />);
+  const nuance = (x: number, flip: boolean, pose: Record<string, unknown> = {}, cower = 0, free: "R" | "L" | null = "R") => {
+    const jit = cower > 0.3 ? Math.sin(t * 47) * 3 * cower : 0;
+    heroes.push(<Demon key={`n${heroes.length}`} kind="nuance" x={x + jit} y={FLOOR} s={NS} t={t} flip={flip} pose={alive("nuance", 1.1, pose as PZ, free) as never} amp={A("nuance")} cower={cower} ph={0.7} extra={NUANCE_VEST} />);
+  };
+  const otm = (x: number, flip: boolean, pose: Record<string, unknown> = {}, free: "R" | "L" | null = "L") =>
+    heroes.push(<Demon key={`o${heroes.length}`} kind="otm" x={x} y={FLOOR} s={OS} t={t} flip={flip} coat pose={alive("otm", 2.2, pose as PZ, free) as never} amp={A("otm")} extra={OTM_COAT} />);
   const sw = Math.sin(t * 1.8);
 
-  if (L === "hook") dima(820, true, { look: t > 2.4 ? -0.2 : 0.25, head: 2, wR: [40, -420] });
+  if (L === "hook") {
+    const w = ei(t, 0, 1.5);
+    dima(1180 - 360 * w, true, { look: t > 2.4 ? -0.2 : 0.25, head: 2, wR: [40, -420], ...(w < 1 ? legs(t * 7) : {}) });
+  }
   if (L === "side") {
     const scared = t > S(1);
     nuance(200, false, scared ? { wL: [-160, -1150], wR: [140, -1180], head: -8, mouth: 1 } : { wR: [110 + sw * 30, -600], wL: [60 + sw * 30, -480], itemR: <Mop len={384} t={t} />, head: 8, guilty: 0.5 }, scared ? 0.4 : 0);
@@ -179,13 +233,14 @@ export const NuansEp4 = () => {
   }
   if (L === "top") {
     const onLid = t > S(3) && t < S(4) - 0.6;
-    dima(800, true, { wR: onLid ? loc(660, 1185, 800, DS, true) : [62, -300], look: 0.4, head: 6 });
+    dima(800, true, { wR: onLid ? loc(660, 1185, 800, DS, true) : [62, -300], look: 0.4, head: 6 }, onLid ? "L" : "R");
     nuance(300, false, { wL: [-150, -1200], wR: [130, -1220], head: -6, mouth: t > S(4) && t < E(4) ? 1 : 0 }, t > S(4) - 0.5 ? 0.6 : 0.2);
   }
   if (L === "drag") {
     const pull = t > S(6) && t < S(8) ? Math.sin((t - S(6)) * 9) * 10 : 0;
     const edge = loc(378 + pull, 1300, 230, OS);
-    otm(230, false, { wL: [edge[0] - 10, edge[1] + 40], wR: edge, lean: t > S(6) && t < S(8) ? -10 : 0, head: t > S(8) ? 10 : -4 });
+    const run = ei(t, S(6) - 0.3, S(6) + 0.35);
+    otm(-180 + 410 * run, false, { wL: [edge[0] - 10, edge[1] + 40], wR: edge, lean: t > S(6) && t < S(8) ? -10 : 0, head: t > S(8) ? 10 : -4, ...(run < 1 ? legs(t * 9) : {}) }, null);
     dima(880, true, { look: 0.3, head: t > S(7) ? 4 : 0 });
   }
   if (L === "palm" || L === "midnight") {
@@ -198,7 +253,7 @@ export const NuansEp4 = () => {
   if (L === "dimaCU") dima(540, true, { look: -0.15 });
   if (L === "wc") {
     const shramTalk = A("shram") > 0.02;
-    heroes.push(<Human key="shram" kind="shram" x={720} y={FLOOR} s={DS} t={t} flip sit={1} pose={{ wL: shramTalk ? [70, -520] : [90, -300], wR: [120, -300], lid: 0.7, look: 0.1, head: shramTalk ? -4 : 6 } as never} amp={A("shram")} />);
+    heroes.push(<Human key="shram" kind="shram" x={720} y={FLOOR} s={DS} t={t} flip sit={1} pose={alive("shram", 0.5, { wL: shramTalk ? [70, -520] : [90, -300], wR: [120, -300], lid: 0.6, look: 0.1, head: shramTalk ? -4 : 6 }, "R") as never} amp={A("shram")} />);
     otm(120, false, { head: 4, wL: [-170, -430], wR: [150, -470] });
     dima(330, false, { look: t > S(17) && t < E(17) ? -0.5 : 0.3 });
   }
@@ -233,6 +288,8 @@ export const NuansEp4 = () => {
         <defs>
           <filter id="e4glow" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation={6} /></filter>
         </defs>
+        <filter id="e4whip" x="-20%" y="-5%" width="140%" height="110%"><feGaussianBlur stdDeviation={`${whipBlur} 0`} /></filter>
+        <g filter={whipBlur > 0.5 ? "url(#e4whip)" : undefined}>
         {/* задник (параллакс 0.85) */}
         <g transform={layer(0.85)}>
           {aisle && <Aisle2D t={t} lampsOff={lampsOff} flicker={L === "hook" ? 1 : 0} />}
@@ -281,11 +338,19 @@ export const NuansEp4 = () => {
           {heroes}
           {L === "cart" && <g transform={`translate(380 ${FLOOR}) scale(1.5)`}><Cart /></g>}
         </g>
+        </g>
         {/* зерно плёнки поверх всего кадра (меняется каждые 2 кадра) */}
         <filter id="e4grain"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves={2} seed={Math.floor(f / 2) % 9} /><feColorMatrix type="saturate" values="0" /></filter>
         {/* грязная выцветшая гамма: жёлто-зелёный налёт + зерно */}
-        <rect width={1080} height={1920} fill="#8a7d4a" opacity={0.16} style={{ mixBlendMode: "multiply" }} />
-        <rect width={1080} height={1920} filter="url(#e4grain)" opacity={0.14} style={{ mixBlendMode: "overlay" }} />
+        <rect width={1080} height={1920} fill="#7d8a4a" opacity={0.26} style={{ mixBlendMode: "multiply" }} />
+        <rect width={1080} height={1920} fill="#0d1a10" opacity={0.12} />
+        <rect width={1080} height={1920} filter="url(#e4grain)" opacity={0.2} style={{ mixBlendMode: "overlay" }} />
+        {/* VHS: строки развёртки + бегущая полоса трекинга + провал в темноту на склейке */}
+        <pattern id="e4scan" width={4} height={4} patternUnits="userSpaceOnUse"><rect width={4} height={2} fill="#000" opacity={0.18} /></pattern>
+        <rect width={1080} height={1920} fill="url(#e4scan)" />
+        <rect x={0} y={((t * 260) % 2400) - 240} width={1080} height={26} fill="#e8f0d8" opacity={0.06} />
+        <rect x={0} y={((t * 260) % 2400) - 228} width={1080} height={4} fill="#fff" opacity={0.12} />
+        <rect width={1080} height={1920} fill="#000" opacity={Math.abs(whip) * 0.55} />
         {/* иней в полночь */}
         <ArcticFrostVFX k={L === "midnight" ? ei(t, S(21) - 0.5, S(21) + 1) : 0} t={t} />
       </svg>
@@ -315,7 +380,7 @@ export const NuansEp4 = () => {
       {sub && !day2 && (
         <div style={{ position: "absolute", left: 110, width: 800, top: 1450, display: "flex", flexWrap: "wrap", justifyContent: "center", fontFamily: MONT, fontWeight: 900, fontSize: 66, lineHeight: 1.08, textTransform: "uppercase", WebkitTextStroke: "13px #000", paintOrder: "stroke fill" }}>
           {sub.words.map((w, i) => (
-            <span key={i} style={{ color: KEY.test(w.replace(/[«»"!?,.:—…-]/g, "")) ? "#ffd166" : COLORS[sub.who] ?? "#fff", margin: "0 0.22em" }}>{w}</span>
+            <span key={i} style={{ color: MAT.test(w) ? "#ff4d4d" : KEY.test(w.replace(/[«»"!?,.:—…-]/g, "")) ? "#ffd166" : COLORS[sub.who] ?? "#fff", margin: "0 0.22em" }}>{w}</span>
           ))}
         </div>
       )}
@@ -328,7 +393,7 @@ export const NuansEp4 = () => {
           <div style={{ marginTop: 18, fontSize: 64, color: "#9fdcff" }}>1 или 2?</div>
         </div>
       )}
-      <AbsoluteFill style={{ background: "radial-gradient(85% 70% at 50% 45%, rgba(0,0,0,0) 62%, rgba(0,0,0,.5) 100%)", pointerEvents: "none" }} />
+      <AbsoluteFill style={{ background: "radial-gradient(85% 70% at 50% 45%, rgba(0,0,0,0) 50%, rgba(0,0,0,.72) 100%)", pointerEvents: "none" }} />
 
       {/* звук: голоса 0 dB; фон зала ~−19 dB под голосом; эффекты с дакингом */}
       <Audio src={staticFile("audio/ep4/sfx_amb.mp3")} loop volume={0.11} />
@@ -340,6 +405,7 @@ export const NuansEp4 = () => {
         ["chicken", S(12) - 0.3],
         ["pa", S(13) - 0.55],
         ["toilet", S(16) - 0.85],
+        ["flies", S(16) - 0.6],
         ["frost", S(21) - 0.9],
         ["phone", S(24) - 0.6],
         ["sting", END_VO + 0.25],

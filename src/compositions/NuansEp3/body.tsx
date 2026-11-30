@@ -94,6 +94,7 @@ export type BodyPose = {
   look?: number;
   lift?: number; // подъём корпуса (прыжок/полёт), ноги тянутся следом
   armsBehindHead?: boolean;
+  shock?: number; // массовка: шок (глаза-блюдца, брови вверх, рот «О»)
 };
 
 const blinkLid = (t: number, ph: number, base: number) => ((t + ph) % 3 < 0.13 ? 1 : base);
@@ -111,7 +112,7 @@ const HUMAN: Record<HumanKind, { top: string; topSh: string; arm: string; pants:
   shram: { top: "#4a5240", topSh: "#353b2e", arm: "#4a5240", pants: "#2b2f38", foot: <Shoe c="#26221e" /> },
 };
 
-export const HumanHead = ({ kind, amp, lid, look, t }: { kind: HumanKind; amp: number; lid: number; look: number; t: number }) => {
+export const HumanHead = ({ kind, amp, lid, look, t, shock = 0 }: { kind: HumanKind; amp: number; lid: number; look: number; t: number; shock?: number }) => {
   if (kind === "dima") {
     return (
       <MouthCtx.Provider value={{ dima: amp, nuance: 0 }}>
@@ -158,16 +159,49 @@ export const HumanHead = ({ kind, amp, lid, look, t }: { kind: HumanKind; amp: n
         </g>
       )}
       {kind === "shopperW" && <path d="M-72 -700 C-70 -774 72 -780 74 -704 C40 -742 -10 -730 -30 -712 C-46 -716 -60 -712 -72 -700 Z" fill={hair} stroke={LINE} strokeWidth={S3} />}
-      <DEye cx={-26} cy={-684} rx={16} ry={11} lid={lid} look={look} />
-      <DEye cx={26} cy={-684} rx={16} ry={11} lid={lid} look={look} />
-      <path d="M-34 -666 q8 4 16 0 M18 -666 q8 4 16 0" stroke={SKIN_SH} strokeWidth={3} fill="none" />
-      {kind === "valera" ? (
-        <path d="M-42 -708 L-12 -702 M12 -704 L42 -714" stroke={hair} strokeWidth={6} strokeLinecap="round" />
-      ) : (
-        <path d="M-42 -704 H-12 M12 -704 H42" stroke={kind === "shopperW" ? "#5a3414" : hair} strokeWidth={kind === "shopperW" ? 4 : 6} strokeLinecap="round" />
-      )}
-      <path d="M0 -676 q-6 18 4 22" stroke={LINE} strokeWidth={S3} fill="none" strokeLinecap="round" />
-      <LipSyncMouth viseme={visemeOf(amp)} variant="dima" x={0} y={-638} />
+      {(() => {
+        /* у каждого своё лицо: размер/разрез глаз, брови, очки, ресницы; шок — блюдца и рот «О» */
+        const EY: Partial<Record<HumanKind, [number, number, number]>> = { valera: [16, 11, 0.45], guard: [12, 7, 0.35], shopperW: [17, 14, 0.05], shopperM: [14, 9, 0.2], rich: [13, 9, 0.4], shram: [15, 8, 0.55] };
+        const [erx, ery, baseLid] = EY[kind] ?? [16, 11, 0.3];
+        const sk = shock;
+        const eLid = sk > 0.3 ? 0 : lid >= 1 ? 1 : baseLid;
+        const rx = erx * (1 + 0.3 * sk);
+        const ry = ery * (1 + 0.9 * sk);
+        const by = -706 - 16 * sk;
+        const brow =
+          sk > 0.3
+            ? `M-44 ${by + 6} Q-28 ${by - 10} -12 ${by + 4} M12 ${by + 4} Q28 ${by - 10} 44 ${by + 6}`
+            : kind === "valera"
+              ? "M-42 -708 L-12 -702 M12 -704 L42 -714"
+              : kind === "guard"
+                ? "M-42 -712 L-12 -700 M12 -700 L42 -712"
+                : kind === "shopperW"
+                  ? "M-42 -708 Q-27 -716 -12 -708 M12 -708 Q27 -716 42 -708"
+                  : kind === "rich"
+                    ? "M-42 -704 L-12 -708 M12 -712 L42 -702"
+                    : "M-42 -704 H-12 M12 -704 H42";
+        return (
+          <g>
+            <DEye cx={-26} cy={-684} rx={rx} ry={ry} lid={eLid} look={sk > 0.3 ? 0 : look} />
+            <DEye cx={26} cy={-684} rx={rx} ry={ry} lid={eLid} look={sk > 0.3 ? 0 : look} />
+            {kind === "shopperW" && <path d="M-40 -694 l-8 -6 M-34 -697 l-5 -8 M40 -694 l8 -6 M34 -697 l5 -8" stroke={LINE} strokeWidth={3} strokeLinecap="round" />}
+            {kind === "rich" && <path d="M-46 -696 h40 v24 h-40 Z M6 -696 h40 v24 h-40 Z M-6 -688 h12" stroke="#1a1a1a" strokeWidth={4} fill="#9fc6d4" fillOpacity={0.15} />}
+            {kind === "guard" && <path d="M-40 -660 q14 -6 24 2 M16 -658 q10 -8 24 -2" stroke={SKIN_SH} strokeWidth={4} fill="none" />}
+            <path d="M-34 -666 q8 4 16 0 M18 -666 q8 4 16 0" stroke={SKIN_SH} strokeWidth={3} fill="none" />
+            <path d={brow} stroke={kind === "shopperW" ? "#5a3414" : hair} strokeWidth={kind === "shopperW" ? 4 : 6} fill="none" strokeLinecap="round" />
+            <path d="M0 -676 q-6 18 4 22" stroke={LINE} strokeWidth={S3} fill="none" strokeLinecap="round" />
+            {sk > 0.3 && amp < 0.08 ? (
+              <ellipse cx={0} cy={-636} rx={8 + 6 * sk} ry={10 + 10 * sk} fill="#3a1414" stroke={LINE} strokeWidth={S3} />
+            ) : (
+              <LipSyncMouth viseme={visemeOf(amp)} variant="dima" x={0} y={-638} />
+            )}
+            {sk <= 0.3 && amp < 0.07 && kind === "shopperW" && <path d="M-16 -642 Q0 -630 16 -642" stroke={LINE} strokeWidth={3} fill="none" />}
+            {sk <= 0.3 && amp < 0.07 && kind === "guard" && <path d="M-16 -634 Q0 -644 16 -634" stroke={LINE} strokeWidth={3} fill="none" />}
+            {sk <= 0.3 && amp < 0.07 && kind === "rich" && <path d="M-6 -638 Q8 -636 20 -646" stroke={LINE} strokeWidth={3} fill="none" />}
+            {sk > 0.5 && <path d="M58 -720 q6 14 0 20 q-6 -6 0 -20 Z" fill="#9fdcff" stroke={LINE} strokeWidth={2} />}
+          </g>
+        );
+      })()}
       {kind === "valera" && amp < 0.07 && <path d="M-14 -640 Q4 -630 18 -644" stroke={LINE} strokeWidth={3} fill="none" />}
       {kind === "valera" && <rect x={4} y={-642} width={7} height={6} fill="#f2c94c" opacity={amp > 0.2 ? 1 : 0} />}
       {kind !== "shopperW" &&
@@ -263,7 +297,7 @@ export const Human = ({ kind, x, y, s = 1, t, flip = false, pose = {}, amp = 0, 
           <path d="M66 -520 C92 -450 98 -380 88 -318" stroke="#000" strokeWidth={10} opacity={0.18} fill="none" />
           <g transform={`translate(0 14) rotate(${pose.head ?? 0} 0 -578)`}>
             <rect x={-16} y={-626} width={32} height={56} fill={SKIN_SH} stroke={LINE} strokeWidth={S3} />
-            <HumanHead kind={kind} amp={amp} lid={lid} look={pose.look ?? 0.1} t={t} />
+            <HumanHead kind={kind} amp={amp} lid={lid} look={pose.look ?? 0.1} t={t} shock={pose.shock ?? 0} />
           </g>
           {extra}
         </g>

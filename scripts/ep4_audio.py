@@ -15,32 +15,32 @@ EP3L = ROOT / "public/audio/ep3/layers"
 VOICE = {"dima": "kwajW3Xh5svCeKU5ky2S", "valera": "3EuKHIEZbSzrHGNmdYsx", "otm": "j9qIyycr9PcZ7d4yj21f", "nuance": "PRfCKe8kdrG3nuXOAnoH",
          "mama": "Fy6bUBXCIVErEtK9FN5d", "snow": "N8lIVPsFkvOoqev5Csxo", "shram": "y0RLnxlYEbYtNjhcMVmG"}
 LINES = [
-    ("dima", "[tired, deadpan] В гипермаркете ночью морозилка попросила смену. Я дал. Теперь я в графике."),
-    ("nuance", "[scared, fast] Дим, она опять ест мясо из лотка! Оно же сырое!"),
-    ("dima", "[deadpan] Ей пофиг. Внутри у неё нет вкусов."),
-    ("dima", "[deadpan, calm] Правило первое: не открывай, пока она не попросит."),
-    ("nuance", "[panicked] Она просит! Она стучит!"),
-    ("dima", "[deadpan] Это не просьба. Это ультиматум в морозе."),
-    ("otm", "[gruff, shouting] Да я её щас в окно выкину!"),
+    ("dima", "[tired, deadpan] В гипермаркете ночью морозилка попросила смену. Я дал. Теперь я в графике. Карьерный рост, хули."),
+    ("nuance", "[scared, raspy monster voice] Дим, она опять жрёт мясо из лотка! Оно же сырое, ёб твою мать!"),
+    ("dima", "[deadpan] Ей похуй. У неё внутри нет вкусов. Как у меня."),
+    ("dima", "[deadpan, calm] Правило первое: не открывай, пока она не попросит. Правило второе: смотри правило первое."),
+    ("nuance", "[panicked, raspy monster voice] Она просит! Она стучит, сука!"),
+    ("dima", "[deadpan] Это не просьба. Это ультиматум в минус восемнадцать."),
+    ("otm", "[gruff, shouting] Да я её щас нахуй в окно выкину!"),
     ("dima", "[deadpan] Не выкинешь. Она весит как твоя совесть."),
-    ("otm", "[gruff, offended] Моя совесть весит сорок кило!"),
-    ("dima", "[deadpan] Вот и я говорю. Тяжёлая."),
-    ("valera", "[sly, fast, cheerful salesman, on the phone] Брат, гарантия работает! Она должна смену, а не свет! Двадцать четыре на семь, без выходных!"),
-    ("dima", "[deadpan] Значит, смена. Ей тоже нужна зарплата. Пусть платят пельменями."),
-    ("dima", "[deadpan] Курица гриль. Только наоборот."),
-    ("mama", "[furious, loud, through a store loudspeaker] Кто разморозил секцию с тортами?!"),
-    ("nuance", "[embarrassed, sad] Мам, это не мы..."),
-    ("dima", "[deadpan] Это она. Мы просто стоим рядом с холодом."),
-    ("shram", "[hoarse, bored, from behind a toilet door] Эй, мужики, туалет занят! Я тут сижу, думаю. Мне тоже морозильник нужен."),
-    ("dima", "[deadpan] Он тут с позапрошлого года. Не спрашивайте."),
+    ("otm", "[gruff, offended] Моя совесть весит сорок кило, блядь!"),
+    ("dima", "[deadpan] Вот и я говорю. Неподъёмная."),
+    ("valera", "[sly, fast, cheerful salesman, on the phone] Брат, гарантия работает! Она должна смену, а не свет! Двадцать четыре на семь, без выходных, как я, бля!"),
+    ("dima", "[deadpan] Значит, смена. Ей тоже нужна зарплата. Пусть платят пельменями. Мне вот платят."),
+    ("dima", "[deadpan] Курица гриль. Только наоборот. Охуенный стартап."),
+    ("mama", "[furious, loud, through a store loudspeaker] Кто, блядь, разморозил секцию с тортами?!"),
+    ("nuance", "[embarrassed, raspy monster voice] Мам, это не мы..."),
+    ("dima", "[deadpan] Это она. Мы просто стоим рядом с холодом. Это наш вклад в коллектив."),
+    ("shram", "[hoarse, bored, from behind a toilet door] Эй, мужики, занято, нахуй! Я тут сижу, думаю. Мне тоже морозильник нужен."),
+    ("dima", "[deadpan] Он тут с позапрошлого года. Сотрудник месяца. Не спрашивайте."),
     ("otm", "[gruff] Чё, Шрам, даже ты в морозилку хочешь?"),
-    ("shram", "[hoarse, philosophical] Я хочу в тепло. Тёплая морозилка, Дима. Понимаешь?"),
-    ("dima", "[deadpan] Нет. И не хочу понимать."),
+    ("shram", "[hoarse, philosophical] Я хочу в тепло. Тёплая морозилка, Дима. Понимаешь, блядь?"),
+    ("dima", "[deadpan] Нет. И понимать не собираюсь."),
     ("snow", "[whispers, cold, eerie, slow] Дима... в полночь откроешь дверь — и я тебя запомню."),
-    ("nuance", "[panicked, fast] Дим, она нас запомнила! Мы в списке!"),
-    ("dima", "[deadpan] Вы в списке с первого дня. Вы её первая смена."),
-    ("valera", "[sly, on the phone] Брат, пиши отзыв! Пять звёзд, если доживёте."),
-    ("dima", "[deadpan, to camera] Гарантия два года или до первого покойника. Подписывайся, завтра выясню, кто тут покойник."),
+    ("nuance", "[panicked, raspy monster voice] Дим, она нас запомнила! Мы в списке, пиздец!"),
+    ("dima", "[deadpan] Вы в списке с первого дня. Вы её первая смена. И последняя, если повезёт."),
+    ("valera", "[sly, on the phone] Брат, пиши отзыв! Пять звёзд, если доживёте. Если нет — четыре."),
+    ("dima", "[deadpan, to camera] Гарантия два года или до первого покойника. Подписывайся. Завтра выясню, кто тут покойник. Хотя похуй."),
 ]
 LAYERS = {
     "scrape": ("heavy metal refrigerator legs scraping across linoleum floor", 2.5),
@@ -60,9 +60,12 @@ LAYERS = {
     "latch": ("toilet stall door latch click and creak", 1.2),
     "flush": ("old toilet flushing in a public restroom", 3.0),
     "sizzle": ("hot roasted chicken sizzling then rapidly freezing with ice crackle", 2.0),
+    "flies": ("several flies buzzing around in a dirty public restroom, dripping tap", 6.0),
+    "hum": ("buzzing flickering fluorescent tube light, electrical hum and clicks", 8.0),
 }
 EVENTS = {
-    "amb": [("fridges", 0.0, "lowpass=f=500", 0.8), ("storm", 0.0, "lowpass=f=700", 0.5)],
+    "amb": [("fridges", 0.0, "lowpass=f=500", 0.8), ("storm", 0.0, "lowpass=f=700", 0.5), ("hum", 0.0, "highpass=f=150", 0.35)],
+    "flies": [("flies", 0.0, "anull", 0.8)],
     "knock": [("knock", 0.0, "anull", 1.0), ("sub", 0.05, "lowpass=f=120", 0.8)],
     "freezer": [("pop", 0.0, "lowpass=f=1200", 1.1), ("air", 0.08, "highpass=f=400", 0.9), ("crackle", 0.3, "highpass=f=2500", 0.7)],
     "scrape": [("scrape", 0.0, "highpass=f=200", 1.0), ("thud", 1.6, "lowpass=f=300", 1.2)],
@@ -107,9 +110,9 @@ def tts(i):
     if fin.exists() and str(i) not in ONLY:
         return
     raw = OUT / f"v{i}_raw.mp3"
-    st = 0.5 if who in ("dima", "snow") else 0.0
+    st = 0.5
     post(f"{API}/text-to-speech/{VOICE[who]}?output_format=mp3_44100_128", {"text": text, "model_id": "eleven_v3", "voice_settings": {"stability": st}}, raw)
-    clean(raw, fin, 1.08 if who == "nuance" else 1.0)
+    clean(raw, fin, 1.0)
     raw.unlink()
 
 
