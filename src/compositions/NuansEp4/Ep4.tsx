@@ -54,7 +54,7 @@ const SHOTS: Shot[] = [
   // 11 обратно к ларю: ладонь Снегурочки «зарплату»
   { at: S(11) - 0.15, loc: "palm", from: { pos: [1.4, 1.6, 0.4], look: [0, 0.95, -4], fov: 46 }, to: { pos: [1.2, 1.55, -0.4], look: [0, 0.95, -4], fov: 46 }, jolt: true },
   // 12 рывок к грилю: куры в инее
-  { at: S(12) - 0.45, loc: "grill", from: { pos: [-3.6, 1.6, -4.4], look: [-7.2, 1.0, -9.8], fov: 46 }, to: { pos: [-4.1, 1.55, -5.0], look: [-7.2, 1.0, -9.8], fov: 46 }, jolt: true },
+  { at: S(12) - 0.45, loc: "grill", from: { pos: [-6.3, 1.6, -5.2], look: [-7.3, 1.0, -10], fov: 46 }, to: { pos: [-6.3, 1.6, -5.2], look: [-7.3, 1.0, -10], fov: 46 }, jolt: true },
   // 13 с высоты вдоль прохода: мама у инфостойки с микрофоном
   { at: S(13) - 0.55, loc: "pa", from: { pos: [0, 3.8, -14], look: [0, 1.1, -24], fov: 42 }, to: { pos: [0, 3.3, -16.2], look: [0, 1.1, -24], fov: 42 }, jolt: true },
   // 14 Нюанс за тележкой
@@ -207,7 +207,7 @@ export const NuansEp4 = () => {
   const loc = sh.loc;
   const sw = Math.sin(t * 1.8);
   if (loc === "hook") {
-    dima([1.0, 0, -1.3], true, { look: t > 2.4 ? -0.2 : 0.25, head: 2, wL: [-62, -300], wR: [40, -420] });
+    dima([1.3, 0, -1.2], true, { look: t > 2.4 ? -0.2 : 0.25, head: 2, wL: [-62, -300], wR: [40, -420] });
   }
   if (loc === "side") {
     const scared = t > S(1) ? 1 : 0;
@@ -221,16 +221,16 @@ export const NuansEp4 = () => {
   }
   if (loc === "drag") {
     const pull = t > S(6) ? Math.sin((t - S(6)) * 9) * 18 : 0;
-    otm([-1.25, 0, -4.1], false, { wL: [150 + pull, -560], wR: [190 + pull, -600], lean: t > S(6) && t < S(8) ? -8 : 0, head: t > S(8) ? 10 : -4 });
+    otm([-1.05, 0, -4.2], false, { wL: [150 + pull, -560], wR: [190 + pull, -600], lean: t > S(6) && t < S(8) ? -8 : 0, head: t > S(8) ? 10 : -4 });
     dima([1.35, 0, -2.4], true, { look: 0.3, head: t > S(7) ? 4 : 0 });
   }
   if (loc === "palm" || loc === "midnight") {
     const mid = loc === "midnight";
     nuance([-1.35, 0, -2.6], false, mid && t > S(22) ? { wL: [-170, -1150], wR: [160, -1170], head: -8, mouth: 1 } : { head: 6, guilty: 0.6 }, mid ? 0.5 : 0.1);
-    dima([1.15, 0, -3.0], true, { look: mid ? 0.5 : 0.3, head: 2 });
+    dima([0.95, 0, -3.4], true, { look: mid ? 0.5 : 0.3, head: 2 });
   }
   if (loc === "grill") {
-    dima([-5.9, 0, -8.2], false, { look: -0.4, head: -2, wR: [120, -380] });
+    dima([-5.95, 0, -8.7], false, { look: -0.4, head: -2, wR: [120, -380] });
   }
   if (loc === "pa") {
     put([INFO[0] + 0.2, 0, INFO[2] + 0.7], (x, y, kk) => (
@@ -252,7 +252,7 @@ export const NuansEp4 = () => {
       <Human kind="shram" x={x} y={y} s={kk * UNIT.shram} t={t} flip sit={1} pose={{ wL: shramTalk ? [70, -560] : [90, -300], wR: [120, -300], lid: 0.7, look: 0.1, head: shramTalk ? -4 : 6 } as never} amp={A("shram")} />
     ));
     dima([WC[0] + 1.25, 0, WC[2] + 1.9], true, { look: t > S(17) && t < E(17) ? -0.5 : 0.3, head: 0 });
-    otm([WC[0] - 1.3, 0, WC[2] + 1.6], false, { head: 4, wL: [-170, -430], wR: [150, -470] });
+    otm([WC[0] - 0.9, 0, WC[2] + 1.8], false, { head: 4, wL: [-170, -430], wR: [150, -470] });
   }
   if (loc === "outro") {
     dima([0.9, 0, -3], true, { look: -0.05, head: 0, wR: [70, -330] });
@@ -266,7 +266,7 @@ export const NuansEp4 = () => {
     const chunks: string[][] = [];
     words.forEach((w) => {
       const c = chunks[chunks.length - 1];
-      if (c && c.length < 3 && (c.join(" ") + " " + w).length <= 16) c.push(w);
+      if (c && c.length < 3 && (c.join(" ") + " " + w).length <= 13) c.push(w);
       else chunks.push([w]);
     });
     const j = Math.min(chunks.length - 1, Math.max(0, Math.floor(((t - START[now]) / l.dur) * chunks.length)));
@@ -352,7 +352,7 @@ export const NuansEp4 = () => {
       )}
       {/* субтитры */}
       {sub && !day2 && (
-        <div style={{ position: "absolute", left: 60, width: 960, top: 1360, display: "flex", flexWrap: "wrap", justifyContent: "center", fontFamily: MONT, fontWeight: 900, fontSize: 70, lineHeight: 1.08, textTransform: "uppercase", WebkitTextStroke: "13px #000", paintOrder: "stroke fill" }}>
+        <div style={{ position: "absolute", left: 110, width: 800, top: 1360, display: "flex", flexWrap: "wrap", justifyContent: "center", fontFamily: MONT, fontWeight: 900, fontSize: 66, lineHeight: 1.08, textTransform: "uppercase", WebkitTextStroke: "13px #000", paintOrder: "stroke fill" }}>
           {sub.words.map((w, i) => (
             <span key={i} style={{ color: KEY.test(w.replace(/[«»"!?,.:—…-]/g, "")) ? "#ffd166" : COLORS[sub.who] ?? "#fff", margin: "0 0.22em" }}>{w}</span>
           ))}
