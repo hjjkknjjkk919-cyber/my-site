@@ -599,14 +599,19 @@ export const Crowd = ({ t, people, light, emo = "neutral", far = 1400 }: { t: nu
   <>
     {[...people].sort((a, b) => a.y - b.y).map((p) => {
       const pose: Pose = p.cig
-        ? { lSh: 10, lEl: 34, lShape: "pocket", rSh: 15, rEl: 108 + Math.sin(t * 0.7 + p.seed) * 4, rShape: "grip", rHand: -10 }
+        ? (() => {
+            // затяжка раз в ~4 с: рука к губам и обратно
+            const ph = (t / 4 + random(`cg${p.seed}`)) % 1;
+            const up = ph < 0.35 ? Math.sin((ph / 0.35) * Math.PI) : 0;
+            return { lSh: 10, lEl: 34, lShape: "pocket", rSh: 12 + up * 10, rEl: 70 + up * 42, rShape: "grip", rHand: -10 } as Pose;
+          })()
         : random(`cp${p.seed}`) > 0.4
           ? { lSh: 10, lEl: 34, lShape: "pocket", rSh: 10, rEl: 34, rShape: "pocket" }
           : { lSh: 6, lEl: 16, lShape: "relax", rSh: 6, rEl: 16, rShape: "relax" };
       const dimK = Math.min(0.7, Math.max(0, (far - p.y) / 600) * 0.55 + 0.12);
       const e: Emo = random(`ce${p.seed}`) > 0.5 ? emo : random(`ce2${p.seed}`) > 0.5 ? "hard" : "neutral";
       return (
-        <Figure key={p.seed} who="extra" seed={p.seed} t={t} x={p.x} y={p.y} h={p.h} flip={p.flip} back={p.back} pose={{ ...pose, head: Math.sin(t * 0.5 + p.seed) * 4 }}
+        <Figure key={p.seed} who="extra" seed={p.seed} t={t} x={p.x} y={p.y} h={p.h} flip={p.flip} back={p.back} pose={{ ...pose, head: Math.sin(t * 0.5 + p.seed) * 5 + (random(`hd${p.seed}${Math.floor(t / 1.7 + p.seed)}`) - 0.5) * 8, bob: Math.sin(t * 1.4 + p.seed) * 6, lean: Math.sin(t * 0.6 + p.seed * 2) * 2.5 }}
           rItem={p.cig ? "cig" : null} cig={!p.cig && random(`ct${p.seed}`) > 0.72 ? "papirosa" : null} emo={e} look={p.look ?? [random(`lk${p.seed}`) - 0.5, 0.1]} light={light} dim={dimK} cast={0.2} />
       );
     })}

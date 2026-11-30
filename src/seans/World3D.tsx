@@ -549,7 +549,7 @@ const Clock = ({ p, hh, mm }: { p: V3; hh: number; mm: number }) => (
 );
 const Rubin = ({ p, t, staticOn }: { p: V3; t: number; staticOn: number }) => {
   const n = Math.floor(t * 30);
-  const scr = staticOn > 0 ? `hsl(200,10%,${32 + random(`st${n}`) * 34 * staticOn}%)` : "#1f2827";
+  const scr = staticOn > 0 ? `hsl(205,12%,${36 + random(`st${Math.floor(n / 5)}`) * 5 * staticOn}%)` : "#1f2827";
   return (
     <group position={p}>
       <Box p={[0, 0.4, 0]} s={[1.7, 0.8, 0.65]} c="#5e402c" />
@@ -568,11 +568,12 @@ const Rubin = ({ p, t, staticOn }: { p: V3; t: number; staticOn: number }) => {
       <Cyl p={[0.2, 1.2, 0.39]} r={0.04} h={0.03} c="#bfae8e" rot={[Math.PI / 2, 0, 0]} />
       <Cyl p={[-0.35, 1.85, 0]} r={0.012} h={0.7} c="#9a9a92" rot={[0, 0, 0.45]} />
       <Cyl p={[-0.05, 1.85, 0]} r={0.012} h={0.7} c="#9a9a92" rot={[0, 0, -0.45]} />
-      {staticOn > 0 && <Lamp p={[-0.28, 1.2, 1.0]} i={2.5 * staticOn} c="#9fc3ff" d={5} />}
+      {staticOn > 0 && <Lamp p={[-0.28, 1.2, 1.0]} i={2.0 * staticOn} c="#9fc3ff" d={5} />}
     </group>
   );
 };
-const lampOn = (t: number, seed: string, amt: number) => (random(`${seed}${Math.floor(t * 12)}`) < amt ? 0.2 : 1);
+/** Свет не моргает: ровный тусклый (по просьбе — без мерцания). */
+const lampOn = (..._a: unknown[]) => 1;
 
 /** Панельный дом: фасад-текстура со светом окон, балконы (застеклённые/открытые, бельё), козырьки подъездов, антенны. */
 const PanelHouse = ({ p, sections = 3, floors = 9, seed, lit = 0.35, rot = 0, detail = true, tone = "#a39e93" }: { p: V3; sections?: number; floors?: number; seed: string; lit?: number; rot?: number; detail?: boolean; tone?: string }) => {
@@ -666,6 +667,23 @@ const Zhiga = ({ p, rot = 0, c = "#8a6a4a" }: { p: V3; rot?: number; c?: string 
     <Glow p={[-0.55, 0.62, 2.08]} r={0.08} c="#d8d0b0" />
   </group>
 );
+/** Бетонная урна-«вазон» с мусором. */
+const Urn = ({ p, seed }: { p: V3; seed: string }) => {
+  const r = prng(seed);
+  return (
+    <group position={p}>
+      <Cyl p={[0, 0.06, 0]} r={0.16} h={0.12} c="#7d7a72" />
+      <Cyl p={[0, 0.2, 0]} r={0.08} h={0.18} c="#85827a" />
+      <Cyl p={[0, 0.45, 0]} r={0.14} r2={0.23} h={0.34} c="#8f8b82" />
+      <Cyl p={[0, 0.615, 0]} r={0.2} h={0.01} c="#1c1a18" />
+      {Array.from({ length: 4 }, (_, i) => (
+        <Box key={i} p={[(r() - 0.5) * 0.24, 0.63 + r() * 0.06, (r() - 0.5) * 0.24]} s={[0.06 + r() * 0.06, 0.02, 0.05 + r() * 0.05]} c={["#d8d2c0", "#b03a30", "#7a8a6a", "#e8e4d8"][i]} r={[r(), r(), r()]} />
+      ))}
+      <Box p={[0.25, 0.01, 0.1]} s={[0.07, 0.01, 0.05]} c="#d8d2c0" r={[0, r() * 3, 0]} />
+    </group>
+  );
+};
+
 const Bench = ({ p, rot = 0, snow = false }: { p: V3; rot?: number; snow?: boolean }) => (
   <group position={p} rotation={[0, rot, 0]}>
     {[0, 0.18, 0.36].map((z) => <Box key={z} p={[0, 0.45, z - 0.18]} s={[1.8, 0.05, 0.14]} c="#5a4636" />)}
@@ -762,7 +780,7 @@ const Foyer = ({ t, hh, mm, poster, staticOn, flicker, night }: { t: number; hh:
         <group key={x}>
           <Cyl p={[x, 4.7, -2]} r={0.01} h={0.6} c="#3b2b26" />
           <mesh position={[x, 4.35, -2]} material={MB(l > 0.5 ? "#f2dca0" : "#5b5444")}><sphereGeometry args={[0.22, 14, 10]} /></mesh>
-          <Lamp p={[x, 4.0, -2]} i={l > 0.5 ? (night ? 7 : 3) : 0.6} d={12} shadow={i === 1} />
+          <Lamp p={[x, 4.0, -2]} i={l > 0.5 ? (night ? 4.6 : 2.4) : 0.6} d={12} shadow={i === 1} />
         </group>
       ))}
     </group>
@@ -803,7 +821,14 @@ const Porch = ({ t }: { t: number }) => {
       <Boot p={[6.32, 0.95, -5.86]} scale={0.95} drip={Math.min(1, 0.6 + t * 0.05)} />
       <StreetLamp p={[-5, 0, -1.2]} />
       <StreetLamp p={[5, 0, -1.2]} light={false} />
-      <Bench p={[-3.2, 0, 1]} rot={0.2} snow />
+      {[0.6, 3.4, 6.2].map((z) => (
+        <group key={z}>
+          <Bench p={[-1.75, 0, z]} rot={Math.PI / 2} snow />
+          <Bench p={[1.75, 0, z + 0.5]} rot={-Math.PI / 2} snow />
+          <Urn p={[-1.7, 0, z + 1.25]} seed={`ul${z}`} />
+          <Urn p={[1.7, 0, z - 0.75]} seed={`ur${z}`} />
+        </group>
+      ))}
       <Kiosk p={[-9, 0, 2]} rot={0.5} />
       {[[-11, -1, 8], [11, -3, 9], [-14, -5, 7], [13, 1, 6], [9, 5, 7.5]].map(([x, z, h], i) => <Birch key={i} p={[x, 0, z]} h={h} seed={`p${i}`} />)}
       <PanelHouse p={[-22, 0, -30]} sections={4} floors={9} seed="ph1" lit={0.25} rot={0.25} />
@@ -958,12 +983,17 @@ const Kamorka = ({ t, flicker }: { t: number; flicker: number }) => {
       <Cyl p={[-2.18, 1.66, -0.6]} r={0.012} h={0.08} c="#2a2a26" rot={[0, 0, Math.PI / 2]} />
       <group position={[-2.16, 1.6, -0.6]} rotation={[sway, 0, 0]} scale={1.8}>
         <mesh rotation={[0, Math.PI / 2, 0]} material={M("#4e4c47")}><torusGeometry args={[0.07, 0.008, 6, 20]} /></mesh>
-        {[-0.9, -0.45, 0.45, 0.9].map((a, i) => (
-          <group key={i} position={[0, -0.07 * Math.cos(a), 0.07 * Math.sin(a)]} rotation={[a * 0.6, 0, 0]}>
-            <Box p={[0, -0.07, 0]} s={[0.006, 0.12, 0.025]} c={i % 2 ? "#b8862a" : "#6c6a63"} />
-            <Cyl p={[0, 0, 0]} r={0.022} h={0.006} c={i % 2 ? "#b8862a" : "#6c6a63"} rot={[0, 0, Math.PI / 2]} />
-          </group>
-        ))}
+        {[-0.045, -0.015, 0.015, 0.045].map((z, i) => {
+          const a = Math.asin(z / 0.07);
+          const c = ["#6c6a63", "#b8862a", "#8a8880", "#a8782a"][i];
+          return (
+            <group key={i} position={[0, -Math.sqrt(0.07 * 0.07 - z * z), z]} rotation={[-a * 0.35, 0, 0]}>
+              <Cyl p={[0, -0.012, 0]} r={0.0125} h={0.006} c={c} rot={[0, 0, Math.PI / 2]} />
+              <Box p={[0, -0.075, 0]} s={[0.006, 0.105, 0.009]} c={c} />
+              {[0, 1, 2].map((k) => <Box key={k} p={[0, -0.06 - k * 0.022, 0.007]} s={[0.006, 0.01, 0.008 + ((i + k) % 2) * 0.004]} c={c} />)}
+            </group>
+          );
+        })}
       </group>
       {/* «тень» пропавшего ключа на пыльной стене */}
       <Plane p={[-2.195, 1.36, -0.6]} s={[0.09, 0.26]} r={[0, Math.PI / 2, 0]} c="#e6e0cf" />
@@ -972,7 +1002,7 @@ const Kamorka = ({ t, flicker }: { t: number; flicker: number }) => {
       <Box p={[2.0, 0.7, 0.4]} s={[0.05, 1.3, 0.25]} c="#5a5a52" r={[0, 0, 0.1]} />
       <Cyl p={[0, 2.6, 0]} r={0.008} h={0.4} c="#3b2b26" />
       <mesh position={[0, 2.35, 0]} material={MB(l > 0.5 ? "#f6e3a8" : "#4d4636")}><sphereGeometry args={[0.07, 10, 8]} /></mesh>
-      <Lamp p={[0, 2.25, 0]} i={l > 0.5 ? 5 : 0.4} d={7} shadow />
+      <Lamp p={[0, 2.25, 0]} i={l > 0.5 ? 3.4 : 0.4} d={7} shadow />
       <Lamp p={[1.1, 1.8, -1.6]} i={0.8} c="#6f8cc0" d={3} />
     </group>
   );
