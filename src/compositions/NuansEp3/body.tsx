@@ -98,9 +98,49 @@ export type BodyPose = {
 };
 
 const blinkLid = (t: number, ph: number, base: number) => ((t + ph) % 3 < 0.13 ? 1 : base);
-const breathOf = (t: number) => 2.5 * (0.5 + 0.5 * Math.sin(t * 2.4));
+const breathOf = (t: number) => 2.5 * (0.5 + 0.5 * Math.sin(t * 1.6));
 
 /* ═══════════ ЧЕЛОВЕК (Дима, Валера, массовка): пропорции рига Димы ═══════════ */
+/** гнев на лице: irr — раздражение (мат): брови к переносице, прищур, красная венка; rage — ярость: V-брови, алые глаза, оскал */
+export type Anger = { irr: number; rage: number };
+export const AngerFace = ({ irr, rage, demon, t }: { irr: number; rage: number; demon: boolean; t: number }) => {
+  const a = Math.max(irr, rage);
+  if (a < 0.02) return null;
+  const ex = demon ? [-30, 31] : [-26, 26];
+  const ey = demon ? -1158 : -684;
+  const er = demon ? 24 : 15;
+  const bw = demon ? 9 : 6;
+  const by = ey - er - (demon ? 14 : 10);
+  const my = demon ? -1088 : -638;
+  const skin = demon ? MON_HI : SKIN;
+  const v = 1 + 0.08 * Math.sin(t * 6);
+  return (
+    <g>
+      {/* прищур: верхние веки наползают на глаза */}
+      {ex.map((x) => <path key={x} d={`M${x - er - 3} ${ey - er - 4} H${x + er + 3} V${ey - er * (0.35 - 0.3 * a) } Q${x} ${ey - er * (0.1 - 0.4 * a)} ${x - er - 3} ${ey - er * (0.35 - 0.3 * a)} Z`} fill={skin} />)}
+      {/* брови к переносице (ярость — круче, V) */}
+      <path d={`M${ex[0] - er - 6} ${by - 8 * a} L${-8} ${by + (8 + 10 * rage) * a} M${8} ${by + (8 + 10 * rage) * a} L${ex[1] + er + 6} ${by - 8 * a}`} stroke="#0c0d10" strokeWidth={bw + 2 * rage} strokeLinecap="round" />
+      {/* венка раздражения на виске */}
+      <g transform={`translate(${demon ? 60 : 52} ${demon ? -1222 : -726}) scale(${(demon ? 1.4 : 0.9) * v * (0.6 + 0.4 * a)})`} opacity={a}>
+        {[0, 90, 180, 270].map((r) => <path key={r} transform={`rotate(${r})`} d="M4 -14 Q4 -4 14 -4" stroke="#e5262b" strokeWidth={4.5} fill="none" strokeLinecap="round" />)}
+      </g>
+      {rage > 0.02 && (
+        <g opacity={rage}>
+          {ex.map((x) => (
+            <g key={x}>
+              <ellipse cx={x} cy={ey + 2} rx={er * 0.9} ry={er * 0.45} fill="#ff2a2a" style={{ filter: "drop-shadow(0 0 8px rgba(255,40,40,.95))" }} />
+              <ellipse cx={x} cy={ey + 2} rx={er * 0.35} ry={er * 0.2} fill="#ffd0d0" />
+            </g>
+          ))}
+          {/* оскал */}
+          <path d={`M${demon ? -34 : -20} ${my - 6} H${demon ? 34 : 20} V${my + 10} H${demon ? -34 : -20} Z`} fill="#fff" stroke={LINE} strokeWidth={S3} />
+          <path d={`M${demon ? -34 : -20} ${my + 2} ${Array.from({ length: 8 }, (_, i) => `L${(demon ? -34 : -20) + (i + 0.5) * ((demon ? 68 : 40) / 8)} ${my + (i % 2 ? 2 : -4)}`).join(" ")} L${demon ? 34 : 20} ${my + 2}`} stroke={LINE} strokeWidth={2} fill="none" />
+        </g>
+      )}
+    </g>
+  );
+};
+
 export type HumanKind = "dima" | "valera" | "guard" | "shopperW" | "shopperM" | "rich" | "shram";
 const HUMAN: Record<HumanKind, { top: string; topSh: string; arm: string; pants: string; foot: React.ReactNode; skin?: string }> = {
   dima: { top: "#8a9488", topSh: "#6f786d", arm: "#8a9488", pants: "#3d5a99", foot: <Slipper c="#5b4a3a" /> },
@@ -217,7 +257,7 @@ export const HumanHead = ({ kind, amp, lid, look, t, shock = 0 }: { kind: HumanK
 };
 
 /** Человек целиком: ноги на полу (y=0), корпус дышит (sin(t·2.4)), голова моргает раз в 3 с. flip — смотрит влево. */
-export const Human = ({ kind, x, y, s = 1, t, flip = false, pose = {}, amp = 0, ph = 0, extra, sit = 0 }: { kind: HumanKind; x: number; y: number; s?: number; t: number; flip?: boolean; pose?: BodyPose; amp?: number; ph?: number; extra?: React.ReactNode; sit?: number }) => {
+export const Human = ({ kind, x, y, s = 1, t, flip = false, pose = {}, amp = 0, ph = 0, extra, sit = 0, anger }: { kind: HumanKind; x: number; y: number; s?: number; t: number; flip?: boolean; pose?: BodyPose; amp?: number; ph?: number; extra?: React.ReactNode; sit?: number; anger?: Anger }) => {
   const L = HUMAN[kind];
   const br = breathOf(t + ph);
   const lift = pose.lift ?? 0;
@@ -298,6 +338,7 @@ export const Human = ({ kind, x, y, s = 1, t, flip = false, pose = {}, amp = 0, 
           <g transform={`translate(0 14) rotate(${pose.head ?? 0} 0 -578)`}>
             <rect x={-16} y={-626} width={32} height={56} fill={SKIN_SH} stroke={LINE} strokeWidth={S3} />
             <HumanHead kind={kind} amp={amp} lid={lid} look={pose.look ?? 0.1} t={t} shock={pose.shock ?? 0} />
+            {anger && <AngerFace irr={anger.irr} rage={anger.rage} demon={false} t={t} />}
           </g>
           {extra}
         </g>
@@ -327,7 +368,7 @@ const Horns = ({ ice = false }: { ice?: boolean }) => (
   </g>
 );
 
-export const Demon = ({ kind, x, y, s = 1, t, flip = false, pose = {}, amp = 0, ph = 0, ice = 0, cower = 0, sit = 0, coat = false, extra, upperOnly = false }: { kind: DemonKind; x: number; y: number; s?: number; t: number; flip?: boolean; pose?: BodyPose & { guilty?: number; mouth?: number }; amp?: number; ph?: number; ice?: number; cower?: number; sit?: number; coat?: boolean; extra?: React.ReactNode; upperOnly?: boolean }) => {
+export const Demon = ({ kind, x, y, s = 1, t, flip = false, pose = {}, amp = 0, ph = 0, ice = 0, cower = 0, sit = 0, coat = false, extra, upperOnly = false, anger }: { kind: DemonKind; x: number; y: number; s?: number; t: number; flip?: boolean; pose?: BodyPose & { guilty?: number; mouth?: number }; amp?: number; ph?: number; ice?: number; cower?: number; sit?: number; coat?: boolean; extra?: React.ReactNode; upperOnly?: boolean; anger?: Anger }) => {
   const D = DEMON[kind];
   const id = `dg${kind}`;
   const br = breathOf(t + ph) * 1.4;
@@ -408,6 +449,7 @@ export const Demon = ({ kind, x, y, s = 1, t, flip = false, pose = {}, amp = 0, 
             <MouthCtx.Provider value={{ dima: 0, nuance: amp }}>
               <NuanceHead guilty={pose.guilty ?? 0} mouth={pose.mouth ?? 0} t={t} happy={0} squint={kind === "otm" ? 0.4 : 0} horror={cower} />
             </MouthCtx.Provider>
+            {anger && <AngerFace irr={anger.irr} rage={anger.rage} demon t={t} />}
             {kind === "mama" && (
               <g>
                 {/* бигуди */}

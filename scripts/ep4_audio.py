@@ -14,6 +14,9 @@ LAY.mkdir(parents=True, exist_ok=True)
 EP3L = ROOT / "public/audio/ep3/layers"
 VOICE = {"dima": "kwajW3Xh5svCeKU5ky2S", "valera": "3EuKHIEZbSzrHGNmdYsx", "otm": "26NxJyRo8NCmbvY1KNWp", "nuance": "PRfCKe8kdrG3nuXOAnoH",
          "mama": "Fy6bUBXCIVErEtK9FN5d", "snow": "N8lIVPsFkvOoqev5Csxo", "shram": "y0RLnxlYEbYtNjhcMVmG"}
+import re
+MAT = re.compile(r"(хул|хуй|хуё|ёб|еба|бля|сук|пизд|охуен)", re.I)
+RAGE = {6, 13, 16, 21}  # крики/угрозы: Отморозок, мама, Шрам, Морозилка
 LINES = [
     ("dima", "[tired, deadpan] Ночью морозилка в гипермаркете попросила смену. Я дал. Теперь я, блядь, в графике."),
     ("nuance", "[scared, raspy monster voice] Дим, она жрёт сырое мясо, ёб твою мать!"),
@@ -59,6 +62,7 @@ LAYERS = {
     "pa": ("supermarket loudspeaker announcement chime ding dong", 2.0),
     "latch": ("toilet stall door latch click and creak", 1.2),
     "flush": ("old toilet flushing in a public restroom", 3.0),
+    "drop": ("deep cinematic bass drop sub boom impact", 1.5),
     "sizzle": ("hot roasted chicken sizzling then rapidly freezing with ice crackle", 2.0),
     "flies": ("several flies buzzing around in a dirty public restroom, dripping tap", 6.0),
     "hum": ("buzzing flickering fluorescent tube light, electrical hum and clicks", 8.0),
@@ -66,6 +70,7 @@ LAYERS = {
 EVENTS = {
     "amb": [("fridges", 0.0, "lowpass=f=500", 0.8), ("storm", 0.0, "lowpass=f=700", 0.5), ("hum", 0.0, "highpass=f=150", 0.35)],
     "flies": [("flies", 0.0, "anull", 0.8)],
+    "rage": [("drop", 0.0, "lowpass=f=180", 1.4), ("sub", 0.0, "lowpass=f=120", 1.0)],
     "knock": [("knock", 0.0, "anull", 1.0), ("sub", 0.05, "lowpass=f=120", 0.8)],
     "freezer": [("pop", 0.0, "lowpass=f=1200", 1.1), ("air", 0.08, "highpass=f=400", 0.9), ("crackle", 0.3, "highpass=f=2500", 0.7)],
     "scrape": [("scrape", 0.0, "highpass=f=200", 1.0), ("thud", 1.6, "lowpass=f=300", 1.2)],
@@ -111,9 +116,26 @@ def tts(i):
         return
     raw = OUT / f"v{i}_raw.mp3"
     st = 0.5
+    mat = bool(MAT.search(text))
+    rage = i in RAGE
+    if mat and not rage:
+        text = text.replace("[", "[irritated, ", 1)
     post(f"{API}/text-to-speech/{VOICE[who]}?output_format=mp3_44100_128", {"text": text, "model_id": "eleven_v3", "voice_settings": {"stability": st}}, raw)
-    clean(raw, fin, 1.0)
+    mid = OUT / f"v{i}_mid.mp3"
+    # базовый темп +4%, мат — раздражённо быстрее (+8%)
+    clean(raw, mid, 1.08 if mat else 1.04)
     raw.unlink()
+    # подача: мат — чуть ниже и громче (+1.5 dB); ярость — +3 dB, рык −4% у Отморозка/Шрама, ледяной бас с ревербом у Морозилки
+    af = []
+    if who == "snow":
+        af += ["rubberband=pitch=0.92", "aecho=0.8:0.7:70|140:0.35|0.2"]
+    elif rage and who in ("otm", "shram"):
+        af += ["rubberband=pitch=0.96"]
+    elif mat:
+        af += ["rubberband=pitch=0.985"]
+    af += [f"volume={3 if rage else 1.5 if mat else 0}dB", "alimiter=limit=0.97"]
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(mid), "-af", ",".join(af), "-ar", "44100", "-b:a", "160k", str(fin)], check=True)
+    mid.unlink()
 
 
 if __name__ == "__main__":

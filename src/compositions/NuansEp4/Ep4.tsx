@@ -4,6 +4,7 @@ import { Audio } from "@remotion/media";
 import { MONT } from "../../pelmeni/kit";
 import { Demon, DemonHand, Human, type P2 } from "../NuansEp3/body";
 import { Cart, Mop } from "../NuansEp3/props";
+import { Otmorozok } from "./Otm";
 import { ArcticFrostVFX } from "../NuansEp3/vfx";
 import { Aisle2D, BACK, Checkout2D, EYES, FLOOR, Grill2D, Info2D, InfoDesk, SnowFreezer, WC2D } from "./Scenes2D";
 import VO from "./vo.json";
@@ -16,7 +17,7 @@ const PRE: Record<number, number> = { 1: 0.25, 4: 0.45, 6: 0.25, 8: 0.05, 10: 0.
 const START: number[] = (() => {
   let t = 0.25;
   return VOL.map((l, i) => {
-    t += i === 0 ? 0 : PRE[i] ?? 0.1;
+    t += i === 0 ? 0 : Math.max(PRE[i] ?? 0, VOL[i - 1].who !== l.who ? 0.32 : 0.14);
     const s = t;
     t += l.dur;
     return s;
@@ -55,21 +56,29 @@ const SHOTS: Shot[] = [
 
 /** где голова говорящего на каждом плане (мировые координаты) — цель мини-наезда */
 const SPK: Record<string, Record<string, [number, number]>> = {
-  hook: { dima: [820, 1050] },
-  side: { nuance: [200, 980], dima: [880, 1050] },
-  top: { dima: [800, 1050], nuance: [300, 980] },
-  drag: { otm: [230, 950], dima: [880, 1050] },
-  palm: { dima: [880, 1050], nuance: [210, 980] },
-  grill: { dima: [940, 1050] },
-  pa: { mama: [540, 960] },
-  cart: { nuance: [600, 980] },
-  dimaCU: { dima: [540, 1050] },
-  wc: { shram: [720, 1130], otm: [120, 950], dima: [330, 1050] },
-  midnight: { snow: [540, 1190], nuance: [210, 980], dima: [880, 1050] },
-  phone: { valera: [540, 760] },
-  phone2: { valera: [540, 760] },
-  outro: { dima: [800, 1050] },
+  hook: { dima: [820, 815] },
+  side: { nuance: [200, 642], dima: [880, 815] },
+  top: { dima: [800, 815], nuance: [300, 642] },
+  drag: { otm: [270, 781], dima: [880, 815] },
+  palm: { dima: [880, 815], nuance: [210, 642] },
+  grill: { dima: [940, 815] },
+  pa: { mama: [540, 706] },
+  cart: { nuance: [600, 642] },
+  dimaCU: { dima: [540, 815] },
+  wc: { shram: [720, 944], otm: [240, 781], dima: [420, 815] },
+  midnight: { snow: [540, 1192], nuance: [210, 642], dima: [880, 815] },
+  outro: { dima: [800, 815] },
 };
+/** крики/угрозы — полная ярость */
+const RAGE = new Set([6, 13, 16, 21]);
+/** ключевые позы рук на репликах (локальные координаты рига), смена за 15 кадров */
+type G2 = { wL?: P2; wR?: P2 };
+const H: Record<string, G2> = { palm: { wR: [130, -450] }, shrug: { wL: [-130, -440], wR: [130, -440] }, point: { wR: [210, -520] }, cross: { wL: [40, -450], wR: [-30, -462] }, hip: { wR: [86, -350] } };
+const NG: Record<string, G2> = { cover: { wL: [-50, -1240], wR: [50, -1250] }, shrug: { wL: [-230, -820], wR: [230, -820] } };
+const OG: Record<string, G2> = { fist: { wR: [170, -1010] }, point: { wR: [340, -780] }, hip: { wL: [-150, -460], wR: [150, -460] } };
+const SG: Record<string, G2> = { point: { wL: [90, -560] }, palm: { wR: [150, -470] } };
+const GEST: Record<number, G2> = { 0: H.palm, 1: NG.cover, 2: H.shrug, 3: H.point, 4: NG.cover, 5: H.cross, 6: OG.fist, 7: H.palm, 8: OG.point, 9: H.cross, 11: H.shrug, 12: H.palm, 14: NG.shrug, 15: H.hip, 16: SG.point, 17: H.palm, 18: OG.hip, 19: SG.palm, 20: H.point, 22: NG.cover, 23: H.palm, 25: H.point };
+const mix2 = (a: P2, b: P2, k: number): P2 => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
 const MAT = /(хул|хуй|хуе|ёб|еб[аи]|бля|сук|пизд|нахуй|охуен)/i;
 const KEY = /^(морозилк|смен|график|совест|гаранти|покойник|пельмен|курица|гриль|шрам|туалет|полночь|запомн|списк|отзыв|звёзд|торт|ультиматум)/i;
 const COLORS: Record<string, string> = { dima: "#ffffff", valera: "#33b5ff", otm: "#9fdcff", nuance: "#ffb347", mama: "#ff7ab8", shram: "#c9e07a", snow: "#bfe6ff" };
@@ -85,15 +94,6 @@ const NUANCE_VEST = (
     <path d="M-106 -700 L-46 -712 M106 -700 L46 -712" stroke="#e8e8e8" strokeWidth={10} />
   </g>
 );
-const OTM_COAT = (
-  <g>
-    <path d="M-150 -330 C-172 -500 -170 -690 -136 -752 C-96 -790 96 -790 136 -752 C170 -690 172 -500 150 -330 Z" fill="#2b4a7a" stroke="#1d1a1c" strokeWidth={3} />
-    {[0, 1, 2, 3].map((i) => <path key={i} d={`M-150 ${-420 - i * 90} Q0 ${-398 - i * 90} 150 ${-420 - i * 90}`} stroke="#1e3558" strokeWidth={6} fill="none" />)}
-    <path d="M0 -770 V-334" stroke="#c9ced6" strokeWidth={6} />
-    <rect x={-120} y={-640} width={104} height={36} rx={6} fill="#fff" stroke="#1d1a1c" strokeWidth={3} />
-    <text x={-68} y={-614} textAnchor="middle" fontFamily={MONT} fontWeight={900} fontSize={21} fill="#1e5bd8">СТАЖЁР</text>
-  </g>
-);
 const MIC = (
   <g>
     <rect x={-6} y={-60} width={12} height={60} fill="#222" />
@@ -101,53 +101,72 @@ const MIC = (
   </g>
 );
 
+const shotIdx = (t: number) => {
+  let si = 0;
+  while (si < SHOTS.length - 1 && t >= SHOTS[si + 1].at) si++;
+  return si;
+};
+/** склейка: мягкий cross-dissolve 9 кадров (новый план проявляется поверх старого) */
+const DIS = 0.3;
 export const NuansEp4 = () => {
   const f = useCurrentFrame();
   const t = f / 30;
+  const si = shotIdx(t);
+  const mixK = si > 0 && t - SHOTS[si].at < DIS ? ei(t, SHOTS[si].at, SHOTS[si].at + DIS) : 1;
+  return (
+    <AbsoluteFill style={{ background: "#000" }}>
+      {mixK < 1 && (
+        <AbsoluteFill>
+          <Scene f={f} si={si - 1} part="world" />
+        </AbsoluteFill>
+      )}
+      <AbsoluteFill style={{ opacity: mixK }}>
+        <Scene f={f} si={si} part="world" />
+      </AbsoluteFill>
+      <Scene f={f} si={si} part="ui" />
+    </AbsoluteFill>
+  );
+};
 
-  /* ── план и камера ── */
-  let si = 0;
-  while (si < SHOTS.length - 1 && t >= SHOTS[si + 1].at) si++;
+const Scene = ({ f, si, part }: { f: number; si: number; part: "world" | "ui" }) => {
+  const t = f / 30;
   const sh = SHOTS[si];
   const tEnd = si < SHOTS.length - 1 ? SHOTS[si + 1].at : END_VO + TAIL;
   const k = ei(t, sh.at, tEnd);
-  /* плавный переход между локациями: свип-пан с размытием + лёгкий провал в темноту (±0.22 с вокруг склейки) */
-  const TW = 0.22;
-  let whip = 0;
-  SHOTS.forEach((x, i) => {
-    if (i === 0) return;
-    const d = t - x.at;
-    if (Math.abs(d) < TW) whip = d < 0 ? -Math.pow(1 + d / TW, 2.2) : Math.pow(1 - d / TW, 2.2);
-  });
-  const whipX = whip * 420;
-  const whipBlur = Math.abs(whip) * 28;
-  /* мини-наезд на говорящего: камера чуть приближается и смещается к его голове, между репликами плавно отъезжает */
-  let pz = 0;
-  let px = 540;
-  let py = 960;
+  /* ActiveSpeakerCamera: на реплике камера за 12 кадров переводится на говорящего (pan+zoom), затем наезд 1.28→1.38 за 0.5 с;
+     голова говорящего — на 40% высоты кадра (зона 32–50%), рога Нюанса не режутся */
+  type CamT = { z: number; cx: number; cy: number };
+  const base = (): CamT => ({ z: sh.from.z + (sh.to.z - sh.from.z) * k, cx: sh.from.cx + (sh.to.cx - sh.from.cx) * k, cy: sh.from.cy + (sh.to.cy - sh.from.cy) * k });
+  const HEAD_Y = 0.4 * 1920;
+  const keys: number[] = [];
   VOL.forEach((l, i) => {
-    const pos = SPK[sh.loc]?.[l.who];
-    if (!pos) return;
-    const g = ei(t, START[i] - 0.1, START[i] + 0.35) * (1 - ei(t, START[i] + l.dur, START[i] + l.dur + 0.45));
-    if (g > pz) {
-      pz = g;
-      px = pos[0];
-      py = pos[1];
-    }
+    if (SPK[sh.loc]?.[l.who] && START[i] >= sh.at - 0.3 && START[i] < tEnd) keys.push(i);
   });
-  const z0 = sh.from.z + (sh.to.z - sh.from.z) * k;
-  const z = z0 * (1 + 0.13 * pz);
-  const cx0 = sh.from.cx + (sh.to.cx - sh.from.cx) * k;
-  const cy0 = sh.from.cy + (sh.to.cy - sh.from.cy) * k;
-  const cx = Math.min(1080 - 540 / z, Math.max(540 / z, cx0 + (px - cx0) * 0.4 * pz));
-  const cy = Math.min(1920 - 960 / z, Math.max(960 / z, cy0 + (py - cy0) * 0.4 * pz));
+  const keyAt = (i: number) => Math.max(sh.at, START[i] - 0.15);
+  const camOf = (i: number): CamT => {
+    const [hx, hy] = SPK[sh.loc][VOL[i].who];
+    const zz = 1.28 + 0.1 * ei(t, START[i], START[i] + 0.5);
+    return { z: zz, cx: hx, cy: hy + (960 - HEAD_Y) / zz };
+  };
+  let kj = -1;
+  keys.forEach((i, j) => {
+    if (t >= keyAt(i)) kj = j;
+  });
+  let cam = base();
+  if (kj >= 0) {
+    const cur = camOf(keys[kj]);
+    const prev = kj > 0 ? camOf(keys[kj - 1]) : base();
+    const m = ei(t, keyAt(keys[kj]), keyAt(keys[kj]) + 0.4);
+    cam = { z: prev.z + (cur.z - prev.z) * m, cx: prev.cx + (cur.cx - prev.cx) * m, cy: prev.cy + (cur.cy - prev.cy) * m };
+  }
+  const z = cam.z;
+  const cx = Math.min(1080 - 540 / z, Math.max(540 / z, cam.cx));
+  const cy = Math.min(1920 - 960 / z, Math.max(960 / z, cam.cy));
   const shakeOf = (at: number, dur = 0.5) => (t >= at && t < at + dur ? 9 * (1 - (t - at) / dur) : 0);
   const shk = shakeOf(S(4) - 0.55, 0.8) + shakeOf(S(6) + 0.4, 1.4) * 0.6 + shakeOf(S(8), 0.4) + shakeOf(END_VO + 0.25, 0.6);
   const shx = shk * Math.sin(f * 7.3);
   const shy = shk * Math.cos(f * 5.1);
-  const dx = 7 * Math.sin(t * 0.47) + 4 * Math.sin(t * 1.13 + 2);
-  const dy = 5 * Math.sin(t * 0.39 + 1) + 3 * Math.sin(t * 0.91);
-  const layer = (depth: number) => `translate(${540 + shx * depth + (dx + whipX) * depth} ${960 + shy * depth + dy * depth}) scale(${z}) translate(${-(540 + (cx - 540) * depth)} ${-(960 + (cy - 960) * depth)})`;
+  const layer = (depth: number) => `translate(${540 + shx * depth} ${960 + shy * depth}) scale(${z}) translate(${-(540 + (cx - 540) * depth)} ${-(960 + (cy - 960) * depth)})`;
   const L = sh.loc;
 
   /* ── голос: огибающая для губ ── */
@@ -221,77 +240,98 @@ export const NuansEp4 = () => {
 
   /* ── герои по планам (позы меняются на словах) ── */
   const heroes: React.ReactNode[] = [];
-  /* «живые» позы: дыхание головой, перенос веса, жесты свободной рукой и кивки на репликах */
-  const act = (who: string) => {
-    let v = 0;
+  /* гнев: раздражение на мат (start..end+0.35) и полная ярость на криках */
+  const env = (i: number) => ei(t, START[i] - 0.08, START[i] + 0.2) * (1 - ei(t, START[i] + VOL[i].dur + 0.15, START[i] + VOL[i].dur + 0.35));
+  const angerOf = (who: string) => {
+    let irr = 0;
+    let rage = 0;
     VOL.forEach((l, i) => {
       if (l.who !== who) return;
-      v = Math.max(v, ei(t, START[i] - 0.15, START[i] + 0.25) * (1 - ei(t, START[i] + l.dur - 0.1, START[i] + l.dur + 0.4)));
+      if (RAGE.has(i)) rage = Math.max(rage, env(i));
+      else if (MAT.test(l.text)) irr = Math.max(irr, env(i));
     });
-    return v;
+    return { irr, rage };
   };
-  type PZ = Record<string, unknown> & { wL?: P2; wR?: P2; head?: number; lean?: number };
-  const alive = (who: string, ph: number, pose: PZ, free: "R" | "L" | null, amt = 1): PZ => {
-    const g = act(who) * amt;
-    const a = A(who);
-    const p: PZ = { ...pose };
-    p.head = (pose.head ?? 0) + 2.5 * Math.sin(t * 0.9 + ph) + 6 * a * g + 3 * g * Math.sin(t * 2.3 + ph);
-    p.lean = (pose.lean ?? 0) + 1.3 * Math.sin(t * 0.6 + ph) + 2 * g;
-    const key = free === "R" ? "wR" : "wL";
-    const b = free ? (pose[key] as P2 | undefined) : undefined;
-    if (b && g > 0.01) {
-      const sg = free === "R" ? 1 : -1;
-      p[key] = [b[0] + sg * (55 + 25 * Math.sin(t * 3.3 + ph)) * g, b[1] - (120 + 40 * Math.sin(t * 2.6 + ph) + 70 * a) * g];
-    }
+  const pulse = 0.8 + 0.2 * Math.sin(t * 8);
+  /** контровый отблеск: мат — мягкий красный, ярость — пульсирующая алая аура, ореол и дрожь корпуса */
+  const glow = (who: string, key: string, x: number, headY: number, node: (tr: number) => React.ReactNode) => {
+    const a = angerOf(who);
+    const fl = a.rage > 0.02 ? `drop-shadow(0 0 ${28 * pulse}px rgba(239,68,68,${(0.95 * a.rage).toFixed(3)}))` : a.irr > 0.02 ? `drop-shadow(0 0 14px rgba(239,68,68,${(0.55 * a.irr).toFixed(3)}))` : undefined;
+    return (
+      <g key={key} style={fl ? { filter: fl } : undefined}>
+        {a.rage > 0.02 && <ellipse cx={x} cy={headY + 200} rx={300} ry={520} fill="url(#e4rage)" opacity={a.rage * pulse} />}
+        {node(a.rage)}
+      </g>
+    );
+  };
+  const trem = (r: number) => (r > 0.02 ? 2.5 * r * Math.sin(t * 61) : 0);
+  /** ключевые позы рук: плавный переход 15 кадров (easeInOut), внутри позы — только медленное дыхание */
+  type PZ = Record<string, unknown> & { wL?: P2; wR?: P2; head?: number };
+  const posed = (who: string, b: PZ, lock: ("wL" | "wR")[] = []): PZ => {
+    const p: PZ = { ...b };
+    VOL.forEach((l, i) => {
+      if (l.who !== who || !GEST[i]) return;
+      const g = ei(t, START[i] - 0.1, START[i] + 0.4) * (1 - ei(t, START[i] + l.dur + 0.2, START[i] + l.dur + 0.7));
+      if (g <= 0) return;
+      (["wL", "wR"] as const).forEach((kk) => {
+        const tg = GEST[i][kk];
+        const bb = p[kk];
+        if (!tg || !bb || lock.includes(kk)) return;
+        p[kk] = mix2(bb, tg, g);
+      });
+    });
+    p.head = (b.head ?? 0) + 1.5 * Math.sin(t * 1.6);
     return p;
   };
   const legs = (g: number) => ({ aL: [-4 + 58 * Math.sin(g), -26 - 38 * Math.max(0, Math.cos(g))] as P2, aR: [4 - 58 * Math.sin(g), -26 - 38 * Math.max(0, -Math.cos(g))] as P2 });
-  const dima = (x: number, flip: boolean, pose: Record<string, unknown> = {}, free: "R" | "L" | null = "R") =>
-    heroes.push(<Human key={`d${heroes.length}`} kind="dima" x={x} y={FLOOR} s={DS} t={t} flip={flip} pose={alive("dima", 0.3, { wL: [-62, -300], wR: [62, -300], lid: 0.36, look: 0.2, ...pose } as PZ, free, 0.6) as never} amp={A("dima")} />);
-  const nuance = (x: number, flip: boolean, pose: Record<string, unknown> = {}, cower = 0, free: "R" | "L" | null = "R") => {
-    const jit = cower > 0.3 ? Math.sin(t * 47) * 3 * cower : 0;
-    heroes.push(<Demon key={`n${heroes.length}`} kind="nuance" x={x + jit} y={FLOOR} s={NS} t={t} flip={flip} pose={alive("nuance", 1.1, pose as PZ, free) as never} amp={A("nuance")} cower={cower} ph={0.7} extra={NUANCE_VEST} />);
-  };
-  const otm = (x: number, flip: boolean, pose: Record<string, unknown> = {}, free: "R" | "L" | null = "L") =>
-    heroes.push(<Demon key={`o${heroes.length}`} kind="otm" x={x} y={FLOOR} s={OS} t={t} flip={flip} coat pose={alive("otm", 2.2, pose as PZ, free) as never} amp={A("otm")} extra={OTM_COAT} />);
-  const sw = Math.sin(t * 1.8);
+  const dima = (x: number, flip: boolean, pose: Record<string, unknown> = {}, lock: ("wL" | "wR")[] = []) =>
+    heroes.push(glow("dima", `d${heroes.length}`, x, 815, (r) => <Human kind="dima" x={x + trem(r)} y={FLOOR} s={DS} t={t} flip={flip} pose={posed("dima", { wL: [-62, -300], wR: [62, -300], lid: 0.36, look: 0.2, ...pose } as PZ, lock) as never} amp={A("dima")} anger={angerOf("dima")} />));
+  const NREST: PZ = { wL: [-126, -434], wR: [126, -434] };
+  const nuance = (x: number, flip: boolean, pose: Record<string, unknown> = {}, cower = 0) =>
+    heroes.push(glow("nuance", `n${heroes.length}`, x, 642, (r) => <Demon kind="nuance" x={x + trem(r)} y={FLOOR} s={NS} t={t} flip={flip} pose={posed("nuance", { ...NREST, ...pose } as PZ) as never} amp={A("nuance")} cower={cower} ph={0.7} extra={NUANCE_VEST} anger={angerOf("nuance")} />));
+  const otm = (x: number, flip: boolean, pose: Record<string, unknown> = {}, lock: ("wL" | "wR")[] = []) =>
+    heroes.push(glow("otm", `o${heroes.length}`, x, 781, (r) => <Otmorozok x={x} y={FLOOR} s={OS} t={t} flip={flip} pose={posed("otm", { wL: [-122, -420], wR: [122, -420], ...pose } as PZ, lock) as never} amp={A("otm")} anger={angerOf("otm")} tremble={r} />));
 
   if (L === "hook") {
     const w = ei(t, 0, 1.5);
     dima(1180 - 360 * w, true, { look: t > 2.4 ? -0.2 : 0.25, head: 2, wR: [40, -420], ...(w < 1 ? legs(t * 7) : {}) });
   }
   if (L === "side") {
-    const scared = t > S(1);
-    nuance(200, false, scared ? { wL: [-160, -1150], wR: [140, -1180], head: -8, mouth: 1 } : { wR: [110 + sw * 30, -600], wL: [60 + sw * 30, -480], itemR: <Mop len={384} t={t} />, head: 8, guilty: 0.5 }, scared ? 0.4 : 0);
-    dima(880, true, { look: t > S(2) ? 0.4 : 0.1, head: t > S(2) ? 4 : 0 });
+    const sc = ei(t, S(1) - 0.3, S(1) + 0.2);
+    nuance(200, false, { wL: mix2([60, -480], [-160, -1150], sc), wR: mix2([110, -600], [140, -1180], sc), itemR: sc < 0.5 ? <Mop len={384} t={t} /> : undefined, head: 8 - 16 * sc, guilty: 0.5 * (1 - sc), mouth: sc > 0.5 ? 1 : 0 }, 0.4 * sc);
+    dima(880, true, { look: 0.1 + 0.3 * ei(t, S(2) - 0.3, S(2) + 0.2), head: 4 * ei(t, S(2) - 0.3, S(2) + 0.2) });
   }
   if (L === "top") {
-    const onLid = t > S(3) && t < S(4) - 0.6;
-    dima(800, true, { wR: onLid ? loc(660, 1185, 800, DS, true) : [62, -300], look: 0.4, head: 6 }, onLid ? "L" : "R");
-    nuance(300, false, { wL: [-150, -1200], wR: [130, -1220], head: -6, mouth: t > S(4) && t < E(4) ? 1 : 0 }, t > S(4) - 0.5 ? 0.6 : 0.2);
+    const lid = ei(t, S(3) - 0.2, S(3) + 0.3) * (1 - ei(t, S(4) - 0.9, S(4) - 0.4));
+    dima(800, true, { wR: mix2([62, -300], loc(660, 1185, 800, DS, true), lid), look: 0.4, head: 6 }, lid > 0.02 ? ["wR"] : []);
+    nuance(300, false, { wL: [-150, -1200], wR: [130, -1220], head: -6, mouth: t > S(4) && t < E(4) ? 1 : 0 }, 0.2 + 0.4 * ei(t, S(4) - 0.7, S(4) - 0.3));
   }
   if (L === "drag") {
-    const pull = t > S(6) && t < S(8) ? Math.sin((t - S(6)) * 9) * 10 : 0;
-    const edge = loc(378 + pull, 1300, 230, OS);
+    const pull = t > S(6) && t < S(8) ? Math.sin((t - S(6)) * 4) * 10 : 0;
     const run = ei(t, S(6) - 0.3, S(6) + 0.35);
-    otm(-180 + 410 * run, false, { wL: [edge[0] - 10, edge[1] + 40], wR: edge, lean: t > S(6) && t < S(8) ? -10 : 0, head: t > S(8) ? 10 : -4, ...(run < 1 ? legs(t * 9) : {}) }, null);
-    dima(880, true, { look: 0.3, head: t > S(7) ? 4 : 0 });
+    const ox = -180 + 450 * run;
+    const edge = loc(378 + pull, 1300, ox, OS);
+    otm(ox, false, { wL: edge, wR: [edge[0] + 10, edge[1] - 30], lean: -6 * ei(t, S(6), S(6) + 0.4) * (1 - ei(t, S(8), S(8) + 0.4)), head: -4 + 14 * ei(t, S(8) - 0.2, S(8) + 0.3), ...(run < 1 ? legs(t * 9) : {}) }, ["wL"]);
+    dima(880, true, { look: 0.3, head: 4 * ei(t, S(7) - 0.3, S(7) + 0.2) });
   }
   if (L === "palm" || L === "midnight") {
     const mid = L === "midnight";
-    nuance(210, false, mid && t > S(22) ? { wL: [-170, -1150], wR: [160, -1170], head: -8, mouth: 1 } : { head: 6, guilty: 0.6 }, mid ? 0.5 : 0.1);
+    const sc = mid ? ei(t, S(22) - 0.3, S(22) + 0.2) : 0;
+    nuance(210, false, { wL: mix2([-126, -434], [-170, -1150], sc), wR: mix2([126, -434], [160, -1170], sc), head: 6 - 14 * sc, guilty: 0.6 * (1 - sc), mouth: sc > 0.5 ? 1 : 0 }, mid ? 0.5 : 0.1);
     dima(880, true, { look: mid ? 0.5 : 0.3, head: 2 });
   }
   if (L === "grill") dima(940, true, { look: 0.4, head: -2, wR: [120, -380] });
   if (L === "cart") nuance(600, false, { head: 12, guilty: 1, wL: [-90, -760], wR: [120, -760] }, 0.85);
   if (L === "dimaCU") dima(540, true, { look: -0.15 });
   if (L === "wc") {
-    const shramTalk = A("shram") > 0.02;
-    heroes.push(<Human key="shram" kind="shram" x={720} y={FLOOR} s={DS} t={t} flip sit={1} pose={alive("shram", 0.5, { wL: shramTalk ? [70, -520] : [90, -300], wR: [120, -300], lid: 0.6, look: 0.1, head: shramTalk ? -4 : 6 }, "R") as never} amp={A("shram")} />);
-    otm(120, false, { head: 4, wL: [-170, -430], wR: [150, -470] });
-    dima(330, false, { look: t > S(17) && t < E(17) ? -0.5 : 0.3 });
+    heroes.push(glow("shram", "shram", 720, 944, (r) => <Human kind="shram" x={720 + trem(r)} y={FLOOR} s={DS} t={t} flip sit={1} pose={posed("shram", { wL: [90, -300], wR: [120, -300], lid: 0.6, look: 0.1, head: 4 }) as never} amp={A("shram")} anger={angerOf("shram")} />));
+    otm(240, false, { head: 4, wL: [-150, -460], wR: [150, -470] });
+    dima(420, false, { look: 0.3 - 0.8 * ei(t, S(17) - 0.2, S(17) + 0.3) * (1 - ei(t, E(17), E(17) + 0.4)) });
   }
   if (L === "outro") dima(800, true, { look: -0.05, wR: [70, -330] });
+  /* Морозилка в полночь: глаза наливаются алым */
+  const snowRage = env(21);
+  const rageAny = Math.max(...[...RAGE].map((i) => env(i)));
 
   /* ── субтитры: по 1–3 слова (≤13 символов), ключевые жёлтым ── */
   const sub = (() => {
@@ -316,14 +356,16 @@ export const NuansEp4 = () => {
   const phone = L === "phone" || L === "phone2";
   const ring = phone ? Math.sin(t * 40) * 4 * (1 - ei(t, sh.at + 0.5, sh.at + 0.9)) : 0;
 
-  return (
-    <AbsoluteFill style={{ background: "#000" }}>
+  const world = (
+    <>
       <svg viewBox="0 0 1080 1920" width={1080} height={1920}>
         <defs>
           <filter id="e4glow" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation={6} /></filter>
+          <radialGradient id="e4rage">
+            <stop offset="0" stopColor="#ff2a2a" stopOpacity={0.55} />
+            <stop offset="1" stopColor="#ff2a2a" stopOpacity={0} />
+          </radialGradient>
         </defs>
-        <filter id="e4whip" x="-20%" y="-5%" width="140%" height="110%"><feGaussianBlur stdDeviation={`${whipBlur} 0`} /></filter>
-        <g filter={whipBlur > 0.5 ? "url(#e4whip)" : undefined}>
         {/* задник (параллакс 0.85) */}
         <g transform={layer(0.85)}>
           {aisle && <Aisle2D t={t} lampsOff={lampsOff} flicker={L === "hook" ? 1 : 0} />}
@@ -337,15 +379,15 @@ export const NuansEp4 = () => {
         {/* передний план: морозилка, тележка, мама, герои (параллакс 1.0) */}
         <g transform={layer(1)}>
           {freezerOn && (
-            <g>
+            <g style={snowRage > 0.02 ? { filter: `drop-shadow(0 0 ${28 * pulse}px rgba(239,68,68,${(0.95 * snowRage).toFixed(3)}))` } : undefined}>
               <SnowFreezer t={t} frost={frost} lift={knock} shake={dragShake} />
               {/* тёмный силуэт и глаза Снегурочки под стеклом */}
               <g transform={`translate(${EYES[0]} ${EYES[1] - knock * 14})`}>
                 <ellipse cx={0} cy={4} rx={120 * eyeBig} ry={22 * eyeBig} fill="#0b1d2c" opacity={0.7} />
                 {[-1, 1].map((d) => (
                   <g key={d} transform={`rotate(${d * -12} ${d * 46} 0)`}>
-                    <ellipse cx={d * 46} cy={0} rx={34 * eyeBig} ry={12 * eyeBig * blink} fill="#8fe6ff" filter="url(#e4glow)" />
-                    <ellipse cx={d * 46} cy={0} rx={24 * eyeBig} ry={8 * eyeBig * blink} fill="#f2fdff" />
+                    <ellipse cx={d * 46} cy={0} rx={34 * eyeBig} ry={12 * eyeBig * blink} fill={snowRage > 0.4 ? "#ff3030" : "#8fe6ff"} filter="url(#e4glow)" />
+                    <ellipse cx={d * 46} cy={0} rx={24 * eyeBig} ry={8 * eyeBig * blink} fill={snowRage > 0.4 ? "#ffd6d6" : "#f2fdff"} />
                     <ellipse cx={d * 46} cy={0} rx={3.5 * eyeBig} ry={7.5 * eyeBig * blink} fill="#0b1d2c" />
                   </g>
                 ))}
@@ -367,28 +409,14 @@ export const NuansEp4 = () => {
               </g>
             );
           })()}
-          {L === "pa" && <Demon kind="mama" x={540} y={FLOOR} s={MS} t={t} pose={{ wR: [80, -1010], itemR: MIC, wL: [70, -620], head: -6 } as never} amp={A("mama")} ph={2.1} />}
+          {L === "pa" && glow("mama", "mama", 540, 706, (r) => <Demon kind="mama" x={540 + trem(r)} y={FLOOR} s={MS} t={t} pose={{ wR: [80, -1010], itemR: MIC, wL: [70, -620], head: -6 + 1.5 * Math.sin(t * 1.6) } as never} amp={A("mama")} ph={2.1} anger={angerOf("mama")} />)}
           {L === "pa" && <InfoDesk />}
           {heroes}
           {L === "cart" && <g transform={`translate(380 ${FLOOR}) scale(1.5)`}><Cart /></g>}
         </g>
-        </g>
-        {/* зерно плёнки поверх всего кадра (меняется каждые 2 кадра) */}
-        <filter id="e4grain"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves={2} seed={Math.floor(f / 2) % 9} /><feColorMatrix type="saturate" values="0" /></filter>
-        {/* грязная выцветшая гамма: жёлто-зелёный налёт + зерно */}
-        <rect width={1080} height={1920} fill="#7d8a4a" opacity={0.26} style={{ mixBlendMode: "multiply" }} />
-        <rect width={1080} height={1920} fill="#0d1a10" opacity={0.12} />
-        <rect width={1080} height={1920} filter="url(#e4grain)" opacity={0.2} style={{ mixBlendMode: "overlay" }} />
-        {/* VHS: строки развёртки + бегущая полоса трекинга + провал в темноту на склейке */}
-        <pattern id="e4scan" width={4} height={4} patternUnits="userSpaceOnUse"><rect width={4} height={2} fill="#000" opacity={0.18} /></pattern>
-        <rect width={1080} height={1920} fill="url(#e4scan)" />
-        <rect x={0} y={((t * 260) % 2400) - 240} width={1080} height={26} fill="#e8f0d8" opacity={0.06} />
-        <rect x={0} y={((t * 260) % 2400) - 228} width={1080} height={4} fill="#fff" opacity={0.12} />
-        <rect width={1080} height={1920} fill="#000" opacity={Math.abs(whip) * 0.55} />
         {/* иней в полночь */}
         <ArcticFrostVFX k={L === "midnight" ? ei(t, S(21) - 0.5, S(21) + 1) : 0} t={t} />
       </svg>
-
       {/* телефон: Валера Перекуп на вызове */}
       {phone && (
         <div style={{ position: "absolute", left: 300, top: 360, width: 480, height: 820, transform: `rotate(${ring}deg)`, borderRadius: 56, background: "#15181e", border: "10px solid #2b2f38", boxShadow: "0 30px 60px rgba(0,0,0,.6)", overflow: "hidden" }}>
@@ -404,6 +432,25 @@ export const NuansEp4 = () => {
         </div>
       )}
 
+    </>
+  );
+  if (part === "world") return world;
+
+  return (
+    <>
+      <svg viewBox="0 0 1080 1920" width={1080} height={1920} style={{ position: "absolute", left: 0, top: 0 }}>
+        {/* зерно плёнки (меняется каждые 2 кадра) */}
+        <filter id="e4grain"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves={2} seed={Math.floor(f / 2) % 9} /><feColorMatrix type="saturate" values="0" /></filter>
+        {/* болотная гамма + зерно */}
+        <rect width={1080} height={1920} fill="#7d8a4a" opacity={0.26} style={{ mixBlendMode: "multiply" }} />
+        <rect width={1080} height={1920} fill="#0d1a10" opacity={0.12} />
+        <rect width={1080} height={1920} filter="url(#e4grain)" opacity={0.2} style={{ mixBlendMode: "overlay" }} />
+        {/* VHS: строки развёртки + бегущая полоса трекинга */}
+        <pattern id="e4scan" width={4} height={4} patternUnits="userSpaceOnUse"><rect width={4} height={2} fill="#000" opacity={0.18} /></pattern>
+        <rect width={1080} height={1920} fill="url(#e4scan)" />
+        <rect x={0} y={((t * 260) % 2400) - 240} width={1080} height={26} fill="#e8f0d8" opacity={0.06} />
+        <rect x={0} y={((t * 260) % 2400) - 228} width={1080} height={4} fill="#fff" opacity={0.12} />
+      </svg>
       {/* плашка дня и часы */}
       <div style={{ position: "absolute", right: 40, top: 70, textAlign: "right", fontFamily: MONT, fontWeight: 900, lineHeight: 1.05 }}>
         <div style={{ fontSize: 46, color: "#ffd166", background: "rgba(10,10,14,.78)", padding: "6px 16px", borderRadius: 12, border: "3px solid #ffd166" }}>{day2 ? "ДЕНЬ 2 — ?" : "ДЕНЬ 1"}</div>
@@ -412,7 +459,7 @@ export const NuansEp4 = () => {
       {t < 3 && <div style={{ position: "absolute", left: 40, top: 70, opacity: 1 - ei(t, 2.4, 3), fontFamily: MONT, fontWeight: 900, fontSize: 38, color: "#fff", background: "rgba(10,10,14,.82)", border: "4px solid #ffd166", borderRadius: 14, padding: "8px 18px" }}>НЮАНС · СЕРИЯ 4</div>}
       {/* субтитры */}
       {sub && !day2 && (
-        <div style={{ position: "absolute", left: 110, width: 800, top: 1450, display: "flex", flexWrap: "wrap", justifyContent: "center", fontFamily: MONT, fontWeight: 900, fontSize: 66, lineHeight: 1.08, textTransform: "uppercase", WebkitTextStroke: "13px #000", paintOrder: "stroke fill" }}>
+        <div style={{ position: "absolute", left: 110, width: 800, top: 1480, display: "flex", flexWrap: "wrap", justifyContent: "center", fontFamily: MONT, fontWeight: 900, fontSize: 66, lineHeight: 1.08, textTransform: "uppercase", WebkitTextStroke: "13px #000", paintOrder: "stroke fill" }}>
           {sub.words.map((w, i) => (
             <span key={i} style={{ color: MAT.test(w) ? "#ff4d4d" : KEY.test(w.replace(/[«»"!?,.:—…-]/g, "")) ? "#ffd166" : COLORS[sub.who] ?? "#fff", margin: "0 0.22em" }}>{w}</span>
           ))}
@@ -428,6 +475,8 @@ export const NuansEp4 = () => {
         </div>
       )}
       <AbsoluteFill style={{ background: "radial-gradient(85% 70% at 50% 45%, rgba(0,0,0,0) 50%, rgba(0,0,0,.72) 100%)", pointerEvents: "none" }} />
+      {/* ярость: красная виньетка по краям */}
+      {rageAny > 0.02 && <AbsoluteFill style={{ background: "radial-gradient(80% 65% at 50% 45%, rgba(0,0,0,0) 45%, rgba(220,20,20,.85) 100%)", opacity: rageAny * pulse, pointerEvents: "none" }} />}
 
       {/* звук: голоса 0 dB; фон зала ~−19 dB под голосом; эффекты с дакингом */}
       <Audio src={staticFile("audio/ep4/sfx_amb.mp3")} loop volume={0.11} />
@@ -443,6 +492,7 @@ export const NuansEp4 = () => {
         ["frost", S(21) - 0.9],
         ["phone", S(24) - 0.6],
         ["sting", END_VO + 0.25],
+        ...[...RAGE].map((i) => ["rage", S(i) + 0.05] as [string, number]),
       ] as [string, number][]).map(([n, at], i) => (
         <Sequence key={`${n}${i}`} from={Math.max(0, Math.round(at * 30))} layout="none">
           <Audio src={staticFile(`audio/ep4/sfx_${n}.mp3`)} volume={(fr) => (talking(fr / 30 + at) ? 0.35 : 0.7)} />
@@ -453,6 +503,6 @@ export const NuansEp4 = () => {
           <Audio src={staticFile(`audio/ep4/${l.id}.mp3`)} volume={1} />
         </Sequence>
       ))}
-    </AbsoluteFill>
+    </>
   );
 };
