@@ -73,10 +73,12 @@ const SPK: Record<string, Record<string, [number, number]>> = {
 const RAGE = new Set([6, 13, 16, 21]);
 /** ключевые позы рук на репликах (локальные координаты рига), смена за 15 кадров */
 type G2 = { wL?: P2; wR?: P2 };
-const H: Record<string, G2> = { palm: { wR: [130, -450] }, shrug: { wL: [-130, -440], wR: [130, -440] }, point: { wR: [210, -520] }, cross: { wL: [40, -450], wR: [-30, -462] }, hip: { wR: [86, -350] } };
-const NG: Record<string, G2> = { cover: { wL: [-50, -1240], wR: [50, -1250] }, shrug: { wL: [-230, -820], wR: [230, -820] } };
-const OG: Record<string, G2> = { fist: { wR: [170, -1010] }, point: { wR: [340, -780] }, hip: { wL: [-150, -460], wR: [150, -460] } };
-const SG: Record<string, G2> = { point: { wL: [90, -560] }, palm: { wR: [150, -470] } };
+/* правило рук фронтального рига: сгибается только «внешняя» рука (wL — локоть уходит наружу), передняя (wR) — почти прямая или висит.
+   Так предплечье никогда не ложится поперёк живота и рука не выглядит растущей с чужого бока. */
+const H: Record<string, G2> = { palm: { wL: [-150, -430] }, shrug: { wL: [-150, -440], wR: [200, -360] }, point: { wR: [300, -470] }, cross: { wL: [-110, -350] }, hip: { wL: [-110, -350] } };
+const NG: Record<string, G2> = { cover: { wL: [-60, -1250], wR: [150, -1560] }, shrug: { wL: [-260, -800], wR: [560, -700] } };
+const OG: Record<string, G2> = { fist: { wR: [150, -1110] }, point: { wR: [440, -700] }, hip: { wL: [-150, -460], wR: [130, -410] } };
+const SG: Record<string, G2> = { point: { wL: [-160, -600] }, palm: { wR: [220, -420] } };
 const GEST: Record<number, G2> = { 0: H.palm, 1: NG.cover, 2: H.shrug, 3: H.point, 4: NG.cover, 5: H.cross, 6: OG.fist, 7: H.palm, 8: OG.point, 9: H.cross, 11: H.shrug, 12: H.palm, 14: NG.shrug, 15: H.hip, 16: SG.point, 17: H.palm, 18: OG.hip, 19: SG.palm, 20: H.point, 22: NG.cover, 23: H.palm, 25: H.point };
 const mix2 = (a: P2, b: P2, k: number): P2 => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
 const MAT = /(хул|хуй|хуе|ёб|еб[аи]|бля|сук|пизд|нахуй|охуен)/i;
@@ -222,7 +224,7 @@ const Scene = ({ f, si, part }: { f: number; si: number; part: "world" | "ui" })
     const c = (t * 0.45 + ph) % 1;
     const reach = c < 0.25 ? Math.sin((c / 0.25) * Math.PI) : 0;
     const look = Math.sin(t * 0.9 + ph * 5);
-    crowd.push(<Human key={`b${crowd.length}`} kind={kind} x={x} y={BACK} s={CS} t={t} flip={flip} pose={{ wR: matNow > 0.3 ? [40, -560] : [70 + 90 * reach, -300 - 120 * reach], wL: [-60, -300], head: matNow > 0.3 ? -10 : 6 * look + 10 * reach, look: 0.4 * look, aL: [-30 + 6 * Math.sin(t * 0.7 + ph), -26], aR: [30, -26], shock: matNow }} ph={ph * 2} />);
+    crowd.push(<Human key={`b${crowd.length}`} kind={kind} x={x} y={BACK} s={CS} t={t} flip={flip} pose={{ wR: matNow > 0.3 ? [72, -300] : [72 + 200 * reach, -300 - 120 * reach], wL: matNow > 0.3 ? [-140, -520] : [-60, -300], head: matNow > 0.3 ? -10 : 6 * look + 10 * reach, look: 0.4 * look, aL: [-30 + 6 * Math.sin(t * 0.7 + ph), -26], aR: [30, -26], shock: matNow }} ph={ph * 2} />);
   };
   if (crowdOn) {
     browser("shopperW", 120, false, 0.1);
@@ -294,17 +296,17 @@ const Scene = ({ f, si, part }: { f: number; si: number; part: "world" | "ui" })
 
   if (L === "hook") {
     const w = ei(t, 0, 1.5);
-    dima(1180 - 360 * w, true, { look: t > 2.4 ? -0.2 : 0.25, head: 2, wR: [40, -420], ...(w < 1 ? legs(t * 7) : {}) });
+    dima(1180 - 360 * w, true, { look: t > 2.4 ? -0.2 : 0.25, head: 2, ...(w < 1 ? legs(t * 7) : {}) });
   }
   if (L === "side") {
     const sc = ei(t, S(1) - 0.3, S(1) + 0.2);
-    nuance(200, false, { wL: mix2([60, -480], [-160, -1150], sc), wR: mix2([110, -600], [140, -1180], sc), itemR: sc < 0.5 ? <Mop len={384} t={t} /> : undefined, head: 8 - 16 * sc, guilty: 0.5 * (1 - sc), mouth: sc > 0.5 ? 1 : 0 }, 0.4 * sc);
+    nuance(200, false, { wL: mix2([60, -480], [-160, -1150], sc), wR: mix2([110, -600], [150, -1560], sc), itemR: sc < 0.5 ? <Mop len={384} t={t} /> : undefined, head: 8 - 16 * sc, guilty: 0.5 * (1 - sc), mouth: sc > 0.5 ? 1 : 0 }, 0.4 * sc);
     dima(880, true, { look: 0.1 + 0.3 * ei(t, S(2) - 0.3, S(2) + 0.2), head: 4 * ei(t, S(2) - 0.3, S(2) + 0.2) });
   }
   if (L === "top") {
     const lid = ei(t, S(3) - 0.2, S(3) + 0.3) * (1 - ei(t, S(4) - 0.9, S(4) - 0.4));
     dima(800, true, { wR: mix2([62, -300], loc(660, 1185, 800, DS, true), lid), look: 0.4, head: 6 }, lid > 0.02 ? ["wR"] : []);
-    nuance(300, false, { wL: [-150, -1200], wR: [130, -1220], head: -6, mouth: t > S(4) && t < E(4) ? 1 : 0 }, 0.2 + 0.4 * ei(t, S(4) - 0.7, S(4) - 0.3));
+    nuance(300, false, { wL: [-150, -1200], wR: [150, -1560], head: -6, mouth: t > S(4) && t < E(4) ? 1 : 0 }, 0.2 + 0.4 * ei(t, S(4) - 0.7, S(4) - 0.3));
   }
   if (L === "drag") {
     const pull = t > S(6) && t < S(8) ? Math.sin((t - S(6)) * 4) * 10 : 0;
@@ -317,15 +319,15 @@ const Scene = ({ f, si, part }: { f: number; si: number; part: "world" | "ui" })
   if (L === "palm" || L === "midnight") {
     const mid = L === "midnight";
     const sc = mid ? ei(t, S(22) - 0.3, S(22) + 0.2) : 0;
-    nuance(210, false, { wL: mix2([-126, -434], [-170, -1150], sc), wR: mix2([126, -434], [160, -1170], sc), head: 6 - 14 * sc, guilty: 0.6 * (1 - sc), mouth: sc > 0.5 ? 1 : 0 }, mid ? 0.5 : 0.1);
+    nuance(210, false, { wL: mix2([-126, -434], [-170, -1150], sc), wR: mix2([126, -434], [170, -1560], sc), head: 6 - 14 * sc, guilty: 0.6 * (1 - sc), mouth: sc > 0.5 ? 1 : 0 }, mid ? 0.5 : 0.1);
     dima(880, true, { look: mid ? 0.5 : 0.3, head: 2 });
   }
-  if (L === "grill") dima(940, true, { look: 0.4, head: -2, wR: [120, -380] });
-  if (L === "cart") nuance(600, false, { head: 12, guilty: 1, wL: [-90, -760], wR: [120, -760] }, 0.85);
+  if (L === "grill") dima(940, true, { look: 0.4, head: -2, wR: [150, -330] });
+  if (L === "cart") nuance(600, false, { head: 12, guilty: 1, wL: [-200, -760] }, 0.85);
   if (L === "dimaCU") dima(540, true, { look: -0.15 });
   if (L === "wc") {
-    heroes.push(glow("shram", "shram", 720, 944, (r) => <Human kind="shram" x={720 + trem(r)} y={FLOOR} s={DS} t={t} flip sit={1} pose={posed("shram", { wL: [90, -300], wR: [120, -300], lid: 0.6, look: 0.1, head: 4 }) as never} amp={A("shram")} anger={angerOf("shram")} />));
-    otm(240, false, { head: 4, wL: [-150, -460], wR: [150, -470] });
+    heroes.push(glow("shram", "shram", 720, 944, (r) => <Human kind="shram" x={720 + trem(r)} y={FLOOR} s={DS} t={t} flip sit={1} pose={posed("shram", { wL: [-40, -250], wR: [160, -260], lid: 0.6, look: 0.1, head: 4 }) as never} amp={A("shram")} anger={angerOf("shram")} />));
+    otm(240, false, { head: 4, wL: [-150, -460], wR: [130, -410] });
     dima(420, false, { look: 0.3 - 0.8 * ei(t, S(17) - 0.2, S(17) + 0.3) * (1 - ei(t, E(17), E(17) + 0.4)) });
   }
   if (L === "outro") dima(800, true, { look: -0.05, wR: [70, -330] });
@@ -409,7 +411,7 @@ const Scene = ({ f, si, part }: { f: number; si: number; part: "world" | "ui" })
               </g>
             );
           })()}
-          {L === "pa" && glow("mama", "mama", 540, 706, (r) => <Demon kind="mama" x={540 + trem(r)} y={FLOOR} s={MS} t={t} pose={{ wR: [80, -1010], itemR: MIC, wL: [70, -620], head: -6 + 1.5 * Math.sin(t * 1.6) } as never} amp={A("mama")} ph={2.1} anger={angerOf("mama")} />)}
+          {L === "pa" && glow("mama", "mama", 540, 706, (r) => <Demon kind="mama" x={540 + trem(r)} y={FLOOR} s={MS} t={t} pose={{ wL: [-230, -470], itemL: MIC, wR: [126, -420], head: -6 + 1.5 * Math.sin(t * 1.6) } as never} amp={A("mama")} ph={2.1} anger={angerOf("mama")} />)}
           {L === "pa" && <InfoDesk />}
           {heroes}
           {L === "cart" && <g transform={`translate(380 ${FLOOR}) scale(1.5)`}><Cart /></g>}
@@ -423,7 +425,7 @@ const Scene = ({ f, si, part }: { f: number; si: number; part: "world" | "ui" })
           <svg viewBox="0 0 460 800" width={460} height={800} style={{ position: "absolute", left: 0, top: 0 }}>
             <rect x={0} y={0} width={460} height={800} fill="#2a3a52" />
             <circle cx={230} cy={330} r={170} fill="#344a68" />
-            <Human kind="valera" x={230} y={1190} s={1.12} t={t} flip pose={{ wR: [70, -560], wL: [-70, -300], look: 0.2, head: -4 }} amp={A("valera")} ph={1.3} />
+            <Human kind="valera" x={230} y={1190} s={1.12} t={t} flip pose={{ wL: [-40, -650], wR: [72, -300], look: 0.2, head: -4 }} amp={A("valera")} ph={1.3} />
           </svg>
           <div style={{ position: "absolute", left: 0, right: 0, top: 46, textAlign: "center", fontFamily: MONT, fontWeight: 900, fontSize: 34, color: "#fff" }}>ВАЛЕРА ПЕРЕКУП</div>
           <div style={{ position: "absolute", left: 0, right: 0, top: 92, textAlign: "center", fontFamily: MONT, fontWeight: 700, fontSize: 24, color: "#9fdcff" }}>вызов…</div>
