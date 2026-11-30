@@ -12,18 +12,18 @@ import VO from "./vo.json";
 type V = { id: string; who: string; dur: number; text: string; env: number[] };
 const VOL = VO as V[];
 // пауза ПЕРЕД репликой (с): действия, звуки, переходы
-const PRE: Record<number, number> = { 1: 0.35, 4: 0.6, 6: 0.3, 8: 0.1, 10: 0.7, 12: 0.45, 13: 0.55, 14: 0.25, 15: 0.2, 16: 0.9, 21: 1.0, 24: 0.6, 25: 0.35 };
+const PRE: Record<number, number> = { 1: 0.25, 4: 0.45, 6: 0.25, 8: 0.05, 10: 0.5, 12: 0.35, 13: 0.4, 14: 0.15, 15: 0.15, 16: 0.6, 21: 0.8, 24: 0.45, 25: 0.3 };
 const START: number[] = (() => {
   let t = 0.25;
   return VOL.map((l, i) => {
-    t += i === 0 ? 0 : PRE[i] ?? 0.16;
+    t += i === 0 ? 0 : PRE[i] ?? 0.1;
     const s = t;
     t += l.dur;
     return s;
   });
 })();
 const END_VO = START[VOL.length - 1] + VOL[VOL.length - 1].dur;
-const TAIL = 3.2;
+const TAIL = 2.6;
 export const EP4_FRAMES = Math.ceil((END_VO + TAIL) * 30);
 const S = (i: number) => START[i];
 const E = (i: number) => START[i] + VOL[i].dur;
