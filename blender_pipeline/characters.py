@@ -33,11 +33,11 @@ SKINS = ("broke", "hustle", "boss")
 EMOTIONS = ("tired", "panic", "scheming", "smug", "rich_eyes", "shocked",
             "happy", "laugh", "angry", "cry", "surprised", "npc")
 VARIANTS = ("c", "o", "b")  # c = открытые глаза/закрытый рот, o = открытый рот, b = моргание
-FACE_R = 0.665                    # открытый цилиндр лица чуть больше головы (0.62)
+FACE_R = 0.735                    # открытый цилиндр лица чуть больше головы (0.70)
 FACE_HALF_ARC = math.radians(60)  # фронтальная дуга 120°
-HEAD_C = 4.82                     # центр головы по Z
-HEAD_H = 1.3
-HEAD_R = 0.62
+HEAD_C = 4.74                     # центр головы по Z (Lego-минифигурка: ниже и шире, «бочонок»)
+HEAD_H = 1.12
+HEAD_R = 0.70
 STYLE_HEX = {"red": "#ff3b30", "cyan": "#00F0FF", "gold": "#FFC640",
              "grey": "#9CA3AF", "green": "#34D399"}
 DEFAULT_COLORS = {"skin": "#F5C48C", "shirt": "#3b82f6", "pants": "#334155", "shoe": "#1f2937"}
@@ -141,9 +141,9 @@ def make_r6(name, skin_colors=None, scale=1.0, height_var=1.0, loc=(0, 0, 0),
     add(cyl("neck", 0.35, 0.3, (0, 0, 4.2), skin, verts=16), "neck", "neck")
     head = cyl("head", HEAD_R, HEAD_H, (0, 0, HEAD_C), skin, verts=40)
     bv = head.modifiers.new("Bevel", "BEVEL")  # мягкие ободки Lego-головы
-    bv.width, bv.segments = 0.08, 3
+    bv.width, bv.segments = 0.24, 6
     add(head, "head", "head")
-    add(cyl("stud", 0.2, 0.18, (0, 0, HEAD_C + HEAD_H / 2 + 0.09), skin, verts=20), "head", "stud")
+    add(cyl("stud", 0.3, 0.16, (0, 0, HEAD_C + HEAD_H / 2 + 0.08), skin, verts=24), "head", "stud")
 
     _bake_faces(ch)  # лицо по умолчанию: npc (открытые глаза, закрытый рот)
     return ch
@@ -483,9 +483,9 @@ def make_hero(skin="broke", loc=(0, 0, 0), scale=1.0, height_var=1.0):
             _proc(ch, f"lace_{side}{k}", (0.6, 0.07, 0.04), (x, 0.3 + 0.15 * k, 0.52), f"hip.{side}", lace)
 
     # аксессуары головы (все скины): шапка с рогами, чёлка, визор
-    _glb_on_bone(ch, "beanie", "head", (0, 0, 5.25), 1.7)
-    _glb_on_bone(ch, "bangs", "head", (0, 0.5, 5.02), 1.3)
-    _proc(ch, "visor", (1.25, 0.14, 0.26), (0, 0.63, 5.2), "head",
+    _glb_on_bone(ch, "beanie", "head", (0, 0, HEAD_C + 0.5), 1.78)  # шапка выше бровей — лицо открыто, как в примере
+    _glb_on_bone(ch, "bangs", "head", (0, 0.58, HEAD_C + 0.3), 1.4)
+    _proc(ch, "visor", (1.3, 0.14, 0.2), (0, 0.72, HEAD_C + 0.46), "head",
           mat_emission("#00F0FF", strength=3.0), bevel=0.05, key="visor")
 
     if skin == "broke":

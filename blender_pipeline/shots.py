@@ -18,7 +18,7 @@ import crowd as cr  # noqa: E402
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LINES = json.load(open(os.path.join(ROOT, "src/data/v4_lines.json")))
 B = [0 if i == 0 else round(t * 30) for i, t in enumerate(LINES["starts"])]
-HEAD_Z = 4.7  # центр головы стоящего R6
+HEAD_Z = 4.74  # центр головы стоящего R6
 _ENV = None
 
 
