@@ -5,9 +5,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = f"{ROOT}/public/audio/seans1"; os.makedirs(OUT, exist_ok=True)
 API = "https://api.elevenlabs.io/v1"
 VOICE = "lsAmGFzUYusakA482527"  # Андрей (басистый, ~18 лет)
-TEMPO = 1.12  # ускорение речи
+TEMPO = 1.25  # ускорение речи
 LINES = [l.strip() for l in open(f"{ROOT}/ep_seans1/voice_api_v3.txt", encoding="utf-8") if l.strip()]
-GAP = 0.16; LEAD = 0.2
+GAP = 0.07; LEAD = 0.15
 
 def tts(i, text):
     js = f"{OUT}/l{i:02d}.json"

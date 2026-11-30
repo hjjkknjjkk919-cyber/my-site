@@ -54,6 +54,6 @@ def lufs(p):
 lv, lb, ls = lufs(f"{A}/voice.wav"), lufs(f"{A}/bed.wav"), lufs(f"{A}/sfx.wav")
 gb = (lv - 19) - lb; gs = (lv - 14) - ls  # фон −19 дБ, редкие эффекты −14 дБ от голоса (интегрально, они короткие)
 ff("-i", f"{A}/voice.wav", "-i", f"{A}/bed.wav", "-i", f"{A}/sfx.wav", "-filter_complex",
-   f"[1]volume={gb:.2f}dB[b];[2]volume={gs:.2f}dB[s];[0][b][s]amix=3:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=11[o]",
+   f"[1]volume={gb:.2f}dB[b];[2]volume={gs:.2f}dB[s];[0][b][s]amix=3:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=11,volume=1.9dB,alimiter=limit=0.84:level=false[o]",
    "-map", "[o]", "-ar", "44100", "-ac", "2", f"{A}/mix.wav")
 print(f"voice {lv} bed {lb}->{lb+gb:.1f} sfx {ls}->{ls+gs:.1f} mix {lufs(f'{A}/mix.wav')} LUFS")

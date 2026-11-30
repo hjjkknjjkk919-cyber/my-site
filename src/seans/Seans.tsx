@@ -131,7 +131,7 @@ const SHOTS: Shot[] = [
     draw: ({ t, tl, G }) => {
       const sw = Math.sin(tl * 5);
       const kz = G(-0.1, -1.9, 1.75);
-      const wk = clamp(tl / 4);
+      const wk = clamp(tl / 3);
       const sa = G(lerp(-0.35, -0.3, wk), lerp(4.6, 1.0, wk), 1.6);
       // дети пинают мяч на снегу слева
       const KA: [number, number] = [2.75, 2.1], KB: [number, number] = [3.05, 4.4];
@@ -152,7 +152,7 @@ const SHOTS: Shot[] = [
           </g>
           <Figure who="kuz" t={t} x={kz.x + sw * 2} y={kz.y} h={kz.h} pose={{ lean: 14 + sw * 8, rSh: 25 + sw * 12, rEl: 55, rShape: "grip", lSh: 18 + sw * 10, lEl: 85, lShape: "grip" }} rItem="broom" look={[0, 1]} />
           <Crowd t={t} far={1100} people={onFloor(G, [{ X: 2.9, Z: 0.2, seed: 31, flip: true }, { X: 3.5, Z: 0.45, seed: 32 }, { X: -1.9, Z: -1.5, seed: 33, back: true }])} />
-          <Figure who="sasha" t={t} x={sa.x} y={sa.y} h={sa.h} back pose={{ ...POCKETS, ...walk(tl, tl < 4 ? 1 : 0) }} />
+          <Figure who="sasha" t={t} x={sa.x} y={sa.y} h={sa.h} back pose={{ ...POCKETS, ...walk(tl, tl < 3 ? 1 : 0) }} />
         </>
       );
     },
@@ -222,8 +222,8 @@ const SHOTS: Shot[] = [
     loc: "kamorka", light: "dusk", a: [[1.6, 1.6, 3.6], [-0.6, 1.25, -1.6]], b: [[1.3, 1.55, 3.0], [-0.6, 1.25, -1.6]], fov: 52, punch: "push", label: "СУББОТА · 17:40", flicker: 0.12, precip: "window", zoom: 0.06,
     draw: ({ t, tl, F }) => (
       <>
-        <Figure who="kuz" t={t} x={760} y={F(760, 900, 1.75)} h={900} pose={{ lSh: 6, lEl: 25, rSh: 6, rEl: 25, head: tl < 1.6 ? 5 : -4, lean: tl < 1.6 ? 3 : -2 }} look={tl < 1.6 ? [0.6, 0.8] : [-0.8, 0.1]} emo={tl < 1.6 ? "sad" : "worried"} cig="papirosa" light={{ x: -1, k: 0.8 }} />
-        <Figure who="sasha" t={t} x={lerp(180, 320, clamp(tl / 1.6))} y={F(lerp(180, 320, clamp(tl / 1.6)), 980, 1.6)} h={980} pose={{ ...POCKETS, ...walk(tl, tl < 1.6 ? 1 : 0) }} look={[0.8, 0]} eyes={0.7} />
+        <Figure who="kuz" t={t} x={760} y={F(760, 900, 1.75)} h={900} pose={{ lSh: 6, lEl: 25, rSh: 6, rEl: 25, head: tl < 1.2 ? 5 : -4, lean: tl < 1.2 ? 3 : -2 }} look={tl < 1.2 ? [0.6, 0.8] : [-0.8, 0.1]} emo={tl < 1.2 ? "sad" : "worried"} cig="papirosa" light={{ x: -1, k: 0.8 }} />
+        <Figure who="sasha" t={t} x={lerp(180, 320, clamp(tl / 1.2))} y={F(lerp(180, 320, clamp(tl / 1.2)), 980, 1.6)} h={980} pose={{ ...POCKETS, ...walk(tl, tl < 1.2 ? 1 : 0) }} look={[0.8, 0]} eyes={0.7} />
       </>
     ),
   },
@@ -265,7 +265,7 @@ const SHOTS: Shot[] = [
   // 16 «Не спрашивай откуда» — шёпот
   {
     loc: "foyer", light: "night", a: [[0.5, 1.5, 1.4], [0.2, 1.45, -5]], b: [[0.45, 1.5, 1.1], [0.2, 1.45, -5]], fov: 50, punch: "none", label: "СУББОТА · 19:40", hh: 19, mm: 40, poster: false, tv: 0.2, flicker: 0.05, precip: "window", zoom: 0.03,
-    draw: ({ t, tl }) => <Figure who="kuz" t={t} x={540} y={2380 + io(clamp(tl / 1.2)) * 60} h={1950 * (1 + 0.06 * io(clamp(tl / 1.2)))} pose={{ ...HOLD_VCR, lean: 4 * io(clamp(tl / 1.2)), head: beat(t, 16) * 5 }} rItem="vcr" mouth={talk(t, 16, 0) * 0.6} look={[-0.9, 0.3]} emo={emoAt(t, [[wordT(16, 1), "hard"]], "sad")} eyes={0.45} light={{ x: 1, k: 0.85 }} />,
+    draw: ({ t, tl }) => <Figure who="kuz" t={t} x={540} y={2380 + io(clamp(tl / 0.9)) * 60} h={1950 * (1 + 0.06 * io(clamp(tl / 1.2)))} pose={{ ...HOLD_VCR, lean: 4 * io(clamp(tl / 1.2)), head: beat(t, 16) * 5 }} rItem="vcr" mouth={talk(t, 16, 0) * 0.6} look={[-0.9, 0.3]} emo={emoAt(t, [[wordT(16, 1), "hard"]], "sad")} eyes={0.45} light={{ x: 1, k: 0.85 }} />,
   },
   // 17 рывок: краска на рукаве Кузьмича
   {
