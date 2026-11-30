@@ -281,6 +281,11 @@ export const NuansEp4 = () => {
           {heroes}
           {L === "cart" && <g transform={`translate(380 ${FLOOR}) scale(1.5)`}><Cart /></g>}
         </g>
+        {/* зерно плёнки поверх всего кадра (меняется каждые 2 кадра) */}
+        <filter id="e4grain"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves={2} seed={Math.floor(f / 2) % 9} /><feColorMatrix type="saturate" values="0" /></filter>
+        {/* грязная выцветшая гамма: жёлто-зелёный налёт + зерно */}
+        <rect width={1080} height={1920} fill="#8a7d4a" opacity={0.16} style={{ mixBlendMode: "multiply" }} />
+        <rect width={1080} height={1920} filter="url(#e4grain)" opacity={0.14} style={{ mixBlendMode: "overlay" }} />
         {/* иней в полночь */}
         <ArcticFrostVFX k={L === "midnight" ? ei(t, S(21) - 0.5, S(21) + 1) : 0} t={t} />
       </svg>
