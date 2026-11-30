@@ -5,12 +5,12 @@ import { ThreeCanvas } from "@remotion/three";
 import * as THREE from "three";
 import { loadFont } from "@remotion/google-fonts/RussoOne";
 import { World, Loc, Light } from "./World3D";
-import { Figure, KeyInset, Crowd, Pose, Person } from "./Chars";
+import { Figure, KeyInset, Crowd, Pose, Person, Emo } from "./Chars";
 import WORDS from "./words.json";
 
 const { fontFamily: RUSSO } = loadFont("normal", { weights: ["400"], subsets: ["latin", "cyrillic"] });
 const FPS = 30;
-export const SEANS_FRAMES = Math.ceil(WORDS.total * FPS);
+export const SEANS_FRAMES = Math.ceil((WORDS.total + 2) * FPS); // +2 с на финальный арт
 type V3 = [number, number, number];
 type Word = { w: string; s: number; e: number; line: number };
 const WD = WORDS.words as Word[];
@@ -33,25 +33,36 @@ const walk = (t: number, amp = 1): Pose => {
   const ph = Math.sin(t * 7.5) * amp;
   return { lHip: ph * 14, rHip: -ph * 14, lKn: Math.max(0, -ph) * 30, rKn: Math.max(0, ph) * 30, bob: -Math.abs(ph) * 10 };
 };
-const GARAGE_CROWD: Person[] = [
-  { x: 440, y: 1168, h: 270, seed: 1, cig: true }, { x: 640, y: 1162, h: 265, seed: 3, flip: true },
-  { x: 730, y: 1172, h: 280, seed: 4, cig: true, flip: true }, { x: 360, y: 1215, h: 340, seed: 5, flip: true }, { x: 840, y: 1225, h: 350, seed: 6 },
-  { x: 930, y: 1300, h: 430, seed: 7, flip: true, cig: true }, { x: 230, y: 1290, h: 420, seed: 8 }, { x: 990, y: 1440, h: 600, seed: 9, back: true },
+// массовка стоит на полу 3D-сцены: ворота гаражей z=-2, бочка (1.5, 0.2) — за бочкой никого (оверлей рисуется поверх 3D)
+const GARAGE_CROWD: WP[] = [
+  { X: -0.8, Z: 0.4, seed: 1, cig: true }, { X: 1.0, Z: -1.8, seed: 3, flip: true },
+  { X: 2.2, Z: -1.4, seed: 4, cig: true, flip: true }, { X: 0.0, Z: 1.4, seed: 5, flip: true }, { X: 3.0, Z: -0.7, seed: 6 },
+  { X: 3.8, Z: 0.6, seed: 7, flip: true, cig: true }, { X: 1.4, Z: 2.2, seed: 8 }, { X: 5.6, Z: 2.4, seed: 9, back: true },
 ];
-const BUGOR_CROWD: Person[] = [
-  { x: 150, y: 1400, h: 720, seed: 11, cig: true }, { x: 330, y: 1280, h: 560, seed: 12 }, { x: 770, y: 1270, h: 560, seed: 13, flip: true },
-  { x: 930, y: 1380, h: 720, seed: 14, flip: true }, { x: 240, y: 1200, h: 430, seed: 15 }, { x: 860, y: 1200, h: 430, seed: 16, cig: true, flip: true },
-  { x: 560, y: 1150, h: 360, seed: 17 },
+const BUGOR_CROWD: WP[] = [
+  { X: -1.5, Z: -0.6, seed: 11, cig: true }, { X: -0.4, Z: -1.4, seed: 12 }, { X: 2.7, Z: -1.3, seed: 13, flip: true },
+  { X: 3.4, Z: -0.2, seed: 14, flip: true }, { X: -2.4, Z: -1.6, seed: 15 }, { X: 4.2, Z: -1.7, seed: 16, cig: true, flip: true },
+  { X: -1.9, Z: 0.0, seed: 17 },
 ];
-const QUEUE: Person[] = [
-  { x: 60, y: 1420, h: 700, seed: 21, look: [-0.8, 0] }, { x: 190, y: 1380, h: 640, seed: 22, look: [-0.8, 0] }, { x: 300, y: 1340, h: 580, seed: 23, back: true },
-  { x: 120, y: 1300, h: 520, seed: 24, cig: true },
+const QUEUE: WP[] = [
+  { X: -0.87, Z: -2.95, seed: 21, look: [-0.8, 0] }, { X: -0.61, Z: -3.48, seed: 22, look: [-0.8, 0] }, { X: -0.38, Z: -4.09, seed: 23, back: true },
+  { X: -1.2, Z: -4.76, seed: 24, cig: true },
+];
+const QUEUE18: WP[] = [
+  { X: 1.9, Z: -3.53, seed: 21, look: [-0.8, 0] }, { X: 2.32, Z: -4.02, seed: 22, look: [-0.8, 0] }, { X: 2.76, Z: -4.6, seed: 23, back: true },
+  { X: 2.21, Z: -5.28, seed: 24, cig: true },
 ];
 const POCKETS: Pose = { lSh: 10, lEl: 34, lShape: "pocket", rSh: 10, rEl: 34, rShape: "pocket" };
 const HOLD_VCR: Pose = { lSh: 20, lEl: 30, lShape: "grip", rSh: 20, rEl: 30, rShape: "grip" };
 
 type Punch = "push" | "whip" | "none";
-type Ctx = { t: number; tl: number; k: number; dur: number };
+type GP = { x: number; y: number; h: number };
+/** G(X,Z,m) — точка пола 3D-сцены в координатах оверлея + рост m метров в px; F(x,h,m) — y ступней для фигуры роста h px в колонке x */
+type Ctx = { t: number; tl: number; k: number; dur: number; G: (X: number, Z: number, m?: number) => GP; F: (x: number, h: number, m?: number) => number };
+/** Статист в мировых координатах пола */
+type WP = Omit<Person, "x" | "y" | "h"> & { X: number; Z: number };
+const onFloor = (G: Ctx["G"], ps: WP[]): Person[] => ps.map(({ X, Z, ...r }) => ({ ...r, ...G(X, Z, 1.66 + random(`ht${r.seed}`) * 0.16) }));
+const emoAt = (t: number, steps: [number, Emo][], base: Emo): Emo => steps.reduce<Emo>((e, [s, v]) => (t >= s ? v : e), base);
 type Shot = {
   loc: Loc; light: Light; a: [V3, V3]; b: [V3, V3]; fov: number; punch: Punch; label: string;
   hh?: number; mm?: number; poster?: boolean; tv?: number; flicker?: number; precip?: "rain" | "snow" | "window"; zoom?: number;
@@ -66,11 +77,11 @@ const SHOTS: Shot[] = [
   // 2 Саша, руки в карманах, ключ
   {
     loc: "foyer", light: "morning", a: [[2.6, 1.5, 4], [-0.5, 1.4, -5]], b: [[1.6, 1.45, 3], [-0.5, 1.4, -5]], fov: 50, punch: "none", label: "СУББОТА · 07:10", hh: 7, mm: 12, poster: true, precip: "window", zoom: 0.05,
-    draw: ({ t, tl }) => {
+    draw: ({ t, tl, F }) => {
       const kIn = out3(clamp((t - wordT(2, 7)) / 0.35));
       return (
         <>
-          <Figure who="sasha" t={t} x={540} y={1660} h={1020} pose={{ ...POCKETS, head: Math.sin(tl * 0.8) * 3 }} look={[-0.5, 0.1]} eyes={0.7} />
+          <Figure who="sasha" t={t} x={540} y={F(540, 1020, 1.6)} h={1020} pose={{ ...POCKETS, head: Math.sin(tl * 0.8) * 3 }} look={[-0.5, 0.1]} emo={emoAt(t, [[wordT(2, 1), "worried"], [wordT(2, 8), "hard"]], "neutral")} />
           {kIn > 0 && <g transform={`translate(800 560) scale(${kIn})`}><KeyInset k={kIn} /></g>}
         </>
       );
@@ -79,13 +90,16 @@ const SHOTS: Shot[] = [
   // 3 крыльцо сверху: снег, выметенная полоса, Кузьмич метёт
   {
     loc: "porch", light: "morning", a: [[2, 15, 11], [0, 0, -2.5]], b: [[1.4, 12.5, 9], [0, 0, -2.5]], fov: 45, punch: "push", label: "СУББОТА · 07:10", precip: "snow", zoom: 0.08,
-    draw: ({ t, tl }) => {
+    draw: ({ t, tl, G }) => {
       const sw = Math.sin(tl * 5);
+      const kz = G(-0.1, -1.9, 1.75);
+      const wk = clamp(tl / 4);
+      const sa = G(lerp(-1.4, -0.5, wk), lerp(3.2, 0.9, wk), 1.6);
       return (
         <>
-          <Figure who="kuz" t={t} x={520 + sw * 6} y={1010} h={330} pose={{ lean: 14 + sw * 8, rSh: 25 + sw * 12, rEl: 55, rShape: "grip", lSh: 18 + sw * 10, lEl: 85, lShape: "grip" }} rItem="broom" look={[0, 1]} />
-          <Crowd t={t} far={1100} people={[{ x: 880, y: 1260, h: 240, seed: 31, flip: true }, { x: 960, y: 1300, h: 260, seed: 32 }, { x: 140, y: 1150, h: 200, seed: 33, back: true }]} />
-          <Figure who="sasha" t={t} x={lerp(250, 400, clamp(tl / 4))} y={lerp(1700, 1420, clamp(tl / 4))} h={420} back pose={{ ...POCKETS, ...walk(tl, tl < 4 ? 1 : 0) }} />
+          <Figure who="kuz" t={t} x={kz.x + sw * 2} y={kz.y} h={kz.h} pose={{ lean: 14 + sw * 8, rSh: 25 + sw * 12, rEl: 55, rShape: "grip", lSh: 18 + sw * 10, lEl: 85, lShape: "grip" }} rItem="broom" look={[0, 1]} />
+          <Crowd t={t} far={1100} people={onFloor(G, [{ X: 2.9, Z: 0.2, seed: 31, flip: true }, { X: 3.5, Z: 0.45, seed: 32 }, { X: -2.8, Z: -0.1, seed: 33, back: true }])} />
+          <Figure who="sasha" t={t} x={sa.x} y={sa.y} h={sa.h} back pose={{ ...POCKETS, ...walk(tl, tl < 4 ? 1 : 0) }} />
         </>
       );
     },
@@ -93,10 +107,10 @@ const SHOTS: Shot[] = [
   // 4 крыльцо, глаза в глаза: «Я ничего не видел»
   {
     loc: "porch", light: "morning", a: [[2.6, 1.6, 2.2], [0, 1.7, -6]], b: [[2.3, 1.6, 1.5], [0, 1.7, -6]], fov: 50, punch: "none", label: "СУББОТА · 07:15", precip: "snow", zoom: 0.05,
-    draw: ({ t }) => (
+    draw: ({ t, F }) => (
       <>
-        <Figure who="kuz" t={t} x={330} y={1640} h={1000} pose={{ rSh: 12, rEl: 70, rShape: "grip", lSh: 6, lEl: 10, head: -4 }} rItem="broom" mouth={talk(t, 4, 0, 3)} look={[-1, 0.4]} emo="worried" eyes={0.6} light={{ x: 1, k: 0.7 }} />
-        <Figure who="sasha" t={t} x={810} y={1730} h={1080} flip pose={{ ...POCKETS, head: t > wordT(4, 5) ? 6 : 0 }} look={[0.8, 0]} emo={t > wordT(4, 5) ? "hard" : "neutral"} eyes={t > wordT(4, 5) ? 0.55 : 0.75} light={{ x: 1, k: 0.7 }} />
+        <Figure who="kuz" t={t} x={330} y={F(330, 1000, 1.75)} h={1000} pose={{ rSh: 12, rEl: 70, rShape: "grip", lSh: 6, lEl: 10, head: -4 }} rItem="broom" mouth={talk(t, 4, 0, 3)} look={[-1, 0.4]} emo={emoAt(t, [[wordT(4, 3), "scared"], [wordT(4, 6), "worried"]], "worried")} light={{ x: 1, k: 0.7 }} />
+        <Figure who="sasha" t={t} x={810} y={F(810, 1080, 1.6)} h={1080} flip pose={{ ...POCKETS, head: t > wordT(4, 5) ? 6 : 0 }} look={[0.8, 0]} emo={emoAt(t, [[wordT(4, 1), "worried"], [wordT(4, 5), "hard"]], "neutral")} light={{ x: 1, k: 0.7 }} />
       </>
     ),
   },
@@ -105,7 +119,7 @@ const SHOTS: Shot[] = [
   // 6 Рустем срывает афишу, чемодан
   {
     loc: "foyer", light: "day", a: [[-1.4, 1.6, 0.8], [-3.2, 1.4, -6]], b: [[-1.8, 1.55, -0.3], [-3.2, 1.4, -6]], fov: 50, punch: "push", label: "СУББОТА · 09:00", hh: 9, mm: 0, poster: false, precip: "window", zoom: 0.06,
-    draw: ({ t }) => {
+    draw: ({ t, F }) => {
       const rip = t - wordT(6, 4);
       const reach = clamp((t - LS[6]) / 0.6) * (1 - clamp((rip - 0.3) / 0.5));
       const fall = clamp(rip / 1.1);
@@ -118,10 +132,10 @@ const SHOTS: Shot[] = [
             <text x={0} y={40} fontSize={30} textAnchor="middle" fontFamily={RUSSO} fill="#7a2a22">«КОБРА»</text>
             {rip > 0 && <path d="M-115 60 L-60 40 L-20 70 L30 45 L80 75 L115 50" stroke="#3b2b26" strokeWidth={5} fill="none" />}
           </g>
-          <Figure who="rustem" t={t} x={500} y={1660} h={1030}
+          <Figure who="rustem" t={t} x={500} y={F(500, 1030, 1.75)} h={1030}
             pose={{ lSh: 30 + reach * 115, lEl: 20 + reach * 20, lDir: -1, lShape: reach > 0.5 ? "grip" : "open", rSh: 6, rEl: 4, rShape: "grip", head: -6 + reach * -6 }}
-            rItem="suitcase" mouth={talk(t, 6, 8)} look={reach > 0.4 ? [-0.8, -0.8] : [0.6, 0.2]} emo="sad" eyes={0.65} />
-          <Figure who="sasha" t={t} x={960} y={1790} h={1120} flip pose={POCKETS} look={[0.9, 0]} eyes={0.7} />
+            rItem="suitcase" mouth={talk(t, 6, 8)} look={reach > 0.4 ? [-0.8, -0.8] : [0.6, 0.2]} emo={emoAt(t, [[wordT(6, 3), "hard"], [wordT(6, 9), "worried"], [wordT(6, 11), "sad"]], "sad")} />
+          <Figure who="sasha" t={t} x={960} y={F(960, 1120, 1.6)} h={1120} flip pose={POCKETS} look={[0.9, 0]} emo={emoAt(t, [[wordT(6, 9), "scared"], [wordT(6, 13), "sad"]], "neutral")} />
         </>
       );
     },
@@ -129,21 +143,21 @@ const SHOTS: Shot[] = [
   // 7 гаражи сбоку: старшие у бочки
   {
     loc: "garages", light: "day", a: [[11, 2.4, 7], [0, 1.2, -2]], b: [[6.5, 1.9, 4.6], [0.5, 1.2, -2]], fov: 50, punch: "push", label: "СУББОТА · 12:00", precip: "rain", zoom: 0.12,
-    draw: ({ t }) => (
+    draw: ({ t, G }) => (
       <>
-        <Crowd t={t} light={{ x: 1, k: 0.8 }} emo="hard" far={1300} people={GARAGE_CROWD} />
+        <Crowd t={t} light={{ x: 1, k: 0.8 }} emo="hard" far={1300} people={onFloor(G, GARAGE_CROWD)} />
       </>
     ),
   },
   // 8 Бугор снизу: «К восьми — вор»
   {
     loc: "garages", light: "day", a: [[1.0, 0.3, 4.6], [1.2, 2.5, -2]], b: [[1.0, 0.35, 3.8], [1.2, 2.5, -2]], fov: 52, punch: "push", label: "СУББОТА · 12:00", precip: "rain", zoom: 0.06,
-    draw: ({ t }) => {
+    draw: ({ t, G, F }) => {
       const pt = clamp((t - wordT(8, 6)) / 0.4);
       return (
         <>
-          <Crowd t={t} light={{ x: 1, k: 0.8 }} emo="angry" far={1500} people={BUGOR_CROWD} />
-          <Figure who="bugor" t={t} x={540} y={1840} h={1380} pose={{ lSh: 10, lEl: 34, lShape: "pocket", rSh: 20 + pt * 60, rEl: 10, rShape: pt > 0.5 ? "point" : "open", head: 3 }} mouth={talk(t, 8, 6)} look={[0, 0.5]} emo="angry" light={{ x: 1, k: 0.85 }} cast={0.5} />
+          <Crowd t={t} light={{ x: 1, k: 0.8 }} emo="angry" far={1500} people={onFloor(G, BUGOR_CROWD)} />
+          <Figure who="bugor" t={t} x={540} y={F(540, 1380, 1.85)} h={1380} pose={{ lSh: 10, lEl: 34, lShape: "pocket", rSh: 20 + pt * 60, rEl: 10, rShape: pt > 0.5 ? "point" : "open", head: 3 }} mouth={talk(t, 8, 6)} look={[0, 0.5]} emo={emoAt(t, [[wordT(8, 6), "angry"], [wordT(8, 9), "hard"], [wordT(8, 16), "smirk"]], "hard")} cig="filter" light={{ x: 1, k: 0.85 }} cast={0.5} />
         </>
       );
     },
@@ -153,10 +167,10 @@ const SHOTS: Shot[] = [
   // 10 каморка дворника
   {
     loc: "kamorka", light: "dusk", a: [[1.6, 1.6, 3.6], [-0.6, 1.25, -1.6]], b: [[1.3, 1.55, 3.0], [-0.6, 1.25, -1.6]], fov: 52, punch: "push", label: "СУББОТА · 17:40", flicker: 0.12, precip: "window", zoom: 0.06,
-    draw: ({ t, tl }) => (
+    draw: ({ t, tl, F }) => (
       <>
-        <Figure who="kuz" t={t} x={760} y={1650} h={900} pose={{ lSh: 6, lEl: 25, rSh: 6, rEl: 25, head: 5 }} look={[0.6, 0.8]} emo="sad" light={{ x: -1, k: 0.8 }} />
-        <Figure who="sasha" t={t} x={lerp(180, 320, clamp(tl / 1.6))} y={1720} h={980} pose={{ ...POCKETS, ...walk(tl, tl < 1.6 ? 1 : 0) }} look={[0.8, 0]} eyes={0.7} />
+        <Figure who="kuz" t={t} x={760} y={F(760, 900, 1.75)} h={900} pose={{ lSh: 6, lEl: 25, rSh: 6, rEl: 25, head: 5 }} look={[0.6, 0.8]} emo="sad" cig="papirosa" light={{ x: -1, k: 0.8 }} />
+        <Figure who="sasha" t={t} x={lerp(180, 320, clamp(tl / 1.6))} y={F(lerp(180, 320, clamp(tl / 1.6)), 980, 1.6)} h={980} pose={{ ...POCKETS, ...walk(tl, tl < 1.6 ? 1 : 0) }} look={[0.8, 0]} eyes={0.7} />
       </>
     ),
   },
@@ -165,7 +179,7 @@ const SHOTS: Shot[] = [
   // 12 Саша крупно: «Ты знаешь, кто»
   {
     loc: "kamorka", light: "dusk", a: [[0.6, 1.6, 1.4], [-2, 1.7, 0.6]], b: [[0.4, 1.6, 1.3], [-2, 1.7, 0.6]], fov: 50, punch: "none", label: "СУББОТА · 17:41", flicker: 0.1, zoom: 0.04,
-    draw: ({ t }) => <Figure who="sasha" t={t} x={540} y={3020} h={2600} pose={POCKETS} mouth={talk(t, 12, 0, 2)} look={[0.7, 0]} emo="hard" eyes={0.55} breathe light={{ x: -1, k: 0.8 }} />,
+    draw: ({ t }) => <Figure who="sasha" t={t} x={540} y={3020} h={2600} pose={POCKETS} mouth={talk(t, 12, 0, 2)} look={[0.7, 0]} emo={emoAt(t, [[wordT(12, 2), "angry"]], "hard")} eyes={0.55} breathe light={{ x: -1, k: 0.8 }} />,
   },
   // 13 через плечо Кузьмича: смотрит на НАШИ гаражи
   {
@@ -177,19 +191,19 @@ const SHOTS: Shot[] = [
     loc: "kamorka", light: "dusk", a: [[-1.0, 1.6, 1.6], [1.4, 1.7, -1.2]], b: [[-0.8, 1.6, 1.3], [1.4, 1.7, -1.2]], fov: 50, punch: "push", label: "СУББОТА · 17:42", flicker: 0.12, zoom: 0.04,
     draw: ({ t, tl }) => {
       const up = io(clamp((tl - 0.2) / 0.8));
-      return <Figure who="kuz" t={t} x={540} y={2980} h={2500} pose={{ lSh: 5, lEl: 10, rSh: 10 + up * 112, rEl: up * 115, rDir: -1, rHand: -60 * up, rShape: "open", head: -4 }} mouth={talk(t, 14, 0)} look={[-0.6, 0.7]} emo="sad" eyes={0.5} light={{ x: -1, k: 0.85 }} />;
+      return <Figure who="kuz" t={t} x={540} y={2980} h={2500} pose={{ lSh: 5, lEl: 10, rSh: 10 + up * 112, rEl: up * 115, rDir: -1, rHand: -60 * up, rShape: "open", head: -4 }} mouth={talk(t, 14, 0)} look={[-0.6, 0.7]} emo={emoAt(t, [[wordT(14, 4), "hard"], [wordT(14, 7), "scared"]], "sad")} cig={up < 0.3 ? "papirosa" : null} light={{ x: -1, k: 0.85 }} />;
     },
   },
   // 15 фойе ночью, 19:40: видик под телогрейкой
   {
     loc: "foyer", light: "night", a: [[1.1, 1.5, 3.2], [0.4, 1.3, -5]], b: [[0.7, 1.45, 2.3], [0.4, 1.3, -5]], fov: 50, punch: "whip", label: "СУББОТА · 19:40", hh: 19, mm: 40, poster: false, tv: 0.2, flicker: 0.08, precip: "window", zoom: 0.06,
-    draw: ({ t }) => {
+    draw: ({ t, G, F }) => {
       const show = t >= wordT(15, 5);
       return (
         <>
-          <Crowd t={t} light={{ x: 1, k: 0.75 }} far={1500} people={QUEUE} />
-          <Figure who="kuz" t={t} x={560} y={1600} h={1060} pose={show ? HOLD_VCR : { lSh: 6, lEl: 20, rSh: 6, rEl: 20 }} rItem={show ? "vcr" : null} look={[0.7, 0.2]} emo="worried" eyes={0.6} />
-          <Figure who="sasha" t={t} x={950} y={1800} h={1120} flip pose={POCKETS} look={[0.8, 0.2]} eyes={show ? 0.95 : 0.7} fear={show ? 0.4 : 0.1} />
+          <Crowd t={t} light={{ x: 1, k: 0.75 }} far={1500} people={onFloor(G, QUEUE)} />
+          <Figure who="kuz" t={t} x={560} y={F(560, 1060, 1.75)} h={1060} pose={show ? HOLD_VCR : { lSh: 6, lEl: 20, rSh: 6, rEl: 20 }} rItem={show ? "vcr" : null} look={[0.7, 0.2]} emo={show ? "sad" : "worried"} cig={show ? null : "papirosa"} />
+          <Figure who="sasha" t={t} x={950} y={F(950, 1120, 1.6)} h={1120} flip pose={POCKETS} look={[0.8, 0.2]} emo={emoAt(t, [[wordT(15, 2), "hard"], [wordT(15, 6), "scared"]], "neutral")} eyes={show ? 0.95 : undefined} fear={show ? 0.6 : undefined} />
         </>
       );
     },
@@ -197,7 +211,7 @@ const SHOTS: Shot[] = [
   // 16 «Не спрашивай откуда» — шёпот
   {
     loc: "foyer", light: "night", a: [[0.5, 1.5, 1.4], [0.2, 1.45, -5]], b: [[0.45, 1.5, 1.1], [0.2, 1.45, -5]], fov: 50, punch: "none", label: "СУББОТА · 19:40", hh: 19, mm: 40, poster: false, tv: 0.2, flicker: 0.05, precip: "window", zoom: 0.03,
-    draw: ({ t }) => <Figure who="kuz" t={t} x={540} y={2380} h={1950} pose={HOLD_VCR} rItem="vcr" mouth={talk(t, 16, 0) * 0.6} look={[-0.9, 0.3]} emo="sad" eyes={0.45} light={{ x: 1, k: 0.85 }} />,
+    draw: ({ t }) => <Figure who="kuz" t={t} x={540} y={2380} h={1950} pose={HOLD_VCR} rItem="vcr" mouth={talk(t, 16, 0) * 0.6} look={[-0.9, 0.3]} emo={emoAt(t, [[wordT(16, 1), "hard"]], "sad")} eyes={0.45} light={{ x: 1, k: 0.85 }} />,
   },
   // 17 рывок: краска на рукаве Кузьмича
   {
@@ -207,7 +221,7 @@ const SHOTS: Shot[] = [
   // 18 обрыв: Саша с видиком, двадцать минут
   {
     loc: "foyer", light: "night", a: [[1.6, 1.4, 2.6], [1.4, 1.25, -5.4]], b: [[1.6, 1.4, 1.4], [1.4, 1.25, -5.4]], fov: 50, punch: "push", label: "СУББОТА · 19:40", hh: 19, mm: 40, poster: false, tv: 1, flicker: 0.1, precip: "window", zoom: 0.08,
-    draw: ({ t }) => <><Crowd t={t} light={{ x: 1, k: 0.75 }} far={1500} people={QUEUE.map((q) => ({ ...q, x: q.x + 640 }))} /><Figure who="sasha" t={t} x={420} y={1600} h={1080} pose={HOLD_VCR} rItem="vcr" look={[0.1, 0.1]} emo="worried" eyes={0.8} fear={0.35} light={{ x: 1, k: 0.8 }} /></>,
+    draw: ({ t, G, F }) => <><Crowd t={t} light={{ x: 1, k: 0.75 }} far={1500} people={onFloor(G, QUEUE18)} /><Figure who="sasha" t={t} x={420} y={F(420, 1080, 1.6)} h={1080} pose={HOLD_VCR} rItem="vcr" look={[0.1, 0.1]} emo={emoAt(t, [[wordT(18, 2), "scared"], [wordT(18, 5), "worried"], [wordT(18, 7), "hard"]], "worried")} light={{ x: 1, k: 0.8 }} /></>,
   },
 ];
 
@@ -234,6 +248,47 @@ const camOf = (sh: Shot, tl: number, dur: number, t: number) => {
   const hx = 0, hy = 0;
   tgt = [tgt[0] + hx * dir.length() * 0.2, tgt[1] + hy * dir.length() * 0.2, tgt[2]];
   return { pos, tgt, p, k };
+};
+
+// ── проекция пола 3D-сцены в оверлей (статичная камера кадра) ──
+const camCache = new Map<Shot, THREE.PerspectiveCamera>();
+const camObj = (sh: Shot) => {
+  let c = camCache.get(sh);
+  if (!c) {
+    const { pos, tgt } = camOf(sh, 0, 1, 0);
+    c = new THREE.PerspectiveCamera(sh.fov, 1080 / 1920, 0.05, 700);
+    c.position.set(...pos);
+    c.lookAt(...tgt);
+    c.updateMatrixWorld();
+    c.updateProjectionMatrix();
+    camCache.set(sh, c);
+  }
+  return c;
+};
+const zOf = (sh: Shot) => 1 + (sh.zoom ?? 0) * 0.5;
+const toDraw = (sh: Shot, v: THREE.Vector3): [number, number] => {
+  const z = zOf(sh);
+  return [540 + ((v.x + 1) * 540 - 540) / z, 960 + ((1 - v.y) * 960 - 960) / z];
+};
+const gndOf = (sh: Shot) => (X: number, Z: number, m = 1.75): GP => {
+  const c = camObj(sh);
+  const [x, y] = toDraw(sh, new THREE.Vector3(X, 0, Z).project(c));
+  const [, yt] = toDraw(sh, new THREE.Vector3(X, m, Z).project(c));
+  return { x, y, h: y - yt };
+};
+const feetOf = (sh: Shot) => (x: number, h: number, m = 1.7): number => {
+  const c = camObj(sh), z = zOf(sh), G = gndOf(sh);
+  const sx = 540 + (x - 540) * z;
+  let lo = 0, hi = 9000;
+  for (let n = 0; n < 36; n++) {
+    const mid = (lo + hi) / 2;
+    const sy = 960 + (mid - 960) * z;
+    const d = new THREE.Vector3(sx / 540 - 1, 1 - sy / 960, 0.5).unproject(c).sub(c.position).normalize();
+    if (d.y >= -1e-4) { lo = mid; continue; }
+    const k = -c.position.y / d.y;
+    if (G(c.position.x + d.x * k, c.position.z + d.z * k, m).h < h) lo = mid; else hi = mid;
+  }
+  return hi;
 };
 
 // ── Осадки ───────────────────────────────────────────────────────
@@ -303,6 +358,62 @@ const Subs = ({ t }: { t: number }) => {
   );
 };
 
+/** Финальный арт: двор ночью, Саша с видиком, за ним Кузьмич с беломором, в тени — Бугор. */
+const EndArt = ({ t, k }: { t: number; k: number }) => {
+  const zz = 1.06 - k * 0.06;
+  return (
+    <svg width={1080} height={1920} style={{ position: "absolute", left: 0, top: 0 }}>
+      <defs>
+        <linearGradient id="eaSky" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#0f131b" />
+          <stop offset="0.45" stopColor="#232733" />
+          <stop offset="0.62" stopColor="#5a3c2c" />
+          <stop offset="0.75" stopColor="#1a1714" />
+        </linearGradient>
+        <radialGradient id="eaGlow" cx="50%" cy="50%" r="50%">
+          <stop offset="0" stopColor="#ff9a48" stopOpacity={0.55} />
+          <stop offset="1" stopColor="#ff9a48" stopOpacity={0} />
+        </radialGradient>
+        <linearGradient id="eaFade" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#0b0c0e" stopOpacity={0} />
+          <stop offset="1" stopColor="#0b0c0e" stopOpacity={1} />
+        </linearGradient>
+      </defs>
+      <rect width={1080} height={1920} fill="url(#eaSky)" />
+      <g transform={`translate(540 960) scale(${zz}) translate(-540 -960)`}>
+        {/* панельки с окнами */}
+        {[[-30, 300, 620], [250, 260, 760], [690, 330, 680], [1010, 200, 560]].map(([x, w, h], i) => (
+          <g key={i}>
+            <rect x={x} y={1180 - h} width={w} height={h} fill={i % 2 ? "#1d222b" : "#232832"} />
+            {Array.from({ length: Math.floor(w / 46) * Math.floor(h / 58) }, (_, n) => {
+              const cols = Math.floor(w / 46);
+              const on = random(`ea${i}${n}`) < 0.22;
+              return <rect key={n} x={x + 12 + (n % cols) * 46} y={1180 - h + 16 + Math.floor(n / cols) * 58} width={22} height={30} fill={on ? (random(`eb${i}${n}`) < 0.2 ? "#7fa6d6" : "#e3b366") : "#14171d"} opacity={on ? 0.85 : 1} />;
+            })}
+          </g>
+        ))}
+        {/* гаражи и красный сапог */}
+        {[0, 1, 2, 3, 4].map((i) => (
+          <g key={i}>
+            <rect x={-20 + i * 230} y={1060} width={224} height={260} fill={["#3b2e2a", "#2f3530", "#2c3340", "#3a3428", "#3b2e2a"][i]} />
+            <rect x={-26 + i * 230} y={1050} width={236} height={16} fill="#17161a" />
+            <line x1={92 + i * 230} y1={1080} x2={92 + i * 230} y2={1320} stroke="#121214" strokeWidth={4} />
+          </g>
+        ))}
+        <g transform="translate(760 1110) rotate(-6) scale(0.7)" fill="#a3342b" opacity={0.9}>
+          <path d="M0 0 L110 0 Q136 4 132 32 L56 44 L52 170 L0 170 L4 40 Z" />
+        </g>
+        <rect x={0} y={1320} width={1080} height={600} fill="#121214" />
+        <ellipse cx={540} cy={1000} rx={520} ry={560} fill="url(#eaGlow)" />
+        <Figure who="bugor" t={t} x={880} y={1500} h={820} flip pose={{ lSh: 10, lEl: 34, lShape: "pocket", rSh: 10, rEl: 34, rShape: "pocket" }} look={[-0.7, 0.2]} emo="smirk" cig="filter" dim={0.62} light={{ x: -1, k: 0.9 }} cast={0} />
+        <Figure who="kuz" t={t} x={220} y={1520} h={860} pose={{ lSh: 6, lEl: 20, rSh: 6, rEl: 20 }} look={[0.8, 0.3]} emo="sad" cig="papirosa" dim={0.35} light={{ x: 1, k: 0.85 }} cast={0} />
+        <Figure who="sasha" t={t} x={540} y={1640} h={1100} pose={HOLD_VCR} rItem="vcr" look={[0, 0.1]} emo="hard" eyes={0.6} light={{ x: 1, k: 0.8 }} cast={0.3} />
+      </g>
+      <rect y={1250} width={1080} height={670} fill="url(#eaFade)" />
+    </svg>
+  );
+};
+
 const Grain = ({ f }: { f: number }) => (
   <svg width={1080} height={1920} style={{ position: "absolute", mixBlendMode: "overlay", opacity: 0.28 }}>
     <filter id="gr">
@@ -333,7 +444,7 @@ export const Seans1: React.FC = () => {
           <World loc={sh.loc} light={sh.light} t={t} pos={cam.pos} tgt={cam.tgt} fov={sh.fov} hh={sh.hh} mm={sh.mm} poster={sh.poster} staticOn={sh.tv} flicker={sh.flicker} />
         </ThreeCanvas>
         <svg width={1080} height={1920} style={{ position: "absolute", left: 0, top: 0 }}>
-          <g transform={`translate(${540 + wx} 960) scale(${z}) translate(-540 -960)`}>{sh.draw?.({ t, tl, k: cam.k, dur })}</g>
+          <g transform={`translate(${540 + wx} 960) scale(${z}) translate(-540 -960)`}>{sh.draw?.({ t, tl, k: cam.k, dur, G: gndOf(sh), F: feetOf(sh) })}</g>
         </svg>
         <Precip t={t} mode={sh.precip} />
       </AbsoluteFill>
@@ -352,9 +463,10 @@ export const Seans1: React.FC = () => {
       {/* обрыв: затемнение + титр */}
       <AbsoluteFill style={{ background: "#0b0c0e", opacity: endK }} />
       {endK > 0 && (
-        <AbsoluteFill style={{ alignItems: "center", justifyContent: "center", fontFamily: RUSSO, color: "#f4efe4", opacity: endK, textAlign: "center" }}>
-          <div style={{ fontSize: 92, lineHeight: 1.05 }}>СЕАНС<br />В ВОСЕМЬ</div>
-          <div style={{ fontSize: 40, marginTop: 30, color: "#ffcf4a", letterSpacing: 4 }}>ПРОДОЛЖЕНИЕ СЛЕДУЕТ</div>
+        <AbsoluteFill style={{ alignItems: "center", justifyContent: "flex-end", paddingBottom: 230, fontFamily: RUSSO, color: "#f4efe4", opacity: endK, textAlign: "center" }}>
+          <EndArt t={t} k={clamp((t - (WORDS.total - 1.35)) / 3.4)} />
+          <div style={{ position: "relative", fontSize: 104, lineHeight: 1.0, WebkitTextStroke: "10px #121212", paintOrder: "stroke fill", textShadow: "0 10px 0 rgba(0,0,0,.5)" }}>СЕАНС<br />В ВОСЕМЬ</div>
+          <div style={{ position: "relative", fontSize: 40, marginTop: 30, color: "#121212", background: "#ffcf4a", padding: "6px 22px", borderLeft: "12px solid #a3342b", letterSpacing: 4 }}>ПРОДОЛЖЕНИЕ СЛЕДУЕТ</div>
         </AbsoluteFill>
       )}
       <Audio src={staticFile("audio/seans1/mix.wav")} />

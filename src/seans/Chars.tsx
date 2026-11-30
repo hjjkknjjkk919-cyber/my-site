@@ -206,8 +206,9 @@ const Leg = ({ side, hip = 0, kn = 0, o }: { side: -1 | 1; hip?: number; kn?: nu
 );
 
 // ── Лица с мимикой ───────────────────────────────────────────────
-type FaceP = { t: number; mouth?: number; look?: [number, number]; eyes?: number; fear?: number; emo?: Emo; seed?: number };
-const Eye = ({ id, cx, cy, open, look, iris, skin, white = "#efe8de", veins = 0 }: { id: string; cx: number; cy: number; open: number; look: [number, number]; iris: string; skin: string; white?: string; veins?: number }) => {
+type FaceP = { t: number; mouth?: number; look?: [number, number]; eyes?: number; fear?: number; emo?: Emo; seed?: number; cig?: Cig };
+export type Cig = "filter" | "papirosa" | null;
+const Eye = ({ id, cx, cy, open, look, iris, skin, white = "#efe8de", veins = 0, pr = 1 }: { id: string; cx: number; cy: number; open: number; look: [number, number]; iris: string; skin: string; white?: string; veins?: number; pr?: number }) => {
   const rx = 62, ry = 46;
   const up = cy - ry + (1 - Math.min(1, open)) * ry * 1.85;
   return (
@@ -221,7 +222,7 @@ const Eye = ({ id, cx, cy, open, look, iris, skin, white = "#efe8de", veins = 0 
       <g clipPath={`url(#${id})`}>
         {veins > 0 && <path d={`M${cx - 62} ${cy - 4} l20 4 l10 -6 M${cx + 62} ${cy + 6} l-22 -2 l-10 7 M${cx - 58} ${cy + 18} l18 -4`} stroke="#b0443c" strokeWidth={2.5} fill="none" opacity={veins} />}
         <circle cx={cx + look[0] * 22} cy={cy + look[1] * 12} r={30} fill={iris} stroke={LINE} strokeWidth={4} />
-        <circle cx={cx + look[0] * 22} cy={cy + look[1] * 12} r={15} fill="#100c0c" />
+        <circle cx={cx + look[0] * 22} cy={cy + look[1] * 12} r={15 * pr} fill="#100c0c" />
         <circle cx={cx + look[0] * 22 - 10} cy={cy + look[1] * 12 - 11} r={6} fill="#fff" />
         <rect x={cx - rx - 4} y={cy - ry - 4} width={rx * 2 + 8} height={16} fill="#000" opacity={0.15} />
         {/* прямое веко -_- (кожа внутри клипа) */}
@@ -248,7 +249,42 @@ const MouthE = ({ y, open, w = 70, emo }: { y: number; open: number; w?: number;
   return <path d={`M${-w} ${y} Q0 ${y + 6} ${w} ${y}`} fill="none" stroke={LINE} strokeWidth={7} strokeLinecap="round" />;
 };
 /** Брови по эмоции: (dy внутреннего края, dy внешнего края) */
-const BROW: Record<Emo, [number, number]> = { neutral: [0, 0], angry: [44, -14], hard: [26, -6], worried: [-40, 6], scared: [-50, -10], sad: [-30, 24], smirk: [0, 0] };
+const BROW: Record<Emo, [number, number]> = { neutral: [0, 0], angry: [62, -22], hard: [38, -10], worried: [-56, 8], scared: [-70, -16], sad: [-44, 34], smirk: [0, 0] };
+const PUPIL: Record<Emo, number> = { neutral: 1, angry: 0.85, hard: 0.9, worried: 0.8, scared: 0.55, sad: 1.1, smirk: 1 };
+
+/** Сигарета в углу рта: тлеющий кончик + дым вверх. kind filter — с фильтром, papirosa — беломор. */
+const CigG = ({ t, kind, x, y, seed = 0 }: { t: number; kind: "filter" | "papirosa"; x: number; y: number; seed?: number }) => {
+  const L = kind === "papirosa" ? 170 : 150;
+  const glow = 0.75 + Math.sin(t * 3.1 + seed) * 0.25;
+  const rot = 10 + Math.sin(t * 0.8 + seed) * 3;
+  const a = (rot * Math.PI) / 180;
+  const ex = x + Math.cos(a) * L, ey = y + Math.sin(a) * L;
+  return (
+    <g>
+      <g transform={`translate(${x} ${y}) rotate(${rot})`}>
+        {kind === "papirosa" ? (
+          <>
+            <rect x={-6} y={-11} width={86} height={22} rx={4} fill="#e8dfc8" stroke={LINE} strokeWidth={5} />
+            <path d="M14 -11 L20 11 M30 -11 L24 11" stroke="#b9ae94" strokeWidth={3} />
+            <rect x={80} y={-12} width={L - 80} height={24} rx={4} fill="#f4f0e6" stroke={LINE} strokeWidth={5} />
+          </>
+        ) : (
+          <>
+            <rect x={-6} y={-12} width={52} height={24} rx={4} fill="#c98a4a" stroke={LINE} strokeWidth={5} />
+            <rect x={46} y={-12} width={L - 46} height={24} rx={4} fill="#f4f0e6" stroke={LINE} strokeWidth={5} />
+          </>
+        )}
+        <rect x={L - 8} y={-12} width={14} height={24} rx={4} fill="#8a8580" />
+        <circle cx={L + 6} cy={0} r={13} fill="#ff6a2a" opacity={glow} />
+        <circle cx={L + 6} cy={0} r={30} fill="#ff8a3a" opacity={0.25 * glow} />
+      </g>
+      {[0, 1, 2, 3, 4].map((k) => {
+        const ph = (t * 0.32 + k / 5 + seed * 0.13) % 1;
+        return <circle key={k} cx={ex + Math.sin(ph * 7 + k * 2 + t) * 26 * ph} cy={ey - 20 - ph * 300} r={12 + ph * 46} fill="#d9d6d0" opacity={(1 - ph) * 0.32} />;
+      })}
+    </g>
+  );
+};
 
 const HatG = ({ hat, color }: { hat: Hat; color: string }) => {
   if (hat === "none") return null;
@@ -261,7 +297,7 @@ const HatG = ({ hat, color }: { hat: Hat; color: string }) => {
     );
   if (hat === "aero")
     return (
-      <g>
+      <g transform="translate(0 -170) scale(0.84 0.9) translate(0 170)">
         <path d="M-420 -150 C-430 -340 -200 -450 20 -450 C260 -445 450 -350 410 -170 C300 -215 160 -230 10 -230 C-150 -230 -300 -210 -420 -150 Z" fill={color} stroke={LINE} strokeWidth={OL} />
         <path d="M-320 -170 C-150 -235 170 -235 320 -175 C200 -130 -200 -130 -320 -170 Z" fill="#000" opacity={0.28} />
       </g>
@@ -351,8 +387,8 @@ const GenericHead = ({ who, p, uid, back, hat = "none", hatColor = "#4f4438" }: 
         <path d="M-80 70 C-115 115 -118 160 -95 190 M80 70 C115 115 118 160 95 190" stroke={kuz ? "#7e5c4e" : SKIN_SH} strokeWidth={kuz ? 8 : 6} fill="none" opacity={0.8} />
       )}
       {kuz && [-1, 1].map((s) => <path key={s} d={`M${s * 200} -40 l${s * 40} -10 M${s * 200} -20 l${s * 44} 4 M${s * 198} 0 l${s * 38} 16`} stroke="#8a6656" strokeWidth={5} strokeLinecap="round" />)}
-      <Eye id={`${uid}L`} cx={-130} cy={-30} open={baseOpen} look={look} iris={kuz ? "#5f7680" : "#5d4a3a"} skin={skin} white={kuz ? "#e2d8c4" : "#efe8de"} veins={kuz ? 0.8 : 0} />
-      <Eye id={`${uid}R`} cx={130} cy={-30} open={baseOpen * (emo === "smirk" ? 0.8 : 1)} look={look} iris={kuz ? "#5f7680" : "#5d4a3a"} skin={skin} white={kuz ? "#e2d8c4" : "#efe8de"} veins={kuz ? 0.8 : 0} />
+      <Eye id={`${uid}L`} cx={-130} cy={-30} open={baseOpen} look={look} iris={kuz ? "#5f7680" : "#5d4a3a"} skin={skin} white={kuz ? "#e2d8c4" : "#efe8de"} veins={kuz ? 0.8 : 0} pr={PUPIL[emo]} />
+      <Eye id={`${uid}R`} cx={130} cy={-30} open={baseOpen * (emo === "smirk" ? 0.8 : 1)} look={look} iris={kuz ? "#5f7680" : "#5d4a3a"} skin={skin} white={kuz ? "#e2d8c4" : "#efe8de"} veins={kuz ? 0.8 : 0} pr={PUPIL[emo]} />
       {/* брови: внутренний край по эмоции; у Кузьмича тяжёлые, нависают */}
       {[-1, 1].map((s) => (
         <path key={s} d={`M${s * 215} ${-110 + bo + (kuz ? 10 : 0)} C${s * 160} ${-140 + bo * 0.6} ${s * 100} ${-142 + bi * 0.6} ${s * 48} ${-122 + bi + (kuz ? 8 : 0)}`}
@@ -363,6 +399,7 @@ const GenericHead = ({ who, p, uid, back, hat = "none", hatColor = "#4f4438" }: 
       <path d="M-34 108 Q-24 100 -14 108" stroke={LINE} strokeWidth={4} fill="none" />
       {who === "rustem" && <path d="M-110 165 C-60 140 -20 145 0 160 C20 145 60 140 110 165 C80 185 40 185 0 175 C-40 185 -80 185 -110 165 Z" fill={hair} stroke={LINE} strokeWidth={5} />}
       <MouthE y={who === "rustem" ? 205 : 195} open={p.mouth ?? 0} w={who === "bugor" ? 80 : 66} emo={emo} />
+      {(emo === "scared" || emo === "worried") && <path d={`M250 -190 C232 -150 236 -122 254 -120 C272 -122 274 -150 250 -190 Z`} fill="#bfe0ee" stroke={LINE} strokeWidth={4} opacity={0.85} transform={`translate(0 ${((p.t * 0.5 + seed) % 1) * 40})`} />}
       {kuz && (
         <g>
           {/* шрам: багровый рубец с синюшным ореолом и следами швов */}
@@ -372,6 +409,7 @@ const GenericHead = ({ who, p, uid, back, hat = "none", hatColor = "#4f4438" }: 
           {[0.15, 0.35, 0.55, 0.75].map((k) => <line key={k} x1={145 + 95 * k - 22} y1={28 + 154 * k + 12} x2={145 + 95 * k + 22} y2={28 + 154 * k - 12} stroke="#7a2e2c" strokeWidth={7} strokeLinecap="round" />)}
         </g>
       )}
+      {p.cig && <CigG t={p.t} kind={p.cig} x={(who === "bugor" ? 80 : 66) * 0.45} y={(who === "rustem" ? 205 : 195) + 6} seed={seed} />}
       <HatG hat={hat} color={hatColor} />
     </g>
   );
@@ -394,11 +432,13 @@ const SashaHead = ({ p, uid }: { p: FaceP; uid: string }) => {
         <g clipPath={`url(#${uid}hd)`}>
           <DimaFace t={p.t} fear={fear} eyes={p.eyes ?? 0.72} look={p.look ?? [0, 0]} mouth={mouth} />
         </g>
+        <g transform="translate(545 600) scale(0.82 0.86) translate(-545 -600)">
         <path d="M150 640 C120 470 330 340 560 345 C800 350 980 450 940 620 C900 560 760 520 560 520 C360 520 220 560 150 640 Z" fill="#6b5d4f" stroke={LINE} strokeWidth={OL} strokeLinejoin="round" />
         <path d="M215 600 C320 548 450 530 560 530 C680 530 790 548 880 590 C780 620 680 640 560 642 C430 642 300 630 215 600 Z" fill="#4f4438" stroke={LINE} strokeWidth={OL} />
         <path d="M300 430 C420 400 560 395 700 420 M260 500 C420 460 640 455 860 500" stroke="#5a4e42" strokeWidth={6} fill="none" />
         <circle cx={560} cy={360} r={14} fill="#4f4438" stroke={LINE} strokeWidth={5} />
         <path d="M250 640 C380 610 700 610 850 640 C700 700 380 700 250 640 Z" fill="#000" opacity={0.18} />
+        </g>
       </g>
     </g>
   );
@@ -474,9 +514,11 @@ export type FigureProps = {
   cast?: number;
   /** затемнение для дальнего плана 0..1 */
   dim?: number;
+  /** сигарета в зубах */
+  cig?: Cig;
 };
 
-export const Figure = ({ who, t, x, y, h = 900, flip, pose = {}, mouth = 0, look, eyes, fear, emo, lItem = null, rItem = null, back, paint = 0, breathe = true, seed = 0, light = { x: -1, k: 0.7 }, cast = 0.25, dim = 0 }: FigureProps) => {
+export const Figure = ({ who, t, x, y, h = 900, flip, pose = {}, mouth = 0, look, eyes, fear, emo, lItem = null, rItem = null, back, paint = 0, breathe = true, seed = 0, light = { x: -1, k: 0.7 }, cast = 0.25, dim = 0, cig = null }: FigureProps) => {
   const o = who === "extra" ? extraOutfit(seed) : OUT[who];
   const s = h / 1060;
   const uid = `f${who}${seed}${Math.round(x)}${Math.round(y)}${back ? "b" : ""}`;
@@ -495,7 +537,11 @@ export const Figure = ({ who, t, x, y, h = 900, flip, pose = {}, mouth = 0, look
       <Arm side={1} sh={pose.rSh} el={pose.rEl} dir={pose.rDir} hand={pose.rHand} shape={pose.rShape} item={rItem} layer={layer} o={o} paint={paint} lean={lean} t={t} />
     </>
   );
-  const fp: FaceP = { t, mouth, look, eyes: eyesE, fear, emo, seed };
+  // саккады: взгляд дёргается каждые ~0.9 с
+  const sac = Math.floor((t + random(`sc${who}${seed}`) * 2) / 0.9);
+  const lk = look ?? [0, 0];
+  const lookE: [number, number] = [Math.max(-1, Math.min(1, lk[0] + (random(`sx${who}${seed}${sac}`) - 0.5) * 0.32)), lk[1] + (random(`sy${who}${seed}${sac}`) - 0.5) * 0.22];
+  const fp: FaceP = { t, mouth, look: lookE, eyes: eyesE, fear, emo, seed, cig };
   return (
     <g transform={`translate(${x} ${y})`}>
       <defs>
@@ -561,7 +607,7 @@ export const Crowd = ({ t, people, light, emo = "neutral", far = 1400 }: { t: nu
       const e: Emo = random(`ce${p.seed}`) > 0.5 ? emo : random(`ce2${p.seed}`) > 0.5 ? "hard" : "neutral";
       return (
         <Figure key={p.seed} who="extra" seed={p.seed} t={t} x={p.x} y={p.y} h={p.h} flip={p.flip} back={p.back} pose={{ ...pose, head: Math.sin(t * 0.5 + p.seed) * 4 }}
-          rItem={p.cig ? "cig" : null} emo={e} look={p.look ?? [random(`lk${p.seed}`) - 0.5, 0.1]} light={light} dim={dimK} cast={0.2} />
+          rItem={p.cig ? "cig" : null} cig={!p.cig && random(`ct${p.seed}`) > 0.72 ? "papirosa" : null} emo={e} look={p.look ?? [random(`lk${p.seed}`) - 0.5, 0.1]} light={light} dim={dimK} cast={0.2} />
       );
     })}
   </>
