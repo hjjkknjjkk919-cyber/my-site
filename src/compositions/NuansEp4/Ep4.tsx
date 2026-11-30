@@ -42,7 +42,7 @@ type Shot = { at: number; loc: string; from: Cam; to: Cam; jolt?: boolean };
 const F = FREEZER;
 const SHOTS: Shot[] = [
   // 0 крюк: снизу от пола, Дима крупно, за ним морозилка с глазами; медленный наезд
-  { at: 0, loc: "hook", from: { pos: [1.5, 0.4, 1.6], look: [-0.3, 1.05, -4], fov: 50 }, to: { pos: [1.25, 0.5, 0.5], look: [-0.3, 1.05, -4], fov: 47 } },
+  { at: 0, loc: "hook", from: { pos: [1.6, 0.45, 1.2], look: [0.5, 1.05, -4], fov: 50 }, to: { pos: [1.25, 0.5, 0.5], look: [-0.3, 1.05, -4], fov: 47 } },
   // 1–2 сбоку: рука Снегурочки тащит мясо, Нюанс слева, Дима справа
   { at: S(1) - 0.3, loc: "side", from: { pos: [1.5, 1.5, 0.2], look: [-0.2, 0.9, -4.2], fov: 46 }, to: { pos: [1.3, 1.4, -0.6], look: [-0.2, 0.9, -4.2], fov: 46 }, jolt: true },
   // 3–5 сверху 3/4: рука на крышке, стук изнутри
@@ -52,7 +52,7 @@ const SHOTS: Shot[] = [
   // 10 касса сверху + телефон с Валерой
   { at: S(10) - 0.7, loc: "phone", from: { pos: [10.4, 3.6, 8.6], look: [7.5, 0.9, 3.6], fov: 46 }, to: { pos: [9.8, 3.1, 7.6], look: [7.5, 0.9, 3.6], fov: 44 }, jolt: true },
   // 11 обратно к ларю: ладонь Снегурочки «зарплату»
-  { at: S(11) - 0.15, loc: "palm", from: { pos: [1.4, 1.6, 0.4], look: [0, 0.95, -4], fov: 46 }, to: { pos: [1.2, 1.55, -0.4], look: [0, 0.95, -4], fov: 46 }, jolt: true },
+  { at: S(11) - 0.15, loc: "palm", from: { pos: [0.2, 1.6, 1.9], look: [0, 0.95, -4], fov: 50 }, to: { pos: [1.2, 1.55, -0.4], look: [0, 0.95, -4], fov: 46 }, jolt: true },
   // 12 рывок к грилю: куры в инее
   { at: S(12) - 0.45, loc: "grill", from: { pos: [-6.3, 1.6, -5.2], look: [-7.3, 1.0, -10], fov: 46 }, to: { pos: [-6.3, 1.6, -5.2], look: [-7.3, 1.0, -10], fov: 46 }, jolt: true },
   // 13 с высоты вдоль прохода: мама у инфостойки с микрофоном
@@ -64,7 +64,7 @@ const SHOTS: Shot[] = [
   // 16–20 туалет: кабинка, Шрам сидит, Дима и Отморозок у двери
   { at: S(16) - 0.9, loc: "wc", from: { pos: [9.3, 1.7, -8.4], look: [9.4, 0.95, -14.6], fov: 50 }, to: { pos: [9.35, 1.6, -9.2], look: [9.4, 0.95, -14.6], fov: 50 }, jolt: true },
   // 21–23 полночь у ларя: свет гаснет, иней, глаза больше
-  { at: S(21) - 1.0, loc: "midnight", from: { pos: [0, 1.5, 0.4], look: [0, 1.0, -4], fov: 46 }, to: { pos: [0, 1.35, -1.2], look: [0, 1.0, -4], fov: 42 }, jolt: true },
+  { at: S(21) - 1.0, loc: "midnight", from: { pos: [0, 1.6, 2.2], look: [0, 1.0, -4], fov: 52 }, to: { pos: [0, 1.35, -1.2], look: [0, 1.0, -4], fov: 42 }, jolt: true },
   // 24 касса: Валера снова звонит
   { at: S(24) - 0.6, loc: "phone2", from: { pos: [9.8, 3.1, 7.6], look: [7.5, 0.9, 3.6], fov: 44 }, to: { pos: [9.4, 2.8, 6.9], look: [7.5, 0.9, 3.6], fov: 42 }, jolt: true },
   // 25 Дима в камеру
@@ -194,7 +194,7 @@ export const NuansEp4 = () => {
     human(kind, wp, face, { wR: [70 + 90 * reach, -300 - 150 * reach], wL: [-60, -300], head: 6 * look + 10 * reach, look: 0.4 * look, aL: [-30 + 6 * Math.sin(t * 0.7 + ph), -26], aR: [30, -26] }, ph * 2);
   };
   if (crowdOn) {
-    browser("shopperW", [-1.45, 0, -12.2], [-1, 0], 0.1);
+    browser("shopperW", [-1.45, 0, -13.6], [-1, 0], 0.1);
     browser("shopperM", [1.5, 0, -15.6], [1, 0], 0.55);
     browser("rich", [-1.4, 0, -18.4], [-1, 0], 0.8);
     walker("shopperM", [-5.8, 0, -25.6], [5.8, 0, -25.6], 0.7, 0.3, <g transform="translate(-10 0) scale(0.45)"><Cart /></g>);
@@ -207,7 +207,7 @@ export const NuansEp4 = () => {
   const loc = sh.loc;
   const sw = Math.sin(t * 1.8);
   if (loc === "hook") {
-    dima([1.3, 0, -1.2], true, { look: t > 2.4 ? -0.2 : 0.25, head: 2, wL: [-62, -300], wR: [40, -420] });
+    dima([1.15, 0, -1.9], true, { look: t > 2.4 ? -0.2 : 0.25, head: 2, wL: [-62, -300], wR: [40, -420] });
   }
   if (loc === "side") {
     const scared = t > S(1) ? 1 : 0;
@@ -226,8 +226,8 @@ export const NuansEp4 = () => {
   }
   if (loc === "palm" || loc === "midnight") {
     const mid = loc === "midnight";
-    nuance([-1.35, 0, -2.6], false, mid && t > S(22) ? { wL: [-170, -1150], wR: [160, -1170], head: -8, mouth: 1 } : { head: 6, guilty: 0.6 }, mid ? 0.5 : 0.1);
-    dima([0.95, 0, -3.4], true, { look: mid ? 0.5 : 0.3, head: 2 });
+    nuance([-0.85, 0, -3.3], false, mid && t > S(22) ? { wL: [-170, -1150], wR: [160, -1170], head: -8, mouth: 1 } : { head: 6, guilty: 0.6 }, mid ? 0.5 : 0.1);
+    dima([0.85, 0, -3.5], true, { look: mid ? 0.5 : 0.3, head: 2 });
   }
   if (loc === "grill") {
     dima([-5.95, 0, -8.7], false, { look: -0.4, head: -2, wR: [120, -380] });
@@ -251,8 +251,8 @@ export const NuansEp4 = () => {
     put([WC[0], 0.0, WC[2] - 0.55], (x, y, kk) => (
       <Human kind="shram" x={x} y={y} s={kk * UNIT.shram} t={t} flip sit={1} pose={{ wL: shramTalk ? [70, -560] : [90, -300], wR: [120, -300], lid: 0.7, look: 0.1, head: shramTalk ? -4 : 6 } as never} amp={A("shram")} />
     ));
-    dima([WC[0] + 1.25, 0, WC[2] + 1.9], true, { look: t > S(17) && t < E(17) ? -0.5 : 0.3, head: 0 });
-    otm([WC[0] - 0.9, 0, WC[2] + 1.8], false, { head: 4, wL: [-170, -430], wR: [150, -470] });
+    dima([WC[0] + 0.5, 0, WC[2] + 1.0], true, { look: t > S(17) && t < E(17) ? -0.5 : 0.3, head: 0 });
+    otm([WC[0] - 0.5, 0, WC[2] + 1.0], false, { head: 4, wL: [-170, -430], wR: [150, -470] });
   }
   if (loc === "outro") {
     dima([0.9, 0, -3], true, { look: -0.05, head: 0, wR: [70, -330] });
