@@ -280,7 +280,7 @@ const CigG = ({ t, kind, x, y, seed = 0 }: { t: number; kind: "filter" | "papiro
       </g>
       {[0, 1, 2, 3, 4].map((k) => {
         const ph = (t * 0.32 + k / 5 + seed * 0.13) % 1;
-        return <circle key={k} cx={ex + Math.sin(ph * 7 + k * 2 + t) * 26 * ph} cy={ey - 20 - ph * 300} r={12 + ph * 46} fill="#d9d6d0" opacity={(1 - ph) * 0.32} />;
+        return <circle key={k} cx={ex + 30 + ph * 140 + Math.sin(ph * 7 + k * 2 + t) * 30 * ph} cy={ey - 20 - ph * 340} r={14 + ph * 54} fill="#c3c7cc" opacity={(1 - ph) * 0.78} stroke="#6d737b" strokeWidth={4} strokeOpacity={(1 - ph) * 0.6} />;
       })}
     </g>
   );

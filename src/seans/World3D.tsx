@@ -101,7 +101,7 @@ const Glow = ({ p, r = 0.18, c = "#ffd98a" }: { p: V3; r?: number; c?: string })
   </mesh>
 );
 const Lamp = ({ p, i = 6, c = "#ffc878", d = 10, shadow = false }: { p: V3; i?: number; c?: string; d?: number; shadow?: boolean }) => (
-  <pointLight position={p} intensity={i} color={c} distance={d} decay={1.6} castShadow={shadow} shadow-mapSize-width={512} shadow-mapSize-height={512} shadow-bias={-0.002} />
+  <pointLight position={p} intensity={i} color={c} distance={d} decay={1.6} castShadow={shadow} shadow-mapSize-width={512} shadow-mapSize-height={512} shadow-bias={-0.002} shadow-normalBias={0.04} />
 );
 
 // ── Текстуры ─────────────────────────────────────────────────────
@@ -1008,7 +1008,7 @@ export const World = ({ loc, light, t, pos, tgt, fov, hh = 19, mm = 20, poster =
       <ambientLight intensity={outdoor ? L.amb : L.amb * 0.7} />
       <hemisphereLight args={["#d6d2c6", "#3a3a34", outdoor ? L.hemi : L.hemi * 0.5]} />
       <directionalLight position={[8, 14, 9]} intensity={outdoor ? L.dir : L.dir * 0.35} color={L.col} castShadow
-        shadow-mapSize-width={2048} shadow-mapSize-height={2048} shadow-bias={-0.0008}
+        shadow-mapSize-width={2048} shadow-mapSize-height={2048} shadow-bias={-0.0008} shadow-normalBias={0.04}
         shadow-camera-left={-sc} shadow-camera-right={sc} shadow-camera-top={sc} shadow-camera-bottom={-sc} shadow-camera-far={loc === "city" ? 300 : 80} />
       <Cam pos={pos} tgt={tgt} fov={fov} />
       {loc === "foyer" && <Foyer t={t} hh={hh} mm={mm} poster={poster} staticOn={staticOn} flicker={flicker} night={light === "night" || light === "dusk"} />}

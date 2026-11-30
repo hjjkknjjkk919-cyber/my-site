@@ -40,9 +40,10 @@ const GARAGE_CROWD: WP[] = [
   { X: 3.8, Z: 0.6, seed: 7, flip: true, cig: true }, { X: 1.4, Z: 2.2, seed: 8 }, { X: 5.6, Z: 2.4, seed: 9, back: true },
 ];
 const BUGOR_CROWD: WP[] = [
-  { X: -1.5, Z: -0.6, seed: 11, cig: true }, { X: -0.4, Z: -1.4, seed: 12 }, { X: 2.7, Z: -1.3, seed: 13, flip: true },
-  { X: 3.4, Z: -0.2, seed: 14, flip: true }, { X: -2.4, Z: -1.6, seed: 15 }, { X: 4.2, Z: -1.7, seed: 16, cig: true, flip: true },
-  { X: -1.9, Z: 0.0, seed: 17 },
+  // кадр узкий (9:16): все в поле зрения, справа — не за бочкой
+  { X: -0.26, Z: -1.7, seed: 11, cig: true }, { X: 0.13, Z: -1.85, seed: 12 }, { X: 2.32, Z: -1.6, seed: 13, flip: true },
+  { X: 1.85, Z: 0.8, seed: 14, flip: true }, { X: -0.24, Z: -0.9, seed: 15 }, { X: 2.45, Z: -1.95, seed: 16, cig: true, flip: true },
+  { X: 0.3, Z: -0.4, seed: 17 },
 ];
 const QUEUE: WP[] = [
   { X: -0.87, Z: -2.95, seed: 21, look: [-0.8, 0] }, { X: -0.61, Z: -3.48, seed: 22, look: [-0.8, 0] }, { X: -0.38, Z: -4.09, seed: 23, back: true },
@@ -98,7 +99,7 @@ const SHOTS: Shot[] = [
       return (
         <>
           <Figure who="kuz" t={t} x={kz.x + sw * 2} y={kz.y} h={kz.h} pose={{ lean: 14 + sw * 8, rSh: 25 + sw * 12, rEl: 55, rShape: "grip", lSh: 18 + sw * 10, lEl: 85, lShape: "grip" }} rItem="broom" look={[0, 1]} />
-          <Crowd t={t} far={1100} people={onFloor(G, [{ X: 2.9, Z: 0.2, seed: 31, flip: true }, { X: 3.5, Z: 0.45, seed: 32 }, { X: -2.8, Z: -0.1, seed: 33, back: true }])} />
+          <Crowd t={t} far={1100} people={onFloor(G, [{ X: 2.9, Z: 0.2, seed: 31, flip: true }, { X: 3.5, Z: 0.45, seed: 32 }, { X: -1.9, Z: -1.5, seed: 33, back: true }])} />
           <Figure who="sasha" t={t} x={sa.x} y={sa.y} h={sa.h} back pose={{ ...POCKETS, ...walk(tl, tl < 4 ? 1 : 0) }} />
         </>
       );
@@ -135,7 +136,7 @@ const SHOTS: Shot[] = [
           <Figure who="rustem" t={t} x={500} y={F(500, 1030, 1.75)} h={1030}
             pose={{ lSh: 30 + reach * 115, lEl: 20 + reach * 20, lDir: -1, lShape: reach > 0.5 ? "grip" : "open", rSh: 6, rEl: 4, rShape: "grip", head: -6 + reach * -6 }}
             rItem="suitcase" mouth={talk(t, 6, 8)} look={reach > 0.4 ? [-0.8, -0.8] : [0.6, 0.2]} emo={emoAt(t, [[wordT(6, 3), "hard"], [wordT(6, 9), "worried"], [wordT(6, 11), "sad"]], "sad")} />
-          <Figure who="sasha" t={t} x={960} y={F(960, 1120, 1.6)} h={1120} flip pose={POCKETS} look={[0.9, 0]} emo={emoAt(t, [[wordT(6, 9), "scared"], [wordT(6, 13), "sad"]], "neutral")} />
+          <Figure who="sasha" t={t} x={890} y={F(890, 1120, 1.6)} h={1120} flip pose={POCKETS} look={[0.9, 0]} emo={emoAt(t, [[wordT(6, 9), "scared"], [wordT(6, 13), "sad"]], "neutral")} />
         </>
       );
     },
@@ -339,7 +340,7 @@ const Subs = ({ t }: { t: number }) => {
   const c = chunks.find((ch, i) => t >= ch.ws[0].s - 0.05 && t < (chunks[i + 1]?.ws[0].s ?? 1e9) - 0.05 && t < ch.ws[ch.ws.length - 1].e + 0.6);
   if (!c) return null;
   return (
-    <div style={{ position: "absolute", top: 1300, left: 60, right: 60, display: "flex", flexWrap: "wrap", justifyContent: "center", gap: "6px 38px", fontFamily: RUSSO }}>
+    <div style={{ position: "absolute", top: 1300, left: 60, right: 155, display: "flex", flexWrap: "wrap", justifyContent: "center", gap: "6px 38px", fontFamily: RUSSO }}>
       {c.ws.map((w, i) => {
         const clean = w.w.replace(/[«»"—.,:!?]/g, "");
         const key = KEY.some((k) => clean.toLowerCase().startsWith(k));
