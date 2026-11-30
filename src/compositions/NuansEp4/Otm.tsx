@@ -28,8 +28,8 @@ export const Otmorozok = ({ x, y, s, t, flip = false, pose = {}, amp = 0, anger,
   const shL: P2 = [-SH_X + tx, SH_Y + by + ty];
   const shR: P2 = [SH_X + tx, SH_Y + by + ty];
   const stripe = <path d="M14 6 V176" stroke="#f4f4f4" strokeWidth={8} />;
-  const arm = (sh: P2, w: P2, item?: React.ReactNode) => (
-    <ArmIK sh={sh} wrist={w} l1={190} l2={172} r={[26, 22, 17]} c1={COAT} c2={COAT} hand={(world) => <DemonHand world={world} item={item} s={1.25} />} />
+  const arm = (sh: P2, w: P2, item?: React.ReactNode, mir = false) => (
+    <ArmIK sh={sh} wrist={w} l1={190} l2={172} r={[26, 22, 17]} c1={COAT} c2={COAT} hand={(world) => <DemonHand world={world} item={item} s={1.25} mirror={mir} />} />
   );
   return (
     <g transform={`translate(${x} ${y}) scale(${flip ? -s : s} ${s})`}>
@@ -70,7 +70,7 @@ export const Otmorozok = ({ x, y, s, t, flip = false, pose = {}, amp = 0, anger,
           </g>
         </g>
         {arm(shL, wL)}
-        {arm(shR, wR, pose.itemR)}
+        {arm(shR, wR, pose.itemR, true)}
       </g>
     </g>
   );

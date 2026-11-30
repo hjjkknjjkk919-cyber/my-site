@@ -23,20 +23,23 @@ export const ArmIK = ({ sh, wrist, l1, l2, r: [r1, r2, r3], c1, c2, hand, decor1
 };
 
 /** Человеческая кисть, сэндвич: ладонь (сзади) → предмет → фаланги единым path (спереди). */
-export const HumanHand = ({ skin = SKIN, item, world, grip = !!item, s = 1 }: { skin?: string; item?: React.ReactNode; world: number; grip?: boolean; s?: number }) => (
+/** mirror — правая рука: большой палец уходит на другую сторону ладони (к оси тела), чтобы не было «двух левых рук» */
+export const HumanHand = ({ skin = SKIN, item, world, grip = !!item, s = 1, mirror = false }: { skin?: string; item?: React.ReactNode; world: number; grip?: boolean; s?: number; mirror?: boolean }) => (
   <g transform={`scale(${s})`}>
     <path d="M-13 -4 C-17 10 -16 24 -9 30 L9 30 C16 24 17 10 13 -4 Z" fill={skin} stroke={LINE} strokeWidth={S3} strokeLinejoin="round" />
     {item && <g transform={`translate(0 22) rotate(${-world})`}>{item}</g>}
+    <g transform={mirror ? "scale(-1 1)" : undefined}>
     {grip ? (
       <path d="M-15 12 C-19 20 -17 33 -11 35 C-9 39 -4 39 -2 35 C0 39 5 39 7 35 C10 38 15 34 14 24 C19 22 19 14 14 12 Z" fill={skin} stroke={LINE} strokeWidth={S3} strokeLinejoin="round" />
     ) : (
       <path d="M-13 22 C-15 38 -12 47 -8 47 C-6 51 -2 51 -1 47 C1 52 5 52 6 47 C9 50 13 45 12 30 C18 28 19 18 13 16 Z" fill={skin} stroke={LINE} strokeWidth={S3} strokeLinejoin="round" />
     )}
+    </g>
   </g>
 );
 
 /** Кисть демона: ладонь → предмет → 4 длинных тонких пальца единым path со скруглёнными кончиками. БЕЗ когтей (правило пользователя). */
-export const DemonHand = ({ item, world, grip = !!item, s = 1, color = MON }: { item?: React.ReactNode; world: number; grip?: boolean; s?: number; color?: string }) => {
+export const DemonHand = ({ item, world, grip = !!item, s = 1, color = MON, mirror = false }: { item?: React.ReactNode; world: number; grip?: boolean; s?: number; color?: string; mirror?: boolean }) => {
   const len = grip ? 26 : 62;
   const fingers = [-12, -4, 4, 12]
     .map((x, i) => {
@@ -47,6 +50,10 @@ export const DemonHand = ({ item, world, grip = !!item, s = 1, color = MON }: { 
     .join(" ");
   return (
     <g transform={`scale(${s})`}>
+      {/* большой палец — сбоку ладони, растёт из её края (основание под ладонью), без когтя */}
+      <g transform={mirror ? "scale(-1 1)" : undefined}>
+        <path d={grip ? "M10 6 C22 6 28 12 26 22 A4 4 0 0 1 19 22 C19 16 16 13 10 14 Z" : "M10 6 C24 4 34 14 36 28 A4 4 0 0 1 29 30 C27 20 20 15 10 15 Z"} fill={color} stroke={LINE} strokeWidth={S3} strokeLinejoin="round" />
+      </g>
       <ellipse cx={0} cy={10} rx={17} ry={16} fill={color} stroke={LINE} strokeWidth={S3} />
       {item && <g transform={`translate(0 24) rotate(${-world})`}>{item}</g>}
       <path d={fingers} fill={color} stroke={LINE} strokeWidth={S3} strokeLinejoin="round" />
@@ -270,8 +277,8 @@ export const Human = ({ kind, x, y, s = 1, t, flip = false, pose = {}, amp = 0, 
   const lid = blinkLid(t, ph, pose.lid ?? (kind === "dima" ? 0.55 : kind === "valera" ? 0.45 : 0.3));
   const shL: P2 = [-62, -548 + by];
   const shR: P2 = [62, -548 + by];
-  const arm = (sh: P2, w: P2, item?: React.ReactNode) => (
-    <ArmIK sh={sh} wrist={[w[0], w[1] - lift]} l1={140} l2={128} r={[17, 14, 12]} c1={L.arm} c2={kind === "dima" || kind === "shopperM" ? SKIN : L.arm} hand={(world) => <HumanHand world={world} item={item} />} />
+  const arm = (sh: P2, w: P2, item?: React.ReactNode, mir = false) => (
+    <ArmIK sh={sh} wrist={[w[0], w[1] - lift]} l1={140} l2={128} r={[17, 14, 12]} c1={L.arm} c2={kind === "dima" || kind === "shopperM" ? SKIN : L.arm} hand={(world) => <HumanHand world={world} item={item} mirror={mir} />} />
   );
   const stripe = kind === "valera" ? <path d="M10 6 V160" stroke="#e8e8e8" strokeWidth={5} /> : undefined;
   return (
@@ -343,7 +350,7 @@ export const Human = ({ kind, x, y, s = 1, t, flip = false, pose = {}, amp = 0, 
           {extra}
         </g>
         {arm(shL, wL, pose.itemL)}
-        {arm(shR, wR, pose.itemR)}
+        {arm(shR, wR, pose.itemR, true)}
       </g>
     </g>
   );
@@ -383,8 +390,8 @@ export const Demon = ({ kind, x, y, s = 1, t, flip = false, pose = {}, amp = 0, 
   const shL: P2 = [-D.shX, D.shY + by];
   const shR: P2 = [D.shX, D.shY + by];
   const hs = kind === "otm" ? 1.25 : 1.45;
-  const arm = (sh: P2, w: P2, item?: React.ReactNode) => (
-    <ArmIK sh={sh} wrist={[w[0], w[1] - lift + cower * 40]} l1={D.a1} l2={D.a2} r={kind === "otm" ? [26, 22, 17] : [22, 17, 13]} c1={coat ? "#2b4a7a" : MON} c2={coat ? "#2b4a7a" : MON} hand={(world) => <DemonHand world={world} item={item} s={hs} />} />
+  const arm = (sh: P2, w: P2, item?: React.ReactNode, mir = false) => (
+    <ArmIK sh={sh} wrist={[w[0], w[1] - lift + cower * 40]} l1={D.a1} l2={D.a2} r={kind === "otm" ? [26, 22, 17] : [22, 17, 13]} c1={coat ? "#2b4a7a" : MON} c2={coat ? "#2b4a7a" : MON} hand={(world) => <DemonHand world={world} item={item} s={hs} mirror={mir} />} />
   );
   const lamp = kind === "otm" ? <path d="M12 4 V170" stroke="#f0f0f0" strokeWidth={7} /> : undefined;
   const pantsC = kind === "otm" ? "#1f4fa8" : MON;
@@ -482,7 +489,7 @@ export const Demon = ({ kind, x, y, s = 1, t, flip = false, pose = {}, amp = 0, 
           </g>
         </g>
         {arm(shL, wL, pose.itemL)}
-        {arm(shR, wR, pose.itemR)}
+        {arm(shR, wR, pose.itemR, true)}
       </g>
       {/* ледяной панцирь поверх (полупрозрачный, с бликами) */}
       {ice > 0 && (
