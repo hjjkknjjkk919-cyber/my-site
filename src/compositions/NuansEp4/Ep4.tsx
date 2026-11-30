@@ -53,6 +53,23 @@ const SHOTS: Shot[] = [
   { at: S(25) - 0.35, loc: "outro", from: { z: 1.3, cx: 700, cy: 1140 }, to: { z: 1.4, cx: 720, cy: 1120 } },
 ];
 
+/** где голова говорящего на каждом плане (мировые координаты) — цель мини-наезда */
+const SPK: Record<string, Record<string, [number, number]>> = {
+  hook: { dima: [820, 1050] },
+  side: { nuance: [200, 980], dima: [880, 1050] },
+  top: { dima: [800, 1050], nuance: [300, 980] },
+  drag: { otm: [230, 950], dima: [880, 1050] },
+  palm: { dima: [880, 1050], nuance: [210, 980] },
+  grill: { dima: [940, 1050] },
+  pa: { mama: [540, 960] },
+  cart: { nuance: [600, 980] },
+  dimaCU: { dima: [540, 1050] },
+  wc: { shram: [720, 1130], otm: [120, 950], dima: [330, 1050] },
+  midnight: { snow: [540, 1190], nuance: [210, 980], dima: [880, 1050] },
+  phone: { valera: [540, 760] },
+  phone2: { valera: [540, 760] },
+  outro: { dima: [800, 1050] },
+};
 const MAT = /(хул|хуй|хуе|ёб|еб[аи]|бля|сук|пизд|нахуй|охуен)/i;
 const KEY = /^(морозилк|смен|график|совест|гаранти|покойник|пельмен|курица|гриль|шрам|туалет|полночь|запомн|списк|отзыв|звёзд|торт|ультиматум)/i;
 const COLORS: Record<string, string> = { dima: "#ffffff", valera: "#33b5ff", otm: "#9fdcff", nuance: "#ffb347", mama: "#ff7ab8", shram: "#c9e07a", snow: "#bfe6ff" };
@@ -104,9 +121,26 @@ export const NuansEp4 = () => {
   });
   const whipX = whip * 420;
   const whipBlur = Math.abs(whip) * 28;
-  const z = sh.from.z + (sh.to.z - sh.from.z) * k;
-  const cx = Math.min(1080 - 540 / z, Math.max(540 / z, sh.from.cx + (sh.to.cx - sh.from.cx) * k));
-  const cy = Math.min(1920 - 960 / z, Math.max(960 / z, sh.from.cy + (sh.to.cy - sh.from.cy) * k));
+  /* мини-наезд на говорящего: камера чуть приближается и смещается к его голове, между репликами плавно отъезжает */
+  let pz = 0;
+  let px = 540;
+  let py = 960;
+  VOL.forEach((l, i) => {
+    const pos = SPK[sh.loc]?.[l.who];
+    if (!pos) return;
+    const g = ei(t, START[i] - 0.1, START[i] + 0.35) * (1 - ei(t, START[i] + l.dur, START[i] + l.dur + 0.45));
+    if (g > pz) {
+      pz = g;
+      px = pos[0];
+      py = pos[1];
+    }
+  });
+  const z0 = sh.from.z + (sh.to.z - sh.from.z) * k;
+  const z = z0 * (1 + 0.13 * pz);
+  const cx0 = sh.from.cx + (sh.to.cx - sh.from.cx) * k;
+  const cy0 = sh.from.cy + (sh.to.cy - sh.from.cy) * k;
+  const cx = Math.min(1080 - 540 / z, Math.max(540 / z, cx0 + (px - cx0) * 0.4 * pz));
+  const cy = Math.min(1920 - 960 / z, Math.max(960 / z, cy0 + (py - cy0) * 0.4 * pz));
   const shakeOf = (at: number, dur = 0.5) => (t >= at && t < at + dur ? 9 * (1 - (t - at) / dur) : 0);
   const shk = shakeOf(S(4) - 0.55, 0.8) + shakeOf(S(6) + 0.4, 1.4) * 0.6 + shakeOf(S(8), 0.4) + shakeOf(END_VO + 0.25, 0.6);
   const shx = shk * Math.sin(f * 7.3);
