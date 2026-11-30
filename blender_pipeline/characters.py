@@ -483,9 +483,11 @@ def make_hero(skin="broke", loc=(0, 0, 0), scale=1.0, height_var=1.0):
             _proc(ch, f"lace_{side}{k}", (0.6, 0.07, 0.04), (x, 0.3 + 0.15 * k, 0.52), f"hip.{side}", lace)
 
     # аксессуары головы (все скины): шапка с рогами, чёлка, визор
-    _glb_on_bone(ch, "beanie", "head", (0, 0, HEAD_C + 0.5), 1.78)  # шапка выше бровей — лицо открыто, как в примере
-    _glb_on_bone(ch, "bangs", "head", (0, 0.58, HEAD_C + 0.3), 1.4)
-    _proc(ch, "visor", (1.3, 0.14, 0.2), (0, 0.72, HEAD_C + 0.46), "head",
+    # шапка НАДЕТА: origin glb = центр головы, отворот (низ шапки) ложится на HEAD_C+0.28 — прямо над бровями,
+    # купол обхватывает голову и закрывает шип; визор — на отвороте; чёлка выглядывает из-под отворота
+    _glb_on_bone(ch, "beanie", "head", (0, 0, HEAD_C - 0.06), 1.8)
+    _glb_on_bone(ch, "bangs", "head", (0.08, 0.66, HEAD_C + 0.12), 1.25)
+    _proc(ch, "visor", (1.34, 0.14, 0.2), (0, 0.86, HEAD_C + 0.4), "head",
           mat_emission("#00F0FF", strength=3.0), bevel=0.05, key="visor")
 
     if skin == "broke":
