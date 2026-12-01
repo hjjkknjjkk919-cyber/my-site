@@ -5,6 +5,7 @@ import { DimaFlat, RimCold, RimDefs, ValeraBlack } from "./chars2";
 import { Room3D, ppm as roomPpm, proj as roomProj } from "./Room3D";
 import { Kitchen3D, kitchenProj, STOOL } from "./Kitchen3D";
 import { Film, Gazyava, Kiriki, Phone } from "./ShkafTest";
+import { MamaCallScreen } from "./MamaCall";
 import VO from "../../public/audio/shkaf/vo.json";
 
 /* «Сосед в шкафу» — полный ролик. Тайминг строится из длительностей реплик (vo.json),
@@ -27,7 +28,7 @@ const SUBS: Record<number, string> = {
 const NAME: Record<string, string> = { dima: "ДИМА", valera: "ВАЛЕРА", mama: "МАМА", narrator: "" };
 
 /* ── таймлайн ── */
-const ORDER = [25, ...Array.from({ length: 25 }, (_, i) => i), 26];
+const ORDER = [25, ...Array.from({ length: 25 }, (_, i) => i)];
 const gapBefore = (i: number, prevWho: string) => {
   if (i === 25) return 0.3;
   if (i === 0) return 0.25;
@@ -185,32 +186,6 @@ const Sub = ({ text, who, k }: { text: string; who: string; k: number }) => {
   );
 };
 
-/** большой экран видеозвонка с мамой: рот по огибающей */
-const MamaCall = ({ k, mouth }: { k: number; mouth: number }) => {
-  const y = lerp(-700, 0, ease(clamp(k)));
-  return (
-    <g transform={`translate(330 ${y - 40}) scale(0.72) translate(-300 0)`}>
-      <rect x={300} y={150} width={480} height={640} rx={42} fill="#121418" stroke="#16120e" strokeWidth={8} />
-      <rect x={324} y={190} width={432} height={572} rx={22} fill="#d9c3a6" />
-      <rect x={324} y={190} width={432} height={572} rx={22} fill="#6a8a6a" opacity={0.35} />
-      <path d="M364 762 C380 600 700 600 716 762 Z" fill="#7b4fa0" stroke="#16120e" strokeWidth={5} />
-      <ellipse cx={540} cy={470} rx={112} ry={128} fill="#f0c2a0" stroke="#16120e" strokeWidth={6} />
-      <path d="M420 470 C410 300 670 300 660 470 C640 400 560 380 540 390 C510 380 440 400 420 470 Z" fill="#8a4b2a" stroke="#16120e" strokeWidth={5} />
-      {[-1, 1].map((d) => (
-        <g key={d}>
-          <ellipse cx={540 + d * 42} cy={470} rx={16} ry={18} fill="#fff" stroke="#16120e" strokeWidth={4} />
-          <circle cx={540 + d * 42} cy={474} r={7} fill="#16120e" />
-          <path d={`M${540 + d * 42 - 18} 444 Q${540 + d * 42} 434 ${540 + d * 42 + 18} 444`} stroke="#16120e" strokeWidth={4} fill="none" />
-        </g>
-      ))}
-      <ellipse cx={498} cy={520} rx={18} ry={10} fill="#e89a86" opacity={0.6} />
-      <ellipse cx={582} cy={520} rx={18} ry={10} fill="#e89a86" opacity={0.6} />
-      <ellipse cx={540} cy={545} rx={26} ry={4 + mouth * 22} fill="#5a1a1a" stroke="#16120e" strokeWidth={4} />
-      <text x={540} y={232} textAnchor="middle" fontFamily={MONT} fontWeight={900} fontSize={30} fill="#fff" stroke="#000" strokeWidth={6} paintOrder="stroke">МАМА ❤ 00:{String(Math.max(0, Math.floor(k * 0.4))).padStart(2, "0")}</text>
-    </g>
-  );
-};
-
 /** фонтан газявы из бутылки в лицо */
 const Spray = ({ from, to, k }: { from: P2; to: P2; k: number }) => {
   if (k <= 0 || k > 1) return null;
@@ -307,13 +282,14 @@ export const Shkaf = () => {
   // склейка: короткий «вжух» затемнением
   const cutFade = clamp(1 - Math.abs(t - CUT) / 0.18);
 
-  const call = at(11), callEnd = at(14).b;
-  const callK = t >= call.a - 0.9 && t <= callEnd + 0.4 ? (t - (call.a - 0.9)) / 0.4 : -1;
-  const mamaMouth = S.speaking?.who === "mama" ? clamp(S.env * 1.2) : 0;
-  const callOut = t > callEnd ? 1 - (t - callEnd) / 0.4 : 1;
+  const call = at(11);
 
-  const sub = S.speaking ?? (t > at(26).b ? at(26) : undefined);
-  const outro = t >= at(26).a - 0.1;
+  const sub = S.speaking;
+  // видеозвонок: на репликах мамы — полноэкранный экран звонка (её кухня, окошко с Димой)
+  const s11 = at(11), s14 = at(14);
+  const callFull = (t >= s11.a - 0.35 && t <= s11.b + 0.25) || (t >= s14.a - 0.3 && t <= s14.b + 0.3);
+  const surprise = Math.exp(-Math.pow((t - (s14.a + 0.25)) / 0.45, 2));
+  const smileM = t >= s14.a ? 1 : 0.6;
 
   return (
     <AbsoluteFill style={{ background: "#080806", overflow: "hidden" }}>
@@ -334,21 +310,20 @@ export const Shkaf = () => {
               return <ellipse key={i} cx={head[0] - 60 * sD + (i * 37 % 120) * sD} cy={head[1] - 40 * sD + ph * 160 * sD} rx={5} ry={8} fill="#bfe8ff" opacity={0.8 * (1 - ph)} />;
             })}
             <Spray from={[hand[0], hand[1] - 70 * sD]} to={head} k={sprayK} />
-            {callK > 0 && <g opacity={clamp(callOut)}><MamaCall k={callK} mouth={mamaMouth} /></g>}
           </svg>
         </AbsoluteFill>
       </AbsoluteFill>
+      {callFull && (
+        <AbsoluteFill style={{ background: "#000" }}>
+          <svg viewBox="0 0 1080 1920" width={1080} height={1920}>
+            <MamaCallScreen t={t} k={t - (s11.a - 0.35) + 1} mouth={S.speaking?.who === "mama" ? clamp(S.env * 1.2) : 0} surprise={surprise} smile={smileM} valera={t >= s14.a ? 1 : 0} dimaRage={S.rage} />
+          </svg>
+        </AbsoluteFill>
+      )}
       <Film />
       <AbsoluteFill>
         <svg viewBox="0 0 1080 1920" width={1080} height={1920}>
-          {sub && !outro && <Sub text={SUBS[sub.i]} who={NAME[sub.who]} k={t - sub.a} />}
-          {outro && (
-            <g opacity={clamp((t - at(26).a + 0.1) / 0.3)}>
-              <rect x={90} y={760} width={900} height={300} rx={36} fill="#f4f1e6" stroke="#16120e" strokeWidth={8} />
-              <text x={540} y={880} textAnchor="middle" fontFamily={MONT} fontWeight={900} fontSize={64} fill="#16120e">А КТО ЖИВЁТ</text>
-              <text x={540} y={970} textAnchor="middle" fontFamily={MONT} fontWeight={900} fontSize={64} fill="#16120e">В ВАШЕМ ШКАФУ? 👇</text>
-            </g>
-          )}
+          {sub && <Sub text={SUBS[sub.i]} who={NAME[sub.who]} k={t - sub.a} />}
           <rect width={1080} height={1920} fill="#000" opacity={cutFade} />
         </svg>
       </AbsoluteFill>
