@@ -262,7 +262,8 @@ def props(s, sh, cast):
         elif k == "briefcase":
             x, y, slide, op = p[1], p[2], p[3], p[4]
             objs = it.briefcase((x, y, 0), open=op)
-            rc.add_point((x + 1.2, y + 2.5, 3.0), "#F59E0B", 650, 0.5, "case_light")
+            rc.add_point((x + 1.2, y + 2.5, 3.0), "#F59E0B", 1600, 0.5, "case_light")
+            rc.add_area((x, y + 4, 5), (math.radians(50), 0, 0), 4, "#fff1d6", 900, "case_soft")
             root = objs[0] if objs else None
             if slide and root is not None:
                 for o in objs:
@@ -395,7 +396,7 @@ SPEC = {
     "11_1": dict(loc="street", cam=("close", (2.0, 0), -10, "push_in"), cast=[dict(kind="arthur", at=(2.0, 0), face="cry", tag=("$5", "grey"), blink_tag=True)]),
     "11_2": dict(loc="street", cam=("medium", (0, 0), 0, "orbit"), cast=[
         hero(skin=HST, at=(-2.0, 0), rot=90, face="smug", pose="hold_phone", tag=TBIL), dict(kind="arthur", at=(2.0, 0), rot=-90, face="cry", tag=("$5", "grey"), retag=(10, "ВЛАДЕЛЕЦ: ОН", "grey"))]),
-    "11_3": dict(loc="classroom", cam=("medium", (0, -1), 170, "push_in", {"dist": 13}), cast=[dict(kind="arthur", at=(0, -1), rot=180, face="cry", pose="sit", z=-0.6, donkey=True)],
+    "11_3": dict(loc="classroom", cam=("medium", (0, -1), 150, "push_in", {"dist": 12, "h": 7.5}), cast=[dict(kind="arthur", at=(0, -1), rot=180, face="cry", pose="sit", z=-0.6, donkey=True)],
                  room_crowd=[(-4, 1.2, 180), (4, 1.2, 180), (-4, 3.8, 180), (4, 3.8, 180)]),
     "11_4": dict(loc="classroom", cam=("close", (0, -1, 3.4), 180, "push_in"), cast=[dict(kind="arthur", at=(0, -1), rot=180, face="cry", pose="sit", z=-0.6, donkey=True)]),
     "11_5": dict(loc="classroom", cam=("medium", (1.5, 0), 160, "push_in", {"dist": 15}), cast=[
@@ -411,7 +412,7 @@ SPEC = {
     "13_0": dict(loc="penthouse", light="night", cam=("high", (-6, -1), -15, "push_in", {"dist": 9, "h": 15}),
                  cast=[hero(skin=BOSS, at=(-6, 0.5), z=it.BED_TOP + 0.6, lie=True, face="tired", tag=TBIL)], props=[("bolt", [14, 40])]),
     "13_1": dict(loc="penthouse", light="night", cam=("insert", None, 0, "push_in", {"pos": (-6, 6.5, 8.0), "pos1": (-6, 5.5, 7.8), "look": (-6, -1.0, 7.1)}),
-                 cast=[hero(skin=BOSS, at=(-6, 0.5), z=it.BED_TOP + 0.6, lie=True, face="shocked", tag=TSOLD, blink_tag=True)], props=[("bolt", [10])]),
+                 cast=[hero(skin=BOSS, at=(-6, 0.5), z=it.BED_TOP + 0.6, lie=True, face="shocked", tag=TSOLD)], props=[("bolt", [10])]),
     "13_2": dict(loc="penthouse", light="night", cam=("medium", (-6, -1), 15, "push_in", {"dist": 15}),
                  cast=[hero(skin=BOSS, at=(-6, -1), z=it.BED_TOP - 1.0, face="shocked", pose="sit", tag=TSOLD, blink_tag=True)], props=[("bolt", [6])]),
     # 14 — три удара в дверь, кейс с миллиардом
