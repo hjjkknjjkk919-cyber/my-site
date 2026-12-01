@@ -11,6 +11,11 @@ const O = { stroke: LINE, strokeWidth: SW, strokeLinejoin: "round" as const };
 /** Тёплый контровой свет от лампы + тень вокруг силуэта: герои отделяются от фона. */
 export const RimDefs = () => (
   <defs>
+    <radialGradient id="contactSh">
+      <stop offset="0" stopColor="#000" stopOpacity="0.75" />
+      <stop offset="0.6" stopColor="#000" stopOpacity="0.35" />
+      <stop offset="1" stopColor="#000" stopOpacity="0" />
+    </radialGradient>
     <filter id="rimLight" x="-20%" y="-20%" width="140%" height="140%">
       <feDropShadow dx="-5" dy="-4" stdDeviation="2.5" floodColor="#ffd98a" floodOpacity="0.45" />
       <feDropShadow dx="0" dy="0" stdDeviation="14" floodColor="#000" floodOpacity="0.55" />
@@ -189,7 +194,8 @@ export const RimCold = () => (
 const FlatShoe = () => <path d="M-22 -18 C-22 -34 20 -34 40 -20 C58 -14 62 4 50 8 L-22 8 C-28 8 -28 -10 -22 -18 Z" fill="#2a2c30" {...O} />;
 
 /** Дима v3: круглая голова, глаза-овалы с точками-зрачками (в clipPath), простая куртка #3b4d63. */
-export const DimaFlat = ({ x, y, s = 1, t, flip = false, L, R, mouth = 1, rage = 0, look = 0 }: { x: number; y: number; s?: number; t: number; flip?: boolean; L: Wrist; R: Wrist; mouth?: number; rage?: number; look?: number }) => {
+export const DimaFlat = ({ x, y, s = 1, t, flip = false, L, R, mouth = 1, rage = 0, look = 0, sit = 0 }: { x: number; y: number; s?: number; t: number; flip?: boolean; L: Wrist; R: Wrist; mouth?: number; rage?: number; look?: number; sit?: number }) => {
+  const drop = sit * 150;
   const JK = "#3b4d63";
   const JK_SH = "#2a384a";
   const SKIN = "#f2c7a0";
@@ -198,11 +204,13 @@ export const DimaFlat = ({ x, y, s = 1, t, flip = false, L, R, mouth = 1, rage =
   const shY = -560 + br;
   const m = Math.max(0, Math.min(1, mouth));
   return (
-    <g transform={`translate(${x} ${y}) scale(${flip ? -s : s} ${s})`} filter="url(#rimLight)">
-      <ellipse cx={6} cy={4} rx={90} ry={12} fill="#000" opacity={0.4} />
+    <g transform={`translate(${x} ${y}) scale(${flip ? -s : s} ${s})`} >
+      <ellipse cx={6 + sit * 120} cy={2} rx={120 + sit * 70} ry={22} fill="url(#contactSh)" />
+      <g filter="url(#rimLight)">
       {[-1, 1].map((d) => (
-        <LegIK key={d} hip={[d * 32, -300]} ankle={[d * 38, -24]} l1={146} l2={136} r={[30, 26, 22]} c1="#2f4566" c2="#2f4566" foot={<FlatShoe />} />
+        <LegIK key={d} hip={[d * 32, -300 + drop]} ankle={sit ? [178 + d * 10, -24] : [d * 38, -24]} l1={146} l2={136} r={[30, 26, 22]} c1="#2f4566" c2="#2f4566" foot={<FlatShoe />} />
       ))}
+      <g transform={`translate(0 ${drop})`}>
       <ArmIK sh={[-78, shY + 18]} wrist={L.w} l1={120} l2={112} r={[22, 19, 16]} c1={JK_SH} c2={JK_SH} hand={(world) => <HumanHand skin={SKIN} world={world} item={L.item} s={1.1} />} />
       {/* куртка: простой силуэт, молния, тень */}
       <path d={`M-84 ${shY + 8} C-98 -480 -96 -360 -88 -296 L88 -296 C96 -360 98 -480 84 ${shY + 8} C56 ${shY - 18} -56 ${shY - 18} -84 ${shY + 8} Z`} fill={JK} {...O} />
@@ -241,9 +249,9 @@ export const DimaFlat = ({ x, y, s = 1, t, flip = false, L, R, mouth = 1, rage =
             <g key={d}>
               <ellipse cx={ex} cy={-2 - rage * 6} rx={20 * es} ry={23 * es} fill="#fbf7ee" />
               <g clipPath={`url(#dfe${d}${x})`}>
-                <circle cx={ex + look * 7} cy={5 - rage * 8} r={11 * pr} fill="#6b4a2a" />
-                <circle cx={ex + look * 7} cy={5 - rage * 8} r={5.5 * pr} fill={LINE} />
-                <circle cx={ex + look * 7 - 3} cy={2 - rage * 8} r={2.4} fill="#fff" />
+                <circle cx={ex + look * 11} cy={5 - rage * 8} r={11 * pr} fill="#6b4a2a" />
+                <circle cx={ex + look * 11} cy={5 - rage * 8} r={5.5 * pr} fill={LINE} />
+                <circle cx={ex + look * 11 - 3} cy={2 - rage * 8} r={2.4} fill="#fff" />
                 <rect x={ex - 34} y={-44} width={68} height={lid * 46 + 17 * (1 - rage)} fill={SKIN} />
                 <path d={`M${ex - 22} ${-25 + lid * 46} Q${ex} ${-21 + lid * 46} ${ex + 22} ${-25 + lid * 46}`} stroke={LINE} strokeWidth={4.5} fill="none" strokeLinecap="round" />
               </g>
@@ -283,6 +291,8 @@ export const DimaFlat = ({ x, y, s = 1, t, flip = false, L, R, mouth = 1, rage =
         )}
       </g>
       <ArmIK sh={[78, shY + 18]} wrist={R.w} l1={120} l2={112} r={[23, 19, 16]} c1={JK} c2={JK} hand={(world) => <HumanHand skin={SKIN} world={world} item={R.item} s={1.1} mirror />} />
+      </g>
+      </g>
     </g>
   );
 };
@@ -295,8 +305,9 @@ export const ValeraBlack = ({ x, y, s = 1, t, flip = false, L, R, talk = 0, look
   const shY = -1110 + br;
   const mo = Math.max(0, talk) * 40;
   return (
-    <g transform={`translate(${x} ${y}) scale(${flip ? -s : s} ${s})`} filter="url(#rimCold)">
-      <ellipse cx={10} cy={4} rx={120} ry={14} fill="#000" opacity={0.55} />
+    <g transform={`translate(${x} ${y}) scale(${flip ? -s : s} ${s})`} >
+      <ellipse cx={10} cy={2} rx={150} ry={24} fill="url(#contactSh)" />
+      <g filter="url(#rimCold)">
       {[-1, 1].map((d) => (
         <LegIK key={d} hip={[d * 30, -640]} ankle={[d * 46, -22]} l1={330} l2={300} r={[22, 16, 12]} c1={B} c2={B}
           foot={<path d="M-12 -6 C-16 -20 10 -22 40 -14 C70 -8 84 4 70 8 L-12 8 Z" fill={B} stroke="#000" strokeWidth={4} />} />
@@ -346,6 +357,7 @@ export const ValeraBlack = ({ x, y, s = 1, t, flip = false, L, R, talk = 0, look
         </g>
         <ArmIK sh={[84, shY + 30]} wrist={R.w} l1={340} l2={310} r={[18, 14, 11]} c1={B} c2={B} hand={(world) => <DemonHand color={B2} world={world} item={R.item} s={1.6} mirror />} />
       </g>
+    </g>
     </g>
   );
 };
