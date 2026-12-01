@@ -281,14 +281,13 @@ const Room = () => (
 const BgGrade = () => (
   <g>
     <defs>
-      <radialGradient id="vig" cx="50%" cy="42%" r="72%">
-        <stop offset="50%" stopColor="#000" stopOpacity={0} />
-        <stop offset="100%" stopColor="#000" stopOpacity={0.88} />
+      <radialGradient id="vig" cx="50%" cy="40%" r="80%">
+        <stop offset="60%" stopColor="#000" stopOpacity={0} />
+        <stop offset="100%" stopColor="#000" stopOpacity={0.55} />
       </radialGradient>
     </defs>
-    {/* фон темнее и болотнее героев */}
-    <rect width={1080} height={1920} fill="#1e2a14" opacity={0.42} style={{ mixBlendMode: "multiply" }} />
-    <rect width={1080} height={1920} fill="#000" opacity={0.18} />
+    {/* мягкий тёплый полумрак без VHS */}
+    <rect width={1080} height={1920} fill="#2a2414" opacity={0.22} style={{ mixBlendMode: "multiply" }} />
     <rect width={1080} height={1920} fill="url(#vig)" />
   </g>
 );
@@ -296,14 +295,16 @@ const BgGrade = () => (
 const Film = () => (
   <svg viewBox="0 0 1080 1920" width={1080} height={1920} style={{ position: "absolute", left: 0, top: 0 }}>
     <defs>
-      <filter id="grain">
-        <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves={2} seed={4} />
-        <feColorMatrix values="0 0 0 0 0.5  0 0 0 0 0.5  0 0 0 0 0.5  0 0 0 1.4 -0.45" />
-      </filter>
+      <radialGradient id="softLight" cx="50%" cy="22%" r="65%">
+        <stop offset="0%" stopColor="#ffe2a8" stopOpacity={0.32} />
+        <stop offset="55%" stopColor="#ffd590" stopOpacity={0.08} />
+        <stop offset="100%" stopColor="#ffd590" stopOpacity={0} />
+      </radialGradient>
+      <filter id="soft"><feGaussianBlur stdDeviation="40" /></filter>
     </defs>
-    <rect width={1080} height={1920} fill="#26341a" opacity={0.12} style={{ mixBlendMode: "multiply" }} />
-    <rect width={1080} height={1920} filter="url(#grain)" opacity={0.2} style={{ mixBlendMode: "overlay" }} />
-    {Array.from({ length: 240 }, (_, i) => <rect key={i} x={0} y={i * 8} width={1080} height={2} fill="#000" opacity={0.07} />)}
+    {/* нежный свет от лампы: мягкое свечение сверху, лёгкая дымка */}
+    <rect width={1080} height={1920} fill="url(#softLight)" style={{ mixBlendMode: "screen" }} />
+    <ellipse cx={540} cy={420} rx={520} ry={360} fill="#fff1d0" opacity={0.06} filter="url(#soft)" style={{ mixBlendMode: "screen" }} />
   </svg>
 );
 
