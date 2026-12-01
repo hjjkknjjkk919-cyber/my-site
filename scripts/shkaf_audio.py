@@ -11,11 +11,9 @@ from hyper_audio import post, clean, dur, envelope, API, HDR  # noqa: E402
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "public/audio/shkaf"
 OUT.mkdir(parents=True, exist_ok=True)
-VJ = OUT / "voices.json"
+VJ = OUT / "voices.json"  # dima — библиотечный голос Andrey (Expressive), не Voice Design
 
 DESIGN = {
-    "dima": ("Shkaf Dima v2", "Young Russian man, 20 years old, clean clear bright voice, no hoarseness, no rasp. Very emotional and loud, frequently shouts and yells with full clear voice, high energy, expressive, fast speech. Native Russian speaker.",
-             "Да вы издеваетесь вообще?! Я двенадцать часов на заводе отпахал, прихожу домой, а тут опять какая-то хрень творится! Ну сколько можно, а?!"),
     "valera": ("Shkaf Valera", "Very deep velvety bass male voice, about 45 years old, extremely slow and flat, completely emotionless deadpan delivery. "
                "Polite, tired village uncle, slight rasp, long pauses between phrases. Native Russian speaker.",
                "Ну... здравствуй. Я Валера. Сосед снизу. Не кричи, пожалуйста. Соседи спят. А я не сплю... я просто сижу. Тут тепло."),
@@ -74,6 +72,8 @@ def tts(i):
     if fin.exists() and str(i) not in ONLY:
         return
     raw, mid = OUT / f"v{i}_raw.mp3", OUT / f"v{i}_mid.mp3"
+    if who == "dima":  # Дима всегда орёт в полный голос
+        text = "[very loud] " + text
     post(f"{API}/text-to-speech/{VOICE[who]}?output_format=mp3_44100_128",
          {"text": text, "model_id": "eleven_v3", "voice_settings": {"stability": STAB[who]}}, raw)
     clean(raw, mid, TEMPO[who])
@@ -87,6 +87,7 @@ def tts(i):
 if __name__ == "__main__":
     ONLY = set(sys.argv[1:])
     VOICE = json.loads(VJ.read_text()) if VJ.exists() else {}
+    VOICE.setdefault("dima", "lsAmGFzUYusakA482527")
     for who in DESIGN:
         if who not in VOICE:
             VOICE[who] = design(who)
