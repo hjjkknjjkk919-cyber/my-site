@@ -208,7 +208,7 @@ export const DimaFlat = ({ x, y, s = 1, t, flip = false, L, R, mouth = 1, rage =
       <ellipse cx={6 + sit * 120} cy={2} rx={120 + sit * 70} ry={22} fill="url(#contactSh)" />
       <g filter="url(#rimLight)">
       {[-1, 1].map((d) => (
-        <LegIK key={d} hip={[d * 32, -300 + drop]} ankle={sit ? [178 + d * 10, -24] : [d * 38, -24]} l1={146} l2={136} r={[30, 26, 22]} c1="#2f4566" c2="#2f4566" foot={<FlatShoe />} />
+        <LegIK key={d} hip={[d * 32, -300 + drop]} ankle={[d * 38 + (178 + d * 10 - d * 38) * sit, -24]} l1={146} l2={136} r={[30, 26, 22]} c1="#2f4566" c2="#2f4566" foot={<FlatShoe />} />
       ))}
       <g transform={`translate(0 ${drop})`}>
       <ArmIK sh={[-78, shY + 18]} wrist={L.w} l1={120} l2={112} r={[22, 19, 16]} c1={JK_SH} c2={JK_SH} hand={(world) => <HumanHand skin={SKIN} world={world} item={L.item} s={1.1} />} />

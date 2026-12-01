@@ -8,7 +8,7 @@ import { ThreeCanvas } from "@remotion/three";
    Комната 4 × 6.2 м, потолок 2.7 м. Персонажи — плоские SVG поверх, ставятся через proj() по точкам пола. */
 export const RW = 1.5, RZ0 = -3.2, RZ1 = 4.6, RH = 2.7;
 export type CamCfg = { pos: readonly [number, number, number]; look: readonly [number, number, number]; fov: number };
-const CAM: CamCfg = { pos: [-1.2, 1.5, 4.2] as const, look: [0.22, 0.95, -2.0] as const, fov: 56 };
+const CAM: CamCfg = { pos: [-0.9, 1.5, 4.2] as const, look: [-0.12, 0.95, -2.0] as const, fov: 58 };
 const W = 1080, H = 1920;
 export const LINE = "#16120e";
 
@@ -28,15 +28,21 @@ export const makeProj = (cfg: CamCfg) => {
 };
 export const { proj, ppm } = makeProj(CAM);
 
-export const CamRig = ({ cfg }: { cfg: CamCfg }) => {
+/** view = кадрирование [x, y, w, h] в пикселях полного кадра 1080×1920 (setViewOffset): крупный план без потери резкости */
+export type View = [number, number, number, number];
+export const CamRig = ({ cfg, view }: { cfg: CamCfg; view?: View }) => {
   const { camera } = useThree();
+  const vk = view ? view.map((v) => v.toFixed(2)).join(",") : "";
   useLayoutEffect(() => {
     const c = camera as THREE.PerspectiveCamera;
     c.fov = cfg.fov;
     c.position.set(...cfg.pos);
     c.lookAt(...cfg.look);
+    if (view) c.setViewOffset(W, H, view[0], view[1], view[2], view[3]);
+    else c.clearViewOffset();
     c.updateProjectionMatrix();
-  }, [camera, cfg]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [camera, cfg, vk]);
   return null;
 };
 
@@ -120,12 +126,12 @@ const useTextures = () =>
     return { wall, floor, carpet, rug, night, code };
   }, []);
 
-const Scene = ({ light }: { light: number }) => {
+const Scene = ({ light, view }: { light: number; view?: View }) => {
   const T = useTextures();
   const midZ = (RZ0 + RZ1) / 2, depth = RZ1 - RZ0;
   return (
     <>
-      <CamRig cfg={CAM} />
+      <CamRig cfg={CAM} view={view} />
       <color attach="background" args={["#0c0b08"]} />
       <hemisphereLight args={["#ffe2b0", "#1a120a", 0.05 + 0.11 * light]} />
       <ambientLight intensity={0.04} color="#ffd9a0" />
@@ -222,8 +228,8 @@ const Scene = ({ light }: { light: number }) => {
   );
 };
 
-export const Room3D = ({ light = 1 }: { light?: number }) => (
+export const Room3D = ({ light = 1, view }: { light?: number; view?: View }) => (
   <ThreeCanvas width={W} height={H} shadows="soft" dpr={1} gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 0.78, preserveDrawingBuffer: true }}>
-    <Scene light={light} />
+    <Scene light={light} view={view} />
   </ThreeCanvas>
 );

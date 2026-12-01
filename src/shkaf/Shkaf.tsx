@@ -2,7 +2,7 @@ import React from "react";
 import { AbsoluteFill, Audio, Sequence, staticFile, useCurrentFrame } from "remotion";
 import { MONT } from "../pelmeni/kit";
 import { DimaFlat, RimCold, RimDefs, ValeraBlack } from "./chars2";
-import { Room3D, ppm as roomPpm, proj as roomProj } from "./Room3D";
+import { Room3D, ppm as roomPpm, proj as roomProj, View } from "./Room3D";
 import { Kitchen3D, kitchenProj, STOOL } from "./Kitchen3D";
 import { Film, Gazyava, Kiriki, Phone } from "./ShkafTest";
 import { MamaCallScreen } from "./MamaCall";
@@ -30,15 +30,14 @@ const NAME: Record<string, string> = { dima: "ДИМА", valera: "ВАЛЕРА",
 /* ── таймлайн ── */
 const ORDER = [25, ...Array.from({ length: 25 }, (_, i) => i)];
 const gapBefore = (i: number, prevWho: string) => {
-  if (i === 25) return 0.3;
-  if (i === 0) return 0.25;
-  if (i === 11) return 1.0; // звонок
-  if (i === 15) return 0.7; // склейка на кухню
-  if (i === 22) return 0.35;
-  if (i === 26) return 0.8;
+  if (i === 25) return 0.2;
+  if (i === 0) return 0.35; // щелчок света
+  if (i === 11) return 0.7; // звонок
+  if (i === 15) return 0.45; // склейка на кухню
+  if (i === 22) return 0.2;
   const w = V[i].who;
-  if (w === "valera" && prevWho !== "valera") return 0.4; // флегматичная пауза
-  return 0.22;
+  if (w === "valera" && prevWho !== "valera") return 0.16; // короткая флегматичная пауза
+  return 0.08;
 };
 type Seg = { i: number; who: string; a: number; b: number };
 export const TL: Seg[] = (() => {
@@ -74,6 +73,7 @@ const DP: Record<string, DPose> = {
 };
 const VPs: Record<string, VPose> = {
   eatDark: { R: [150, -1180], L: [-118, -470], item: "pack" },
+  caught: { R: [140, -1200], L: [-160, -700], item: "pack" },
   hold: { R: [270, -800], L: [-118, -470], item: "pack" },
   hang: { R: [118, -470], L: [-118, -470] },
   wave: { R: [300, -1160], L: [-118, -470] },
@@ -84,9 +84,9 @@ const VPs: Record<string, VPose> = {
 /** по каждой реплике: поза Димы, поза Валеры, злость Димы, наклон Валеры, удар камерой */
 const PLAN: Record<number, { d: string; v: string; rage?: number; lean?: number; punch?: number }> = {
   25: { d: "rest", v: "eatDark", lean: 16 },
-  0: { d: "point", v: "hold", rage: 0.9, lean: 14, punch: 1 },
-  1: { d: "point", v: "hold", lean: 14 },
-  2: { d: "fists", v: "hold", rage: 0.9, lean: 14, punch: 1 },
+  0: { d: "point", v: "caught", rage: 0.9, lean: 8, punch: 1 },
+  1: { d: "point", v: "caught", lean: 8 },
+  2: { d: "fists", v: "hold", rage: 0.9, lean: 12, punch: 1 },
   3: { d: "rest", v: "wave", lean: 3 },
   4: { d: "point", v: "hang", rage: 0.9, lean: 5 },
   5: { d: "rest", v: "shrug", lean: 5 },
@@ -214,6 +214,47 @@ const DimaItem = ({ item }: { item?: string }) => {
   return null;
 };
 
+/* ── монтаж: план на каждую реплику (крупно говорящий / реакция / общий), внутри плана медленный наезд ── */
+type Shot = "wide" | "D" | "V" | "DV" | "eyes" | "call";
+/** план реплики; [план, доля реплики, план] — длинную реплику режем на два плана */
+const SHOTS: Record<number, Shot | [Shot, number, Shot]> = {
+  25: "eyes", 0: ["wide", 0.3, "D"], 1: "V", 2: "D", 3: "wide", 4: "D", 5: "V", 6: "DV", 7: ["V", 0.6, "D"], 8: "D", 9: "V", 10: "D",
+  11: "call", 12: "D", 13: "V", 14: "call",
+  15: ["wide", 0.25, "D"], 16: "V", 17: "D", 18: "V", 19: ["D", 0.6, "V"], 20: "V", 21: "D", 22: "D", 23: "V", 24: "DV",
+};
+const shotAt = (t: number): { shot: Shot; t0: number } => {
+  let k = 0;
+  for (let j = 0; j < TL.length; j++) if (TL[j].a - 0.1 <= t) k = j;
+  const s = TL[k];
+  const def = SHOTS[s.i] ?? "wide";
+  if (Array.isArray(def)) {
+    const split = s.a + (s.b - s.a) * def[1];
+    return t < split ? { shot: def[0], t0: s.a - 0.1 } : { shot: def[2], t0: split };
+  }
+  return { shot: def, t0: s.a - 0.1 };
+};
+/** сидит ли Дима (1) или стоит (0) на реплике */
+const SIT: Record<number, number> = { 25: 1, 0: 0, 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0, 8: 0, 9: 0, 10: 0, 11: 1, 12: 1, 13: 1, 14: 1, 15: 0, 16: 1, 17: 1, 18: 1, 19: 1, 20: 1, 21: 0, 22: 0, 23: 1, 24: 1 };
+const sitAt = (t: number) => {
+  let k = 0;
+  for (let j = 0; j < TL.length; j++) if (TL[j].a - 0.25 <= t) k = j;
+  const cur = SIT[TL[k].i] ?? 1, prev = SIT[TL[Math.max(0, k - 1)].i] ?? 1;
+  const kk = clamp((t - (TL[k].a - 0.25)) / 0.35);
+  return { sit: lerp(prev, cur, ease(kk)), hop: prev !== cur ? Math.sin(kk * Math.PI) : 0 };
+};
+const WARD = { x: -1.1, z: -2.52 }; // внутри шкафа в комнате (проём x −1.44…−0.76, z −2.59)
+
+/** надпись-звук */
+const Sfx = ({ text, x, y, k, c = "#ffe08a", rot = -8 }: { text: string; x: number; y: number; k: number; c?: string; rot?: number }) => {
+  if (k < 0 || k > 1) return null;
+  const sc = k < 0.15 ? lerp(0.4, 1.15, k / 0.15) : lerp(1.15, 1, clamp((k - 0.15) / 0.2));
+  return (
+    <g transform={`translate(${x} ${y}) rotate(${rot}) scale(${sc})`} opacity={k > 0.75 ? (1 - k) / 0.25 : 1}>
+      <text textAnchor="middle" fontFamily={MONT} fontWeight={900} fontSize={96} fill={c} stroke="#16120e" strokeWidth={14} paintOrder="stroke" strokeLinejoin="round">{text}</text>
+    </g>
+  );
+};
+
 export const Shkaf = () => {
   const f = useCurrentFrame();
   const t = f / FPS;
@@ -223,91 +264,151 @@ export const Shkaf = () => {
   const light = kitchen ? 1 : t < LIGHT_ON ? 0.03 : t < LIGHT_ON + 0.25 ? (Math.sin((t - LIGHT_ON) * 90) > 0 ? 0.8 : 0.15) : 1;
   const dimaSpeaking = S.speaking?.who === "dima";
   const valeraSpeaking = S.speaking?.who === "valera";
-  const mouthD = dimaSpeaking ? clamp(S.env * 1.25) : 0;
-  const talkV = valeraSpeaking ? clamp(S.env * 1.1) : 0;
+  const mouthD = dimaSpeaking ? clamp(S.env * 1.3) : 0;
+  const talkV = valeraSpeaking ? clamp(S.env * 1.15) : 0;
   const shk = (amp: number, sp: number) => [Math.sin(t * sp) * amp, Math.cos(t * sp * 1.3) * amp * 0.6] as P2;
-  const dShake = shk(S.d.shake * 18 * (dimaSpeaking ? 0.5 + S.env : 0.3), 31);
-  const vShake = shk(S.v.shake * 10, 43);
-  // жесты во время речи: рука «качает» в такт словам
+  const dShake = shk(S.d.shake * 20 * (dimaSpeaking ? 0.5 + S.env : 0.3), 31);
+  const vShake = shk(S.v.shake * 12, 43);
+  // жесты во время речи: рука «качает» в такт словам; в паузах — живое покачивание
   const gest = (amp: number, e: number) => [Math.sin(t * 7) * amp * e, -Math.abs(Math.sin(t * 5.5)) * amp * e] as P2;
-  const dg = dimaSpeaking ? gest(26, S.env) : ([0, 0] as P2);
-  const vg = valeraSpeaking ? gest(16, S.env) : ([0, 0] as P2);
-  // жевание: рука с пачкой ходит ко рту
+  const dg = dimaSpeaking ? gest(34, S.env) : ([Math.sin(t * 1.7) * 8, Math.sin(t * 2.1) * 6] as P2);
+  const vg = valeraSpeaking ? gest(22, S.env) : ([Math.sin(t * 1.1) * 14, Math.sin(t * 0.9) * 10] as P2);
+  const hook = S.cur.i === 25;
+  // жевание: рука с пачкой ходит ко рту (Дима на 19, Валера в темноте на хуке)
   const chew = S.cur.i === 19 ? Math.max(0, Math.sin(t * 6)) * 60 : 0;
   const dR: P2 = [S.d.R[0] + dShake[0] + dg[0], S.d.R[1] + dShake[1] + dg[1] - chew];
-  const dL: P2 = [S.d.L[0] + dShake[0] * 0.6, S.d.L[1] + dShake[1] * 0.6];
-  const vR: P2 = [S.v.R[0] + vShake[0] + vg[0], S.v.R[1] + vShake[1] + vg[1] + (S.cur.i === 25 ? Math.sin(t * 5) * 26 : 0)];
-  const vL: P2 = [S.v.L[0] - vShake[0], S.v.L[1] + vShake[1]];
-  const bobD = dimaSpeaking ? -S.env * 8 : 0;
-  // Валера на «Валера. Сосед снизу» разгибается до потолка
+  const dL: P2 = [S.d.L[0] + dShake[0] * 0.6 + dg[0] * 0.4, S.d.L[1] + dShake[1] * 0.6];
+  const vR: P2 = [S.v.R[0] + vShake[0] + vg[0], S.v.R[1] + vShake[1] + vg[1] + (hook ? Math.sin(t * 6) * 30 : 0)];
+  const vL: P2 = [S.v.L[0] - vShake[0] - vg[0] * 0.5, S.v.L[1] + vShake[1]];
+  const bobD = dimaSpeaking ? -S.env * 10 : 0;
+  // Валера на «Валера. Сосед снизу» вылезает из шкафа и разгибается до потолка
   const s3 = at(3);
-  const unbend = t >= s3.a - 0.2 && t < s3.a + 1.2 ? 1 - ease(clamp((t - s3.a + 0.2) / 1.0)) : 0;
-  const lean = S.lean + unbend * 24;
+  const outK = ease(clamp((t - (s3.a - 0.1)) / 1.1));
+  const unbend = t >= s3.a - 0.2 && t < s3.a + 1.4 ? 1 - ease(clamp((t - s3.a) / 1.2)) : t < s3.a ? 1 : 0;
+  // в шкафу стоит почти ровно (голова в проёме), снаружи — наклон по плану реплики
+  const lean = (kitchen ? S.lean : lerp(3, S.lean, outK)) + Math.sin(t * 0.8) * 2 + unbend * 0;
+  const walkBob = outK > 0 && outK < 1 ? Math.abs(Math.sin(outK * Math.PI * 3)) * -14 : 0;
+  const blink = t % 2.9 < 0.09 ? 1 : 0;
+  // Дима: встаёт, когда орёт, садится в паузах
+  const SD = sitAt(t);
 
-  // проекции
+  // проекции (в координатах полного кадра)
   let vx: number, vy: number, sV: number, dx: number, dy: number, sD: number;
   if (kitchen) {
     const { proj: kp, ppm: kppm } = kitchenProj;
     sV = (kppm(KIT_V.x, KIT_V.z) * 2.4) / 1500;
     [vx, vy] = kp(KIT_V.x, 0, KIT_V.z);
     sD = (kppm(STOOL.x, STOOL.z) * 1.75) / 830;
-    [dx] = kp(STOOL.x, 0.32, STOOL.z);
-    [, dy] = kp(STOOL.x + 0.375, 0, STOOL.z);
+    const [hx] = kp(STOOL.x, 0.32, STOOL.z);
+    const [fx, fy] = kp(STOOL.x + 0.375, 0, STOOL.z);
+    dx = lerp(fx, hx, SD.sit);
+    dy = fy;
     // на «Ну всё, Валера» и фонтане Валера пятится к проёму
-    const back = ease(clamp((t - at(21).a) / 1.2)) * (1 - ease(clamp((t - at(23).a) / 1.0)));
-    vx += back * 60;
+    const back = ease(clamp((t - at(21).a) / 1.0)) * (1 - ease(clamp((t - at(23).a) / 1.0)));
+    vx += back * 70;
   } else {
-    sV = (roomPpm(ROOM_V.x, ROOM_V.z) * 2.4) / 1500;
-    [vx, vy] = roomProj(ROOM_V.x, 0, ROOM_V.z);
+    const vxz = { x: lerp(WARD.x, ROOM_V.x, outK), z: lerp(WARD.z, ROOM_V.z, outK) };
+    sV = (roomPpm(vxz.x, vxz.z) * 2.4) / 1500;
+    [vx, vy] = roomProj(vxz.x, 0, vxz.z);
+    // в шкафу сидит сложившись (ниже на 0.75 м), вылезая — распрямляется
+    vy += (1 - outK) * 0.75 * roomPpm(vxz.x, vxz.z);
     sD = (roomPpm(ROOM_D.x, ROOM_D.z) * 1.75) / 830;
-    [dx] = roomProj(ROOM_D.x, 0.32, ROOM_D.z);
-    [, dy] = roomProj(ROOM_D.x - 0.375, 0, ROOM_D.z);
+    const [hx] = roomProj(ROOM_D.x, 0.32, ROOM_D.z);
+    const [fx, fy] = roomProj(ROOM_D.x - 0.375, 0, ROOM_D.z);
+    dx = lerp(fx, hx, SD.sit);
+    dy = fy;
   }
+  vy += walkBob * sV;
   vx += Math.sin(t * 1.3) * 4;
+  dy -= SD.hop * 40 * sD;
   const flipD = !kitchen; // в комнате Дима справа и смотрит влево
   const dir = flipD ? -1 : 1;
-  const head: P2 = [dx + dir * 6 * sD, dy - 540 * sD + bobD];
-  const hand: P2 = [dx + dir * (dR[0]) * sD, dy + (dR[1] + 150) * sD];
+  const drop = SD.sit * 150;
+  const head: P2 = [dx + dir * 6 * sD, dy + (-690 + drop) * sD + bobD];
+  const hand: P2 = [dx + dir * dR[0] * sD, dy + (dR[1] + drop) * sD];
+  const vdir = kitchen ? -1 : 1;
+  const vHead: P2 = [vx + vdir * Math.sin((lean * Math.PI) / 180) * 900 * sV, vy - 1380 * sV];
 
   // фонтан и мокрое лицо
   const s22 = at(22);
   const sprayK = (t - (s22.a + 0.15)) / 1.7;
   const wet = t > s22.a + 0.4;
 
-  // удар камерой + тряска на криках
+  // кадрирование плана: крупно говорящий / реакция / общий; медленный наезд внутри плана + удар на криках
+  const { shot, t0 } = shotAt(t);
+  const push = 1 + Math.min(t - t0, 4) * 0.025;
+  const punchZ = 1 + S.punch * 0.08;
+  let cx = 540, cy = 880, z = 1.12;
+  if (shot === "D") { cx = head[0]; cy = head[1] + 170 * sD * 1.2; z = 2.0; }
+  else if (shot === "V") { cx = vHead[0]; cy = vHead[1] + 260 * sV; z = kitchen ? 1.7 : 1.9; }
+  else if (shot === "DV") { cx = (head[0] + vHead[0]) / 2; cy = (head[1] + vHead[1]) / 2 + 160; z = 1.3; }
+  else if (shot === "eyes") { cx = vHead[0]; cy = vHead[1] + 120 * sV; z = lerp(1.6, 2.6, clamp(t / Math.max(1, LIGHT_ON))); }
+  z *= push * punchZ;
+  const vw = 1080 / z, vh = 1920 / z;
+  const view: View = [clamp(cx - vw / 2, 0, 1080 - vw), clamp(cy - vh * 0.42, 0, 1920 - vh), vw, vh];
+
+  // тряска на криках
   const scream = dimaSpeaking ? S.rage * S.env : 0;
-  const zoom = 1 + S.punch * 0.06;
-  const camX = Math.sin(t * 47) * 7 * scream + Math.sin(t * 61) * 10 * (sprayK > 0 && sprayK < 0.6 ? 1 : 0);
-  const camY = Math.cos(t * 53) * 6 * scream;
+  const camX = Math.sin(t * 47) * 9 * scream + Math.sin(t * 61) * 12 * (sprayK > 0 && sprayK < 0.6 ? 1 : 0);
+  const camY = Math.cos(t * 53) * 7 * scream;
   // склейка: короткий «вжух» затемнением
-  const cutFade = clamp(1 - Math.abs(t - CUT) / 0.18);
+  const cutFade = clamp(1 - Math.abs(t - CUT) / 0.15);
 
   const call = at(11);
-
   const sub = S.speaking;
   // видеозвонок: на репликах мамы — полноэкранный экран звонка (её кухня, окошко с Димой)
   const s11 = at(11), s14 = at(14);
-  const callFull = (t >= s11.a - 0.35 && t <= s11.b + 0.25) || (t >= s14.a - 0.3 && t <= s14.b + 0.3);
+  const callFull = shot === "call" || (t >= s11.a - 0.35 && t <= s11.b + 0.2) || (t >= s14.a - 0.25 && t <= s14.b + 0.25);
   const surprise = Math.exp(-Math.pow((t - (s14.a + 0.25)) / 0.45, 2));
   const smileM = t >= s14.a ? 1 : 0.6;
+  // Дима косится в камеру на флегматичных репликах Валеры
+  const sideEye = valeraSpeaking && [5, 9, 18, 23].includes(S.cur.i) && t - S.cur.a > 0.5 ? -1 : 1;
+
+  // пыль в свете лампы
+  const lampX = kitchen ? kitchenProj.proj(0, 2.2, -0.9)[0] : roomProj(0.2, 2.2, -0.4)[0];
+  const lampY = kitchen ? kitchenProj.proj(0, 2.2, -0.9)[1] : roomProj(0.2, 2.2, -0.4)[1];
+  const crumbs = (S.cur.i === 19 && dimaSpeaking) || (S.cur.i === 15 && dimaSpeaking);
 
   return (
     <AbsoluteFill style={{ background: "#080806", overflow: "hidden" }}>
-      <AbsoluteFill style={{ transform: `translate(${camX}px, ${camY}px) scale(${zoom})`, transformOrigin: "50% 45%" }}>
-        {kitchen ? <Kitchen3D light={light} /> : <Room3D light={light} />}
+      <AbsoluteFill style={{ transform: `translate(${camX}px, ${camY}px)` }}>
+        {kitchen ? <Kitchen3D light={light} view={view} /> : <Room3D light={light} view={view} />}
         <AbsoluteFill>
-          <svg viewBox="0 0 1080 1920" width={1080} height={1920}>
+          <svg viewBox={view.join(" ")} width={1080} height={1920} preserveAspectRatio="none">
             <RimDefs />
             <RimCold />
-            <ValeraBlack id="v" x={vx} y={vy} s={sV} t={t} flip={kitchen} lean={lean} talk={talkV} look={1}
+            {Array.from({ length: 34 }, (_, i) => {
+              const ph = (t * (0.03 + (i % 5) * 0.01) + i * 0.173) % 1;
+              const x = lampX - 380 + ((i * 97) % 760) + Math.sin(t * 0.7 + i) * 30;
+              const y = lampY + 40 + ph * 900;
+              return <circle key={i} cx={x} cy={y} r={1.6 + (i % 3)} fill="#ffe2a8" opacity={0.35 * light * Math.sin(ph * Math.PI)} />;
+            })}
+            {!kitchen && outK < 1 && (
+              <defs>
+                <clipPath id="wardClip">
+                  {(() => {
+                    const [x0, y0] = roomProj(-1.444, 2.08, -2.59);
+                    const [x1, y1] = roomProj(-0.756, 0.0, -2.59);
+                    return <rect x={x0} y={y0} width={x1 - x0 + outK * 900} height={y1 - y0 + outK * 300} />;
+                  })()}
+                </clipPath>
+              </defs>
+            )}
+            <g clipPath={!kitchen && outK < 1 ? "url(#wardClip)" : undefined}>
+            <ValeraBlack id="v" x={vx} y={vy} s={sV} t={t} flip={kitchen} lean={lean} talk={talkV} look={1} squint={blink}
               R={{ w: vR, item: S.v.item === "pack" ? (kitchen ? <g transform="scale(-1 1)"><Kiriki s={1.3} /></g> : <Kiriki s={1.3} />) : undefined }} L={{ w: vL }} />
-            <g style={{ filter: `brightness(${0.2 + 0.8 * light})` }}>
-              <DimaFlat x={dx} y={dy} s={sD} t={t} sit={1} flip={flipD} R={{ w: dR, item: <DimaItem item={S.d.item} /> }} L={{ w: dL }}
-                mouth={S.cur.i === 21 && dimaSpeaking ? Math.max(mouthD, 0.3) : mouthD} rage={S.rage} look={1} />
             </g>
+            <g style={{ filter: `brightness(${0.2 + 0.8 * light})` }}>
+              <DimaFlat x={dx} y={dy} s={sD} t={t} sit={SD.sit} flip={flipD} R={{ w: dR, item: <DimaItem item={S.d.item} /> }} L={{ w: dL }}
+                mouth={S.cur.i === 21 && dimaSpeaking ? Math.max(mouthD, 0.3) : mouthD} rage={S.rage} look={sideEye} />
+            </g>
+            {crumbs && Array.from({ length: 10 }, (_, i) => {
+              const ph = (t * 1.8 + i * 0.29) % 1;
+              return <rect key={i} x={head[0] + dir * (40 + ph * 160 + i * 6) * sD} y={head[1] + (60 + ph * ph * 260 - i * 4) * sD} width={7} height={6} rx={1.5} fill="#d8a02a" stroke="#16120e" strokeWidth={1.5} opacity={1 - ph} transform={`rotate(${i * 40 + t * 200} ${head[0]} ${head[1]})`} />;
+            })}
             {wet && Array.from({ length: 9 }, (_, i) => {
               const ph = (t * 0.8 + i * 0.37) % 1;
-              return <ellipse key={i} cx={head[0] - 60 * sD + (i * 37 % 120) * sD} cy={head[1] - 40 * sD + ph * 160 * sD} rx={5} ry={8} fill="#bfe8ff" opacity={0.8 * (1 - ph)} />;
+              return <ellipse key={i} cx={head[0] - 60 * sD + ((i * 37) % 120) * sD} cy={head[1] - 40 * sD + ph * 160 * sD} rx={5} ry={8} fill="#bfe8ff" opacity={0.8 * (1 - ph)} />;
             })}
             <Spray from={[hand[0], hand[1] - 70 * sD]} to={head} k={sprayK} />
           </svg>
@@ -316,13 +417,20 @@ export const Shkaf = () => {
       {callFull && (
         <AbsoluteFill style={{ background: "#000" }}>
           <svg viewBox="0 0 1080 1920" width={1080} height={1920}>
-            <MamaCallScreen t={t} k={t - (s11.a - 0.35) + 1} mouth={S.speaking?.who === "mama" ? clamp(S.env * 1.2) : 0} surprise={surprise} smile={smileM} valera={t >= s14.a ? 1 : 0} dimaRage={S.rage} />
+            <g transform={`translate(540 960) scale(${1 + Math.min(t - t0, 4) * 0.015}) translate(-540 -960)`}>
+              <MamaCallScreen t={t} k={t - (s11.a - 0.35) + 1} mouth={S.speaking?.who === "mama" ? clamp(S.env * 1.2) : 0} surprise={surprise} smile={smileM} valera={t >= s14.a ? 1 : 0} dimaRage={S.rage} />
+            </g>
           </svg>
         </AbsoluteFill>
       )}
       <Film />
       <AbsoluteFill>
         <svg viewBox="0 0 1080 1920" width={1080} height={1920}>
+          <Sfx text="ХРУСЬ" x={300} y={560} k={(t - 0.6) / 1.1} rot={-10} />
+          <Sfx text="ХРУСЬ" x={780} y={760} k={(t - 2.4) / 1.1} rot={8} />
+          <Sfx text="ЩЁЛК" x={540} y={420} k={(t - LIGHT_ON) / 0.8} c="#fff" />
+          <Sfx text="БАМ!" x={540} y={460} k={(t - at(15).a) / 0.9} c="#ff7a5a" />
+          <Sfx text="ПШШШ!" x={560} y={520} k={(t - s22.a - 0.1) / 1.4} c="#c8f0c0" rot={6} />
           {sub && <Sub text={SUBS[sub.i]} who={NAME[sub.who]} k={t - sub.a} />}
           <rect width={1080} height={1920} fill="#000" opacity={cutFade} />
         </svg>
@@ -334,7 +442,7 @@ export const Shkaf = () => {
         <Audio src={staticFile("audio/shkaf/sfx_crunch.mp3")} loop volume={0.7} />
       </Sequence>
       <Sequence from={Math.round(LIGHT_ON * FPS)}><Audio src={staticFile("audio/shkaf/sfx_switch.mp3")} volume={0.8} /></Sequence>
-      <Sequence from={Math.round((call.a - 0.95) * FPS)}><Audio src={staticFile("audio/shkaf/sfx_call.mp3")} volume={0.55} /></Sequence>
+      <Sequence from={Math.round((call.a - 0.7) * FPS)}><Audio src={staticFile("audio/shkaf/sfx_call.mp3")} volume={0.55} /></Sequence>
       <Sequence from={Math.round((CUT - 0.25) * FPS)}><Audio src={staticFile("audio/shkaf/sfx_pop.mp3")} volume={0.6} /></Sequence>
       <Sequence from={Math.round(at(15).a * FPS)}><Audio src={staticFile("audio/shkaf/sfx_hit.mp3")} volume={0.7} /></Sequence>
       <Sequence from={Math.round(at(19).a * FPS)} durationInFrames={Math.round(V[19].dur * FPS)}><Audio src={staticFile("audio/shkaf/sfx_crunch.mp3")} loop volume={0.35} /></Sequence>
@@ -342,7 +450,7 @@ export const Shkaf = () => {
       <Sequence from={Math.round((s22.a + 0.1) * FPS)}><Audio src={staticFile("audio/shkaf/sfx_spray.mp3")} volume={0.9} /></Sequence>
       {TL.map((s) => (
         <Sequence key={s.i} from={Math.round(s.a * FPS)} durationInFrames={Math.ceil(V[s.i].dur * FPS) + 2}>
-          <Audio src={staticFile(`audio/shkaf/v${s.i}.mp3`)} volume={s.who === "narrator" ? 1.0 : 1} />
+          <Audio src={staticFile(`audio/shkaf/v${s.i}.mp3`)} />
         </Sequence>
       ))}
     </AbsoluteFill>

@@ -1,7 +1,7 @@
 import React, { useMemo } from "react";
 import * as THREE from "three";
 import { ThreeCanvas } from "@remotion/three";
-import { Box, CamCfg, CamRig, makeProj, Plane, tex } from "./Room3D";
+import { Box, CamCfg, CamRig, makeProj, Plane, tex, View } from "./Room3D";
 
 /* «Сосед в шкафу» — тёмная обшарпанная кухня в 3D (метры): 2.6 × 6.6 м, потолок 2.6.
    Слева гарнитур (холодильник, плита, мойка, навесные шкафы, фартук-плитка), в глубине окно и стол,
@@ -67,13 +67,13 @@ const useKTex = () =>
     return { wall, tiles, lino, cloth, night, kiriki, clock };
   }, []);
 
-const Scene = ({ light }: { light: number }) => {
+const Scene = ({ light, view }: { light: number; view?: View }) => {
   const T = useKTex();
   const midZ = (KZ0 + KZ1) / 2, depth = KZ1 - KZ0;
   const L = -KW; // левая стена
   return (
     <>
-      <CamRig cfg={KCAM} />
+      <CamRig cfg={KCAM} view={view} />
       <color attach="background" args={["#080806"]} />
       <hemisphereLight args={["#ffe2b0", "#140e08", 0.05 + 0.09 * light]} />
       <ambientLight intensity={0.035} color="#ffd9a0" />
@@ -202,8 +202,8 @@ const Scene = ({ light }: { light: number }) => {
   );
 };
 
-export const Kitchen3D = ({ light = 1 }: { light?: number }) => (
+export const Kitchen3D = ({ light = 1, view }: { light?: number; view?: View }) => (
   <ThreeCanvas width={1080} height={1920} shadows="soft" dpr={1} gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 0.8, preserveDrawingBuffer: true }}>
-    <Scene light={light} />
+    <Scene light={light} view={view} />
   </ThreeCanvas>
 );
