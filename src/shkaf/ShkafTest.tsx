@@ -1,7 +1,7 @@
 import React from "react";
 import { AbsoluteFill, useCurrentFrame } from "remotion";
 import { MONT } from "../pelmeni/kit";
-import { Demon, Human } from "../compositions/NuansEp3/body";
+import { DimaS, ValeraS } from "./chars";
 
 /* «Сосед в шкафу» — пробные кадры графики: простой плоский 2D, тёмная грязная кухня (кадр 0) и комната (кадр 1). */
 const FLOOR = 1560;
@@ -213,17 +213,17 @@ export const ShkafTest = () => {
         {kitchen ? (
           <>
             {/* Валера вылезает из высокого шкафа с целой пачкой */}
-            <Demon kind="valera" x={930} y={FLOOR - 160} s={0.92} t={t} flip pose={{ wR: [150, -880], itemR: <g transform="scale(-1 1)"><Kiriki s={1.6} /></g>, wL: [-60, -560], head: 10, lean: -6 }} amp={0.15} ph={0.4} />
+            <ValeraS id="vk" x={930} y={FLOOR - 160} s={1.0} t={t} flip lean={-4} armR={{ a: 100, item: <g transform="scale(-1 1) translate(0 30)"><Kiriki s={1.5} /></g> }} armL={{ a: 20 }} talk={0.15} lid={0.5} look={1} />
             {/* Дима орёт, трясёт пустой пачкой */}
-            <Human kind="dima" x={250} y={FLOOR + 40} s={1.15} t={t} pose={{ wR: [120, -640], itemR: <Kiriki empty />, wL: [-110, -600], head: -6 }} amp={0.95} anger={{ irr: 1, rage: 0.9 }} />
+            <DimaS x={260} y={FLOOR + 40} s={1.25} t={t} armR={{ a: 150, item: <g transform="translate(0 -40)"><Kiriki empty /></g> }} armL={{ a: -35 }} mouth="open" rage={0.8} fear={0} look={[0.6, -0.2]} />
             <Sub who="ДИМА" text="КИРИКОВ НЕ ОСТАЛОСЬ!!" />
           </>
         ) : (
           <>
             {/* Валера наклоняется из шкафа в видеозвонок */}
-            <Demon kind="valera" x={170} y={FLOOR - 150} s={0.9} t={t} pose={{ wR: [180, -760], wL: [-40, -540], head: 18, lean: 12 }} amp={0.4} ph={0.4} />
+            <ValeraS id="vr" x={170} y={FLOOR - 150} s={0.98} t={t} lean={8} armR={{ a: 70 }} armL={{ a: 15 }} talk={0.6} lid={0.4} look={1} />
             {/* Дима с телефоном, на экране мама */}
-            <Human kind="dima" x={620} y={FLOOR + 40} s={1.15} t={t} flip pose={{ wR: [110, -560], itemR: <g transform="scale(-1 1)"><Phone /></g>, wL: [-120, -620], head: 4 }} amp={0.85} anger={{ irr: 0.9, rage: 0.6 }} />
+            <DimaS x={640} y={FLOOR + 40} s={1.25} t={t} flip armR={{ a: 125, item: <g transform="scale(-1 1) translate(0 -40)"><Phone /></g> }} armL={{ a: -25 }} mouth="open" rage={0.6} fear={0.1} look={[0.5, 0]} />
             <Sub who="ВАЛЕРА" text="ЗДРАВСТВУЙТЕ, ЛЮДМИЛА ПЕТРОВНА" />
           </>
         )}
