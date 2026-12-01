@@ -14,8 +14,7 @@ OUT.mkdir(parents=True, exist_ok=True)
 VJ = OUT / "voices.json"
 
 DESIGN = {
-    "dima": ("Shkaf Dima", "Young Russian man, 22 years old, slightly hoarse after a factory shift, nervous and hot-tempered. "
-             "Voice cracks into shouting, speaks fast, swallows word endings. Native Russian speaker, natural Russian accent.",
+    "dima": ("Shkaf Dima v2", "Young Russian man, 20 years old, clean clear bright voice, no hoarseness, no rasp. Very emotional and loud, frequently shouts and yells with full clear voice, high energy, expressive, fast speech. Native Russian speaker.",
              "Да вы издеваетесь вообще?! Я двенадцать часов на заводе отпахал, прихожу домой, а тут опять какая-то хрень творится! Ну сколько можно, а?!"),
     "valera": ("Shkaf Valera", "Very deep velvety bass male voice, about 45 years old, extremely slow and flat, completely emotionless deadpan delivery. "
                "Polite, tired village uncle, slight rasp, long pauses between phrases. Native Russian speaker.",
