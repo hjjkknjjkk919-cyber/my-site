@@ -126,7 +126,7 @@ const useTextures = () =>
     return { wall, floor, carpet, rug, night, code };
   }, []);
 
-const Scene = ({ light, view }: { light: number; view?: View }) => {
+const Scene = ({ light, view, door, ward }: { light: number; view?: View; door: number; ward: number }) => {
   const T = useTextures();
   const midZ = (RZ0 + RZ1) / 2, depth = RZ1 - RZ0;
   return (
@@ -185,13 +185,20 @@ const Scene = ({ light, view }: { light: number; view?: View }) => {
       <Box p={[0.3, 0.24, RZ0 + 1.1]} s={[0.06, 0.44, 0.06]} c="#16120e" />
 
       </group>
-      <group position={[-0.4, 0, 0]}>
-      {/* тумба с теликом в правом дальнем углу */}
-      <Box p={[1.62, 0.3, RZ0 + 0.35]} s={[0.66, 0.6, 0.5]} c="#5a4026" />
-      <Box p={[1.62, 0.86, RZ0 + 0.35]} s={[0.56, 0.48, 0.44]} c="#2a2a2a" />
-      <Plane p={[1.6, 0.88, RZ0 + 0.58]} s={[0.4, 0.32]} c="#9ec5ff" emissive="#9ec5ff" ei={0.8} />
-
+      {/* входная дверь в правом дальнем углу: открывается, из коридора бьёт тёплый свет */}
+      <group position={[1.18, 0, RZ0 + 0.012]}>
+        <Plane p={[0, 1.02, 0]} s={[0.82, 2.04]} c="#ffe0a8" emissive="#ffd890" ei={1.4 * door} />
+        <Box p={[0, 2.08, 0.03]} s={[0.96, 0.08, 0.06]} c="#5a4026" />
+        <Box p={[-0.45, 1.04, 0.03]} s={[0.06, 2.1, 0.06]} c="#5a4026" />
+        <Box p={[0.45, 1.04, 0.03]} s={[0.06, 2.1, 0.06]} c="#5a4026" />
+        <group position={[0.41, 0, 0.04]} rotation={[0, door * 1.75, 0]}>
+          <Box p={[-0.41, 1.02, 0]} s={[0.82, 2.04, 0.05]} c="#6b4426" />
+          <Box p={[-0.72, 1.0, 0.04]} s={[0.05, 0.05, 0.08]} c="#c9a24a" />
+          <Box p={[-0.41, 1.5, 0.03]} s={[0.6, 0.6, 0.01]} c="#5a3820" />
+          <Box p={[-0.41, 0.6, 0.03]} s={[0.6, 0.6, 0.01]} c="#5a3820" />
+        </group>
       </group>
+      <pointLight position={[1.18, 1.6, RZ0 + 0.6]} intensity={3.2 * door} distance={4.5} decay={1.6} color="#ffd890" />
       <group position={[RW - 2, 0, -1.5]}>
       {/* кровать вдоль правой стены ближе к нам: каркас, матрас, одеяло, подушка, спинка */}
       <Box p={[1.5, 0.11, 0.7]} s={[1.0, 0.22, 2.0]} c="#5a3c22" />
@@ -211,7 +218,11 @@ const Scene = ({ light, view }: { light: number; view?: View }) => {
       {[["#7a3a3a", -1.78], ["#3a5a7a", -1.56], ["#6a6a3a", -1.34], ["#4a4a4a", -1.12]].map(([col, x], i) => (
         <Box key={i} p={[x as number, 1.45, RZ0 + 0.66]} s={[0.17, 0.75, 0.06]} c={col as string} />
       ))}
-      <Box p={[-1.95, 1.1, RZ0 + 1.06]} s={[0.04, 2.1, 0.9]} c="#6b4e2e" />
+      {/* дверца шкафа на петле у левого края: ward 0 — закрыта, 1 — распахнута к стене */}
+      <group position={[-1.88, 0, RZ0 + 0.63]} rotation={[0, -ward * 1.5, 0]}>
+        <Box p={[0.43, 1.1, 0]} s={[0.86, 2.1, 0.04]} c="#6b4e2e" />
+        <Box p={[0.78, 1.1, 0.04]} s={[0.04, 0.12, 0.05]} c="#c9a24a" />
+      </group>
 
       </group>
       {/* абажур */}
@@ -228,8 +239,8 @@ const Scene = ({ light, view }: { light: number; view?: View }) => {
   );
 };
 
-export const Room3D = ({ light = 1, view }: { light?: number; view?: View }) => (
+export const Room3D = ({ light = 1, view, door = 0, ward = 1 }: { light?: number; view?: View; door?: number; ward?: number }) => (
   <ThreeCanvas width={W} height={H} shadows="soft" dpr={1} gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 0.78, preserveDrawingBuffer: true }}>
-    <Scene light={light} view={view} />
+    <Scene light={light} view={view} door={door} ward={ward} />
   </ThreeCanvas>
 );

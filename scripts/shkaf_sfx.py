@@ -14,6 +14,12 @@ SFX = {
     "hum": ("Old soviet refrigerator hum and quiet night apartment room tone, no music", 10.0),
     "hit": ("Comedic dramatic orchestral bass hit stinger", 1.5),
     "pop": ("Cartoon whoosh swish transition", 0.8),
+    "door": ("Keys jingling in a lock, old apartment front door unlocking and creaking open", 2.5),
+    "bag": ("Heavy work backpack dropped on wooden floor, tired sigh", 1.2),
+    "search": ("Rummaging through a desk, rustling plastic bags and papers", 2.5),
+    "creak": ("Old wooden wardrobe door slowly creaking open", 1.6),
+    "roar": ("Terrifying deep monster roar with screech, horror creature", 2.0),
+    "bonk": ("Cartoon slipper hitting a head, comedic bonk", 0.6),
 }
 for k, (text, d) in SFX.items():
     dst = OUT / f"sfx_{k}.mp3"

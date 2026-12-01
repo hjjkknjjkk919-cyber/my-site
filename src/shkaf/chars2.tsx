@@ -194,7 +194,7 @@ export const RimCold = () => (
 const FlatShoe = () => <path d="M-22 -18 C-22 -34 20 -34 40 -20 C58 -14 62 4 50 8 L-22 8 C-28 8 -28 -10 -22 -18 Z" fill="#2a2c30" {...O} />;
 
 /** Дима v3: круглая голова, глаза-овалы с точками-зрачками (в clipPath), простая куртка #3b4d63. */
-export const DimaFlat = ({ x, y, s = 1, t, flip = false, L, R, mouth = 1, rage = 0, look = 0, sit = 0 }: { x: number; y: number; s?: number; t: number; flip?: boolean; L: Wrist; R: Wrist; mouth?: number; rage?: number; look?: number; sit?: number }) => {
+export const DimaFlat = ({ x, y, s = 1, t, flip = false, L, R, mouth = 1, rage = 0, look = 0, sit = 0, walk = 0, phase = 0 }: { x: number; y: number; s?: number; t: number; flip?: boolean; L: Wrist; R: Wrist; mouth?: number; rage?: number; look?: number; sit?: number; walk?: number; phase?: number }) => {
   const drop = sit * 150;
   const JK = "#3b4d63";
   const JK_SH = "#2a384a";
@@ -208,7 +208,7 @@ export const DimaFlat = ({ x, y, s = 1, t, flip = false, L, R, mouth = 1, rage =
       <ellipse cx={6 + sit * 120} cy={2} rx={120 + sit * 70} ry={22} fill="url(#contactSh)" />
       <g filter="url(#rimLight)">
       {[-1, 1].map((d) => (
-        <LegIK key={d} hip={[d * 32, -300 + drop]} ankle={[d * 38 + (178 + d * 10 - d * 38) * sit, -24]} l1={146} l2={136} r={[30, 26, 22]} c1="#2f4566" c2="#2f4566" foot={<FlatShoe />} />
+        <LegIK key={d} hip={[d * 32, -300 + drop]} ankle={[d * 38 + (178 + d * 10 - d * 38) * sit + walk * Math.sin(phase + (d > 0 ? 0 : Math.PI)) * 46, -24 - walk * Math.max(0, Math.cos(phase + (d > 0 ? 0 : Math.PI))) * 34]} l1={146} l2={136} r={[30, 26, 22]} c1="#2f4566" c2="#2f4566" foot={<FlatShoe />} />
       ))}
       <g transform={`translate(0 ${drop})`}>
       <ArmIK sh={[-78, shY + 18]} wrist={L.w} l1={120} l2={112} r={[22, 19, 16]} c1={JK_SH} c2={JK_SH} hand={(world) => <HumanHand skin={SKIN} world={world} item={L.item} s={1.1} />} />

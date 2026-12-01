@@ -23,7 +23,7 @@ DESIGN = {
 
 LINES = [
     ("dima", "[shouting] [angry] Э, сука, это МОИ ки́рики!"),
-    ("valera", "[deadpan] [chewing] Были."),
+    ("valera", "[growling] [monstrous deep voice] [menacing] Бы-ли-и..."),
     ("dima", "[shouting] [panicked] Ты кто нахуй такой?! Вылезай!"),
     ("valera", "[calm] [slowly] Валера. Сосед снизу. [pause] У тебя в шкафу теплее."),
     ("dima", "[yelling] Так иди в ЖЭК!"),
@@ -50,7 +50,13 @@ LINES = [
     # голос автора (рассказчик) — v25 хук, v26 финальная плашка
     ("narrator", "[intrigued] [conspiratorial] Что если в твоём шкафу живёт монстр… [pause] и жрёт твои ки́рики?"),
     ("narrator", "[curious] А кто живёт в вашем шкафу?"),
+    # новое начало: Дима приходит с работы (v27–v29 без ора, v30 — истеричный визг)
+    ("dima", "[tired] [exhausted] [sighs] Короче, пришёл я с работы... [pause] Я, сука, заебался."),
+    ("dima", "[tired] [muttering] Так... где мои ки́рики? [pause] Тут же лежали..."),
+    ("dima", "[whispering] [suspicious] Чё за хруст?.."),
+    ("dima", "[hysterical screaming] А-А-А-А-А-А!!"),
 ]
+CALM = {27, 28, 29}  # без префикса ора
 STAB = {"narrator": 0.5, "dima": 0.0, "valera": 0.5, "mama": 0.5}
 TEMPO = {"narrator": 1.0, "dima": 1.06, "valera": 0.97, "mama": 1.03}
 
@@ -75,14 +81,16 @@ def tts(i):
     if fin.exists() and str(i) not in ONLY:
         return
     raw, mid = OUT / f"v{i}_raw.mp3", OUT / f"v{i}_mid.mp3"
-    if who == "dima":  # Дима всегда орёт в полный голос
+    if who == "dima" and i in CALM:
+        text = "[native Russian, no accent] " + text
+    elif who == "dima":  # Дима всегда орёт в полный голос
         text = "[screaming at the top of his lungs] [native Russian, no accent] " + text.replace("?!", "?!!").replace("!\"", "!!\"")
     post(f"{API}/text-to-speech/{VOICE[who]}?output_format=mp3_44100_128",
          {"text": text, "model_id": "eleven_v3", "language_code": "ru", "voice_settings": {"stability": STAB[who]}}, raw)
     clean(raw, mid, TEMPO[who])
     raw.unlink()
     af = ["highpass=f=180", "lowpass=f=5500", "volume=2dB"] if who == "mama" else []  # мама — через телефон
-    if who == "dima":  # ор: плотнее и громче
+    if who == "dima" and i not in CALM:  # ор: плотнее и громче
         af += ["acompressor=threshold=-20dB:ratio=4:attack=5:release=80", "volume=4dB"]
     af += ["alimiter=limit=0.97"]
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(mid), "-af", ",".join(af), "-ar", "44100", "-b:a", "160k", str(fin)], check=True)

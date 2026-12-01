@@ -15,7 +15,8 @@ type Line = { id: string; who: string; dur: number; text: string; env: number[] 
 const V = VO as Line[];
 
 const SUBS: Record<number, string> = {
-  0: "Э, СУКА, ЭТО МОИ КИРИКИ!", 1: "БЫЛИ.", 2: "ТЫ КТО НАХУЙ ТАКОЙ?! ВЫЛЕЗАЙ!",
+  27: "КОРОЧЕ, ПРИШЁЛ Я С РАБОТЫ… Я, СУКА, ЗАЕБАЛСЯ.", 28: "ТАК… ГДЕ МОИ КИРИКИ? ТУТ ЖЕ ЛЕЖАЛИ…", 29: "ЧЁ ЗА ХРУСТ?..", 30: "А-А-А-А-А!!",
+  0: "Э, СУКА, ЭТО МОИ КИРИКИ!", 1: "БЫ-ЛИ-И…", 2: "ТЫ КТО НАХУЙ ТАКОЙ?! ВЫЛЕЗАЙ!",
   3: "ВАЛЕРА. СОСЕД СНИЗУ. У ТЕБЯ В ШКАФУ ТЕПЛЕЕ.", 4: "ТАК ИДИ В ЖЭК!", 5: "ХОДИЛ. ТАМ ТОЖЕ ШКАФ. ЗАНЯТ.",
   6: "И ДАВНО ТЫ ТУТ?!", 7: "С ТВОЕГО ПЕРЕЕЗДА. Я КОРОБКИ ПОМОГАЛ НОСИТЬ.", 8: "ТЫ НЕ ПОМОГАЛ!",
   9: "КОРОБКУ С КИРИКАМИ. К СЕБЕ.", 10: "ТАК ВОТ КУДА ОНА ДЕЛАСЬ!", 11: "ДИМОЧКА, ПОКУШАЛ?",
@@ -28,10 +29,14 @@ const SUBS: Record<number, string> = {
 const NAME: Record<string, string> = { dima: "ДИМА", valera: "ВАЛЕРА", mama: "МАМА", narrator: "" };
 
 /* ── таймлайн ── */
-const ORDER = [25, ...Array.from({ length: 25 }, (_, i) => i)];
+const ORDER = [27, 28, 29, 30, ...Array.from({ length: 25 }, (_, i) => i)];
 const gapBefore = (i: number, prevWho: string) => {
-  if (i === 25) return 0.2;
+  if (i === 27) return 1.7; // ключи, дверь, свет из коридора
+  if (i === 28) return 0.35;
+  if (i === 29) return 1.2; // хруст из шкафа
+  if (i === 30) return 1.8; // идёт к шкафу, открывает, рык
   if (i === 0) return 0.35; // щелчок света
+  if (i === 3) return 1.0; // тапок, рык, Валера вылезает
   if (i === 11) return 0.7; // звонок
   if (i === 15) return 0.45; // склейка на кухню
   if (i === 22) return 0.2;
@@ -52,7 +57,7 @@ export const TL: Seg[] = (() => {
 })();
 const at = (i: number) => TL.find((s) => s.i === i)!;
 export const SHKAF_FRAMES = Math.ceil((TL[TL.length - 1].b + 1.6) * FPS);
-const CUT = at(15).a - 0.45; // переход в кухню
+const CUT = at(15).a - 0.3; // переход в кухню
 const LIGHT_ON = at(0).a - 0.3;
 
 /* ── позы: запястья в локальных координатах ── */
@@ -70,6 +75,8 @@ const DP: Record<string, DPose> = {
   bottle: { R: [150, -640], L: [-100, -340], item: "bottle", shake: 1.5 },
   open: { R: [110, -680], L: [-20, -700], item: "bottle" },
   wet: { R: [60, -380], L: [-90, -360] },
+  search: { R: [210, -470], L: [-40, -460], shake: 0.8 },
+  panic: { R: [150, -780], L: [-150, -780], shake: 2 },
 };
 const VPs: Record<string, VPose> = {
   eatDark: { R: [150, -1180], L: [-118, -470], item: "pack" },
@@ -80,10 +87,15 @@ const VPs: Record<string, VPose> = {
   shrug: { R: [260, -760], L: [-260, -760] },
   offer: { R: [420, -720], L: [-118, -470], item: "pack" },
   tremble: { R: [220, -950], L: [-40, -950], shake: 1 },
+  roar: { R: [320, -1050], L: [-300, -1050], shake: 0.6 },
 };
 /** по каждой реплике: поза Димы, поза Валеры, злость Димы, наклон Валеры, удар камерой */
 const PLAN: Record<number, { d: string; v: string; rage?: number; lean?: number; punch?: number }> = {
   25: { d: "rest", v: "eatDark", lean: 16 },
+  27: { d: "rest", v: "eatDark", lean: 3 },
+  28: { d: "search", v: "eatDark", lean: 3 },
+  29: { d: "rest", v: "eatDark", lean: 3 },
+  30: { d: "panic", v: "roar", rage: 1, lean: 3, punch: 1.3 },
   0: { d: "point", v: "caught", rage: 0.9, lean: 8, punch: 1 },
   1: { d: "point", v: "caught", lean: 8 },
   2: { d: "fists", v: "hold", rage: 0.9, lean: 12, punch: 1 },
@@ -218,6 +230,7 @@ const DimaItem = ({ item }: { item?: string }) => {
 type Shot = "wide" | "D" | "V" | "DV" | "eyes" | "call";
 /** план реплики; [план, доля реплики, план] — длинную реплику режем на два плана */
 const SHOTS: Record<number, Shot | [Shot, number, Shot]> = {
+  27: ["wide", 0.45, "D"], 28: "D", 29: "D", 30: ["eyes", 0.3, "D"],
   25: "eyes", 0: ["wide", 0.3, "D"], 1: "V", 2: "D", 3: "wide", 4: "D", 5: "V", 6: "DV", 7: ["V", 0.6, "D"], 8: "D", 9: "V", 10: "D",
   11: "call", 12: "D", 13: "V", 14: "call",
   15: ["wide", 0.25, "D"], 16: "V", 17: "D", 18: "V", 19: ["D", 0.6, "V"], 20: "V", 21: "D", 22: "D", 23: "V", 24: "DV",
@@ -234,13 +247,30 @@ const shotAt = (t: number): { shot: Shot; t0: number } => {
   return { shot: def, t0: s.a - 0.1 };
 };
 /** сидит ли Дима (1) или стоит (0) на реплике */
-const SIT: Record<number, number> = { 25: 1, 0: 0, 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0, 8: 0, 9: 0, 10: 0, 11: 1, 12: 1, 13: 1, 14: 1, 15: 0, 16: 1, 17: 1, 18: 1, 19: 1, 20: 1, 21: 0, 22: 0, 23: 1, 24: 1 };
+const SIT: Record<number, number> = { 27: 0, 28: 0, 29: 0, 30: 0, 25: 1, 0: 0, 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0, 8: 0, 9: 0, 10: 0, 11: 1, 12: 1, 13: 1, 14: 1, 15: 0, 16: 1, 17: 1, 18: 1, 19: 1, 20: 1, 21: 0, 22: 0, 23: 1, 24: 1 };
 const sitAt = (t: number) => {
   let k = 0;
   for (let j = 0; j < TL.length; j++) if (TL[j].a - 0.25 <= t) k = j;
   const cur = SIT[TL[k].i] ?? 1, prev = SIT[TL[Math.max(0, k - 1)].i] ?? 1;
   const kk = clamp((t - (TL[k].a - 0.25)) / 0.35);
   return { sit: lerp(prev, cur, ease(kk)), hop: prev !== cur ? Math.sin(kk * Math.PI) : 0 };
+};
+const dimaPath = (t: number) => {
+  const a27 = at(27).a, b29 = at(29).b, a30 = at(30).a;
+  const K: [number, number, number][] = [
+    [a27 - 0.9, 1.15, -2.9], [a27 + 2.6, 0.5, -2.15], [b29 + 0.15, 0.5, -2.15], [a30 - 0.8, -0.28, -2.02], [a30 + 0.1, -0.28, -2.02], [a30 + 0.65, ROOM_D.x - 0.375, ROOM_D.z],
+  ];
+  if (t <= K[0][0]) return { x: K[0][1], z: K[0][2], walk: 0, d: 0 };
+  for (let i = 0; i < K.length - 1; i++) {
+    const [ta, xa, za] = K[i], [tb, xb, zb] = K[i + 1];
+    if (t < tb) {
+      const k = (t - ta) / (tb - ta);
+      const moving = Math.hypot(xb - xa, zb - za) > 0.01;
+      return { x: lerp(xa, xb, k), z: lerp(za, zb, k), walk: moving ? 1 : 0, d: (t - ta) * 9 };
+    }
+  }
+  const L = K[K.length - 1];
+  return { x: L[1], z: L[2], walk: 0, d: 0 };
 };
 const WARD = { x: -1.1, z: -2.52 }; // внутри шкафа в комнате (проём x −1.44…−0.76, z −2.59)
 
@@ -261,11 +291,14 @@ export const Shkaf = () => {
   const S = stateAt(t);
   const kitchen = t >= CUT;
   // свет в комнате: темно на хуке, щелчок с миганием
+  const door = kitchen ? 1 : ease(clamp((t - (at(27).a - 1.55)) / 0.6));
+  const ward = kitchen ? 1 : ease(clamp((t - (at(30).a - 0.75)) / 0.4));
   const light = kitchen ? 1 : t < LIGHT_ON ? 0.03 : t < LIGHT_ON + 0.25 ? (Math.sin((t - LIGHT_ON) * 90) > 0 ? 0.8 : 0.15) : 1;
   const dimaSpeaking = S.speaking?.who === "dima";
   const valeraSpeaking = S.speaking?.who === "valera";
   const mouthD = dimaSpeaking ? clamp(S.env * 1.3) : 0;
-  const talkV = valeraSpeaking ? clamp(S.env * 1.15) : 0;
+  const roarK = (t >= at(30).a - 0.4 && t < at(30).a + 1.2) || (t >= at(3).a - 0.75 && t < at(3).a - 0.05);
+  const talkV = roarK ? 0.85 + Math.sin(t * 40) * 0.15 : valeraSpeaking ? clamp(S.env * 1.15) : 0;
   const shk = (amp: number, sp: number) => [Math.sin(t * sp) * amp, Math.cos(t * sp * 1.3) * amp * 0.6] as P2;
   const dShake = shk(S.d.shake * 20 * (dimaSpeaking ? 0.5 + S.env : 0.3), 31);
   const vShake = shk(S.v.shake * 12, 43);
@@ -273,17 +306,20 @@ export const Shkaf = () => {
   const gest = (amp: number, e: number) => [Math.sin(t * 7) * amp * e, -Math.abs(Math.sin(t * 5.5)) * amp * e] as P2;
   const dg = dimaSpeaking ? gest(34, S.env) : ([Math.sin(t * 1.7) * 8, Math.sin(t * 2.1) * 6] as P2);
   const vg = valeraSpeaking ? gest(22, S.env) : ([Math.sin(t * 1.1) * 14, Math.sin(t * 0.9) * 10] as P2);
-  const hook = S.cur.i === 25;
+  const hook = [27, 28, 29].includes(S.cur.i);
   // жевание: рука с пачкой ходит ко рту (Дима на 19, Валера в темноте на хуке)
   const chew = S.cur.i === 19 ? Math.max(0, Math.sin(t * 6)) * 60 : 0;
-  const dR: P2 = [S.d.R[0] + dShake[0] + dg[0], S.d.R[1] + dShake[1] + dg[1] - chew];
+  const s2 = at(2);
+  const throwK = clamp((t - (s2.b + 0.02)) / 0.45);
+  const throwing = t > s2.b - 0.15 && t < s2.b + 0.5;
+  const dR: P2 = throwing ? [lerp(60, 280, ease(clamp((t - s2.b + 0.15) / 0.2))), lerp(-560, -800, ease(clamp((t - s2.b + 0.15) / 0.2)))] : [S.d.R[0] + dShake[0] + dg[0], S.d.R[1] + dShake[1] + dg[1] - chew];
   const dL: P2 = [S.d.L[0] + dShake[0] * 0.6 + dg[0] * 0.4, S.d.L[1] + dShake[1] * 0.6];
   const vR: P2 = [S.v.R[0] + vShake[0] + vg[0], S.v.R[1] + vShake[1] + vg[1] + (hook ? Math.sin(t * 6) * 30 : 0)];
   const vL: P2 = [S.v.L[0] - vShake[0] - vg[0] * 0.5, S.v.L[1] + vShake[1]];
   const bobD = dimaSpeaking ? -S.env * 10 : 0;
   // Валера на «Валера. Сосед снизу» вылезает из шкафа и разгибается до потолка
   const s3 = at(3);
-  const outK = ease(clamp((t - (s3.a - 0.1)) / 1.1));
+  const outK = ease(clamp((t - (s3.a - 0.75)) / 1.1));
   const unbend = t >= s3.a - 0.2 && t < s3.a + 1.4 ? 1 - ease(clamp((t - s3.a) / 1.2)) : t < s3.a ? 1 : 0;
   // в шкафу стоит почти ровно (голова в проёме), снаружи — наклон по плану реплики
   const lean = (kitchen ? S.lean : lerp(3, S.lean, outK)) + Math.sin(t * 0.8) * 2 + unbend * 0;
@@ -294,6 +330,7 @@ export const Shkaf = () => {
 
   // проекции (в координатах полного кадра)
   let vx: number, vy: number, sV: number, dx: number, dy: number, sD: number;
+  let walkA = 0, walkPh = 0;
   if (kitchen) {
     const { proj: kp, ppm: kppm } = kitchenProj;
     sV = (kppm(KIT_V.x, KIT_V.z) * 2.4) / 1500;
@@ -312,11 +349,14 @@ export const Shkaf = () => {
     [vx, vy] = roomProj(vxz.x, 0, vxz.z);
     // в шкафу сидит сложившись (ниже на 0.75 м), вылезая — распрямляется
     vy += (1 - outK) * 0.75 * roomPpm(vxz.x, vxz.z);
-    sD = (roomPpm(ROOM_D.x, ROOM_D.z) * 1.75) / 830;
+    const P = dimaPath(t);
+    sD = (roomPpm(P.x, P.z) * 1.75) / 830;
     const [hx] = roomProj(ROOM_D.x, 0.32, ROOM_D.z);
-    const [fx, fy] = roomProj(ROOM_D.x - 0.375, 0, ROOM_D.z);
+    const [fx, fy] = roomProj(P.x, 0, P.z);
     dx = lerp(fx, hx, SD.sit);
     dy = fy;
+    walkA = P.walk;
+    walkPh = P.d;
   }
   vy += walkBob * sV;
   vx += Math.sin(t * 1.3) * 4;
@@ -335,14 +375,20 @@ export const Shkaf = () => {
   const wet = t > s22.a + 0.4;
 
   // кадрирование плана: крупно говорящий / реакция / общий; медленный наезд внутри плана + удар на криках
-  const { shot, t0 } = shotAt(t);
+  const st = shotAt(t);
+  // рык из шкафа — сразу крупно на глаза и зубы
+  const roarShot = !kitchen && t >= at(30).a - 0.45 && t < at(30).a + 0.5;
+  // тапок летит в Валеру — общий план, чтобы было видно попадание
+  const throwShot = !kitchen && t >= at(2).b - 0.1 && t < at(3).a;
+  const shot: Shot = roarShot ? "eyes" : throwShot ? "wide" : st.shot;
+  const t0 = roarShot ? at(30).a - 0.45 : throwShot ? at(2).b - 0.1 : st.t0;
   const push = 1 + Math.min(t - t0, 4) * 0.025;
   const punchZ = 1 + S.punch * 0.08;
   let cx = 540, cy = 880, z = 1.12;
   if (shot === "D") { cx = head[0]; cy = head[1] + 170 * sD * 1.2; z = 2.0; }
   else if (shot === "V") { cx = vHead[0]; cy = vHead[1] + 260 * sV; z = kitchen ? 1.7 : 1.9; }
   else if (shot === "DV") { cx = (head[0] + vHead[0]) / 2; cy = (head[1] + vHead[1]) / 2 + 160; z = 1.3; }
-  else if (shot === "eyes") { cx = vHead[0]; cy = vHead[1] + 120 * sV; z = lerp(1.6, 2.6, clamp(t / Math.max(1, LIGHT_ON))); }
+  else if (shot === "eyes") { cx = vHead[0]; cy = vHead[1] + 160 * sV; z = 2.3; }
   z *= push * punchZ;
   const vw = 1080 / z, vh = 1920 / z;
   const view: View = [clamp(cx - vw / 2, 0, 1080 - vw), clamp(cy - vh * 0.42, 0, 1920 - vh), vw, vh];
@@ -372,7 +418,7 @@ export const Shkaf = () => {
   return (
     <AbsoluteFill style={{ background: "#080806", overflow: "hidden" }}>
       <AbsoluteFill style={{ transform: `translate(${camX}px, ${camY}px)` }}>
-        {kitchen ? <Kitchen3D light={light} view={view} /> : <Room3D light={light} view={view} />}
+        {kitchen ? <Kitchen3D light={light} view={view} /> : <Room3D light={light} view={view} door={door} ward={ward} />}
         <AbsoluteFill>
           <svg viewBox={view.join(" ")} width={1080} height={1920} preserveAspectRatio="none">
             <RimDefs />
@@ -389,7 +435,7 @@ export const Shkaf = () => {
                   {(() => {
                     const [x0, y0] = roomProj(-1.444, 2.08, -2.59);
                     const [x1, y1] = roomProj(-0.756, 0.0, -2.59);
-                    return <rect x={x0} y={y0} width={x1 - x0 + outK * 900} height={y1 - y0 + outK * 300} />;
+                    return <rect x={x0} y={y0} width={(x1 - x0) * ward + outK * 900} height={y1 - y0 + outK * 300} />;
                   })()}
                 </clipPath>
               </defs>
@@ -398,8 +444,8 @@ export const Shkaf = () => {
             <ValeraBlack id="v" x={vx} y={vy} s={sV} t={t} flip={kitchen} lean={lean} talk={talkV} look={1} squint={blink}
               R={{ w: vR, item: S.v.item === "pack" ? (kitchen ? <g transform="scale(-1 1)"><Kiriki s={1.3} /></g> : <Kiriki s={1.3} />) : undefined }} L={{ w: vL }} />
             </g>
-            <g style={{ filter: `brightness(${0.2 + 0.8 * light})` }}>
-              <DimaFlat x={dx} y={dy} s={sD} t={t} sit={SD.sit} flip={flipD} R={{ w: dR, item: <DimaItem item={S.d.item} /> }} L={{ w: dL }}
+            <g style={{ filter: `brightness(${0.2 + 0.8 * Math.max(light, door * 0.65)})` }} opacity={kitchen || t > at(27).a - 1.0 ? 1 : 0}>
+              <DimaFlat x={dx} y={dy + (walkA ? -Math.abs(Math.sin(walkPh)) * 8 * sD : 0)} s={sD} t={t} sit={SD.sit} walk={walkA} phase={walkPh} flip={flipD} R={{ w: dR, item: <DimaItem item={S.d.item} /> }} L={{ w: dL }}
                 mouth={S.cur.i === 21 && dimaSpeaking ? Math.max(mouthD, 0.3) : mouthD} rage={S.rage} look={sideEye} />
             </g>
             {crumbs && Array.from({ length: 10 }, (_, i) => {
@@ -411,6 +457,15 @@ export const Shkaf = () => {
               return <ellipse key={i} cx={head[0] - 60 * sD + ((i * 37) % 120) * sD} cy={head[1] - 40 * sD + ph * 160 * sD} rx={5} ry={8} fill="#bfe8ff" opacity={0.8 * (1 - ph)} />;
             })}
             <Spray from={[hand[0], hand[1] - 70 * sD]} to={head} k={sprayK} />
+            {!kitchen && throwK > 0 && throwK < 1 && (() => {
+              const x = lerp(hand[0], vHead[0], throwK), y = lerp(hand[1], vHead[1], throwK) - Math.sin(throwK * Math.PI) * 120;
+              return (
+                <g transform={`translate(${x} ${y}) rotate(${throwK * 720}) scale(${Math.max(0.5, sD * 1.4)})`}>
+                  <ellipse rx={46} ry={20} fill="#3a6aa8" stroke="#16120e" strokeWidth={5} />
+                  <path d="M-10 -18 Q10 -34 26 -16" stroke="#e8e0d0" strokeWidth={9} fill="none" strokeLinecap="round" />
+                </g>
+              );
+            })()}
           </svg>
         </AbsoluteFill>
       </AbsoluteFill>
@@ -426,9 +481,10 @@ export const Shkaf = () => {
       <Film />
       <AbsoluteFill>
         <svg viewBox="0 0 1080 1920" width={1080} height={1920}>
-          <Sfx text="ХРУСЬ" x={300} y={560} k={(t - 0.6) / 1.1} rot={-10} />
-          <Sfx text="ХРУСЬ" x={780} y={760} k={(t - 2.4) / 1.1} rot={8} />
+          <Sfx text="ХРУСЬ" x={300} y={620} k={(t - (at(29).a - 1.05)) / 1.0} rot={-10} />
+          <Sfx text="СКРИИИП" x={330} y={520} k={(t - (at(30).a - 0.78)) / 0.6} c="#e8d8b8" rot={-6} />
           <Sfx text="ЩЁЛК" x={540} y={420} k={(t - LIGHT_ON) / 0.8} c="#fff" />
+          <Sfx text="БОНЬК!" x={360} y={460} k={(t - (at(2).b + 0.47)) / 0.8} c="#ffb0c0" rot={-12} />
           <Sfx text="БАМ!" x={540} y={460} k={(t - at(15).a) / 0.9} c="#ff7a5a" />
           <Sfx text="ПШШШ!" x={560} y={520} k={(t - s22.a - 0.1) / 1.4} c="#c8f0c0" rot={6} />
           {sub && <Sub text={SUBS[sub.i]} who={NAME[sub.who]} k={t - sub.a} />}
@@ -438,9 +494,14 @@ export const Shkaf = () => {
 
       {/* звук */}
       <Audio src={staticFile("audio/shkaf/sfx_hum.mp3")} loop volume={0.22} />
-      <Sequence from={Math.round(0.2 * FPS)} durationInFrames={Math.round((LIGHT_ON - 0.2) * FPS)}>
-        <Audio src={staticFile("audio/shkaf/sfx_crunch.mp3")} loop volume={0.7} />
-      </Sequence>
+      <Sequence from={Math.round((at(27).a - 1.7) * FPS)}><Audio src={staticFile("audio/shkaf/sfx_door.mp3")} volume={0.75} /></Sequence>
+      <Sequence from={Math.round((at(27).a - 0.35) * FPS)}><Audio src={staticFile("audio/shkaf/sfx_bag.mp3")} volume={0.6} /></Sequence>
+      <Sequence from={Math.round(at(28).a * FPS)} durationInFrames={Math.round(V[28].dur * FPS)}><Audio src={staticFile("audio/shkaf/sfx_search.mp3")} volume={0.45} /></Sequence>
+      <Sequence from={Math.round((at(29).a - 1.05) * FPS)} durationInFrames={27}><Audio src={staticFile("audio/shkaf/sfx_crunch.mp3")} volume={0.85} /></Sequence>
+      <Sequence from={Math.round((at(30).a - 0.8) * FPS)}><Audio src={staticFile("audio/shkaf/sfx_creak.mp3")} volume={0.7} /></Sequence>
+      <Sequence from={Math.round((at(30).a - 0.42) * FPS)}><Audio src={staticFile("audio/shkaf/sfx_roar.mp3")} volume={0.95} /></Sequence>
+      <Sequence from={Math.round((at(2).b + 0.45) * FPS)}><Audio src={staticFile("audio/shkaf/sfx_bonk.mp3")} volume={0.8} /></Sequence>
+      <Sequence from={Math.round((at(3).a - 0.8) * FPS)}><Audio src={staticFile("audio/shkaf/sfx_roar.mp3")} volume={0.6} /></Sequence>
       <Sequence from={Math.round(LIGHT_ON * FPS)}><Audio src={staticFile("audio/shkaf/sfx_switch.mp3")} volume={0.8} /></Sequence>
       <Sequence from={Math.round((call.a - 0.7) * FPS)}><Audio src={staticFile("audio/shkaf/sfx_call.mp3")} volume={0.55} /></Sequence>
       <Sequence from={Math.round((CUT - 0.25) * FPS)}><Audio src={staticFile("audio/shkaf/sfx_pop.mp3")} volume={0.6} /></Sequence>
