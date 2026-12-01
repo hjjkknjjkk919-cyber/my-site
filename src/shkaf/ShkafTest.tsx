@@ -310,9 +310,9 @@ const Film = () => (
 
 const Sub = ({ text, who }: { text: string; who: string }) => (
   <g>
-    <rect x={540 - who.length * 9 - 14} y={1606} width={who.length * 18 + 28} height={34} rx={6} fill="#f4f1e6" />
-    <text x={540} y={1630} textAnchor="middle" fontFamily={MONT} fontWeight={900} fontSize={22} fill="#16120e">{who}</text>
-    <text x={540} y={1712} textAnchor="middle" fontFamily={MONT} fontWeight={900} fontSize={Math.min(66, 1450 / text.length)} fill="#fff" stroke="#000" strokeWidth={12} paintOrder="stroke" strokeLinejoin="round">{text}</text>
+    <rect x={540 - who.length * 9 - 14} y={1106} width={who.length * 18 + 28} height={34} rx={6} fill="#f4f1e6" />
+    <text x={540} y={1130} textAnchor="middle" fontFamily={MONT} fontWeight={900} fontSize={22} fill="#16120e">{who}</text>
+    <text x={540} y={1212} textAnchor="middle" fontFamily={MONT} fontWeight={900} fontSize={Math.min(66, 1450 / text.length)} fill="#fff" stroke="#000" strokeWidth={12} paintOrder="stroke" strokeLinejoin="round">{text}</text>
   </g>
 );
 
