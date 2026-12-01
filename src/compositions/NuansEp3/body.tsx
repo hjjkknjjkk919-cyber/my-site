@@ -357,11 +357,13 @@ export const Human = ({ kind, x, y, s = 1, t, flip = false, pose = {}, amp = 0, 
 };
 
 /* ═══════════ ДЕМОНЫ: Нюанс, Мама Нюанса, Отморозок ═══════════ */
-export type DemonKind = "nuance" | "mama" | "otm";
+export type DemonKind = "nuance" | "mama" | "otm" | "valera";
 const DEMON = {
   nuance: { hipY: -600, hipX: 34, l1: 300, l2: 280, shY: -990, shX: 96, a1: 330, a2: 300, rim: "#ffc95e", headDy: 40 },
   mama: { hipY: -560, hipX: 32, l1: 280, l2: 262, shY: -930, shX: 90, a1: 310, a2: 280, rim: "#ff9a2e", headDy: 100 },
   otm: { hipY: -370, hipX: 46, l1: 184, l2: 164, shY: -770, shX: 122, a1: 200, a2: 180, rim: "#5dade2", headDy: 270 },
+  // Валера из «Сосед в шкафу»: риг Нюанса, без рогов, руки длиннее (длинные тонкие пальцы, без когтей)
+  valera: { hipY: -600, hipX: 34, l1: 300, l2: 280, shY: -990, shX: 96, a1: 390, a2: 370, rim: "#a9c97a", headDy: 40 },
 } as const;
 
 const Horns = ({ ice = false }: { ice?: boolean }) => (
@@ -452,7 +454,7 @@ export const Demon = ({ kind, x, y, s = 1, t, flip = false, pose = {}, amp = 0, 
           {/* голова */}
           <g transform={`translate(0 ${D.headDy}) rotate(${pose.head ?? 0} 0 -1000)`}>
             {kind !== "otm" && <path d="M-16 -1000 C-20 -1040 -10 -1070 0 -1086 C10 -1070 20 -1040 16 -1000 Z" fill={MON_SH} stroke={LINE} strokeWidth={2.5} />}
-            {kind !== "otm" && <Horns />}
+            {kind !== "otm" && kind !== "valera" && <Horns />}
             <MouthCtx.Provider value={{ dima: 0, nuance: amp }}>
               <NuanceHead guilty={pose.guilty ?? 0} mouth={pose.mouth ?? 0} t={t} happy={0} squint={kind === "otm" ? 0.4 : 0} horror={cower} />
             </MouthCtx.Provider>
