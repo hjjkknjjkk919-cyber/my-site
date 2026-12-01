@@ -79,3 +79,6 @@
 2026-12-01 11:23 checkpoint: listing = 0001-0004 (none new); render launched only after exact phrase; user correction: banner full 1080 width — one-off preference, script default updated
 2026-12-01 11:37 checkpoint: listing = 0001-0004, 0005 slow-static-edit-and-unhidden-reveal (new)
 2026-12-01 11:45 checkpoint: listing = 0001-0005 (none new); user story change (new intro, monster not deadpan at start) — creative direction, not an observation
+2026-12-01 11:53 loaded task-observer — 0 open observations
+2026-12-01 11:53 [my-site] session-start scan: files=5 parsed=5 principles=0
+2026-12-01 12:06:18 hall scene task: listing=0001-examples-before-keyword-search.md 0002-assumed-artifact-from-metric.md 0003-render-without-approval-phrase.md 0004-fake-perspective-cramped-room.md 0005-slow-static-edit-and-unhidden-reveal.md archive  — none logged this task; user correction (Dima entered from inside room) is covered by 0005 (hidden reveal/montage) scope, instance-specific staging

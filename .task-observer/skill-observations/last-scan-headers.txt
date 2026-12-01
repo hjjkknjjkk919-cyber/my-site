@@ -80,3 +80,21 @@ resolution:
 reference: src/shkaf/Room3D.tsx
 commands_verified: none
 ---
+# 0005-slow-static-edit-and-unhidden-reveal.md
+id: 5
+title: "Cartoon cut as one static wide shot per location read as slow and empty; reveal hook showed the monster in plain view"
+status: open
+type: open-source
+skill: []
+proposes_skill: []
+target_file: [CLAUDE.md]
+siblings_checked: "none — no skill family covers editing/shot planning; target is the project instruction file"
+area: "edit pacing and shot planning for short vertical cartoons"
+date: 2026-12-01
+session_context: "Full 76 s render of a two-location dialogue cartoon; user said it is slow, empty, worse than other videos, and asked why the monster eats openly when he should get caught"
+parked_until:
+resolved:
+resolution:
+reference: src/shkaf/Shkaf.tsx
+commands_verified: "selfcheck run — reported 3 cuts, about 19 s per shot"
+---
