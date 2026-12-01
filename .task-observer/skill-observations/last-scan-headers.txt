@@ -62,3 +62,21 @@ next_actor: review
 use_evidence:
 escalated:
 ---
+# 0004-fake-perspective-cramped-room.md
+id: 4
+title: "Room background drawn as fake 2D perspective without metric scale came out cramped; layout was patched by eye repeatedly"
+status: open
+type: open-source
+skill: []
+proposes_skill: []
+target_file: [CLAUDE.md]
+siblings_checked: "none — no skill family covers scene layout; target is the project instruction file"
+area: "scene/background layout for vertical 2.5D videos"
+date: 2026-12-01
+session_context: "Test frames for a flat-2D cartoon: room background with bed, desk, window, carpet and two characters"
+parked_until:
+resolved:
+resolution:
+reference: src/shkaf/Room3D.tsx
+commands_verified: none
+---

@@ -14,7 +14,7 @@ const rnd = (i: number) => {
 };
 
 /* ── предметы ── */
-const Kiriki = ({ empty = false, s = 1 }: { empty?: boolean; s?: number }) => (
+export const Kiriki = ({ empty = false, s = 1 }: { empty?: boolean; s?: number }) => (
   <g transform={`scale(${s}) translate(-34 -40)`}>
     <path d={empty ? "M0 8 L68 0 L72 86 C50 96 18 96 -2 88 Z" : "M0 6 L68 0 L72 90 L-2 94 Z"} fill="#d8a02a" {...O} />
     <path d="M0 6 L68 0 L66 -6 L2 0 Z" fill="#b07d16" {...O} strokeWidth={3} />
@@ -24,7 +24,7 @@ const Kiriki = ({ empty = false, s = 1 }: { empty?: boolean; s?: number }) => (
     {empty && <path d="M10 88 L22 78 L30 90 L44 80 L56 92" stroke="#16120e" strokeWidth={3} fill="none" />}
   </g>
 );
-const Gazyava = ({ x, y }: { x: number; y: number }) => (
+export const Gazyava = ({ x, y }: { x: number; y: number }) => (
   <g transform={`translate(${x} ${y})`}>
     <path d="M-26 0 L-26 -120 C-26 -150 -10 -160 -10 -186 L-10 -204 L10 -204 L10 -186 C10 -160 26 -150 26 -120 L26 0 Z" fill="#3f8f45" opacity={0.92} {...O} />
     <rect x={-12} y={-218} width={24} height={16} rx={3} fill="#c62828" {...O} strokeWidth={4} />
@@ -34,7 +34,7 @@ const Gazyava = ({ x, y }: { x: number; y: number }) => (
     {[0, 1, 2, 3].map((i) => <circle key={i} cx={-8 + i * 6} cy={-40 - i * 22} r={3} fill="#c8f0c0" opacity={0.6} />)}
   </g>
 );
-const Phone = () => (
+export const Phone = () => (
   <g transform="translate(-26 -92)">
     <rect x={0} y={0} width={56} height={104} rx={9} fill="#121418" {...O} strokeWidth={4} />
     <rect x={5} y={8} width={46} height={86} rx={4} fill="#f3d6b8" />
@@ -293,7 +293,7 @@ const Room = () => (
   </g>
 );
 
-const BgGrade = () => (
+export const BgGrade = () => (
   <g>
     <defs>
       <radialGradient id="vig" cx="50%" cy="40%" r="80%">
@@ -307,7 +307,7 @@ const BgGrade = () => (
   </g>
 );
 
-const Film = () => (
+export const Film = () => (
   <svg viewBox="0 0 1080 1920" width={1080} height={1920} style={{ position: "absolute", left: 0, top: 0 }}>
     <defs>
       <radialGradient id="softLight" cx="50%" cy="22%" r="65%">
@@ -323,7 +323,7 @@ const Film = () => (
   </svg>
 );
 
-const Sub = ({ text, who }: { text: string; who: string }) => (
+export const Sub = ({ text, who }: { text: string; who: string }) => (
   <g>
     <rect x={540 - who.length * 9 - 14} y={1106} width={who.length * 18 + 28} height={34} rx={6} fill="#f4f1e6" />
     <text x={540} y={1130} textAnchor="middle" fontFamily={MONT} fontWeight={900} fontSize={22} fill="#16120e">{who}</text>

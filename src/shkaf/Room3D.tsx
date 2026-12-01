@@ -106,7 +106,8 @@ const useTextures = () =>
       g.beginPath(); g.arc(128, 128, 60, 0, 7); g.stroke();
     });
     const night = tex(128, 256, (g) => {
-      const gr = g.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, "#1a2a4a"); gr.addColorStop(1, "#2e3e5a");
+      const gr = g.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, "#070c1c"); gr.addColorStop(1, "#16223a");
+      g.fillStyle = "#cfd8ff"; for (let i = 0; i < 26; i++) g.fillRect((i * 53) % 128, (i * 29) % 150, 1.6, 1.6);
       g.fillStyle = gr; g.fillRect(0, 0, 128, 256);
       g.fillStyle = "#e8e4c8"; g.beginPath(); g.arc(88, 60, 14, 0, 7); g.fill();
       g.fillStyle = "#141c2c"; g.fillRect(0, 170, 40, 86); g.fillRect(50, 150, 46, 106); g.fillRect(100, 185, 28, 71);
@@ -119,17 +120,17 @@ const useTextures = () =>
     return { wall, floor, carpet, rug, night, code };
   }, []);
 
-const Scene = () => {
+const Scene = ({ light }: { light: number }) => {
   const T = useTextures();
   const midZ = (RZ0 + RZ1) / 2, depth = RZ1 - RZ0;
   return (
     <>
       <CamRig cfg={CAM} />
       <color attach="background" args={["#0c0b08"]} />
-      <hemisphereLight args={["#ffe2b0", "#1a120a", 0.16]} />
+      <hemisphereLight args={["#ffe2b0", "#1a120a", 0.05 + 0.11 * light]} />
       <ambientLight intensity={0.04} color="#ffd9a0" />
       {/* лампа под абажуром — тёплый мягкий свет */}
-      <pointLight position={[0.2, 2.25, -0.4]} intensity={5} distance={6} decay={1.8} color="#ffc878" castShadow shadow-mapSize={[1024, 1024]} shadow-radius={6} shadow-bias={-0.002} />
+      <pointLight position={[0.2, 2.25, -0.4]} intensity={5 * light} distance={6} decay={1.8} color="#ffc878" castShadow shadow-mapSize={[1024, 1024]} shadow-radius={6} shadow-bias={-0.002} />
       {/* холодный лунный из окна + зелёный от монитора */}
       <pointLight position={[0.35, 1.6, RZ0 + 0.4]} intensity={1.6} distance={4} color="#8aa8ff" />
       <pointLight position={[0.45, 1.1, RZ0 + 0.8]} intensity={0.9} distance={2.2} color="#7ae07a" />
@@ -153,7 +154,7 @@ const Scene = () => {
 
       <group position={[-0.15, 0, 0]}>
       {/* окно на задней стене по центру: рама, ночь, шторы, подоконник, батарея */}
-      <Plane p={[0.35, 1.55, RZ0 + 0.01]} s={[1.3, 1.3]} c="#ffffff" map={T.night} emissive="#ffffff" ei={0.18} />
+      <Plane p={[0.35, 1.55, RZ0 + 0.01]} s={[1.3, 1.3]} c="#ffffff" map={T.night} emissive="#5a7ac8" ei={0.45} />
       <Box p={[0.35, 2.22, RZ0 + 0.04]} s={[1.42, 0.08, 0.08]} c="#d8d2c0" />
       <Box p={[0.35, 0.88, RZ0 + 0.04]} s={[1.42, 0.08, 0.08]} c="#d8d2c0" />
       <Box p={[-0.32, 1.55, RZ0 + 0.04]} s={[0.08, 1.42, 0.08]} c="#d8d2c0" />
@@ -215,14 +216,14 @@ const Scene = () => {
       </mesh>
       <mesh position={[0.2, 2.33, -0.4]}>
         <sphereGeometry args={[0.07, 16, 12]} />
-        <meshBasicMaterial color="#fff0c0" />
+        <meshBasicMaterial color={light > 0.5 ? "#fff0c0" : "#3a3428"} />
       </mesh>
     </>
   );
 };
 
-export const Room3D = () => (
+export const Room3D = ({ light = 1 }: { light?: number }) => (
   <ThreeCanvas width={W} height={H} shadows="soft" dpr={1} gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 0.78, preserveDrawingBuffer: true }}>
-    <Scene />
+    <Scene light={light} />
   </ThreeCanvas>
 );

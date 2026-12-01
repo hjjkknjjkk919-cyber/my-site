@@ -1,0 +1,26 @@
+#!/usr/bin/env python3
+"""«Сосед в шкафу»: SFX через ElevenLabs sound-generation → public/audio/shkaf/sfx_*.mp3"""
+import sys, subprocess
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from hyper_audio import post, API  # noqa: E402
+OUT = Path(__file__).resolve().parent.parent / "public/audio/shkaf"
+SFX = {
+    "crunch": ("Loud close-up crunching of crispy croutons, chewing in a dark quiet room", 3.0),
+    "switch": ("Old plastic wall light switch click, then fluorescent-like bulb buzz flicker on", 1.2),
+    "fizz": ("Soda bottle fizzing and hissing quietly, bubbles", 3.0),
+    "spray": ("Shaken soda bottle cap twisted open, explosive foam spray burst splashing", 2.0),
+    "call": ("Smartphone video call ringtone, two short rings", 2.0),
+    "hum": ("Old soviet refrigerator hum and quiet night apartment room tone, no music", 10.0),
+    "hit": ("Comedic dramatic orchestral bass hit stinger", 1.5),
+    "pop": ("Cartoon whoosh swish transition", 0.8),
+}
+for k, (text, d) in SFX.items():
+    dst = OUT / f"sfx_{k}.mp3"
+    if dst.exists():
+        continue
+    raw = OUT / f"sfx_{k}_raw.mp3"
+    post(f"{API}/sound-generation", {"text": text, "duration_seconds": d, "prompt_influence": 0.5}, raw)
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(raw), "-af", "loudnorm=I=-18:TP=-1.5", "-ar", "44100", str(dst)], check=True)
+    raw.unlink()
+    print("ok", k)

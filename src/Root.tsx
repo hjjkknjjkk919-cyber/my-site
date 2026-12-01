@@ -1,5 +1,6 @@
 import { Composition, Still } from "remotion";
 import { ShkafTest } from "./shkaf/ShkafTest";
+import { Shkaf, SHKAF_FRAMES } from "./shkaf/Shkaf";
 import { Main, TOTAL_FRAMES } from "./Main";
 import { Survival, SURVIVAL_FRAMES } from "./survival/Survival";
 import { ForestTest, FOREST_FRAMES } from "./forest/ForestTest";
@@ -59,7 +60,8 @@ export const Root = () => (
     <Composition id="NuansEp2" component={NuansEp2} width={1080} height={1920} fps={30} durationInFrames={NUANS2_FRAMES} />
     <Composition id="AvitoWardrobe" component={AvitoWardrobe} width={1080} height={1920} fps={30} durationInFrames={AVITO_DEFAULT_FRAMES} defaultProps={{ durs: [] as number[] }} calculateMetadata={calcAvitoMetadata} />
     <Composition id="Pelmeni43" component={Pelmeni43} width={1080} height={1920} fps={30} durationInFrames={PEL_FRAMES} />
-    <Composition id="ShkafTest" component={ShkafTest} width={1080} height={1920} fps={30} durationInFrames={2} />
+    <Composition id="Shkaf" component={Shkaf} durationInFrames={SHKAF_FRAMES} fps={30} width={1080} height={1920} />
+      <Composition id="ShkafTest" component={ShkafTest} width={1080} height={1920} fps={30} durationInFrames={2} />
     <Composition id="DontOpen1" component={DontOpen1} width={1080} height={1920} fps={30} durationInFrames={DO1_FRAMES} />
     <Composition id="Ep1" component={Ep1} width={1080} height={1920} fps={30} durationInFrames={EP1_FRAMES} />
   </>
