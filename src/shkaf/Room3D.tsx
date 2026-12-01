@@ -85,8 +85,11 @@ const useTextures = () =>
         const x = i * 64 + (j % 2) * 32 + 16, y = j * 64 + 16;
         g.beginPath(); g.moveTo(x, y - 12); g.lineTo(x + 9, y); g.lineTo(x, y + 12); g.lineTo(x - 9, y); g.fill();
       }
-      g.fillStyle = "rgba(40,30,10,0.12)";
-      for (let k = 0; k < 6; k++) { g.beginPath(); g.arc(Math.random() * 256, Math.random() * 256, 20 + Math.random() * 40, 0, 7); g.fill(); }
+      g.fillStyle = "rgba(40,30,10,0.18)";
+      for (let k = 0; k < 14; k++) { g.beginPath(); g.arc(Math.random() * 256, Math.random() * 256, 14 + Math.random() * 44, 0, 7); g.fill(); }
+      // подтёки
+      g.strokeStyle = "rgba(30,22,8,0.22)"; g.lineWidth = 5;
+      for (let k = 0; k < 7; k++) { const x = Math.random() * 256, y = Math.random() * 120; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.random() * 6 - 3, y + 60 + Math.random() * 90); g.stroke(); }
     }, [4, 3]);
     const floor = tex(512, 512, (g) => {
       for (let i = 0; i < 8; i++) {
@@ -95,6 +98,13 @@ const useTextures = () =>
         g.fillStyle = "#3a2a18";
         g.fillRect(i * 64, 0, 3, 512);
         g.fillRect(i * 64, ((i * 137) % 512), 64, 3);
+      }
+      // пятна и затёртости
+      for (let k = 0; k < 18; k++) {
+        const x = Math.random() * 512, y = Math.random() * 512, r = 12 + Math.random() * 40;
+        const gr = g.createRadialGradient(x, y, 0, x, y, r);
+        gr.addColorStop(0, "rgba(20,14,6,0.35)"); gr.addColorStop(1, "rgba(20,14,6,0)");
+        g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
       }
     }, [3, 5]);
     const carpet = tex(512, 340, (g) => {
@@ -136,7 +146,7 @@ const Scene = ({ light, view, door, ward }: { light: number; view?: View; door: 
       <hemisphereLight args={["#ffe2b0", "#1a120a", 0.05 + 0.11 * light]} />
       <ambientLight intensity={0.04} color="#ffd9a0" />
       {/* лампа под абажуром — тёплый мягкий свет */}
-      <pointLight position={[0.2, 2.25, -0.4]} intensity={5 * light} distance={6} decay={1.8} color="#ffc878" castShadow shadow-mapSize={[1024, 1024]} shadow-radius={6} shadow-bias={-0.002} />
+      <pointLight position={[0.2, 2.25, -0.4]} intensity={5 * light} distance={6} decay={1.8} color="#e6b45c" castShadow shadow-mapSize={[1024, 1024]} shadow-radius={6} shadow-bias={-0.002} />
       {/* холодный лунный из окна + зелёный от монитора */}
       <pointLight position={[0.35, 1.6, RZ0 + 0.4]} intensity={1.6} distance={4} color="#8aa8ff" />
       <pointLight position={[0.45, 1.1, RZ0 + 0.8]} intensity={0.9} distance={2.2} color="#7ae07a" />
@@ -225,6 +235,36 @@ const Scene = ({ light, view, door, ward }: { light: number; view?: View; door: 
       </group>
 
       </group>
+      {/* бардак: смятые бумажки, носки, коробка от пиццы, бутылки, тарелки на столе */}
+      {[[0.95, -2.0], [1.15, -1.75], [-1.2, -0.3], [0.75, 0.6], [-0.95, 1.2]].map(([x, z], i) => (
+        <mesh key={`p${i}`} position={[x, 0.035, z]} rotation={[i, i * 2, 0]}>
+          <icosahedronGeometry args={[0.045, 0]} />
+          <meshStandardMaterial color="#d8d0bc" flatShading />
+        </mesh>
+      ))}
+      <Box p={[0.4, 0.012, -0.25]} s={[0.22, 0.02, 0.08]} c="#8a8a8a" />
+      <Box p={[0.5, 0.012, -0.12]} s={[0.08, 0.02, 0.2]} c="#3a3a4a" />
+      <group position={[-1.2, 0, 0.9]} rotation={[0, 0.4, 0]}>
+        <Box p={[0, 0.025, 0]} s={[0.36, 0.05, 0.36]} c="#b8915a" />
+        <Box p={[0, 0.16, -0.17]} s={[0.36, 0.3, 0.02]} c="#c8a46a" />
+      </group>
+      {[[1.25, -2.2, "#2f6a3a"], [1.32, -2.05, "#6a4a1a"], [-0.95, 0.5, "#2f6a3a"]].map(([x, z, c], i) => (
+        <mesh key={`b${i}`} position={[x as number, i === 2 ? 0.04 : 0.14, z as number]} rotation={[0, 0, i === 2 ? Math.PI / 2 : 0]}>
+          <cylinderGeometry args={[0.035, 0.04, 0.28, 12]} />
+          <meshStandardMaterial color={c as string} roughness={0.3} />
+        </mesh>
+      ))}
+      <group position={[0.7, 0.78, RZ0 + 0.55]}>
+        <mesh><cylinderGeometry args={[0.11, 0.09, 0.02, 20]} /><meshStandardMaterial color="#d8d4c8" /></mesh>
+        <mesh position={[0.02, 0.025, 0]}><cylinderGeometry args={[0.1, 0.08, 0.02, 20]} /><meshStandardMaterial color="#c8c4b6" /></mesh>
+        <Box p={[0.12, 0.06, 0.05]} s={[0.06, 0.1, 0.06]} c="#7a2a2a" />
+      </group>
+      {[[-0.3, 1.4, 1.0], [0.6, -1.6, 0.7], [-0.6, 0.2, 0.55]].map(([x, z, r], i) => (
+        <mesh key={`s${i}`} position={[x, 0.004, z]} rotation={[-Math.PI / 2, 0, 0]}>
+          <circleGeometry args={[0.18 * r, 20]} />
+          <meshBasicMaterial color="#120c04" transparent opacity={0.35} />
+        </mesh>
+      ))}
       {/* абажур */}
       <Box p={[0.2, 2.6, -0.4]} s={[0.02, 0.2, 0.02]} c="#16120e" />
       <mesh position={[0.2, 2.42, -0.4]}>

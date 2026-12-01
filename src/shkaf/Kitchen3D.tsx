@@ -78,7 +78,7 @@ const Scene = ({ light, view }: { light: number; view?: View }) => {
       <hemisphereLight args={["#ffe2b0", "#140e08", 0.05 + 0.09 * light]} />
       <ambientLight intensity={0.035} color="#ffd9a0" />
       {/* голая лампочка — тёплый тусклый свет с тенями */}
-      <pointLight position={[0, 2.25, -0.9]} intensity={4.2 * light} distance={6} decay={1.8} color="#ffc070" castShadow shadow-mapSize={[1024, 1024]} shadow-radius={6} shadow-bias={-0.002} />
+      <pointLight position={[0, 2.25, -0.9]} intensity={4.2 * light} distance={6} decay={1.8} color="#e2b058" castShadow shadow-mapSize={[1024, 1024]} shadow-radius={6} shadow-bias={-0.002} />
       <pointLight position={[0.2, 1.5, KZ0 + 0.4]} intensity={1.2} distance={3.5} color="#8aa8ff" />
 
       {/* пол, потолок, стены */}

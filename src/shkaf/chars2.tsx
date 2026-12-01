@@ -191,13 +191,18 @@ export const RimCold = () => (
   </defs>
 );
 
-const FlatShoe = () => <path d="M-22 -18 C-22 -34 20 -34 40 -20 C58 -14 62 4 50 8 L-22 8 C-28 8 -28 -10 -22 -18 Z" fill="#2a2c30" {...O} />;
+const FlatShoe = () => (
+  <g>
+    <path d="M-32 -16 C-34 -40 14 -42 38 -26 C62 -18 70 6 60 20 C56 25 50 26 44 26 L-28 26 C-38 26 -40 6 -32 -16 Z" fill="#2a2c30" {...O} />
+    <path d="M-34 16 H64" stroke="#55575c" strokeWidth={5} />
+  </g>
+);
 
 /** Дима v3: круглая голова, глаза-овалы с точками-зрачками (в clipPath), простая куртка #3b4d63. */
 export type Pal = { jk: string; jkSh: string; skin: string; hair: string; pants: string };
-/** друг Тёма: оливковая худи, серые штаны, оранжевая шапка-бини, полуприкрытые глаза */
-export const TEMA_PAL: Pal = { jk: "#5f6b3c", jkSh: "#46502b", skin: "#e8b890", hair: "#1e1610", pants: "#55585e" };
-export const DimaFlat = ({ x, y, s = 1, t, flip = false, L, R, mouth = 1, rage = 0, look = 0, sit = 0, walk = 0, phase = 0, pal, beanie, droop = 0, fear = 0 }: { x: number; y: number; s?: number; t: number; flip?: boolean; L: Wrist; R: Wrist; mouth?: number; rage?: number; look?: number; sit?: number; walk?: number; phase?: number; pal?: Pal; beanie?: string; droop?: number; fear?: number }) => {
+/** друг Тёма: оливковая худи, серые штаны, русые волосы, круглое лицо */
+export const TEMA_PAL: Pal = { jk: "#5f6b3c", jkSh: "#46502b", skin: "#efc29c", hair: "#a8834f", pants: "#55585e" };
+export const DimaFlat = ({ x, y, s = 1, t, flip = false, L, R, mouth = 1, rage = 0, look = 0, sit = 0, walk = 0, phase = 0, pal, beanie, droop = 0, fear = 0, round = 0 }: { x: number; y: number; s?: number; t: number; flip?: boolean; L: Wrist; R: Wrist; mouth?: number; rage?: number; look?: number; sit?: number; walk?: number; phase?: number; pal?: Pal; beanie?: string; droop?: number; fear?: number; round?: number }) => {
   const drop = sit * 150;
   const fe = Math.max(0, Math.min(1, fear)) * (1 - Math.min(1, rage * 1.5)); // страх виден на спокойном лице
   const JK = pal?.jk ?? "#3b4d63";
@@ -233,7 +238,7 @@ export const DimaFlat = ({ x, y, s = 1, t, flip = false, L, R, mouth = 1, rage =
           </g>
         ))}
         {/* лицо */}
-        <path d="M-74 -30 C-76 -100 -40 -118 0 -118 C40 -118 76 -100 74 -30 C72 40 50 100 0 110 C-50 100 -72 40 -74 -30 Z" fill={SKIN} {...O} />
+        <path d={round ? "M-80 -26 C-82 -100 -42 -120 0 -120 C42 -120 82 -100 80 -26 C80 44 62 102 0 108 C-62 102 -80 44 -80 -26 Z" : "M-74 -30 C-76 -100 -40 -118 0 -118 C40 -118 76 -100 74 -30 C72 40 50 100 0 110 C-50 100 -72 40 -74 -30 Z"} fill={SKIN} {...O} />
         <path d="M40 -112 C70 -96 76 -50 72 -10 C68 40 50 92 14 108 C44 80 58 30 58 -20 C58 -60 52 -92 40 -112 Z" fill="#e2b088" opacity={0.7} />
         <ellipse cx={-42} cy={46} rx={14} ry={8} fill="#e89a86" opacity={0.3 + rage * 0.6} />
         <ellipse cx={42} cy={46} rx={14} ry={8} fill="#e89a86" opacity={0.3 + rage * 0.6} />
@@ -332,7 +337,7 @@ export const ValeraBlack = ({ x, y, s = 1, t, flip = false, L, R, talk = 0, look
       <g filter="url(#rimCold)">
       {[-1, 1].map((d) => (
         <LegIK key={d} hip={[d * 30, -640]} ankle={[d * 46, -22]} l1={330} l2={300} r={[22, 16, 12]} c1={B} c2={B}
-          foot={<path d="M-12 -6 C-16 -20 10 -22 40 -14 C70 -8 84 4 70 8 L-12 8 Z" fill={B} stroke="#000" strokeWidth={4} />} />
+          foot={<path d="M-20 -14 C-24 -28 10 -30 40 -20 C74 -12 90 10 74 22 L-16 22 C-24 22 -26 4 -20 -14 Z" fill={B} stroke="#000" strokeWidth={4} />} />
       ))}
       <g transform={`rotate(${lean} 0 -640)`}>
         <ArmIK sh={[-84, shY + 30]} wrist={L.w} l1={340} l2={310} r={[18, 14, 11]} c1={B} c2={B} hand={(world) => <DemonHand color={B2} world={world} item={L.item} s={1.6} />} />

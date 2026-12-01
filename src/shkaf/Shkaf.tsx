@@ -307,13 +307,13 @@ const pathAt = (K: Key[], t: number, speed = 9) => {
   return { x: L[1], z: L[2], walk: 0, d: 0 };
 };
 /** друг Тёма: в прихожей идёт за Димой, в комнате стоит у двери, на кухне — у стены за столом */
-const ROOM_F = { x: 1.22, z: -2.95 };
+const ROOM_F = { x: -0.12, z: -2.25 }; // в зале стоит прямо у шкафа, рядом с Валерой — ему пофиг
 const KIT_F = { x: 0.45, z: -1.85 };
 const temaHall = (t: number) => {
   const a27 = at(27).a, b27 = at(27).b, a32 = at(32).a, b32 = at(32).b;
   return pathAt([[a27 - 0.5, 0.3, -3.15], [a27 + 0.2, 0.3, -2.5], [b27 + 0.4, 0.32, -2.05], [a32 + 0.3, 0.32, -2.05], [b32 + 0.3, 0.3, -1.4]], t, 7);
 };
-const temaRoom = (t: number) => pathAt([[HALL_END + 0.75, 1.25, -2.55], [HALL_END + 1.6, ROOM_F.x, ROOM_F.z]], t, 7);
+const temaRoom = (t: number) => pathAt([[HALL_END + 0.75, 1.25, -2.55], [HALL_END + 1.4, 0.9, -2.45], [HALL_END + 3.0, ROOM_F.x, ROOM_F.z]], t, 7);
 const dimaHall = (t: number) => {
   const a27 = at(27).a, b27 = at(27).b, a32 = at(32).a, b32 = at(32).b;
   return pathAt([[a27 - 1.0, 0, -3.15], [a27 - 0.4, 0, -2.55], [a27 - 0.15, 0, -2.55], [b27, -0.15, -1.7], [a32, -0.15, -1.7], [b32, -0.15, -0.8]], t, 8);
@@ -321,8 +321,8 @@ const dimaHall = (t: number) => {
 const dimaPath = (t: number) => {
   const b29 = at(29).b, a30 = at(30).a, a33 = at(33).a, a34 = at(34).a, b34 = at(34).b;
   const K: Key[] = [
-    [HALL_END + 0.15, 1.25, -2.55], [HALL_END + 1.55, 0.25, -2.1], [a33, 0.25, -2.1], [a33 + 1.0, 0.15, -1.3], [a34 + 0.3, 0.15, -1.3], [b34, 0.2, -1.9], [b29 + 0.15, 0.2, -1.9],
-    [a30 - 0.8, -0.28, -2.02], [a30 + 0.1, -0.28, -2.02], [a30 + 0.65, ROOM_D.x - 0.375, ROOM_D.z],
+    [HALL_END + 0.15, 1.25, -2.55], [HALL_END + 1.55, 0.45, -2.0], [a33, 0.45, -2.0], [a33 + 1.0, 0.3, -1.2], [a34 + 0.3, 0.3, -1.2], [b34, 0.35, -1.7], [b29 + 0.15, 0.35, -1.7],
+    [a30 - 0.8, -0.6, -1.6], [a30 + 0.1, -0.6, -1.6], [a30 + 0.65, ROOM_D.x - 0.375, ROOM_D.z],
   ];
   return pathAt(K, t);
 };
@@ -516,11 +516,11 @@ export const Shkaf = () => {
           <svg viewBox={view.join(" ")} width={1080} height={1920} preserveAspectRatio="none">
             <RimDefs />
             <RimCold />
-            {Array.from({ length: 34 }, (_, i) => {
+            {Array.from({ length: 18 }, (_, i) => {
               const ph = (t * (0.03 + (i % 5) * 0.01) + i * 0.173) % 1;
               const x = lampX - 380 + ((i * 97) % 760) + Math.sin(t * 0.7 + i) * 30;
               const y = lampY + 40 + ph * 900;
-              return <circle key={i} cx={x} cy={y} r={1.6 + (i % 3)} fill="#ffe2a8" opacity={0.35 * light * Math.sin(ph * Math.PI)} />;
+              return <circle key={i} cx={x} cy={y} r={1.2 + (i % 3) * 0.7} fill="#e8d2a0" opacity={0.12 * light * Math.sin(ph * Math.PI)} />;
             })}
             {!kitchen && outK < 1 && (
               <defs>
@@ -533,10 +533,6 @@ export const Shkaf = () => {
                 </clipPath>
               </defs>
             )}
-            {!hall && <g clipPath={!kitchen && outK < 1 ? "url(#wardClip)" : undefined}>
-            <ValeraBlack id="v" x={vx} y={vy} s={sV} t={t} flip={kitchen} lean={lean} talk={talkV} look={1} squint={blink}
-              R={{ w: vR, item: S.v.item === "pack" ? (kitchen ? <g transform="scale(-1 1)"><Kiriki s={1.3} /></g> : <Kiriki s={1.3} />) : undefined }} L={{ w: vL }} />
-            </g>}
             {fShow && (() => {
               const temaSpeaking = S.speaking?.who === "tema";
               const fe = temaSpeaking ? S.env : 0;
@@ -552,10 +548,14 @@ export const Shkaf = () => {
                     </mask>
                   </defs>
                   <DimaFlat x={fx + Math.sin(t * 0.9) * 3} y={fy} s={sF} t={t + 1.7} walk={FP.walk * 0.7} phase={FP.d} flip R={{ w: fR }} L={{ w: fL }}
-                    mouth={temaSpeaking ? clamp(S.env * 1.2) : 0} look={1} pal={TEMA_PAL} beanie="#c8642a" droop={0.3} />
+                    mouth={temaSpeaking ? clamp(S.env * 1.2) : 0} look={1} pal={TEMA_PAL} round={1} />
                 </g>
               );
             })()}
+            {!hall && <g clipPath={!kitchen && outK < 1 ? "url(#wardClip)" : undefined}>
+            <ValeraBlack id="v" x={vx} y={vy} s={sV} t={t} flip={kitchen} lean={lean} talk={talkV} look={1} squint={blink}
+              R={{ w: vR, item: S.v.item === "pack" ? (kitchen ? <g transform="scale(-1 1)"><Kiriki s={1.3} /></g> : <Kiriki s={1.3} />) : undefined }} L={{ w: vL }} />
+            </g>}
             <g style={{ filter: `brightness(${hall ? 0.75 + 0.2 * hallDoor : 0.2 + 0.8 * Math.max(light, door * 0.65)})` }} opacity={kitchen || (hall ? t > at(27).a - 1.0 : t > HALL_END + 0.1) ? 1 : 0}>
               <DimaFlat x={dx + tr[0] * sD} y={dy + tr[1] * sD + (walkA ? -Math.abs(Math.sin(walkPh)) * 8 * sD : 0)} s={sD} t={t} sit={SD.sit} walk={walkA} phase={walkPh} flip={flipD} R={{ w: [dR[0] + tr[0] * 2.5, dR[1] + tr[1] * 2.5], item: <DimaItem item={S.d.item} /> }} L={{ w: [dL[0] - tr[0] * 2.5, dL[1] + tr[1] * 2] }} fear={fearD}
                 mouth={S.cur.i === 21 && dimaSpeaking ? Math.max(mouthD, 0.3) : mouthD} rage={S.rage} look={sideEye} />
@@ -623,6 +623,13 @@ export const Shkaf = () => {
       <Sequence from={Math.round(at(19).a * FPS)} durationInFrames={Math.round(V[19].dur * FPS)}><Audio src={staticFile("audio/shkaf/sfx_crunch.mp3")} loop volume={0.35} /></Sequence>
       <Sequence from={Math.round(at(20).a * FPS)} durationInFrames={Math.round((s22.a - at(20).a) * FPS)}><Audio src={staticFile("audio/shkaf/sfx_fizz.mp3")} loop volume={0.5} /></Sequence>
       <Sequence from={Math.round((s22.a + 0.1) * FPS)}><Audio src={staticFile("audio/shkaf/sfx_spray.mp3")} volume={0.9} /></Sequence>
+      {/* фон хрущёвки: газовая плита, трубы, соседи, собака, чайник — тихо, на заднем плане */}
+      {([
+        ["gas", at(9).a, 0.16], ["pipes", at(33).a, 0.2], ["dog", at(41).a - 0.4, 0.14], ["neighbors", at(5).a, 0.12], ["kettle", at(13).a, 0.1],
+        ["gas", CUT + 0.6, 0.32], ["pipes", at(19).a, 0.18], ["neighbors", at(46).a, 0.12], ["dog", at(23).a, 0.12], ["gas", at(24).a - 1.5, 0.22], ["pipes", at(36).a, 0.12],
+      ] as [string, number, number][]).map(([k, tt, vol], i) => (
+        <Sequence key={`amb${i}`} from={Math.max(0, Math.round(tt * FPS))}><Audio src={staticFile(`audio/shkaf/sfx_${k}.mp3`)} volume={vol} /></Sequence>
+      ))}
       {TL.map((s) => (
         <Sequence key={s.i} from={Math.round(s.a * FPS)} durationInFrames={Math.ceil(V[s.i].dur * FPS) + 2}>
           <Audio src={staticFile(`audio/shkaf/v${s.i}.mp3`)} />

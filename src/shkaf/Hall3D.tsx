@@ -26,13 +26,13 @@ const useHTex = () =>
       g.fillStyle = "#6a5a3a"; g.fillRect(0, 0, 256, 256);
       g.strokeStyle = "#7a6a46"; g.lineWidth = 3;
       for (let i = 0; i < 8; i++) { g.beginPath(); g.moveTo(i * 32 + 16, 0); for (let y = 0; y <= 256; y += 16) g.lineTo(i * 32 + 16 + Math.sin(y / 16) * 5, y); g.stroke(); }
-      grime(g, 256, 256, 16);
+      grime(g, 256, 256, 30);
     }, [3, 1]);
     const lino = tex(256, 256, (g) => {
       g.fillStyle = "#5a4630"; g.fillRect(0, 0, 256, 256);
       g.strokeStyle = "#4a3824"; g.lineWidth = 2;
       for (let i = 0; i < 16; i++) { g.beginPath(); g.moveTo(0, i * 16); g.lineTo(256, i * 16); g.stroke(); }
-      grime(g, 256, 256, 22);
+      grime(g, 256, 256, 40);
     }, [2, 6]);
     const leather = tex(256, 512, (g) => {
       g.fillStyle = "#5a2e1e"; g.fillRect(0, 0, 256, 512);
@@ -59,7 +59,7 @@ const Scene = ({ door, view }: { door: number; view?: View }) => {
       <hemisphereLight args={["#ffe2b0", "#140e08", 0.12]} />
       <ambientLight intensity={0.04} color="#ffd9a0" />
       {/* голая лампочка */}
-      <pointLight position={[0, 2.3, -0.8]} intensity={3.2} distance={5} decay={1.8} color="#ffc070" castShadow shadow-mapSize={[1024, 1024]} shadow-radius={6} shadow-bias={-0.002} />
+      <pointLight position={[0, 2.3, -0.8]} intensity={3.2} distance={5} decay={1.8} color="#e2b058" castShadow shadow-mapSize={[1024, 1024]} shadow-radius={6} shadow-bias={-0.002} />
       {/* свет подъезда из открытой двери */}
       <pointLight position={[0, 1.6, HZ0 - 0.3]} intensity={4 * door} distance={4} decay={1.5} color="#b8e0b0" />
       <Plane p={[0, 0, midZ]} s={[HW * 2, depth]} rot={[-Math.PI / 2, 0, 0]} c="#ffffff" map={T.lino} />

@@ -20,6 +20,12 @@ SFX = {
     "creak": ("Old wooden wardrobe door slowly creaking open", 1.6),
     "roar": ("Terrifying deep monster roar with screech, horror creature", 2.0),
     "bonk": ("Cartoon slipper hitting a head, comedic bonk", 0.6),
+    # фон хрущёвки (тихо, на заднем плане)
+    "gas": ("Old gas stove burner being lit in a kitchen: several piezo igniter clicks, then soft whoosh of gas flame catching, slightly distant", 3.5),
+    "pipes": ("Old soviet apartment water pipes knocking and gurgling inside the wall, distant", 4.0),
+    "neighbors": ("Muffled neighbors arguing and a TV through a thin apartment wall, indistinct voices, distant", 6.0),
+    "dog": ("Distant dog barking outside at night, courtyard of an apartment block", 3.0),
+    "kettle": ("Old kettle on a gas stove starting to whistle, distant in another room", 4.0),
 }
 for k, (text, d) in SFX.items():
     dst = OUT / f"sfx_{k}.mp3"
