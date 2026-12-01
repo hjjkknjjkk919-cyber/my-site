@@ -323,7 +323,7 @@ export const ShkafTest = () => {
         ) : (
           <>
             <ValeraBlack id="vr" x={180} y={FLOOR - 140} s={0.9} t={t} lean={12} R={{ w: [300, -1160] }} L={{ w: [-118, -470] }} talk={0.8} look={1} />
-            <DimaFlat x={540} y={FLOOR + 40} s={1.35} t={t} flip R={{ w: [120, -740], item: <g transform="scale(-1 1)"><Phone /></g> }} L={{ w: [-120, -400] }} mouth={0.9} rage={0.6} look={0.6} />
+            <DimaFlat x={540} y={FLOOR + 40} s={1.35} t={t} flip R={{ w: [120, -740], item: <g transform="scale(-1 1)"><Phone /></g> }} L={{ w: [-120, -400] }} mouth={0} rage={0} look={-0.6} />
             <Sub who="ВАЛЕРА" text="ЗДРАВСТВУЙТЕ, ЛЮДМИЛА ПЕТРОВНА" />
           </>
         )}
