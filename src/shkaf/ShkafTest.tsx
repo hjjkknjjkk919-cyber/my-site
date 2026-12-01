@@ -3,6 +3,7 @@ import { AbsoluteFill, useCurrentFrame } from "remotion";
 import { MONT } from "../pelmeni/kit";
 import { DimaFlat, RimCold, RimDefs, ValeraBlack } from "./chars2";
 import { Room3D, ppm, proj } from "./Room3D";
+import { Kitchen3D, kitchenProj, STOOL } from "./Kitchen3D";
 
 /* «Сосед в шкафу» — пробные кадры графики: простой плоский 2D, тёмная грязная кухня (кадр 0) и комната (кадр 1). */
 const FLOOR = 1560;
@@ -330,6 +331,32 @@ const Sub = ({ text, who }: { text: string; who: string }) => (
   </g>
 );
 
+/** кухня в 3D: Дима на табурете, Валера вышел из тёмного проёма с пачкой кириков */
+const KIT_V = { x: 0.85, z: -1.0 };
+const KitchenShot = ({ t }: { t: number }) => {
+  const { proj: kp, ppm: kppm } = kitchenProj;
+  const sV = (kppm(KIT_V.x, KIT_V.z) * 2.4) / 1500;
+  const [vx, vy] = kp(KIT_V.x, 0, KIT_V.z);
+  const sD = (kppm(STOOL.x, STOOL.z) * 1.75) / 830;
+  const [dx] = kp(STOOL.x, 0.32, STOOL.z);
+  const [, dy] = kp(STOOL.x + 0.375, 0, STOOL.z);
+  return (
+    <AbsoluteFill style={{ background: "#080806" }}>
+      <Kitchen3D />
+      <AbsoluteFill>
+        <svg viewBox="0 0 1080 1920" width={1080} height={1920}>
+          <RimDefs />
+          <RimCold />
+          <ValeraBlack id="vk" x={vx} y={vy} s={sV} t={t} flip lean={10} R={{ w: [270, -800], item: <g transform="scale(-1 1)"><Kiriki s={1.3} /></g> }} L={{ w: [-118, -470] }} talk={0} look={1} />
+          <DimaFlat x={dx} y={dy} s={sD} t={t} sit={1} R={{ w: [130, -760], item: <Kiriki empty /> }} L={{ w: [-110, -330] }} mouth={1} rage={0.9} look={1} />
+          <Sub who="ДИМА" text="КИРИКОВ НЕ ОСТАЛОСЬ!!" />
+        </svg>
+      </AbsoluteFill>
+      <Film />
+    </AbsoluteFill>
+  );
+};
+
 /** комната в 3D: персонажи стоят/сидят в точках пола, масштаб — по реальному росту на своей глубине */
 const ROOM_V = { x: -0.75, z: -1.95 }; // Валера у распахнутого шкафа
 const ROOM_D = { x: 0.6, z: -0.6 }; // Дима сидит на краю кровати (сиденье 0.32 м)
@@ -360,7 +387,9 @@ export const ShkafTest = () => {
   const f = useCurrentFrame();
   const kitchen = f === 0;
   const t = 1.3;
-  if (!kitchen) return <RoomShot t={t} />;
+  return kitchen ? <KitchenShot t={t} /> : <RoomShot t={t} />;
+}; // eslint-disable-next-line
+const _OldFlat = ({ kitchen, t }: { kitchen: boolean; t: number }) => {
   return (
     <AbsoluteFill style={{ background: "#0c0b08" }}>
       <svg viewBox="0 0 1080 1920" width={1080} height={1920}>

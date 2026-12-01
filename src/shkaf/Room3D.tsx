@@ -7,39 +7,40 @@ import { ThreeCanvas } from "@remotion/three";
 /* «Сосед в шкафу» — комната в 3D (метры). x: лево→право, y: вверх, z: к камере.
    Комната 4 × 6.2 м, потолок 2.7 м. Персонажи — плоские SVG поверх, ставятся через proj() по точкам пола. */
 export const RW = 1.5, RZ0 = -3.2, RZ1 = 4.6, RH = 2.7;
-const CAM = { pos: [-1.2, 1.5, 4.2] as const, look: [0.22, 0.95, -2.0] as const, fov: 56 };
+export type CamCfg = { pos: readonly [number, number, number]; look: readonly [number, number, number]; fov: number };
+const CAM: CamCfg = { pos: [-1.2, 1.5, 4.2] as const, look: [0.22, 0.95, -2.0] as const, fov: 56 };
 const W = 1080, H = 1920;
-const LINE = "#16120e";
+export const LINE = "#16120e";
 
-const cam = (() => {
-  const c = new THREE.PerspectiveCamera(CAM.fov, W / H, 0.05, 50);
-  c.position.set(...CAM.pos);
-  c.lookAt(...CAM.look);
+/** проекция для SVG-слоя: мировая точка → пиксели 1080×1920; ppm — пикселей на метр в точке пола */
+export const makeProj = (cfg: CamCfg) => {
+  const c = new THREE.PerspectiveCamera(cfg.fov, W / H, 0.05, 50);
+  c.position.set(...cfg.pos);
+  c.lookAt(...cfg.look);
   c.updateProjectionMatrix();
   c.updateMatrixWorld(true);
-  return c;
-})();
-/** мировая точка → пиксели кадра 1080×1920 */
-export const proj = (x: number, y: number, z: number): [number, number] => {
-  const v = new THREE.Vector3(x, y, z).project(cam);
-  return [((v.x + 1) / 2) * W, ((1 - v.y) / 2) * H];
+  const proj = (x: number, y: number, z: number): [number, number] => {
+    const v = new THREE.Vector3(x, y, z).project(c);
+    return [((v.x + 1) / 2) * W, ((1 - v.y) / 2) * H];
+  };
+  const ppm = (x: number, z: number) => proj(x, 0, z)[1] - proj(x, 1, z)[1];
+  return { proj, ppm };
 };
-/** пикселей на метр по вертикали в точке пола (x, z) */
-export const ppm = (x: number, z: number) => proj(x, 0, z)[1] - proj(x, 1, z)[1];
+export const { proj, ppm } = makeProj(CAM);
 
-const CamRig = () => {
+export const CamRig = ({ cfg }: { cfg: CamCfg }) => {
   const { camera } = useThree();
   useLayoutEffect(() => {
     const c = camera as THREE.PerspectiveCamera;
-    c.fov = CAM.fov;
-    c.position.set(...CAM.pos);
-    c.lookAt(...CAM.look);
+    c.fov = cfg.fov;
+    c.position.set(...cfg.pos);
+    c.lookAt(...cfg.look);
     c.updateProjectionMatrix();
-  }, [camera]);
+  }, [camera, cfg]);
   return null;
 };
 
-const tex = (w: number, h: number, draw: (g: CanvasRenderingContext2D) => void, rep: [number, number] = [1, 1]) => {
+export const tex = (w: number, h: number, draw: (g: CanvasRenderingContext2D) => void, rep: [number, number] = [1, 1]) => {
   const cv = document.createElement("canvas");
   cv.width = w;
   cv.height = h;
@@ -53,14 +54,14 @@ const tex = (w: number, h: number, draw: (g: CanvasRenderingContext2D) => void, 
 };
 
 /** коробка с тёмной обводкой (как в 2D-стиле) */
-const Box = ({ p, s, c, e = true, emissive, ei = 0, map, rot }: { p: [number, number, number]; s: [number, number, number]; c: string; e?: boolean; emissive?: string; ei?: number; map?: THREE.Texture; rot?: [number, number, number] }) => (
+export const Box = ({ p, s, c, e = true, emissive, ei = 0, map, rot }: { p: [number, number, number]; s: [number, number, number]; c: string; e?: boolean; emissive?: string; ei?: number; map?: THREE.Texture; rot?: [number, number, number] }) => (
   <mesh position={p} rotation={rot} castShadow receiveShadow>
     <boxGeometry args={s} />
     <meshStandardMaterial color={c} roughness={0.92} emissive={emissive ?? "#000"} emissiveIntensity={ei} map={map} />
     {e && <Edges color={LINE} lineWidth={2.2} threshold={20} />}
   </mesh>
 );
-const Plane = ({ p, s, c, rot, map, emissive, ei = 0, e = false }: { p: [number, number, number]; s: [number, number]; c: string; rot?: [number, number, number]; map?: THREE.Texture; emissive?: string; ei?: number; e?: boolean }) => (
+export const Plane = ({ p, s, c, rot, map, emissive, ei = 0, e = false }: { p: [number, number, number]; s: [number, number]; c: string; rot?: [number, number, number]; map?: THREE.Texture; emissive?: string; ei?: number; e?: boolean }) => (
   <mesh position={p} rotation={rot} receiveShadow>
     <planeGeometry args={s} />
     <meshStandardMaterial color={c} roughness={0.95} map={map} emissive={emissive ?? "#000"} emissiveIntensity={ei} />
@@ -123,7 +124,7 @@ const Scene = () => {
   const midZ = (RZ0 + RZ1) / 2, depth = RZ1 - RZ0;
   return (
     <>
-      <CamRig />
+      <CamRig cfg={CAM} />
       <color attach="background" args={["#0c0b08"]} />
       <hemisphereLight args={["#ffe2b0", "#1a120a", 0.16]} />
       <ambientLight intensity={0.04} color="#ffd9a0" />
