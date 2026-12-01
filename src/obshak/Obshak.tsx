@@ -87,7 +87,7 @@ const SHOTS: Shot[] = [
       return (
         <>
           <Figure who="sasha" t={t} x={230} y={F(230, 1150, 1.6)} h={1150} back pose={{ ...POCKETS, head: 9, lean: -2 - hb * 1.5, bob: hb * 6 }} dim={0.55} light={{ x: 1, k: 0.9 }} cast={0} />
-          <TinBox x={660} y={1560} s={1.05} t={t} />
+          <TinBox x={680} y={1230} s={0.95} t={t} />
         </>
       );
     },
@@ -233,8 +233,8 @@ const Prints = ({ t, tl, mark }: { t: number; tl: number; mark: number }) => {
       {mark > 0 && (
         <g transform={`translate(${near.x - 8 * near.sc} ${near.y - 70 * near.sc * 0.62})`} opacity={mark}>
           <circle r={(70 + Math.sin(t * 8) * 6) * near.sc} fill="none" stroke="#e0392b" strokeWidth={10} />
-          <line x1={60 * near.sc} y1={-60 * near.sc} x2={190} y2={-190} stroke="#e0392b" strokeWidth={8} />
-          <g transform="translate(190 -250)">
+          <line x1={60 * near.sc} y1={-60 * near.sc} x2={190} y2={-400} stroke="#e0392b" strokeWidth={8} />
+          <g transform="translate(150 -474)">
             <rect x={0} y={0} width={190} height={74} fill="#e0392b" />
             <text x={95} y={54} fontSize={50} textAnchor="middle" fontFamily={RUSSO} fill="#fff">ДЫРА</text>
           </g>
@@ -352,10 +352,10 @@ const Subs = ({ t }: { t: number }) => {
   const who = speakerOf(c.line, lineWords(c.line).indexOf(c.ws[0]));
   return (
     <>
-    <div style={{ position: "absolute", top: 1222, left: 60, right: 155, textAlign: "center", fontFamily: RUSSO }}>
+    <div style={{ position: "absolute", top: 1372, left: 60, right: 60, textAlign: "center", fontFamily: RUSSO }}>
       <span style={{ display: "inline-block", fontSize: 40, letterSpacing: 3, color: "#121212", background: SPK_COL[who] ?? "#ddd", padding: "4px 20px", borderRadius: 6, border: "4px solid #121212", boxShadow: "0 5px 0 rgba(0,0,0,.45)" }}>{who}</span>
     </div>
-    <div style={{ position: "absolute", top: 1300, left: 60, right: 155, display: "flex", flexWrap: "wrap", justifyContent: "center", gap: "6px 38px", fontFamily: RUSSO }}>
+    <div style={{ position: "absolute", top: 1450, left: 60, right: 60, display: "flex", flexWrap: "wrap", justifyContent: "center", gap: "6px 38px", fontFamily: RUSSO }}>
       {c.ws.map((w, i) => {
         const clean = w.w.replace(/[«»"—.,:!?]/g, "");
         const key = KEY.some((k) => clean.toLowerCase().startsWith(k));
