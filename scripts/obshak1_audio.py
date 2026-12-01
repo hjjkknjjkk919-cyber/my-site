@@ -5,10 +5,10 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = f"{ROOT}/public/audio/obshak1"; os.makedirs(OUT, exist_ok=True)
 API = "https://api.elevenlabs.io/v1"
 VOICES = {"sasha": "lsAmGFzUYusakA482527", "bugor": "FdDRUc9rNHCcx1AeKuej", "ilya": "drOVtcvHhJKNEXv5h1l5"}  # Андрей, Николай Нечаев, Владислав
-TEMPO = 1.25  # ускорение речи
+TEMPO = 1.12  # ускорение речи
 RAW = [l.strip().split("|", 1) for l in open(f"{ROOT}/ep_obshak1/voice_api_v3.txt", encoding="utf-8") if l.strip()]
 WHO = [r[0] for r in RAW]; LINES = [r[1] for r in RAW]
-GAP = 0.07; LEAD = 0.15
+GAP = 0.18; LEAD = 0.2
 
 def tts(i, text):
     js = f"{OUT}/l{i:02d}.json"

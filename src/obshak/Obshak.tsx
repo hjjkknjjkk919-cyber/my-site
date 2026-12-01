@@ -4,7 +4,7 @@ import { Audio } from "@remotion/media";
 import { ThreeCanvas } from "@remotion/three";
 import * as THREE from "three";
 import { loadFont } from "@remotion/google-fonts/RussoOne";
-import { World, Loc, Light } from "../seans/World3D";
+import { World, Loc, Light, SHOP_P, SHOP_DOOR } from "../seans/World3D";
 import { Figure, KeyInset, Crowd, Pose, Person, Emo } from "../seans/Chars";
 import { transFx, TransKind, TRANS_SPAN } from "../seans/Trans";
 import WORDS from "./words.json";
@@ -58,13 +58,34 @@ const BUGOR_CROWD: WP[] = [
   { X: 1.85, Z: 0.8, seed: 14, flip: true }, { X: -0.24, Z: -0.9, seed: 15 }, { X: 2.45, Z: -1.95, seed: 16, cig: true, flip: true },
   { X: 0.3, Z: -0.4, seed: 17 },
 ];
+/** Покупатели «Продуктов» (цикл совпадает с дверью в World3D): чётный цикл — входит спиной, нечётный — выходит лицом. */
+const Visitors = ({ t, G }: { t: number; G: Ctx["G"] }) => {
+  const n = Math.floor(t / SHOP_P), ph = t / SHOP_P - n, enter = n % 2 === 0;
+  const [dx] = SHOP_DOOR;
+  // [фаза, X, Z, Y]: тропа → ступени (подъём 0..0.54 м) → дверь
+  const IN: number[][] = [[0, 3.1, 0.5, 0], [0.4, dx + 0.1, -1.15, 0], [0.47, dx, -1.45, 0.18], [0.53, dx, -1.75, 0.36], [0.6, dx, -2.2, 0.54], [0.72, dx, -2.85, 0.54], [0.82, dx, -3.15, 0.54]];
+  const OUTP: number[][] = [[0, dx, -3.15, 0.54], [0.1, dx, -2.85, 0.54], [0.2, dx, -2.2, 0.54], [0.27, dx, -1.75, 0.36], [0.33, dx, -1.45, 0.18], [0.4, dx + 0.1, -1.15, 0], [1, 3.3, 1.2, 0]];
+  const P = enter ? IN : OUTP;
+  let j = 0;
+  while (j < P.length - 2 && ph > P[j + 1][0]) j++;
+  const a = P[j], b = P[j + 1], k = clamp((ph - a[0]) / (b[0] - a[0]));
+  const X = lerp(a[1], b[1], k), Z = lerp(a[2], b[2], k), Y = lerp(a[3], b[3], k);
+  const op = enter ? 1 - clamp((ph - 0.72) / 0.08) : clamp((ph - 0.04) / 0.08);
+  if (op <= 0) return null;
+  const seed = 40 + (n % 7), g = G(X, Z, 1.62 + random(`vh${seed}`) * 0.16, Y), w = walk(t, 0.8), sw = Math.sin(t * 7.5);
+  return (
+    <g opacity={op}>
+      <Figure who="extra" seed={seed} t={t} x={g.x} y={g.y} h={g.h} back={enter} pose={{ ...w, lSh: 8 + sw * 9, rSh: 8 - sw * 9, lEl: 18, rEl: 18, lShape: "relax", rShape: "relax" }} emo="neutral" look={[0, 0.1]} light={{ x: 1, k: 0.85 }} dim={0.25} cast={0.2} />
+    </g>
+  );
+};
 const POCKETS: Pose = { lSh: 10, lEl: 34, lShape: "pocket", rSh: 10, rEl: 34, rShape: "pocket" };
 const HOLD_VCR: Pose = { lSh: 20, lEl: 30, lShape: "grip", rSh: 20, rEl: 30, rShape: "grip" };
 
 type Punch = "push" | "whip" | "none";
 type GP = { x: number; y: number; h: number };
 /** G(X,Z,m) — точка пола 3D-сцены в координатах оверлея + рост m метров в px; F(x,h,m) — y ступней для фигуры роста h px в колонке x */
-type Ctx = { t: number; tl: number; k: number; dur: number; G: (X: number, Z: number, m?: number) => GP; F: (x: number, h: number, m?: number) => number };
+type Ctx = { t: number; tl: number; k: number; dur: number; G: (X: number, Z: number, m?: number, Y?: number) => GP; F: (x: number, h: number, m?: number) => number };
 /** Статист в мировых координатах пола */
 type WP = Omit<Person, "x" | "y" | "h"> & { X: number; Z: number };
 const onFloor = (G: Ctx["G"], ps: WP[]): Person[] => ps.map(({ X, Z, ...r }) => ({ ...r, ...G(X, Z, 1.66 + random(`ht${r.seed}`) * 0.16) }));
@@ -124,23 +145,24 @@ const SHOTS: Shot[] = [
     loc: "garages", light: "night", a: [[4.0, 1.4, 2.0], [4.0, 0, -1]], b: [[4.0, 1.4, 2.0], [4.0, 0, -1]], fov: 50, punch: "none", label: "СУББОТА · 17:30", precip: "snow", winter: true,
     draw: ({ t, tl }) => <Prints t={t} tl={tl} mark={clamp((t - wordT(3, 6)) / 0.3)} />,
   },
-  // 4 Илюха у лавочки под фонарём, Саша подходит (со спины)
+  // 4 Илюха у «Продуктов» тёти Любы, покупатели входят/выходят, Саша подходит (со спины)
   {
-    loc: "porch", light: "night", a: [[0.3, 1.5, 8.5], [-0.6, 1.2, 3.0]], b: [[0.3, 1.5, 8.5], [-0.6, 1.2, 3.0]], fov: 50, punch: "none", label: "СУББОТА · 18:20", precip: "snow",
+    loc: "shop", light: "night", a: [[-0.4, 1.5, 5.2], [0.6, 1.35, -3]], b: [[-0.4, 1.5, 5.2], [0.6, 1.35, -3]], fov: 50, punch: "none", label: "СУББОТА · 18:20", precip: "snow",
     draw: ({ t, G }) => {
-      const il = G(-0.75, 4.6, 1.62), sa = G(0.3, 6.5, 1.62);
+      const il = G(-0.6, 1.1, 1.62), sa = G(0.2, 3.1, 1.62);
       return (
         <>
-          <Figure who="ilya" t={t} x={il.x} y={il.y} h={il.h} pose={{ ...POCKETS, head: -6 + Math.sin(t * 1.4) * 3, lean: -2 }} look={[0.7, 0.4]} emo={emoAt(t, [[wordT(4, 2), "scared"]], "worried")} light={{ x: -1, k: 0.85 }} />
-          <Figure who="sasha" t={t} x={sa.x} y={sa.y} h={sa.h} back pose={{ ...POCKETS, head: -4 }} light={{ x: -1, k: 0.85 }} dim={0.2} />
+          <Visitors t={t} G={G} />
+          <Figure who="ilya" t={t} x={il.x} y={il.y} h={il.h} pose={{ ...POCKETS, head: -6 + Math.sin(t * 1.4) * 3, lean: -2 }} look={[0.7, 0.4]} emo={emoAt(t, [[wordT(4, 2), "scared"]], "worried")} light={{ x: 1, k: 0.85 }} />
+          <Figure who="sasha" t={t} x={sa.x} y={sa.y} h={sa.h} back pose={{ ...POCKETS, head: -4 }} light={{ x: 1, k: 0.85 }} dim={0.2} />
         </>
       );
     },
   },
   // 5 Илюха крупно, плачет: «мамке на операцию»
   {
-    loc: "porch", light: "night", a: [[0.6, 1.5, 6.6], [-1.6, 1.45, 2.0]], b: [[0.6, 1.5, 6.6], [-1.6, 1.45, 2.0]], fov: 50, punch: "none", label: "СУББОТА · 18:21", precip: "snow",
-    draw: ({ t }) => <Figure who="ilya" t={t} x={540} y={3000} h={2550} pose={{ ...POCKETS, head: -5 + beat(t, 5) * 6 + Math.sin(t * 9) * 1.5, bob: beat(t, 5) * 8, lean: -beat(t, 5) * 3 }} mouth={talk(t, 5, 0)} look={[-0.5, 0.3]} emo={emoAt(t, [[wordT(5, 5), "scared"]], "sad")} eyes={0.6} light={{ x: -1, k: 0.85 }} />,
+    loc: "shop", light: "night", a: [[-1.4, 1.5, 3.4], [0.9, 1.45, -3]], b: [[-1.4, 1.5, 3.4], [0.9, 1.45, -3]], fov: 50, punch: "none", label: "СУББОТА · 18:21", precip: "snow",
+    draw: ({ t, G }) => <><Visitors t={t} G={G} /><Figure who="ilya" t={t} x={430} y={3000} h={2550} pose={{ ...POCKETS, head: -5 + beat(t, 5) * 6 + Math.sin(t * 9) * 1.5, bob: beat(t, 5) * 8, lean: -beat(t, 5) * 3 }} mouth={talk(t, 5, 0)} look={[-0.5, 0.3]} emo={emoAt(t, [[wordT(5, 5), "scared"]], "sad")} eyes={0.6} light={{ x: 1, k: 0.85 }} /></>,
   },
   // 6 гаражи, 19:40: старшие у бочки, Саша идёт к ним
   {
@@ -281,10 +303,10 @@ const toDraw = (sh: Shot, v: THREE.Vector3): [number, number] => {
   const z = zOf(sh);
   return [540 + ((v.x + 1) * 540 - 540) / z, 960 + ((1 - v.y) * 960 - 960) / z];
 };
-const gndOf = (sh: Shot) => (X: number, Z: number, m = 1.75): GP => {
+const gndOf = (sh: Shot) => (X: number, Z: number, m = 1.75, Y = 0): GP => {
   const c = camObj(sh);
-  const [x, y] = toDraw(sh, new THREE.Vector3(X, 0, Z).project(c));
-  const [, yt] = toDraw(sh, new THREE.Vector3(X, m, Z).project(c));
+  const [x, y] = toDraw(sh, new THREE.Vector3(X, Y, Z).project(c));
+  const [, yt] = toDraw(sh, new THREE.Vector3(X, Y + m, Z).project(c));
   return { x, y, h: y - yt };
 };
 const feetOf = (sh: Shot) => (x: number, h: number, m = 1.7): number => {

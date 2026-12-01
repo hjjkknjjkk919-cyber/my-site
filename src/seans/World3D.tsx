@@ -8,7 +8,7 @@ import { random } from "remotion";
  * (лампы, костёр, телевизор), лёгкая дымка. Детали — процедурные canvas-текстуры: облезлые панельки,
  * ржавые гаражи, двери с облупленной краской, асфальт с трещинами и лужами, снег со следами.
  */
-export type Loc = "foyer" | "porch" | "garages" | "city" | "kamorka";
+export type Loc = "foyer" | "porch" | "garages" | "city" | "kamorka" | "shop";
 export type Light = "morning" | "day" | "dusk" | "night";
 type V3 = [number, number, number];
 
@@ -105,6 +105,59 @@ const Lamp = ({ p, i = 6, c = "#ffc878", d = 10, shadow = false }: { p: V3; i?: 
 );
 
 // ── Текстуры ─────────────────────────────────────────────────────
+
+/** Витрина гастронома: тёплый свет, полки с банками, пирамида консервов, трёхлитровые банки, иней по углам. */
+const shopWinTex = (key: string, w: number, h: number) =>
+  tex(`sw${key}`, w, h, (g, r) => {
+    const bg = g.createLinearGradient(0, 0, 0, h);
+    bg.addColorStop(0, "#f0d08a"); bg.addColorStop(1, "#b98a4e");
+    g.fillStyle = bg; g.fillRect(0, 0, w, h);
+    const cols = ["#b0392c", "#d8c36a", "#4f7a52", "#c9cfd2", "#8a5a34", "#e0e0d0"];
+    for (let sh = 0; sh < 3; sh++) {
+      const y = h * (0.16 + sh * 0.2);
+      g.fillStyle = "rgba(70,45,25,.85)"; g.fillRect(0, y + 22, w, 5);
+      for (let x = 6; x < w - 14; x += 16 + r() * 6) { g.fillStyle = cols[Math.floor(r() * cols.length)]; g.fillRect(x, y + 22 - 14 - r() * 8, 11, 22); }
+    }
+    // пирамида консервов
+    const cx = w * 0.3, base = h * 0.9;
+    for (let row = 0; row < 6; row++) for (let k = 0; k <= 5 - row; k++) {
+      const x = cx - (5 - row) * 11 + k * 22, y = base - row * 17;
+      g.fillStyle = row % 2 ? "#c33a2e" : "#d9c470"; g.fillRect(x - 9, y - 15, 18, 15);
+      g.fillStyle = "rgba(255,255,255,.35)"; g.fillRect(x - 9, y - 15, 18, 3);
+    }
+    // трёхлитровые банки с соком
+    for (let k = 0; k < 3; k++) {
+      const x = w * 0.68 + k * 30, y = base;
+      g.fillStyle = ["#c8a040", "#9a3a2a", "#c8b070"][k]; g.fillRect(x - 11, y - 46, 22, 46);
+      g.fillStyle = "rgba(255,255,255,.4)"; g.fillRect(x - 8, y - 42, 4, 36);
+      g.fillStyle = "#8a8a80"; g.fillRect(x - 9, y - 52, 18, 6);
+    }
+    g.fillStyle = "rgba(60,35,20,.9)"; g.fillRect(0, h * 0.93, w, h * 0.07);
+    // рама витрины
+    g.strokeStyle = "#3a2a1e"; g.lineWidth = 9; g.strokeRect(0, 0, w, h);
+    g.lineWidth = 6; g.beginPath(); g.moveTo(w / 2, 0); g.lineTo(w / 2, h); g.moveTo(0, h * 0.12); g.lineTo(w, h * 0.12); g.stroke();
+    // иней по углам
+    for (const [x, y] of [[0, 0], [w, 0], [0, h], [w, h]]) {
+      const fr = g.createRadialGradient(x, y, 4, x, y, w * 0.32);
+      fr.addColorStop(0, "rgba(235,242,245,.85)"); fr.addColorStop(1, "rgba(235,242,245,0)");
+      g.fillStyle = fr; g.fillRect(0, 0, w, h);
+    }
+    noise(g, r, w, h, w * h / 25, "40,25,10", "255,250,230", 0.1);
+  });
+/** Что видно в открытую дверь: прилавок, весы, полки. */
+const shopInTex = () =>
+  tex("shopIn", 256, 420, (g, r) => {
+    const bg = g.createLinearGradient(0, 0, 0, 420);
+    bg.addColorStop(0, "#e6c27e"); bg.addColorStop(1, "#8a6238");
+    g.fillStyle = bg; g.fillRect(0, 0, 256, 420);
+    g.fillStyle = "rgba(70,45,25,.8)";
+    for (let y = 60; y < 250; y += 60) g.fillRect(0, y, 256, 6);
+    for (let y = 60; y < 250; y += 60) for (let x = 8; x < 250; x += 18) { g.fillStyle = ["#b0392c", "#d8c36a", "#4f7a52", "#e0e0d0"][Math.floor(r() * 4)]; g.fillRect(x, y - 22, 12, 22); }
+    g.fillStyle = "#6a4a30"; g.fillRect(0, 300, 256, 120);
+    g.fillStyle = "#c9cfd2"; g.fillRect(150, 270, 60, 30);
+    g.fillStyle = "#2a2a28"; g.fillRect(170, 250, 20, 20);
+    noise(g, r, 256, 420, 3000, "30,20,10", "255,240,210", 0.1);
+  });
 type Facade = { map: THREE.Texture; em: THREE.Texture };
 const FAC = new Map<string, Facade>();
 /** Фасад панельки: панели со швами, ремонтные заплаты, окна (рамы, шторы, свет, синий отсвет ТВ), подтёки, подъезды. */
@@ -837,6 +890,112 @@ const Porch = ({ t }: { t: number }) => {
   );
 };
 
+/** Дверь гастронома: заходят/выходят люди по циклу SHOP_P (оверлей Obshak использует тот же цикл).
+ * Чётный цикл — человек входит (дверь открыта около ph=0.72), нечётный — выходит (около ph=0.1). */
+export const SHOP_P = 2.7;
+export const SHOP_DOOR: [number, number] = [1.0, -3.0];
+export const shopDoor = (t: number) => {
+  const n = Math.floor(t / SHOP_P), ph = t / SHOP_P - n, c = n % 2 === 0 ? 0.72 : 0.1;
+  const k = Math.min(1, Math.max(0, (0.17 - Math.abs(ph - c)) / 0.08));
+  return k * k * (3 - 2 * k);
+};
+/** Магазин «Продукты» у тёти Любы: крыльцо со ступенями, перила, дверь, светящиеся витрины. */
+const Shop = ({ t }: { t: number }) => {
+  const snow = MT("snowS", snowTex("snowS"));
+  const fac = MT("shopfac", plasterTex("shopfac", "#8a9484", "#606b5c", 0.72));
+  const sign = MT("shopsign", textTex("shopsign", ["ПРОДУКТЫ"], "#c4bda6", "#a3281e", 900, 120, 80));
+  const hours = MT("shophrs", textTex("shophrs", ["РЕЖИМ РАБОТЫ", "8:00 – 20:00", "ОБЕД 13 – 14"], "#1f3a2e", "#e8e2cc", 256, 220, 30));
+  const bread = MT("shopbr", textTex("shopbr", ["ХЛЕБ · МОЛОКО"], "#a3281e", "#f0e8d0", 512, 90, 50));
+  const winL = (MC["shopWL"] ??= new THREE.MeshBasicMaterial({ map: shopWinTex("L", 512, 300) }));
+  const winR = (MC["shopWR"] ??= new THREE.MeshBasicMaterial({ map: shopWinTex("R", 400, 300) }));
+  const inside = (MC["shopIn"] ??= new THREE.MeshBasicMaterial({ map: shopInTex() }));
+  const [dx, dz] = SHOP_DOOR;
+  const open = shopDoor(t);
+  const rail = "#3e5a46";
+  // ступени: площадка 0.54 м (z -3..-1.9), две ступени по 0.18
+  const RailSide = ({ x }: { x: number }) => {
+    const a: V3 = [x, 1.08, -1.25], b: V3 = [x, 1.44, -1.9];
+    const len = Math.hypot(a[1] - b[1], a[2] - b[2]), ang = Math.atan2(b[2] - a[2], b[1] - a[1]);
+    return (
+      <group>
+        <Cyl p={[x, 0.54, -1.25]} r={0.03} h={1.08} c={rail} seg={8} />
+        <Cyl p={[x, 0.99, -1.9]} r={0.03} h={0.9} c={rail} seg={8} />
+        <Cyl p={[x, 0.99, -2.95]} r={0.03} h={0.9} c={rail} seg={8} />
+        <Cyl p={[x, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2]} r={0.028} h={len} c={rail} seg={8} rot={[ang, 0, 0]} />
+        <Cyl p={[x, 1.44, -2.43]} r={0.028} h={1.06} c={rail} seg={8} rot={[Math.PI / 2, 0, 0]} />
+        <Cyl p={[x, 0.98, -2.43]} r={0.018} h={1.06} c={rail} seg={8} rot={[Math.PI / 2, 0, 0]} />
+      </group>
+    );
+  };
+  return (
+    <group>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} material={snow} receiveShadow><planeGeometry args={[90, 90]} /></mesh>
+      {/* протоптанная тропа к крыльцу */}
+      <Plane p={[dx + 1.2, 0.012, 0.2]} s={[1.3, 2.6]} r={[-Math.PI / 2, 0, -0.75]} c="#5a5e5b" />
+      <Plane p={[dx, 0.013, -0.95]} s={[1.6, 0.9]} r={[-Math.PI / 2, 0, 0]} c="#555955" />
+      {/* здание */}
+      <mesh position={[0, 2.2, -7]} material={[fac, fac, M("#c9cdc4"), fac, fac, fac]} castShadow receiveShadow><boxGeometry args={[11, 4.4, 8]} /></mesh>
+      <Box p={[0, 4.48, -7]} s={[11.3, 0.18, 8.3]} c="#5d5f5c" />
+      <Box p={[0, 4.6, -7]} s={[11.3, 0.08, 8.3]} c="#e6eaec" />
+      <Box p={[0, 0.25, -2.98]} s={[11, 0.5, 0.06]} c="#6d6a62" />
+      {/* вывеска */}
+      <Box p={[0.4, 3.75, -2.93]} s={[6.2, 0.82, 0.08]} c="#2e2b26" />
+      <Plane p={[0.4, 3.75, -2.88]} s={[6.0, 0.72]} mat={sign} />
+      <Glow p={[-2.4, 4.24, -2.8]} r={0.05} c="#ffe2a8" /><Glow p={[3.2, 4.24, -2.8]} r={0.05} c="#ffe2a8" />
+      {/* витрины */}
+      <Box p={[-1.75, 1.75, -2.97]} s={[3.3, 2.1, 0.06]} c="#3a2a1e" />
+      <Plane p={[-1.75, 1.75, -2.93]} s={[3.1, 1.9]} mat={winL} />
+      <Plane p={[-1.75, 2.95, -2.92]} s={[2.4, 0.36]} mat={bread} />
+      <Box p={[3.4, 1.75, -2.97]} s={[2.5, 2.1, 0.06]} c="#3a2a1e" />
+      <Plane p={[3.4, 1.75, -2.93]} s={[2.3, 1.9]} mat={winR} />
+      {[-1.75, 3.4].map((x) => <Box key={x} p={[x, 0.66, -2.85]} s={[x < 0 ? 3.4 : 2.6, 0.06, 0.2]} c="#e4e8ea" />)}
+      {/* дверной проём, свет изнутри, створка на петлях (открывается наружу) */}
+      <Box p={[dx, 1.65 + 0.27, dz + 0.01]} s={[1.3, 2.5, 0.08]} c="#2c2420" />
+      <Plane p={[dx, 1.6, dz + 0.06]} s={[1.0, 2.1]} mat={inside} />
+      <group position={[dx - 0.5, 0.54, dz + 0.1]} rotation={[0, -open * 1.25, 0]}>
+        <Box p={[0.5, 1.06, 0]} s={[1.0, 2.12, 0.05]} c="#5a3a28" />
+        <Plane p={[0.5, 1.45, 0.03]} s={[0.66, 0.95]} mat={MB("#d9b06a")} />
+        <Box p={[0.5, 1.45, 0.035]} s={[0.04, 0.95, 0.01]} c="#3a2618" />
+        <Box p={[0.88, 1.0, 0.06]} s={[0.05, 0.3, 0.05]} c="#9a9a92" />
+        <Plane p={[0.5, 0.5, 0.03]} s={[0.6, 0.12]} mat={MB("#c9b98a")} />
+      </group>
+      <Plane p={[dx + 0.95, 1.85, dz + 0.05]} s={[0.42, 0.36]} mat={hours} />
+      {/* лампа над дверью */}
+      <Box p={[dx, 2.95, dz + 0.25]} s={[0.06, 0.06, 0.5]} c="#2e3136" />
+      <Box p={[dx, 2.88, dz + 0.5]} s={[0.32, 0.1, 0.22]} c="#2e3136" />
+      <Glow p={[dx, 2.8, dz + 0.5]} r={0.09} c="#ffd38a" />
+      <Lamp p={[dx, 2.6, dz + 0.8]} i={3.4} d={7} shadow />
+      {/* свет витрин на снег */}
+      <Lamp p={[-1.75, 1.4, -1.9]} i={2.6} d={5} c="#ffc070" />
+      <Lamp p={[3.4, 1.4, -1.9]} i={2.2} d={5} c="#ffc070" />
+      <Lamp p={[dx, 1.5, -2.2]} i={3.5 * open} d={4} c="#ffcf80" />
+      {/* крыльцо: площадка и две ступени, снег на краях */}
+      <Box p={[dx, 0.27, -2.45]} s={[2.4, 0.54, 1.1]} c="#8a857a" />
+      <Box p={[dx, 0.18, -1.75]} s={[2.4, 0.36, 0.3]} c="#837e73" />
+      <Box p={[dx, 0.09, -1.45]} s={[2.4, 0.18, 0.3]} c="#7c776c" />
+      {[[0.545, -2.45, 1.1], [0.365, -1.75, 0.3], [0.185, -1.45, 0.3]].map(([y, z, d], i) => (
+        <group key={i}>
+          <Box p={[dx - 1.05, y, z]} s={[0.3, 0.02, d]} c="#e4e8ea" cs={false} />
+          <Box p={[dx + 1.05, y, z]} s={[0.3, 0.02, d]} c="#e4e8ea" cs={false} />
+        </group>
+      ))}
+      <RailSide x={dx - 1.15} />
+      <RailSide x={dx + 1.15} />
+      {/* ящики, фляги, лавка с урной, «Жигули» */}
+      {[[5.6, 0.2, -2.4, 0.2], [5.65, 0.6, -2.45, -0.1], [6.3, 0.2, -2.2, 0.4]].map(([x, y, z, r], i) => <Box key={i} p={[x, y, z]} s={[0.6, 0.4, 0.45]} c={i % 2 ? "#6a5236" : "#7a6040"} r={[0, r, 0]} />)}
+      {[4.8, 5.15].map((x) => <Cyl key={x} p={[x, 0.38, -2.6]} r={0.16} r2={0.12} h={0.76} c="#a7aaa6" seg={14} />)}
+      <Bench p={[-3.2, 0, -1.6]} snow />
+      <Urn p={[-1.9, 0, -1.5]} seed="shopU" />
+      <Zhiga p={[6.2, 0, 2.6]} rot={-0.25} c="#6d7a86" />
+      <StreetLamp p={[-4.6, 0, 0.6]} i={6} />
+      <Kiosk p={[-8.5, 0, -1]} rot={0.4} />
+      {[[-9, -4, 8], [9, -4, 9], [-12, 2, 7], [11, 1, 7.5]].map(([x, z, h], i) => <Birch key={i} p={[x, 0, z]} h={h} seed={`s${i}`} />)}
+      <PanelHouse p={[-6, 0, -26]} sections={4} floors={9} seed="sh1" lit={0.3} rot={0.15} />
+      <PanelHouse p={[18, 0, -22]} sections={3} floors={5} seed="sh2" lit={0.25} rot={-0.35} tone="#aaa293" />
+    </group>
+  );
+};
+
 const Garages = ({ t, winter = false }: { t: number; winter?: boolean }) => {
   const as = winter ? MT("snowG", snowTex("snowG")) : MT("asph", asphaltTex("asph"));
   const cols = ["#5f4a3c", "#4d5a48", "#4b5866", "#6b604c", "#5e4038", "#4d5a48", "#7a6a4a", "#4b5866"];
@@ -1029,7 +1188,7 @@ const Cam = ({ pos, tgt, fov }: { pos: V3; tgt: V3; fov: number }) => {
 export type WorldProps = { loc: Loc; light: Light; t: number; pos: V3; tgt: V3; fov: number; hh?: number; mm?: number; poster?: boolean; staticOn?: number; flicker?: number; winter?: boolean };
 export const World = ({ loc, light, t, pos, tgt, fov, hh = 19, mm = 20, poster = true, staticOn = 0, flicker = 0, winter = false }: WorldProps) => {
   const L = LIGHT[light];
-  const outdoor = loc === "porch" || loc === "garages" || loc === "city";
+  const outdoor = loc === "porch" || loc === "garages" || loc === "city" || loc === "shop";
   const sc = loc === "city" ? 80 : 22;
   return (
     <>
@@ -1043,6 +1202,7 @@ export const World = ({ loc, light, t, pos, tgt, fov, hh = 19, mm = 20, poster =
       <Cam pos={pos} tgt={tgt} fov={fov} />
       {loc === "foyer" && <Foyer t={t} hh={hh} mm={mm} poster={poster} staticOn={staticOn} flicker={flicker} night={light === "night" || light === "dusk"} />}
       {loc === "porch" && <Porch t={t} />}
+      {loc === "shop" && <Shop t={t} />}
       {loc === "garages" && <Garages t={t} winter={winter} />}
       {loc === "city" && <City t={t} />}
       {loc === "kamorka" && <Kamorka t={t} flicker={flicker} />}

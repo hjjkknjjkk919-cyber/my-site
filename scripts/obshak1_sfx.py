@@ -20,11 +20,18 @@ gen("thump", "sine=f=48:d=0.5", "afade=t=out:d=0.45,volume=1.6", 0.5)
 gen("beat", "sine=f=52:d=0.22", "afade=t=out:d=0.2,volume=1.8,lowpass=f=150", 0.22)
 gen("crunch", "anoisesrc=c=pink:a=0.9:d=0.2", "bandpass=f=1800:w=1500,afade=t=in:d=0.01,afade=t=out:st=0.05:d=0.15", 0.2)
 gen("lid", "sine=f=1900:d=0.4", "vibrato=f=30:d=0.6,afade=t=out:d=0.38,volume=0.4", 0.4)
+gen("creak", "sine=f=330:d=0.6", "vibrato=f=12:d=0.9,tremolo=f=25:d=0.7,bandpass=f=700:w=500,afade=t=in:d=0.08,afade=t=out:st=0.3:d=0.3,volume=0.5", 0.6)
+gen("slam", "anoisesrc=c=brown:a=0.9:d=0.25", "lowpass=f=600,afade=t=in:d=0.005,afade=t=out:st=0.03:d=0.2,aecho=0.6:0.4:25:0.3", 0.25)
 gen("sniff", "anoisesrc=c=pink:a=0.5:d=0.35", "bandpass=f=2500:w=1500,afade=t=in:d=0.12,afade=t=out:st=0.15:d=0.2", 0.35)
 ev = [("lid", 0.25, 0.5), ("thump", word(0, "иначе"), 0.6), ("thump", word(2, "запомни"), 0.8)]
 ev += [("crunch", L[3] + 0.2 + k * 0.45, 0.35) for k in range(5)]
 ev += [("crunch", L[4] + 0.1 + k * 0.5, 0.25) for k in range(3)]
 ev += [("sniff", L[5] + 0.1, 0.5), ("sniff", word(5, "вернул") - 0.4, 0.4), ("thump", word(7, "кто"), 0.9)]
+# дверь «Продуктов»: цикл SHOP_P как в World3D (чётный — вход, ph 0.72; нечётный — выход, ph 0.1)
+P = 2.7
+for n in range(int(L[4] / P) - 1, int(L[6] / P) + 2):
+    to = (n + (0.72 if n % 2 == 0 else 0.1) - 0.15) * P
+    if L[4] - 0.1 <= to <= L[6] - 0.3: ev += [("creak", to, 0.35), ("slam", to + 0.3 * P, 0.4)]
 hb = W["total"] - 0.4
 ev += [(("beat"), hb + k * 0.8 + d, 0.9) for k in range(5) for d in (0, 0.22)]
 ins, flt = [], []
