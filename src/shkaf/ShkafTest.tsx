@@ -1,7 +1,7 @@
 import React from "react";
 import { AbsoluteFill, useCurrentFrame } from "remotion";
 import { MONT } from "../pelmeni/kit";
-import { DimaD, RimDefs, ValeraD } from "./chars2";
+import { DimaFlat, RimCold, RimDefs, ValeraBlack } from "./chars2";
 
 /* «Сосед в шкафу» — пробные кадры графики: простой плоский 2D, тёмная грязная кухня (кадр 0) и комната (кадр 1). */
 const FLOOR = 1560;
@@ -311,18 +311,19 @@ export const ShkafTest = () => {
           </linearGradient>
         </defs>
         <RimDefs />
+        <RimCold />
         {kitchen ? <Kitchen /> : <Room />}
         <BgGrade />
         {kitchen ? (
           <>
-            <ValeraD id="vk" x={900} y={FLOOR - 150} s={0.9} t={t} flip lean={8} R={{ w: [210, -960], item: <g transform="scale(-1 1)"><Kiriki s={1.3} /></g> }} L={{ w: [-118, -470] }} talk={0.1} lid={0.5} look={1} />
-            <DimaD x={290} y={FLOOR + 40} s={1.08} t={t} R={{ w: [170, -1010], item: <Kiriki empty /> }} L={{ w: [-150, -520] }} mouth="open" rage={0.9} fear={0} look={[0.7, -0.3]} />
+            <ValeraBlack id="vk" x={880} y={FLOOR - 150} s={0.9} t={t} flip lean={10} R={{ w: [270, -800], item: <g transform="scale(-1 1)"><Kiriki s={1.3} /></g> }} L={{ w: [-118, -470] }} talk={0} look={1} />
+            <DimaFlat x={300} y={FLOOR + 40} s={1.35} t={t} R={{ w: [130, -760], item: <Kiriki empty /> }} L={{ w: [-130, -380] }} mouth={1} rage={0.9} look={0.8} />
             <Sub who="ДИМА" text="КИРИКОВ НЕ ОСТАЛОСЬ!!" />
           </>
         ) : (
           <>
-            <ValeraD id="vr" x={180} y={FLOOR - 140} s={0.9} t={t} lean={12} R={{ w: [300, -1160] }} L={{ w: [-118, -470] }} talk={0.7} lid={0.4} look={1} />
-            <DimaD x={520} y={FLOOR + 40} s={1.08} t={t} flip R={{ w: [150, -960], item: <g transform="scale(-1 1)"><Phone /></g> }} L={{ w: [-140, -540] }} mouth="open" rage={0.6} fear={0.1} look={[0.6, 0]} />
+            <ValeraBlack id="vr" x={180} y={FLOOR - 140} s={0.9} t={t} lean={12} R={{ w: [300, -1160] }} L={{ w: [-118, -470] }} talk={0.8} look={1} />
+            <DimaFlat x={540} y={FLOOR + 40} s={1.35} t={t} flip R={{ w: [120, -740], item: <g transform="scale(-1 1)"><Phone /></g> }} L={{ w: [-120, -400] }} mouth={0.9} rage={0.6} look={0.6} />
             <Sub who="ВАЛЕРА" text="ЗДРАВСТВУЙТЕ, ЛЮДМИЛА ПЕТРОВНА" />
           </>
         )}

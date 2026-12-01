@@ -171,3 +171,151 @@ export const ValeraD = ({ x, y, s = 1, t, flip = false, L, R, talk = 0, lid = 0.
     </g>
   );
 };
+
+/* ═══ v3: Дима попроще (плоский мультяшный) и Валера — чёрный силуэт с белыми глазами ═══ */
+export const RimCold = () => (
+  <defs>
+    <filter id="rimCold" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="-4" dy="-3" stdDeviation="2" floodColor="#b8c4d8" floodOpacity="0.5" />
+      <feDropShadow dx="0" dy="0" stdDeviation="18" floodColor="#000" floodOpacity="0.7" />
+    </filter>
+    <filter id="eyeGlow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="6" result="b" />
+      <feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge>
+    </filter>
+  </defs>
+);
+
+const FlatShoe = () => <path d="M-22 -18 C-22 -34 20 -34 40 -20 C58 -14 62 4 50 8 L-22 8 C-28 8 -28 -10 -22 -18 Z" fill="#2a2c30" {...O} />;
+
+/** Дима v3: круглая голова, глаза-овалы с точками-зрачками (в clipPath), простая куртка #3b4d63. */
+export const DimaFlat = ({ x, y, s = 1, t, flip = false, L, R, mouth = 1, rage = 0, look = 0 }: { x: number; y: number; s?: number; t: number; flip?: boolean; L: Wrist; R: Wrist; mouth?: number; rage?: number; look?: number }) => {
+  const JK = "#3b4d63";
+  const JK_SH = "#2a384a";
+  const SKIN = "#f2c7a0";
+  const HAIR = "#3a2618";
+  const br = Math.sin(t * 3.1) * 3;
+  const shY = -560 + br;
+  const m = Math.max(0, Math.min(1, mouth));
+  return (
+    <g transform={`translate(${x} ${y}) scale(${flip ? -s : s} ${s})`} filter="url(#rimLight)">
+      <ellipse cx={6} cy={4} rx={90} ry={12} fill="#000" opacity={0.4} />
+      {[-1, 1].map((d) => (
+        <LegIK key={d} hip={[d * 32, -300]} ankle={[d * 38, -24]} l1={146} l2={136} r={[30, 26, 22]} c1="#2f4566" c2="#2f4566" foot={<FlatShoe />} />
+      ))}
+      <ArmIK sh={[-78, shY + 18]} wrist={L.w} l1={120} l2={112} r={[22, 19, 16]} c1={JK_SH} c2={JK_SH} hand={(world) => <HumanHand skin={SKIN} world={world} item={L.item} s={1.1} />} />
+      {/* куртка: простой силуэт, молния, тень */}
+      <path d={`M-84 ${shY + 8} C-98 -480 -96 -360 -88 -296 L88 -296 C96 -360 98 -480 84 ${shY + 8} C56 ${shY - 18} -56 ${shY - 18} -84 ${shY + 8} Z`} fill={JK} {...O} />
+      <path d={`M44 ${shY - 6} C76 -480 80 -360 76 -296 L88 -296 C96 -360 98 -480 84 ${shY + 8} Z`} fill={JK_SH} />
+      <path d={`M0 ${shY - 6} V-296`} stroke={JK_SH} strokeWidth={5} />
+      <path d="M-88 -318 H88" stroke={JK_SH} strokeWidth={10} />
+      {/* голова */}
+      <g transform={`translate(0 ${-690 + br}) rotate(${rage * Math.sin(t * 40) * 2})`}>
+        <path d="M-14 120 V150 H14 V120 Z" fill={SKIN} {...O} strokeWidth={4} />
+        <ellipse cx={-92} cy={10} rx={18} ry={24} fill={SKIN} {...O} />
+        <ellipse cx={92} cy={10} rx={18} ry={24} fill={SKIN} {...O} />
+        <ellipse cx={0} cy={0} rx={94} ry={108} fill={SKIN} {...O} />
+        <ellipse cx={-52} cy={42} rx={18} ry={10} fill="#e89a86" opacity={0.6 + rage * 0.4} />
+        <ellipse cx={52} cy={42} rx={18} ry={10} fill="#e89a86" opacity={0.6 + rage * 0.4} />
+        {/* волосы: торчащая чёлка */}
+        <path d="M-96 -20 C-104 -90 -60 -128 0 -126 C62 -128 104 -90 96 -20 C84 -52 70 -60 56 -62 L48 -40 L34 -66 L14 -44 L2 -70 L-18 -46 L-30 -70 L-48 -44 L-60 -64 C-76 -58 -88 -46 -96 -20 Z" fill={HAIR} {...O} />
+        {/* глаза в clipPath */}
+        <defs>
+          {[-1, 1].map((d) => <clipPath key={d} id={`dfe${d}${x}`}><ellipse cx={d * 34} cy={-2} rx={22} ry={26} /></clipPath>)}
+        </defs>
+        {[-1, 1].map((d) => (
+          <g key={d}>
+            <ellipse cx={d * 34} cy={-2} rx={22} ry={26} fill="#fff" />
+            <g clipPath={`url(#dfe${d}${x})`}>
+              <circle cx={d * 34 + look * 8} cy={2} r={rage > 0.5 ? 6 : 9} fill={LINE} />
+              <rect x={d * 34 - 24} y={-30} width={48} height={rage * 9} fill={SKIN} />
+            </g>
+            <ellipse cx={d * 34} cy={-2} rx={22} ry={26} fill="none" stroke={LINE} strokeWidth={4} />
+            {/* брови: злые домиком к переносице */}
+            <path d={`M${d * 14} ${-34 + rage * 6} L${d * 56} ${-46 - rage * 6}`} stroke={HAIR} strokeWidth={10} strokeLinecap="round" />
+          </g>
+        ))}
+        <path d="M-4 18 Q6 30 -4 36" stroke={LINE} strokeWidth={4} fill="none" strokeLinecap="round" />
+        {/* рот: орёт */}
+        {m > 0.1 ? (
+          <g>
+            <path d={`M-40 ${54} C-30 ${48} 30 ${48} 40 ${54} C42 ${54 + 50 * m} 22 ${62 + 52 * m} 0 ${62 + 52 * m} C-22 ${62 + 52 * m} -42 ${54 + 50 * m} -40 54 Z`} fill="#4a1414" {...O} strokeWidth={4} />
+            <path d="M-34 56 C-20 52 20 52 34 56 L32 66 C18 62 -18 62 -32 66 Z" fill="#fff" />
+            <ellipse cx={0} cy={54 + 42 * m} rx={20} ry={9 * m} fill="#c45a5a" />
+          </g>
+        ) : (
+          <path d="M-24 64 Q0 58 24 64" stroke={LINE} strokeWidth={5} fill="none" strokeLinecap="round" />
+        )}
+        {rage > 0.3 && (
+          <g transform="translate(66 -86) scale(0.9)">
+            {[0, 90, 180, 270].map((a) => <path key={a} transform={`rotate(${a})`} d="M4 -18 Q4 -4 18 -4" stroke="#d32f2f" strokeWidth={7} fill="none" strokeLinecap="round" />)}
+          </g>
+        )}
+      </g>
+      <ArmIK sh={[78, shY + 18]} wrist={R.w} l1={120} l2={112} r={[23, 19, 16]} c1={JK} c2={JK} hand={(world) => <HumanHand skin={SKIN} world={world} item={R.item} s={1.1} mirror />} />
+    </g>
+  );
+};
+
+/** Валера v3: полностью чёрный высокий силуэт, рваные края, белые светящиеся глаза; пальцы длинные, без когтей. */
+export const ValeraBlack = ({ x, y, s = 1, t, flip = false, L, R, talk = 0, look = 0, lean = 6, squint = 0, id = "vb" }: { x: number; y: number; s?: number; t: number; flip?: boolean; L: Wrist; R: Wrist; talk?: number; look?: number; lean?: number; squint?: number; id?: string }) => {
+  const B = "#060607";
+  const B2 = "#141418";
+  const br = Math.sin(t * 1.7) * 5;
+  const shY = -1110 + br;
+  const mo = Math.max(0, talk) * 40;
+  return (
+    <g transform={`translate(${x} ${y}) scale(${flip ? -s : s} ${s})`} filter="url(#rimCold)">
+      <ellipse cx={10} cy={4} rx={120} ry={14} fill="#000" opacity={0.55} />
+      {[-1, 1].map((d) => (
+        <LegIK key={d} hip={[d * 30, -640]} ankle={[d * 46, -22]} l1={330} l2={300} r={[22, 16, 12]} c1={B} c2={B}
+          foot={<path d="M-12 -6 C-16 -20 10 -22 40 -14 C70 -8 84 4 70 8 L-12 8 Z" fill={B} stroke="#000" strokeWidth={4} />} />
+      ))}
+      <g transform={`rotate(${lean} 0 -640)`}>
+        <ArmIK sh={[-84, shY + 30]} wrist={L.w} l1={340} l2={310} r={[18, 14, 11]} c1={B} c2={B} hand={(world) => <DemonHand color={B2} world={world} item={L.item} s={1.6} />} />
+        {/* туловище: худое, рваный подол */}
+        <path d={`M-92 ${shY + 20} C-110 -960 -96 -800 -78 -640 L-60 -600 L-40 -650 L-22 -590 L0 -640 L22 -596 L44 -646 L64 -604 L78 -640 C96 -800 110 -960 92 ${shY + 20} C60 ${shY - 16} -60 ${shY - 16} -92 ${shY + 20} Z`} fill={B} stroke="#000" strokeWidth={4} />
+        {/* рёбра еле видны */}
+        {[0, 1, 2, 3].map((i) => <path key={i} d={`M-50 ${-1000 + i * 40} Q0 ${-980 + i * 40} 50 ${-1000 + i * 40}`} stroke={B2} strokeWidth={6} fill="none" />)}
+        {/* шея */}
+        <path d={`M-18 ${shY + 6} C-20 ${shY - 50} -14 ${shY - 100} -10 ${shY - 130} L10 ${shY - 130} C14 ${shY - 100} 20 ${shY - 50} 18 ${shY + 6} Z`} fill={B} />
+        {/* голова: вытянутая, клочья «волос» */}
+        <g transform={`translate(8 ${shY - 270}) rotate(${look * 5})`}>
+          {Array.from({ length: 9 }, (_, i) => {
+            const a = -150 + i * 15;
+            const r = 120;
+            const hx = Math.cos((a * Math.PI) / 180) * r * 0.8;
+            const hy = Math.sin((a * Math.PI) / 180) * r;
+            return <path key={i} d={`M${hx * 0.7} ${hy * 0.7} Q${hx * 1.1} ${hy * 1.05} ${hx * 1.25 + Math.sin(t * 2 + i) * 4} ${hy * 1.2 + 30}`} stroke={B} strokeWidth={14} strokeLinecap="round" fill="none" />;
+          })}
+          <path d="M-84 -30 C-92 -120 -50 -150 0 -150 C52 -150 94 -120 86 -30 C80 50 50 130 0 140 C-50 130 -78 50 -84 -30 Z" fill={B} stroke="#000" strokeWidth={4} />
+          {/* белые глаза */}
+          <defs>
+            {[-1, 1].map((d) => <clipPath key={d} id={`${id}w${d}`}><ellipse cx={d * 36} cy={-14} rx={26} ry={34} transform={`rotate(${d * -14} ${d * 36} -14)`} /></clipPath>)}
+          </defs>
+          <g filter="url(#eyeGlow)">
+            {[-1, 1].map((d) => (
+              <g key={d}>
+                <ellipse cx={d * 36} cy={-14} rx={26} ry={34} transform={`rotate(${d * -14} ${d * 36} -14)`} fill="#f4f6fa" />
+                <g clipPath={`url(#${id}w${d})`}>
+                  <circle cx={d * 36 + look * 9} cy={-8} r={2.5} fill="#000" />
+                  <rect x={d * 36 - 30} y={-50} width={60} height={squint * 60} fill={B} />
+                </g>
+              </g>
+            ))}
+          </g>
+          {/* рот: тонкая белая щель или открытая пасть с неровными зубами */}
+          {mo > 3 ? (
+            <g>
+              <path d={`M-40 70 Q0 ${60} 40 70 Q30 ${80 + mo} 0 ${84 + mo} Q-30 ${80 + mo} -40 70 Z`} fill="#000" stroke="#d8dce4" strokeWidth={3} />
+              {[-28, -14, 0, 14, 28].map((tx, i) => <path key={i} d={`M${tx - 5} ${68 + Math.abs(tx) * 0.1} l5 ${8 + (i % 2) * 4} l5 ${-8 - (i % 2) * 4} Z`} fill="#e8ecf2" />)}
+            </g>
+          ) : (
+            <path d="M-38 74 Q-10 82 0 76 Q14 70 38 80" stroke="#d8dce4" strokeWidth={3.5} fill="none" strokeLinecap="round" />
+          )}
+        </g>
+        <ArmIK sh={[84, shY + 30]} wrist={R.w} l1={340} l2={310} r={[18, 14, 11]} c1={B} c2={B} hand={(world) => <DemonHand color={B2} world={world} item={R.item} s={1.6} mirror />} />
+      </g>
+    </g>
+  );
+};
