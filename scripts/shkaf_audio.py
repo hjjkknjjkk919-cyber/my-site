@@ -11,7 +11,7 @@ from hyper_audio import post, clean, dur, envelope, API, HDR  # noqa: E402
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "public/audio/shkaf"
 OUT.mkdir(parents=True, exist_ok=True)
-VJ = OUT / "voices.json"  # dima — голос dn9HtxgDwCH96MVX9iAO, выбран пользователем
+VJ = OUT / "voices.json"  # dima — голос dWNEQ4rqRY6thcusuDyq, выбран пользователем
 
 DESIGN = {
     "valera": ("Shkaf Valera", "Very deep velvety bass male voice, about 45 years old, extremely slow and flat, completely emotionless deadpan delivery. "
