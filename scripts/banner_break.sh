@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Рекламная пауза-вставка в готовый ролик без перерендера: в момент T кадр замирает (приглушён и размыт),
-# поверх — баннер с хромакеем (25% высоты кадра, по центру), играет звук баннера; потом ролик продолжается.
+# поверх — баннер с хромакеем во всю ширину 1080 (по центру по высоте), играет звук баннера; потом ролик продолжается.
 # usage: scripts/banner_break.sh in.mp4 out.mp4 T banner.mp4
 set -euo pipefail
 IN="$1"; OUT="$2"; T="$3"; B="$4"
 BD=$(ffprobe -v error -show_entries format=duration -of default=nw=1:nk=1 "$B")
-BH=480; BW=$(python3 -c "print(int(round($BH*1920/1008/2))*2)"); BX=$(( (1080-BW)/2 )); BY=720
+BW=1080; BH=$(python3 -c "print(int(round($BW*1008/1920/2))*2)"); BX=0; BY=$(( (1920-BH)/2 ))
 ffmpeg -loglevel error -y -i "$IN" -i "$B" -filter_complex "
 [0:v]trim=0:$T,setpts=PTS-STARTPTS[va];
 [0:v]trim=start=$T,setpts=PTS-STARTPTS[vc];
