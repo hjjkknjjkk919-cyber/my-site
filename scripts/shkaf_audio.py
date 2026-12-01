@@ -78,6 +78,14 @@ LINES = [
     ("tema", "[deadpan] [approving] Вежливый."),
     ("tema", "[deadpan] [nodding] Бывают."),
     ("tema", "[deadpan] [unimpressed] Красиво."),
+    # v48–v54: ещё реплики Тёмы
+    ("tema", "[deadpan] [casual] Здарова."),
+    ("tema", "[deadpan] [nodding] Жиза."),
+    ("tema", "[deadpan] [sarcastic] Детектив, блин."),
+    ("tema", "[deadpan] [interested] О, с хреном. Мои любимые."),
+    ("tema", "[deadpan] [lazy] Дай попробовать."),
+    ("tema", "[deadpan] [calm] Щас узнаем."),
+    ("tema", "[deadpan] [unbothered] А я тогда на антресоли."),
 ]
 CALM = {27, 28, 29, 31, 32, 33, 34, 35}  # без префикса ора
 STAB = {"tema": 0.5, "narrator": 0.5, "dima": 0.5, "valera": 0.5, "mama": 0.5}
