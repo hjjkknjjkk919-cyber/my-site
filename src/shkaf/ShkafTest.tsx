@@ -2,6 +2,7 @@ import React from "react";
 import { AbsoluteFill, useCurrentFrame } from "remotion";
 import { MONT } from "../pelmeni/kit";
 import { DimaFlat, RimCold, RimDefs, ValeraBlack } from "./chars2";
+import { Room3D, ppm, proj } from "./Room3D";
 
 /* «Сосед в шкафу» — пробные кадры графики: простой плоский 2D, тёмная грязная кухня (кадр 0) и комната (кадр 1). */
 const FLOOR = 1560;
@@ -329,10 +330,37 @@ const Sub = ({ text, who }: { text: string; who: string }) => (
   </g>
 );
 
+/** комната в 3D: персонажи стоят/сидят в точках пола, масштаб — по реальному росту на своей глубине */
+const ROOM_V = { x: -0.75, z: -1.95 }; // Валера у распахнутого шкафа
+const ROOM_D = { x: 0.6, z: -0.6 }; // Дима сидит на краю кровати (сиденье 0.32 м)
+const RoomShot = ({ t }: { t: number }) => {
+  const sV = (ppm(ROOM_V.x, ROOM_V.z) * 2.4) / 1500;
+  const [vx, vy] = proj(ROOM_V.x, 0, ROOM_V.z);
+  const sD = (ppm(ROOM_D.x, ROOM_D.z) * 1.75) / 830;
+  const [dx] = proj(ROOM_D.x, 0.32, ROOM_D.z);
+  const [, dy] = proj(ROOM_D.x - 0.375, 0, ROOM_D.z);
+  return (
+    <AbsoluteFill style={{ background: "#0c0b08" }}>
+      <Room3D />
+      <AbsoluteFill>
+        <svg viewBox="0 0 1080 1920" width={1080} height={1920}>
+          <RimDefs />
+          <RimCold />
+          <ValeraBlack id="vr" x={vx} y={vy} s={sV} t={t} lean={6} R={{ w: [300, -1160] }} L={{ w: [-118, -470] }} talk={0.8} look={1} />
+          <DimaFlat x={dx} y={dy} s={sD} t={t} sit={1} flip R={{ w: [120, -740], item: <g transform="scale(-1 1)"><Phone /></g> }} L={{ w: [-120, -400] }} mouth={0} rage={0} look={1} />
+          <Sub who="ВАЛЕРА" text="ЗДРАВСТВУЙТЕ, ЛЮДМИЛА ПЕТРОВНА" />
+        </svg>
+      </AbsoluteFill>
+      <Film />
+    </AbsoluteFill>
+  );
+};
+
 export const ShkafTest = () => {
   const f = useCurrentFrame();
   const kitchen = f === 0;
   const t = 1.3;
+  if (!kitchen) return <RoomShot t={t} />;
   return (
     <AbsoluteFill style={{ background: "#0c0b08" }}>
       <svg viewBox="0 0 1080 1920" width={1080} height={1920}>

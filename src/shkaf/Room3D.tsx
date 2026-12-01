@@ -1,0 +1,227 @@
+import React, { useLayoutEffect, useMemo } from "react";
+import * as THREE from "three";
+import { useThree } from "@react-three/fiber";
+import { Edges } from "@react-three/drei";
+import { ThreeCanvas } from "@remotion/three";
+
+/* «Сосед в шкафу» — комната в 3D (метры). x: лево→право, y: вверх, z: к камере.
+   Комната 4 × 6.2 м, потолок 2.7 м. Персонажи — плоские SVG поверх, ставятся через proj() по точкам пола. */
+export const RW = 1.5, RZ0 = -3.2, RZ1 = 4.6, RH = 2.7;
+const CAM = { pos: [-1.2, 1.5, 4.2] as const, look: [0.22, 0.95, -2.0] as const, fov: 56 };
+const W = 1080, H = 1920;
+const LINE = "#16120e";
+
+const cam = (() => {
+  const c = new THREE.PerspectiveCamera(CAM.fov, W / H, 0.05, 50);
+  c.position.set(...CAM.pos);
+  c.lookAt(...CAM.look);
+  c.updateProjectionMatrix();
+  c.updateMatrixWorld(true);
+  return c;
+})();
+/** мировая точка → пиксели кадра 1080×1920 */
+export const proj = (x: number, y: number, z: number): [number, number] => {
+  const v = new THREE.Vector3(x, y, z).project(cam);
+  return [((v.x + 1) / 2) * W, ((1 - v.y) / 2) * H];
+};
+/** пикселей на метр по вертикали в точке пола (x, z) */
+export const ppm = (x: number, z: number) => proj(x, 0, z)[1] - proj(x, 1, z)[1];
+
+const CamRig = () => {
+  const { camera } = useThree();
+  useLayoutEffect(() => {
+    const c = camera as THREE.PerspectiveCamera;
+    c.fov = CAM.fov;
+    c.position.set(...CAM.pos);
+    c.lookAt(...CAM.look);
+    c.updateProjectionMatrix();
+  }, [camera]);
+  return null;
+};
+
+const tex = (w: number, h: number, draw: (g: CanvasRenderingContext2D) => void, rep: [number, number] = [1, 1]) => {
+  const cv = document.createElement("canvas");
+  cv.width = w;
+  cv.height = h;
+  draw(cv.getContext("2d")!);
+  const t = new THREE.CanvasTexture(cv);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(...rep);
+  t.anisotropy = 8;
+  return t;
+};
+
+/** коробка с тёмной обводкой (как в 2D-стиле) */
+const Box = ({ p, s, c, e = true, emissive, ei = 0, map, rot }: { p: [number, number, number]; s: [number, number, number]; c: string; e?: boolean; emissive?: string; ei?: number; map?: THREE.Texture; rot?: [number, number, number] }) => (
+  <mesh position={p} rotation={rot} castShadow receiveShadow>
+    <boxGeometry args={s} />
+    <meshStandardMaterial color={c} roughness={0.92} emissive={emissive ?? "#000"} emissiveIntensity={ei} map={map} />
+    {e && <Edges color={LINE} lineWidth={2.2} threshold={20} />}
+  </mesh>
+);
+const Plane = ({ p, s, c, rot, map, emissive, ei = 0, e = false }: { p: [number, number, number]; s: [number, number]; c: string; rot?: [number, number, number]; map?: THREE.Texture; emissive?: string; ei?: number; e?: boolean }) => (
+  <mesh position={p} rotation={rot} receiveShadow>
+    <planeGeometry args={s} />
+    <meshStandardMaterial color={c} roughness={0.95} map={map} emissive={emissive ?? "#000"} emissiveIntensity={ei} />
+    {e && <Edges color={LINE} lineWidth={2.2} />}
+  </mesh>
+);
+
+const useTextures = () =>
+  useMemo(() => {
+    const wall = tex(256, 256, (g) => {
+      g.fillStyle = "#4e4834";
+      g.fillRect(0, 0, 256, 256);
+      g.fillStyle = "#575038";
+      for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) {
+        const x = i * 64 + (j % 2) * 32 + 16, y = j * 64 + 16;
+        g.beginPath(); g.moveTo(x, y - 12); g.lineTo(x + 9, y); g.lineTo(x, y + 12); g.lineTo(x - 9, y); g.fill();
+      }
+      g.fillStyle = "rgba(40,30,10,0.12)";
+      for (let k = 0; k < 6; k++) { g.beginPath(); g.arc(Math.random() * 256, Math.random() * 256, 20 + Math.random() * 40, 0, 7); g.fill(); }
+    }, [4, 3]);
+    const floor = tex(512, 512, (g) => {
+      for (let i = 0; i < 8; i++) {
+        g.fillStyle = i % 2 ? "#5a4228" : "#634a2e";
+        g.fillRect(i * 64, 0, 64, 512);
+        g.fillStyle = "#3a2a18";
+        g.fillRect(i * 64, 0, 3, 512);
+        g.fillRect(i * 64, ((i * 137) % 512), 64, 3);
+      }
+    }, [3, 5]);
+    const carpet = tex(512, 340, (g) => {
+      g.fillStyle = "#7a2626"; g.fillRect(0, 0, 512, 340);
+      g.strokeStyle = "#c9a24a"; g.lineWidth = 8; g.strokeRect(18, 18, 476, 304);
+      g.strokeStyle = "#3a5a6a"; g.lineWidth = 10; g.strokeRect(36, 36, 440, 268);
+      const dia = (k: number, f: string, s: string) => { g.beginPath(); g.moveTo(256, 170 - 130 * k); g.lineTo(256 + 200 * k, 170); g.lineTo(256, 170 + 130 * k); g.lineTo(256 - 200 * k, 170); g.closePath(); g.fillStyle = f; g.fill(); g.strokeStyle = s; g.lineWidth = 6; g.stroke(); };
+      dia(1, "#3a5a6a", "#c9a24a"); dia(0.65, "#7a2626", "#e3c87a"); dia(0.3, "#c9a24a", LINE);
+      g.fillStyle = "#e3c87a";
+      [[90, 80], [422, 80], [90, 260], [422, 260]].forEach(([x, y]) => { g.beginPath(); g.moveTo(x, y - 18); g.lineTo(x + 18, y); g.lineTo(x, y + 18); g.lineTo(x - 18, y); g.fill(); });
+    });
+    const rug = tex(256, 256, (g) => {
+      g.fillStyle = "#5a2a2a"; g.beginPath(); g.arc(128, 128, 126, 0, 7); g.fill();
+      g.strokeStyle = "#c9a24a"; g.lineWidth = 6; g.beginPath(); g.arc(128, 128, 100, 0, 7); g.stroke();
+      g.beginPath(); g.arc(128, 128, 60, 0, 7); g.stroke();
+    });
+    const night = tex(128, 256, (g) => {
+      const gr = g.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, "#1a2a4a"); gr.addColorStop(1, "#2e3e5a");
+      g.fillStyle = gr; g.fillRect(0, 0, 128, 256);
+      g.fillStyle = "#e8e4c8"; g.beginPath(); g.arc(88, 60, 14, 0, 7); g.fill();
+      g.fillStyle = "#141c2c"; g.fillRect(0, 170, 40, 86); g.fillRect(50, 150, 46, 106); g.fillRect(100, 185, 28, 71);
+      g.fillStyle = "#e8c86a"; for (let i = 0; i < 9; i++) g.fillRect(6 + (i % 3) * 12 + (i > 5 ? 50 : 0), 180 + Math.floor(i / 3) * 18, 5, 7);
+    });
+    const code = tex(128, 96, (g) => {
+      g.fillStyle = "#173a2a"; g.fillRect(0, 0, 128, 96);
+      g.fillStyle = "#5ad45a"; for (let i = 0; i < 6; i++) g.fillRect(10, 10 + i * 13, 30 + ((i * 37) % 70), 5);
+    });
+    return { wall, floor, carpet, rug, night, code };
+  }, []);
+
+const Scene = () => {
+  const T = useTextures();
+  const midZ = (RZ0 + RZ1) / 2, depth = RZ1 - RZ0;
+  return (
+    <>
+      <CamRig />
+      <color attach="background" args={["#0c0b08"]} />
+      <hemisphereLight args={["#ffe2b0", "#1a120a", 0.16]} />
+      <ambientLight intensity={0.04} color="#ffd9a0" />
+      {/* лампа под абажуром — тёплый мягкий свет */}
+      <pointLight position={[0.2, 2.25, -0.4]} intensity={5} distance={6} decay={1.8} color="#ffc878" castShadow shadow-mapSize={[1024, 1024]} shadow-radius={6} shadow-bias={-0.002} />
+      {/* холодный лунный из окна + зелёный от монитора */}
+      <pointLight position={[0.35, 1.6, RZ0 + 0.4]} intensity={1.6} distance={4} color="#8aa8ff" />
+      <pointLight position={[0.45, 1.1, RZ0 + 0.8]} intensity={0.9} distance={2.2} color="#7ae07a" />
+
+      {/* пол, потолок, стены */}
+      <Plane p={[0, 0, midZ]} s={[RW * 2, depth]} rot={[-Math.PI / 2, 0, 0]} c="#ffffff" map={T.floor} />
+      <Plane p={[0, RH, midZ]} s={[RW * 2, depth]} rot={[Math.PI / 2, 0, 0]} c="#4a4434" />
+      <Plane p={[0, RH / 2, RZ0]} s={[RW * 2, RH]} c="#ffffff" map={T.wall} />
+      <Plane p={[-RW, RH / 2, midZ]} s={[depth, RH]} rot={[0, Math.PI / 2, 0]} c="#e8e0d0" map={T.wall} />
+      <Plane p={[RW, RH / 2, midZ]} s={[depth, RH]} rot={[0, -Math.PI / 2, 0]} c="#e0d8c8" map={T.wall} />
+      {/* плинтусы */}
+      <Box p={[0, 0.05, RZ0 + 0.01]} s={[RW * 2, 0.1, 0.02]} c="#3a2a18" />
+      <Box p={[-RW + 0.01, 0.05, midZ]} s={[0.02, 0.1, depth]} c="#3a2a18" />
+      <Box p={[RW - 0.01, 0.05, midZ]} s={[0.02, 0.1, depth]} c="#3a2a18" />
+
+      {/* круглый ковёр на полу */}
+      <mesh position={[-0.15, 0.006, -0.4]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+        <circleGeometry args={[1.05, 48]} />
+        <meshStandardMaterial map={T.rug} roughness={1} transparent />
+      </mesh>
+
+      <group position={[-0.15, 0, 0]}>
+      {/* окно на задней стене по центру: рама, ночь, шторы, подоконник, батарея */}
+      <Plane p={[0.35, 1.55, RZ0 + 0.01]} s={[1.3, 1.3]} c="#ffffff" map={T.night} emissive="#ffffff" ei={0.18} />
+      <Box p={[0.35, 2.22, RZ0 + 0.04]} s={[1.42, 0.08, 0.08]} c="#d8d2c0" />
+      <Box p={[0.35, 0.88, RZ0 + 0.04]} s={[1.42, 0.08, 0.08]} c="#d8d2c0" />
+      <Box p={[-0.32, 1.55, RZ0 + 0.04]} s={[0.08, 1.42, 0.08]} c="#d8d2c0" />
+      <Box p={[1.02, 1.55, RZ0 + 0.04]} s={[0.08, 1.42, 0.08]} c="#d8d2c0" />
+      <Box p={[0.35, 1.55, RZ0 + 0.04]} s={[0.05, 1.3, 0.05]} c="#d8d2c0" />
+      <Box p={[0.35, 0.82, RZ0 + 0.13]} s={[1.6, 0.05, 0.26]} c="#e0dccc" />
+      <Box p={[-0.47, 1.4, RZ0 + 0.12]} s={[0.36, 1.9, 0.08]} c="#8a5a46" />
+      <Box p={[1.17, 1.4, RZ0 + 0.12]} s={[0.36, 1.9, 0.08]} c="#8a5a46" />
+      <Box p={[0.35, 2.42, RZ0 + 0.1]} s={[2.2, 0.04, 0.04]} c="#3a3020" />
+
+      {/* стол с компом под окном + стул */}
+      <Box p={[0.35, 0.74, RZ0 + 0.45]} s={[1.5, 0.05, 0.7]} c="#7a6444" />
+      <Box p={[-0.35, 0.36, RZ0 + 0.45]} s={[0.05, 0.72, 0.64]} c="#5a4630" />
+      <Box p={[1.05, 0.36, RZ0 + 0.45]} s={[0.05, 0.72, 0.64]} c="#5a4630" />
+      <Box p={[0.82, 0.3, RZ0 + 0.45]} s={[0.22, 0.46, 0.5]} c="#c9c3ad" />
+      <Box p={[0.3, 1.08, RZ0 + 0.3]} s={[0.66, 0.5, 0.08]} c="#c9c3ad" />
+      <Plane p={[0.3, 1.08, RZ0 + 0.35]} s={[0.58, 0.42]} c="#ffffff" map={T.code} emissive="#5ad45a" ei={0.5} />
+      <Box p={[0.3, 0.8, RZ0 + 0.32]} s={[0.12, 0.1, 0.1]} c="#a8a28c" />
+      <Box p={[0.3, 0.78, RZ0 + 0.6]} s={[0.5, 0.025, 0.16]} c="#d8d2c4" />
+      <Box p={[0.3, 0.48, RZ0 + 1.1]} s={[0.46, 0.06, 0.44]} c="#2a2a32" />
+      <Box p={[0.3, 0.78, RZ0 + 1.32]} s={[0.46, 0.56, 0.06]} c="#2a2a32" />
+      <Box p={[0.3, 0.24, RZ0 + 1.1]} s={[0.06, 0.44, 0.06]} c="#16120e" />
+
+      </group>
+      <group position={[-0.4, 0, 0]}>
+      {/* тумба с теликом в правом дальнем углу */}
+      <Box p={[1.62, 0.3, RZ0 + 0.35]} s={[0.66, 0.6, 0.5]} c="#5a4026" />
+      <Box p={[1.62, 0.86, RZ0 + 0.35]} s={[0.56, 0.48, 0.44]} c="#2a2a2a" />
+      <Plane p={[1.6, 0.88, RZ0 + 0.58]} s={[0.4, 0.32]} c="#9ec5ff" emissive="#9ec5ff" ei={0.8} />
+
+      </group>
+      <group position={[RW - 2, 0, -1.5]}>
+      {/* кровать вдоль правой стены ближе к нам: каркас, матрас, одеяло, подушка, спинка */}
+      <Box p={[1.5, 0.11, 0.7]} s={[1.0, 0.22, 2.0]} c="#5a3c22" />
+      <Box p={[1.5, 0.27, 0.7]} s={[0.96, 0.1, 1.96]} c="#e4ddc9" />
+      <Box p={[1.48, 0.335, 0.92]} s={[1.02, 0.04, 1.5]} c="#3a6a8a" />
+      <Box p={[0.99, 0.2, 0.92]} s={[0.02, 0.28, 1.5]} c="#2e5672" />
+      <Box p={[1.55, 0.37, -0.1]} s={[0.7, 0.1, 0.34]} c="#f6f2e6" />
+      <Box p={[1.5, 0.5, -0.32]} s={[1.0, 1.0, 0.06]} c="#5a3c22" />
+      {/* большой ковёр на правой стене над кроватью */}
+      <Plane p={[1.98, 1.45, 0.6]} s={[2.6, 1.68]} rot={[0, -Math.PI / 2, 0]} c="#ffffff" map={T.carpet} e />
+
+      </group>
+      <group position={[0.06, 0, 0]} scale={[0.8, 1, 1]}>
+      {/* шкаф Валеры на задней стене слева: дверца распахнута к стене, внутри темно и вешалки */}
+      <Box p={[-1.45, 1.1, RZ0 + 0.3]} s={[1.0, 2.2, 0.6]} c="#5a4026" />
+      <Box p={[-1.45, 1.08, RZ0 + 0.61]} s={[0.86, 2.0, 0.02]} c="#050404" e={false} />
+      {[["#7a3a3a", -1.78], ["#3a5a7a", -1.56], ["#6a6a3a", -1.34], ["#4a4a4a", -1.12]].map(([col, x], i) => (
+        <Box key={i} p={[x as number, 1.45, RZ0 + 0.66]} s={[0.17, 0.75, 0.06]} c={col as string} />
+      ))}
+      <Box p={[-1.95, 1.1, RZ0 + 1.06]} s={[0.04, 2.1, 0.9]} c="#6b4e2e" />
+
+      </group>
+      {/* абажур */}
+      <Box p={[0.2, 2.6, -0.4]} s={[0.02, 0.2, 0.02]} c="#16120e" />
+      <mesh position={[0.2, 2.42, -0.4]}>
+        <cylinderGeometry args={[0.12, 0.3, 0.2, 24, 1, true]} />
+        <meshStandardMaterial color="#5a6a4a" side={THREE.DoubleSide} emissive="#ffd08a" emissiveIntensity={0.15} />
+      </mesh>
+      <mesh position={[0.2, 2.33, -0.4]}>
+        <sphereGeometry args={[0.07, 16, 12]} />
+        <meshBasicMaterial color="#fff0c0" />
+      </mesh>
+    </>
+  );
+};
+
+export const Room3D = () => (
+  <ThreeCanvas width={W} height={H} shadows="soft" dpr={1} gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 0.78, preserveDrawingBuffer: true }}>
+    <Scene />
+  </ThreeCanvas>
+);
