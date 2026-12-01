@@ -60,6 +60,7 @@ def render_range(path_prefix, f0, f1):
     sc = bpy.context.scene
     sc.frame_start, sc.frame_end = f0, f1
     sc.render.filepath = path_prefix
+    sc.render.use_overwrite = False  # докат после перезапуска контейнера: готовые кадры пропускаются
     bpy.ops.render.render(animation=True)
 
 

@@ -61,6 +61,12 @@ if __name__ == "__main__":
     mode = sys.argv[1] if len(sys.argv) > 1 else "still"
     only = sys.argv[sys.argv.index("--only") + 1].split(",") if "--only" in sys.argv else None
     shots = [s for s in shot_list() if not only or s["id"] in only]
+    if mode == "anim":  # докат: готовые mp4 пропускаем, последний (возможно битый) кадр недорендеренного плана удаляем
+        shots = [s for s in shots if not (OUT / "shots" / f"{s['id']}.mp4").exists()]
+        for s in shots:
+            fs = sorted((OUT / "frames" / s["id"]).glob("f_*.jpg"))
+            if fs:
+                fs[-1].unlink()
     (OUT / "shots").mkdir(parents=True, exist_ok=True)
     (OUT / "shotlist.json").write_text(json.dumps(shot_list(), ensure_ascii=False, indent=1))
     with ThreadPoolExecutor(WORKERS) as ex:
