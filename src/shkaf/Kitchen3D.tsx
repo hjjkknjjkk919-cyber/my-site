@@ -1,7 +1,7 @@
 import React, { useMemo } from "react";
 import * as THREE from "three";
 import { ThreeCanvas } from "@remotion/three";
-import { Box, CamCfg, CamRig, makeProj, Plane, tex, View } from "./Room3D";
+import { Box, CamCfg, CamRig, makeProj, paintStreet, Plane, tex, View } from "./Room3D";
 
 /* «Сосед в шкафу» — тёмная обшарпанная кухня в 3D (метры): 2.6 × 6.6 м, потолок 2.6.
    Слева гарнитур (холодильник, плита, мойка, навесные шкафы, фартук-плитка), в глубине окно и стол,
@@ -47,13 +47,7 @@ const useKTex = () =>
       g.fillStyle = "#8a2a2a"; g.fillRect(0, 0, 128, 128);
       g.fillStyle = "#e3c87a"; for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { g.beginPath(); g.arc(16 + i * 32, 16 + j * 32, 5, 0, 7); g.fill(); }
     }, [2, 2]);
-    const night = tex(128, 128, (g) => {
-      g.fillStyle = "#070c1c"; g.fillRect(0, 0, 128, 128);
-      g.fillStyle = "#cfd8ff"; for (let i = 0; i < 20; i++) g.fillRect((i * 53) % 128, (i * 23) % 70, 1.6, 1.6);
-      g.fillStyle = "#e8e4c8"; g.beginPath(); g.arc(90, 34, 10, 0, 7); g.fill();
-      g.fillStyle = "#121a2a"; g.fillRect(0, 84, 46, 44); g.fillRect(56, 70, 40, 58);
-      g.fillStyle = "#e8c86a"; for (let i = 0; i < 6; i++) g.fillRect(8 + (i % 3) * 12 + (i > 2 ? 54 : 0), 92 + (i > 2 ? -8 : 0), 5, 7);
-    });
+    const night = tex(256, 256, (g) => paintStreet(g, 256, 256));
     const kiriki = tex(64, 96, (g) => {
       g.fillStyle = "#e8b42a"; g.fillRect(0, 0, 64, 96);
       g.fillStyle = "#c62a2a"; g.fillRect(0, 30, 64, 22);
@@ -79,7 +73,7 @@ const Scene = ({ light, view }: { light: number; view?: View }) => {
       <ambientLight intensity={0.035} color="#ffd9a0" />
       {/* голая лампочка — тёплый тусклый свет с тенями */}
       <pointLight position={[0, 2.25, -0.9]} intensity={4.2 * light} distance={6} decay={1.8} color="#e2b058" castShadow shadow-mapSize={[1024, 1024]} shadow-radius={6} shadow-bias={-0.002} />
-      <pointLight position={[0.2, 1.5, KZ0 + 0.4]} intensity={1.2} distance={3.5} color="#8aa8ff" />
+      <pointLight position={[0.2, 1.5, KZ0 + 0.4]} intensity={0.6} distance={3.5} color="#8aa8ff" />
 
       {/* пол, потолок, стены */}
       <Plane p={[0, 0, midZ]} s={[KW * 2, depth]} rot={[-Math.PI / 2, 0, 0]} c="#ffffff" map={T.lino} />
@@ -91,7 +85,7 @@ const Scene = ({ light, view }: { light: number; view?: View }) => {
       <Plane p={[L + 0.01, 1.2, -1.1]} s={[1.9, 0.6]} rot={[0, Math.PI / 2, 0]} c="#ffffff" map={T.tiles} />
 
       {/* окно в глубине + шторки + подоконник + часы */}
-      <Plane p={[0.25, 1.55, KZ0 + 0.01]} s={[1.0, 1.1]} c="#ffffff" map={T.night} emissive="#5a7ac8" ei={0.45} />
+      <Plane p={[0.25, 1.55, KZ0 + 0.01]} s={[1.0, 1.1]} c="#000000" emap={T.night} emissive="#ffffff" ei={0.85} />
       <Box p={[0.25, 2.12, KZ0 + 0.04]} s={[1.1, 0.07, 0.07]} c="#cfc8b4" />
       <Box p={[0.25, 0.99, KZ0 + 0.04]} s={[1.1, 0.07, 0.07]} c="#cfc8b4" />
       <Box p={[-0.27, 1.55, KZ0 + 0.04]} s={[0.07, 1.2, 0.07]} c="#cfc8b4" />

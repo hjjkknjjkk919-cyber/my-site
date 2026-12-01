@@ -117,7 +117,7 @@ const PLAN: Record<number, { d: string; v: string; rage?: number; lean?: number;
   41: { d: "rest", v: "eatDark", lean: 3 },
   42: { d: "panic", v: "caught", lean: 8 },
   43: { d: "rest", v: "wave", lean: 4 },
-  44: { d: "rest", v: "shrug", lean: 6 },
+  44: { d: "rest", v: "hang", lean: 6 },
   45: { d: "phone", v: "wave", lean: 10 },
   46: { d: "holdPack", v: "hang", lean: 8 },
   47: { d: "wet", v: "hang", lean: 6 },
@@ -307,7 +307,8 @@ const pathAt = (K: Key[], t: number, speed = 9) => {
   return { x: L[1], z: L[2], walk: 0, d: 0 };
 };
 /** друг Тёма: в прихожей идёт за Димой, в комнате стоит у двери, на кухне — у стены за столом */
-const ROOM_F = { x: -0.12, z: -2.25 }; // в зале стоит прямо у шкафа, рядом с Валерой — ему пофиг
+const ROOM_F = { x: -0.35, z: -2.1 }; // в зале сидит на стуле у стола, рядом со шкафом и Валерой — ему пофиг
+const TEMA_SIT_T = () => HALL_END + 3.0;
 const KIT_F = { x: 0.45, z: -1.85 };
 const temaHall = (t: number) => {
   const a27 = at(27).a, b27 = at(27).b, a32 = at(32).a, b32 = at(32).b;
@@ -411,6 +412,7 @@ export const Shkaf = () => {
   const sF = (fProj.ppm(FP.x, FP.z) * 1.8) / 830;
   const [fx, fy0] = fProj.proj(FP.x, 0, FP.z);
   const fy = fy0 + (FP.walk ? -Math.abs(Math.sin(FP.d)) * 8 * sF : 0);
+  const fSit = !hall && !kitchen ? ease(clamp((t - TEMA_SIT_T()) / 0.45)) : 0;
   const fShow = kitchen || (hall ? t > at(27).a - 0.5 : t > HALL_END + 0.7);
   const fHead: P2 = [fx - 6 * sF, fy - 690 * sF];
   if (hall) {
@@ -548,7 +550,7 @@ export const Shkaf = () => {
                     </mask>
                   </defs>
                   <DimaFlat x={fx + Math.sin(t * 0.9) * 3} y={fy} s={sF} t={t + 1.7} walk={FP.walk * 0.7} phase={FP.d} flip R={{ w: fR }} L={{ w: fL }}
-                    mouth={temaSpeaking ? clamp(S.env * 1.2) : 0} look={1} pal={TEMA_PAL} round={1} />
+                    mouth={temaSpeaking ? clamp(S.env * 1.2) : 0} look={1} pal={TEMA_PAL} round={1} iris="#3d8fe0" messy={1} sit={fSit} />
                 </g>
               );
             })()}

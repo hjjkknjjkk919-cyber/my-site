@@ -67,13 +67,47 @@ export const Box = ({ p, s, c, e = true, emissive, ei = 0, map, rot }: { p: [num
     {e && <Edges color={LINE} lineWidth={2.2} threshold={20} />}
   </mesh>
 );
-export const Plane = ({ p, s, c, rot, map, emissive, ei = 0, e = false }: { p: [number, number, number]; s: [number, number]; c: string; rot?: [number, number, number]; map?: THREE.Texture; emissive?: string; ei?: number; e?: boolean }) => (
+export const Plane = ({ p, s, c, rot, map, emissive, ei = 0, e = false, emap }: { p: [number, number, number]; s: [number, number]; c: string; rot?: [number, number, number]; map?: THREE.Texture; emissive?: string; ei?: number; e?: boolean; emap?: THREE.Texture }) => (
   <mesh position={p} rotation={rot} receiveShadow>
     <planeGeometry args={s} />
-    <meshStandardMaterial color={c} roughness={0.95} map={map} emissive={emissive ?? "#000"} emissiveIntensity={ei} />
+    <meshStandardMaterial color={c} roughness={0.95} map={map} emissive={emissive ?? "#000"} emissiveIntensity={ei} emissiveMap={emap} />
     {e && <Edges color={LINE} lineWidth={2.2} />}
   </mesh>
 );
+
+/** ночная улица за окном: тёмное небо, хрущёвка напротив с редкими горящими окнами, голые деревья, фонарь */
+export const paintStreet = (g: CanvasRenderingContext2D, w: number, h: number) => {
+  const sky = g.createLinearGradient(0, 0, 0, h);
+  sky.addColorStop(0, "#010207"); sky.addColorStop(0.55, "#05070f"); sky.addColorStop(1, "#141018");
+  g.fillStyle = sky; g.fillRect(0, 0, w, h);
+  // дом напротив
+  const top = h * 0.3;
+  g.fillStyle = "#0b0d13"; g.fillRect(0, top, w, h - top);
+  const cols = 8, rows = 6, cw = w / cols, rh = (h * 0.62) / rows;
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    const k = (r * 7 + c * 13 + r * c * 3) % 17;
+    g.fillStyle = k === 3 || k === 9 ? "#c89442" : k === 12 ? "#4a64a8" : k === 6 ? "#7a5a2a" : "#06070b";
+    g.fillRect(c * cw + cw * 0.28, top + 8 + r * rh, cw * 0.44, rh * 0.55);
+  }
+  // фонарь: столб и рыжее натриевое пятно
+  const lx = w * 0.78, ly = h * 0.74;
+  const glow = g.createRadialGradient(lx, ly, 0, lx, ly, w * 0.28);
+  glow.addColorStop(0, "rgba(230,150,60,0.55)"); glow.addColorStop(1, "rgba(230,150,60,0)");
+  g.fillStyle = glow; g.fillRect(0, 0, w, h);
+  g.fillStyle = "#020203"; g.fillRect(lx - 2, ly, 4, h - ly);
+  g.fillStyle = "#ffd890"; g.beginPath(); g.arc(lx, ly, 4, 0, 7); g.fill();
+  // голые деревья
+  g.strokeStyle = "#020203"; g.lineCap = "round";
+  const br = (x: number, y: number, a: number, l: number, wd: number, d: number) => {
+    if (d === 0) return;
+    const x2 = x + Math.cos(a) * l, y2 = y - Math.sin(a) * l;
+    g.lineWidth = wd; g.beginPath(); g.moveTo(x, y); g.lineTo(x2, y2); g.stroke();
+    br(x2, y2, a + 0.45, l * 0.7, wd * 0.65, d - 1); br(x2, y2, a - 0.38, l * 0.72, wd * 0.65, d - 1);
+  };
+  br(w * 0.18, h, Math.PI / 2, h * 0.28, w * 0.035, 6);
+  br(w * 0.52, h, Math.PI / 2 + 0.1, h * 0.2, w * 0.025, 5);
+  g.fillStyle = "#050507"; g.fillRect(0, h * 0.94, w, h * 0.06);
+};
 
 const useTextures = () =>
   useMemo(() => {
@@ -121,14 +155,7 @@ const useTextures = () =>
       g.strokeStyle = "#c9a24a"; g.lineWidth = 6; g.beginPath(); g.arc(128, 128, 100, 0, 7); g.stroke();
       g.beginPath(); g.arc(128, 128, 60, 0, 7); g.stroke();
     });
-    const night = tex(128, 256, (g) => {
-      const gr = g.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, "#070c1c"); gr.addColorStop(1, "#16223a");
-      g.fillStyle = "#cfd8ff"; for (let i = 0; i < 26; i++) g.fillRect((i * 53) % 128, (i * 29) % 150, 1.6, 1.6);
-      g.fillStyle = gr; g.fillRect(0, 0, 128, 256);
-      g.fillStyle = "#e8e4c8"; g.beginPath(); g.arc(88, 60, 14, 0, 7); g.fill();
-      g.fillStyle = "#141c2c"; g.fillRect(0, 170, 40, 86); g.fillRect(50, 150, 46, 106); g.fillRect(100, 185, 28, 71);
-      g.fillStyle = "#e8c86a"; for (let i = 0; i < 9; i++) g.fillRect(6 + (i % 3) * 12 + (i > 5 ? 50 : 0), 180 + Math.floor(i / 3) * 18, 5, 7);
-    });
+    const night = tex(256, 256, (g) => paintStreet(g, 256, 256));
     const code = tex(128, 96, (g) => {
       g.fillStyle = "#173a2a"; g.fillRect(0, 0, 128, 96);
       g.fillStyle = "#5ad45a"; for (let i = 0; i < 6; i++) g.fillRect(10, 10 + i * 13, 30 + ((i * 37) % 70), 5);
@@ -148,7 +175,7 @@ const Scene = ({ light, view, door, ward }: { light: number; view?: View; door: 
       {/* лампа под абажуром — тёплый мягкий свет */}
       <pointLight position={[0.2, 2.25, -0.4]} intensity={5 * light} distance={6} decay={1.8} color="#e6b45c" castShadow shadow-mapSize={[1024, 1024]} shadow-radius={6} shadow-bias={-0.002} />
       {/* холодный лунный из окна + зелёный от монитора */}
-      <pointLight position={[0.35, 1.6, RZ0 + 0.4]} intensity={1.6} distance={4} color="#8aa8ff" />
+      <pointLight position={[0.35, 1.6, RZ0 + 0.4]} intensity={0.8} distance={4} color="#8aa8ff" />
       <pointLight position={[0.45, 1.1, RZ0 + 0.8]} intensity={0.9} distance={2.2} color="#7ae07a" />
 
       {/* пол, потолок, стены */}
@@ -170,7 +197,7 @@ const Scene = ({ light, view, door, ward }: { light: number; view?: View; door: 
 
       <group position={[-0.15, 0, 0]}>
       {/* окно на задней стене по центру: рама, ночь, шторы, подоконник, батарея */}
-      <Plane p={[0.35, 1.55, RZ0 + 0.01]} s={[1.3, 1.3]} c="#ffffff" map={T.night} emissive="#5a7ac8" ei={0.45} />
+      <Plane p={[0.35, 1.55, RZ0 + 0.01]} s={[1.3, 1.3]} c="#000000" emap={T.night} emissive="#ffffff" ei={0.85} />
       <Box p={[0.35, 2.22, RZ0 + 0.04]} s={[1.42, 0.08, 0.08]} c="#d8d2c0" />
       <Box p={[0.35, 0.88, RZ0 + 0.04]} s={[1.42, 0.08, 0.08]} c="#d8d2c0" />
       <Box p={[-0.32, 1.55, RZ0 + 0.04]} s={[0.08, 1.42, 0.08]} c="#d8d2c0" />
@@ -190,9 +217,9 @@ const Scene = ({ light, view, door, ward }: { light: number; view?: View; door: 
       <Plane p={[0.3, 1.08, RZ0 + 0.35]} s={[0.58, 0.42]} c="#ffffff" map={T.code} emissive="#5ad45a" ei={0.5} />
       <Box p={[0.3, 0.8, RZ0 + 0.32]} s={[0.12, 0.1, 0.1]} c="#a8a28c" />
       <Box p={[0.3, 0.78, RZ0 + 0.6]} s={[0.5, 0.025, 0.16]} c="#d8d2c4" />
-      <Box p={[0.3, 0.48, RZ0 + 1.1]} s={[0.46, 0.06, 0.44]} c="#2a2a32" />
-      <Box p={[0.3, 0.78, RZ0 + 1.32]} s={[0.46, 0.56, 0.06]} c="#2a2a32" />
-      <Box p={[0.3, 0.24, RZ0 + 1.1]} s={[0.06, 0.44, 0.06]} c="#16120e" />
+      <Box p={[-0.2, 0.34, RZ0 + 1.1]} s={[0.46, 0.06, 0.44]} c="#2a2a32" />
+      <Box p={[-0.2, 0.64, RZ0 + 1.32]} s={[0.46, 0.56, 0.06]} c="#2a2a32" />
+      <Box p={[-0.2, 0.16, RZ0 + 1.1]} s={[0.06, 0.32, 0.06]} c="#16120e" />
 
       </group>
       {/* дверь из коридора на правой стене (подальше от окна): открывается, из коридора бьёт тёплый свет */}

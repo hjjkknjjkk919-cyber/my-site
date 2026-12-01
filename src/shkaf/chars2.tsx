@@ -202,7 +202,7 @@ const FlatShoe = () => (
 export type Pal = { jk: string; jkSh: string; skin: string; hair: string; pants: string };
 /** друг Тёма: оливковая худи, серые штаны, русые волосы, круглое лицо */
 export const TEMA_PAL: Pal = { jk: "#5f6b3c", jkSh: "#46502b", skin: "#efc29c", hair: "#a8834f", pants: "#55585e" };
-export const DimaFlat = ({ x, y, s = 1, t, flip = false, L, R, mouth = 1, rage = 0, look = 0, sit = 0, walk = 0, phase = 0, pal, beanie, droop = 0, fear = 0, round = 0 }: { x: number; y: number; s?: number; t: number; flip?: boolean; L: Wrist; R: Wrist; mouth?: number; rage?: number; look?: number; sit?: number; walk?: number; phase?: number; pal?: Pal; beanie?: string; droop?: number; fear?: number; round?: number }) => {
+export const DimaFlat = ({ x, y, s = 1, t, flip = false, L, R, mouth = 1, rage = 0, look = 0, sit = 0, walk = 0, phase = 0, pal, beanie, droop = 0, fear = 0, round = 0, iris = "#6b4a2a", messy = 0 }: { x: number; y: number; s?: number; t: number; flip?: boolean; L: Wrist; R: Wrist; mouth?: number; rage?: number; look?: number; sit?: number; walk?: number; phase?: number; pal?: Pal; beanie?: string; droop?: number; fear?: number; round?: number; iris?: string; messy?: number }) => {
   const drop = sit * 150;
   const fe = Math.max(0, Math.min(1, fear)) * (1 - Math.min(1, rage * 1.5)); // страх виден на спокойном лице
   const JK = pal?.jk ?? "#3b4d63";
@@ -243,7 +243,12 @@ export const DimaFlat = ({ x, y, s = 1, t, flip = false, L, R, mouth = 1, rage =
         <ellipse cx={-42} cy={46} rx={14} ry={8} fill="#e89a86" opacity={0.3 + rage * 0.6} />
         <ellipse cx={42} cy={46} rx={14} ry={8} fill="#e89a86" opacity={0.3 + rage * 0.6} />
         {/* причёска: одна масса с прядями чёлки */}
-        <path d="M-78 4 C-88 -56 -74 -122 -16 -134 C34 -144 84 -122 88 -64 C90 -34 84 -8 78 6 C74 -20 68 -36 58 -46 C60 -32 54 -22 44 -16 C38 -34 26 -46 10 -52 C14 -36 8 -26 -2 -20 C-10 -38 -24 -48 -40 -50 C-34 -34 -38 -24 -48 -18 C-54 -32 -64 -38 -70 -32 C-74 -16 -76 -6 -78 4 Z" fill={HAIR} {...O} />
+        {messy ? (
+          /* растрёпанные волосы: торчащие во все стороны пряди */
+          <path d="M-84 6 C-96 -10 -100 -30 -88 -44 L-108 -60 L-82 -70 C-90 -96 -76 -118 -54 -128 L-62 -158 L-30 -140 C-20 -150 -6 -156 8 -156 L18 -182 L34 -150 C50 -148 64 -140 74 -126 L104 -136 L88 -104 C96 -88 98 -70 96 -54 L118 -44 L92 -30 C92 -12 88 0 82 8 C76 -14 70 -28 60 -38 L56 -18 L42 -40 C34 -46 22 -50 10 -52 L4 -24 L-8 -50 C-20 -50 -32 -46 -40 -42 L-48 -16 L-56 -40 C-64 -34 -72 -24 -76 -14 Z" fill={HAIR} {...O} />
+        ) : (
+          <path d="M-78 4 C-88 -56 -74 -122 -16 -134 C34 -144 84 -122 88 -64 C90 -34 84 -8 78 6 C74 -20 68 -36 58 -46 C60 -32 54 -22 44 -16 C38 -34 26 -46 10 -52 C14 -36 8 -26 -2 -20 C-10 -38 -24 -48 -40 -50 C-34 -34 -38 -24 -48 -18 C-54 -32 -64 -38 -70 -32 C-74 -16 -76 -6 -78 4 Z" fill={HAIR} {...O} />
+        )}
         {beanie ? (
           <g>
             {/* шапка-бини с отворотом поверх волос */}
@@ -269,7 +274,8 @@ export const DimaFlat = ({ x, y, s = 1, t, flip = false, L, R, mouth = 1, rage =
             <g key={d}>
               <ellipse cx={ex} cy={-2 - rage * 6} rx={20 * es} ry={23 * es} fill="#fbf7ee" />
               <g clipPath={`url(#dfe${d}${x})`}>
-                <circle cx={ex + look * 11} cy={5 - rage * 8} r={11 * pr} fill="#6b4a2a" />
+                <circle cx={ex + look * 11} cy={5 - rage * 8} r={(iris !== "#6b4a2a" ? 13 : 11) * pr} fill={iris} />
+                {iris !== "#6b4a2a" && <circle cx={ex + look * 11} cy={5 - rage * 8} r={13 * pr} fill="none" stroke="#1f4f8a" strokeWidth={3} />}
                 <circle cx={ex + look * 11} cy={5 - rage * 8} r={5.5 * pr} fill={LINE} />
                 <circle cx={ex + look * 11 - 3} cy={2 - rage * 8} r={2.4} fill="#fff" />
                 <rect x={ex - 34} y={-44} width={68} height={lid * 46 + 17 * (1 - rage)} fill={SKIN} />
