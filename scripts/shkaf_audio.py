@@ -30,7 +30,7 @@ LINES = [
     ("dima", "[shouting] [panicked] Ты кто нахуй такой?! Вылезай!"),
     ("valera", "[calm] [slowly] Валера. Сосед снизу. [pause] У тебя в шкафу теплее."),
     ("dima", "[yelling] Так иди в ЖЭК!"),
-    ("valera", "[deadpan] Ходил. [pause] Там тоже шкаф. [sighs] Занят."),
+    ("valera", "[deadpan] Ходил. [pause] Там тоже шкаф. [pause] Занят."),
     ("dima", "[angry] [fast] И давно ты тут?!"),
     ("valera", "[calm] С твоего переезда. Я коробки помогал носить."),
     ("dima", "[shouting] Ты не помогал!"),
@@ -39,7 +39,7 @@ LINES = [
     ("mama", "[warm] [cheerful] Димочка, покушал?"),
     ("dima", "[panicked] [yelling] Мам, у меня в шкафу МОНСТР!!"),
     ("valera", "[polite] [calm] Здравствуйте, Людмила Петровна."),
-    ("mama", "[delighted] Ой, какой вежливый! Вот с кого пример бери."),
+    ("mama", "[warm] [pleased] Ой, какой вежливый мальчик! Вот с кого пример бери."),
     ("dima", "[screaming] [desperate] КИРИКОВ НЕ ОСТАЛОСЬ!!"),
     ("valera", "[calm] [slowly] Я тебе оставил. [pause] С хреном."),
     ("dima", "[confused] [yelling] Таких не бывает!"),
@@ -79,7 +79,7 @@ def tts(i):
          {"text": text, "model_id": "eleven_v3", "voice_settings": {"stability": STAB[who]}}, raw)
     clean(raw, mid, TEMPO[who])
     raw.unlink()
-    af = ["highpass=f=300", "lowpass=f=3400", "volume=2dB"] if who == "mama" else []  # мама — через телефон
+    af = ["highpass=f=180", "lowpass=f=5500", "volume=2dB"] if who == "mama" else []  # мама — через телефон
     af += ["alimiter=limit=0.97"]
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(mid), "-af", ",".join(af), "-ar", "44100", "-b:a", "160k", str(fin)], check=True)
     mid.unlink()
