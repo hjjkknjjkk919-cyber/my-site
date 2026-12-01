@@ -185,8 +185,8 @@ const Scene = ({ light, view, door, ward }: { light: number; view?: View; door: 
       <Box p={[0.3, 0.24, RZ0 + 1.1]} s={[0.06, 0.44, 0.06]} c="#16120e" />
 
       </group>
-      {/* входная дверь в правом дальнем углу: открывается, из коридора бьёт тёплый свет */}
-      <group position={[1.18, 0, RZ0 + 0.012]}>
+      {/* дверь из коридора на правой стене (подальше от окна): открывается, из коридора бьёт тёплый свет */}
+      <group position={[RW - 0.012, 0, -2.55]} rotation={[0, -Math.PI / 2, 0]}>
         <Plane p={[0, 1.02, 0]} s={[0.82, 2.04]} c="#ffe0a8" emissive="#ffd890" ei={1.4 * door} />
         <Box p={[0, 2.08, 0.03]} s={[0.96, 0.08, 0.06]} c="#5a4026" />
         <Box p={[-0.45, 1.04, 0.03]} s={[0.06, 2.1, 0.06]} c="#5a4026" />
@@ -198,7 +198,7 @@ const Scene = ({ light, view, door, ward }: { light: number; view?: View; door: 
           <Box p={[-0.41, 0.6, 0.03]} s={[0.6, 0.6, 0.01]} c="#5a3820" />
         </group>
       </group>
-      <pointLight position={[1.18, 1.6, RZ0 + 0.6]} intensity={3.2 * door} distance={4.5} decay={1.6} color="#ffd890" />
+      <pointLight position={[RW - 0.6, 1.6, -2.55]} intensity={3.2 * door} distance={4.5} decay={1.6} color="#ffd890" />
       <group position={[RW - 2, 0, -1.5]}>
       {/* кровать вдоль правой стены ближе к нам: каркас, матрас, одеяло, подушка, спинка */}
       <Box p={[1.5, 0.11, 0.7]} s={[1.0, 0.22, 2.0]} c="#5a3c22" />

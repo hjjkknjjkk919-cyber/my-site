@@ -17,6 +17,9 @@ DESIGN = {
     "valera": ("Shkaf Valera", "Very deep velvety bass male voice, about 45 years old, extremely slow and flat, completely emotionless deadpan delivery. "
                "Polite, tired village uncle, slight rasp, long pauses between phrases. Native Russian speaker.",
                "Ну... здравствуй. Я Валера. Сосед снизу. Не кричи, пожалуйста. Соседи спят. А я не сплю... я просто сижу. Тут тепло."),
+    "tema": ("Shkaf Tema", "Young Russian guy about 22 years old, lazy, sleepy and completely unbothered, flat monotone mid-pitch voice, slow drawl, "
+             "slightly nasal, sounds like nothing in the world can surprise him. Native Russian speaker.",
+             "Ну... бывает. Мне вообще пофиг, если честно. Пошли уже, а? Я есть хочу. Ну монстр и монстр, чё орать-то."),
     "mama": ("Shkaf Mama", "Russian woman about 55 years old, warm and caring, slightly saccharine, speaks loudly as if on a phone call. Native Russian speaker.",
              "Димочка, сыночек, ну ты покушал? Я же тебе котлеток положила, в морозилке лежат! Ты там смотри, не голодай, а то худенький совсем."),
 }
@@ -32,19 +35,19 @@ LINES = [
     ("valera", "[calm] С твоего переезда. Я коробки помогал носить."),
     ("dima", "[shouting] Ты не помогал!"),
     ("valera", "[deadpan] [slowly] Коробку с ки́риками. [pause] К себе."),
-    ("dima", "[shouting] [outraged] ТАК ВОТ КУДА ОНА ДЕЛАСЬ!"),
+    ("dima", "[shouting] [outraged] Так вот куда она делась!"),
     ("mama", "[warm] [cheerful] Димочка, покушал?"),
-    ("dima", "[panicked] [yelling] Мам, у меня в шкафу МОНСТР!!"),
+    ("dima", "[panicked] [shouting] Мам, у меня в шкафу монстр!!"),
     ("valera", "[polite] [calm] Здравствуйте, Людмила Петровна."),
     ("mama", "[warm] [pleased] Ой, какой вежливый мальчик! Вот с кого пример бери."),
-    ("dima", "[screaming] [desperate] КИ́РИКОВ НЕ ОСТАЛОСЬ!!"),
+    ("dima", "[shouting] [desperate] [voice cracking] Ки́риков не осталось!!"),
     ("valera", "[calm] [slowly] Я тебе оставил. [pause] С хреном."),
     ("dima", "[confused] [yelling] Таких не бывает!"),
     ("valera", "[deadpan] В деревне бывают."),
-    ("dima", "[mouth full] [emotional] [shouting] Это лучшие ки́рики в моей жизни, и я тебя НЕНАВИЖУ!"),
+    ("dima", "[mouth full] [emotional] [shouting] Это лучшие ки́рики в моей жизни, и я тебя ненавижу!"),
     ("valera", "[nervous] [whispering] [trembling] Она… живая?"),
     ("dima", "[evil laugh] [menacing] Ну всё, Валера!"),
-    ("dima", "[screaming] АААА, НАХУЙ!!"),
+    ("dima", "[yelling] [startled] А-а-а, нахуй!!"),
     ("valera", "[deadpan] [quietly] Она тебя тоже не любит."),
     ("valera", "[calm] [kind] Коммуналку пополам."),
     # голос автора (рассказчик) — v25 хук, v26 финальная плашка
@@ -54,11 +57,31 @@ LINES = [
     ("dima", "[tired] [exhausted] [sighs] Короче, пришёл я с работы... [pause] Я, сука, заебался."),
     ("dima", "[tired] [muttering] Так... где мои ки́рики? [pause] Тут же лежали..."),
     ("dima", "[whispering] [suspicious] Чё за хруст?.."),
-    ("dima", "[hysterical screaming] А-А-А-А-А-А!!"),
+    ("dima", "[terrified] [screams] А-а-а-а-а!!"),
+    # v31–v35: длиннее вступление до монстра
+    ("dima", "[tired] [grumbling] Начальник — мудак, маршрутка сломалась, ещё и дождь хуярит..."),
+    ("dima", "[tired] [dreamy] Но дома меня ждут... ки́рики. С беконом. Последняя пачка."),
+    ("dima", "[confused] [muttering] В столе нет... под подушкой нет..."),
+    ("dima", "[annoyed] Я чё, во сне их жру, по-твоему?!"),
+    ("dima", "[whispering] [scared] Если это опять тараканы... я съезжаю."),
+    # v36–v42: друг Тёма (флегматик) и ответ Димы
+    ("tema", "[deadpan] [bored] Ты всегда заебался."),
+    ("tema", "[deadpan] [bored] Бывает."),
+    ("tema", "[lazy] [deadpan] Поделишься?"),
+    ("dima", "[flatly] Хуй тебе."),
+    ("tema", "[deadpan] [bored] Может, сам сожрал?"),
+    ("tema", "[deadpan] [unbothered] Тараканы, наверное."),
+    ("tema", "[deadpan] [unbothered] Ну... это не тараканы."),
+    # v43–v47: Тёма остаётся и вставляет по слову в основной части
+    ("tema", "[deadpan] Логично."),
+    ("tema", "[deadpan] [bored] Помогал, кстати. Я видел."),
+    ("tema", "[deadpan] [approving] Вежливый."),
+    ("tema", "[deadpan] [nodding] Бывают."),
+    ("tema", "[deadpan] [unimpressed] Красиво."),
 ]
-CALM = {27, 28, 29}  # без префикса ора
-STAB = {"narrator": 0.5, "dima": 0.0, "valera": 0.5, "mama": 0.5}
-TEMPO = {"narrator": 1.0, "dima": 1.06, "valera": 0.97, "mama": 1.03}
+CALM = {27, 28, 29, 31, 32, 33, 34, 35}  # без префикса ора
+STAB = {"tema": 0.5, "narrator": 0.5, "dima": 0.5, "valera": 0.5, "mama": 0.5}
+TEMPO = {"tema": 1.0, "narrator": 1.0, "dima": 1.06, "valera": 0.97, "mama": 1.03}
 
 
 def call(path, body):
@@ -83,15 +106,15 @@ def tts(i):
     raw, mid = OUT / f"v{i}_raw.mp3", OUT / f"v{i}_mid.mp3"
     if who == "dima" and i in CALM:
         text = "[native Russian, no accent] " + text
-    elif who == "dima":  # Дима всегда орёт в полный голос
-        text = "[screaming at the top of his lungs] [native Russian, no accent] " + text.replace("?!", "?!!").replace("!\"", "!!\"")
+    elif who == "dima":  # живой крик: эмоция из тегов реплики, без «ора на максимум» (звучал фальшиво)
+        text = "[native Russian, no accent] " + text
     post(f"{API}/text-to-speech/{VOICE[who]}?output_format=mp3_44100_128",
          {"text": text, "model_id": "eleven_v3", "language_code": "ru", "voice_settings": {"stability": STAB[who]}}, raw)
     clean(raw, mid, TEMPO[who])
     raw.unlink()
     af = ["highpass=f=180", "lowpass=f=5500", "volume=2dB"] if who == "mama" else []  # мама — через телефон
-    if who == "dima" and i not in CALM:  # ор: плотнее и громче
-        af += ["acompressor=threshold=-20dB:ratio=4:attack=5:release=80", "volume=4dB"]
+    # темп +10% и обрезка тишины по краям
+    af += ["atempo=1.1", "silenceremove=start_periods=1:start_threshold=-45dB", "areverse", "silenceremove=start_periods=1:start_threshold=-45dB", "areverse"]
     af += ["alimiter=limit=0.97"]
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(mid), "-af", ",".join(af), "-ar", "44100", "-b:a", "160k", str(fin)], check=True)
     mid.unlink()
