@@ -73,12 +73,14 @@ def tts(i):
         return
     raw, mid = OUT / f"v{i}_raw.mp3", OUT / f"v{i}_mid.mp3"
     if who == "dima":  # Дима всегда орёт в полный голос
-        text = "[very loud] " + text
+        text = "[screaming at the top of his lungs] [native Russian, no accent] " + text.replace("?!", "?!!").replace("!\"", "!!\"")
     post(f"{API}/text-to-speech/{VOICE[who]}?output_format=mp3_44100_128",
-         {"text": text, "model_id": "eleven_v3", "voice_settings": {"stability": STAB[who]}}, raw)
+         {"text": text, "model_id": "eleven_v3", "language_code": "ru", "voice_settings": {"stability": STAB[who]}}, raw)
     clean(raw, mid, TEMPO[who])
     raw.unlink()
     af = ["highpass=f=180", "lowpass=f=5500", "volume=2dB"] if who == "mama" else []  # мама — через телефон
+    if who == "dima":  # ор: плотнее и громче
+        af += ["acompressor=threshold=-20dB:ratio=4:attack=5:release=80", "volume=4dB"]
     af += ["alimiter=limit=0.97"]
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(mid), "-af", ",".join(af), "-ar", "44100", "-b:a", "160k", str(fin)], check=True)
     mid.unlink()
