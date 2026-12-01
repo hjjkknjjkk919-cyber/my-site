@@ -205,7 +205,7 @@ def props(s, sh, cast):
                 objs.append(o)
             chs.secondary_wobble(objs, g0, g1, amp_deg=7, period=18, decay=200)
         elif k == "bill":  # мятый доллар в поднятой руке
-            o = rc.box("bill", (0.9, 0.05, 0.42), p[1], rc.mat_plastic("#9fd88a", rough=0.8), bevel=0.02, rot=(0.3, 0.4, 0.2))
+            o = rc.box("bill", (1.3, 0.06, 0.6), p[1], rc.mat_plastic("#9fd88a", rough=0.8), bevel=0.02, rot=(0.3, 0.4, 0.2))
         elif k == "phone":  # телефон с зелёной кнопкой и импульсом света
             rc.box("phone", (1.0, 0.12, 1.9), p[1], rc.mat_plastic("#16181d", rough=0.3, metal=0.4), bevel=0.06)
             btn = rc.box("btn", (0.6, 0.05, 0.3), (p[1][0], p[1][1] + 0.08, p[1][2] - 0.3), rc.mat_emission("#36E27A", 2.0), bevel=0.02)
@@ -361,8 +361,8 @@ SPEC = {
     # 6 — ценник $1, мятый бакс из кармана
     "6_0": dict(loc="alley", light="alley", cam=("low", (0, 0), 10, "push_in", {"dist": 11}), cast=[hero(face="tired")], rack=[(0, 10.0), (30, 10.6)]),
     "6_1": dict(loc="alley", light="alley", cam=("medium", (0, 0), -25, "push_in", {"dist": 11}), cast=[hero(face="surprised", pose="lean_forward")]),
-    "6_2": dict(loc="alley", light="alley", cam=("insert", None, 0, "push_in", {"pos": (-0.8, 3.6, 5.6), "pos1": (-0.8, 3.1, 5.6), "look": (-1.2, 1.4, 5.6)}),
-                cast=[hero(face="scheming", pose="wave")], props=[("bill", (-1.5, 1.2, 6.2))]),
+    "6_2": dict(loc="alley", light="alley", cam=("close", (0, 0), 12, "push_in", {"dist": 7.5}),
+                cast=[hero(face="scheming", pose="hold_phone")], props=[("bill", (-0.6, 1.4, 3.7))]),
     "6_3": dict(loc="alley", light="alley", cam=("xclose", (0, 0), 8, "push_in"), cast=[hero(face="scheming")]),
     # 7 — «Пик!» — нажатие кнопки покупки
     "7_0": dict(loc="alley", light="alley", cam=("insert", None, 0, "push_in", {"pos": (0.3, 4.0, 4.6), "pos1": (0.3, 3.4, 4.6), "look": (0, 1.2, 4.2)}),
@@ -421,9 +421,9 @@ SPEC = {
     "14_1": dict(loc="door", light="night", cam=("close", (0, 5), 180, "push_in"), cast=[hero(skin=BOSS, at=(0, 5), rot=180, face="panic", tag=TSOLD, blink_tag=True)]),
     "14_2": dict(loc="door", light="night", focus=(0, 2.2, 0.5), cam=("insert", None, 0, "push_in", {"pos": (1.5, 7.5, 0.8), "pos1": (1.2, 6.8, 0.7), "look": (0, 1.5, 0.4)}), cast=[],
                  props=[("briefcase", 0, 2.2, 2.0, 0.0)]),
-    "14_3": dict(loc="door", light="night", focus=(0, 2.2, 0.5), cam=("insert", None, 0, "push_in", {"pos": (0.8, 5.2, 2.2), "pos1": (0.6, 4.6, 2.1), "look": (0, 2.2, 0.5)}), cast=[],
-                 props=[("briefcase", 0, 2.2, 0, 0.0)], tags=[((0, 2.2, 2.0), "$1,000,000,000", "gold")]),
-    "14_4": dict(loc="door", light="night", focus=(0, 2.2, 0.5), cam=("insert", None, 0, "push_in", {"pos": (0.8, 5.0, 2.6), "pos1": (0.6, 4.4, 2.5), "look": (0, 2.2, 0.6)}), cast=[],
+    "14_3": dict(loc="door", light="night", focus=(0, 2.2, 1.0), cam=("insert", None, 0, "push_in", {"pos": (2.0, 10.5, 5.0), "pos1": (1.6, 9.5, 4.6), "look": (0, 2.2, 1.6)}), cast=[],
+                 props=[("briefcase", 0, 2.2, 0, 0.0)], tags=[((0, 2.2, 3.4), "$1,000,000,000", "gold")]),
+    "14_4": dict(loc="door", light="night", focus=(0, 2.2, 1.2), cam=("insert", None, 0, "push_in", {"pos": (0.6, 7.6, 6.0), "pos1": (0.4, 6.8, 5.6), "look": (0, 2.0, 1.2)}), cast=[],
                  props=[("briefcase", 0, 2.2, 0, 1.0)]),
     # 15 — сверхкрупный шок, красные глаза во тьме
     "15_0": dict(loc="door", light="night", cam=("xclose", (0, 5), 0, "push_in"), cast=[hero(skin=BOSS, at=(0, 5), face="shocked", tag=TSOLD)]),

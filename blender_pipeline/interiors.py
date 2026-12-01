@@ -643,15 +643,16 @@ def briefcase(loc, open=0.0):
         for dy in (-0.4, 0.4):
             objs.append(box("bc_corner", (0.22, 0.22, 1.24), (x + dx, y + dy, z + 0.6), gold, bevel=0))
     objs.append(box("bc_label", (0.8, 0.04, 0.35), (x, y - 0.47, z + 0.8), gold, bevel=0))
-    for dx in (-0.35, 0.35):
+    for dx in (-0.35, 0.35) if o <= 0.02 else ():
         objs.append(box("bc_handle_post", (0.12, 0.12, 0.3), (x + dx, y, z + 1.35), gold, bevel=0))
-    objs.append(box("bc_handle", (0.9, 0.15, 0.2), (x, y, z + 1.6), gold, bevel=0.03))
+    if o <= 0.02:
+        objs.append(box("bc_handle", (0.9, 0.15, 0.2), (x, y, z + 1.6), gold, bevel=0.03))
 
     # крышка на шарнире (задний край y+0.45, верх корпуса z+1.2)
     a = o * 1.9
-    lx, ly, lz = _rot_x((0.0, -0.45, 0.075), -a)
-    objs.append(box("bc_lid", (2.4, 0.9, 0.15), (x + lx, y + 0.45 + ly, z + 1.2 + lz), blk,
-                    bevel=0.03, rot=(-a, 0, 0)))
+    lx, ly, lz = _rot_x((0.0, 0.45, 0.075), a)  # шарнир у дальнего от камеры края (−Y): крышка не закрывает деньги
+    objs.append(box("bc_lid", (2.4, 0.9, 0.15), (x + lx, y - 0.45 + ly, z + 1.2 + lz), blk,
+                    bevel=0.03, rot=(a, 0, 0)))
 
     # пачки денег на корпусе (видны при открытой крышке)
     if o > 0.02:
