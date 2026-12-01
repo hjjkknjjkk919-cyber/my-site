@@ -47,9 +47,12 @@ LINES = [
     ("dima", "[screaming] АААА, НАХУЙ!!"),
     ("valera", "[deadpan] [quietly] Она тебя тоже не любит."),
     ("valera", "[calm] [kind] Коммуналку пополам."),
+    # голос автора (рассказчик) — v25 хук, v26 финальная плашка
+    ("narrator", "[intrigued] [conspiratorial] Что если в твоём шкафу живёт монстр… [pause] и жрёт твои ки́рики?"),
+    ("narrator", "[curious] А кто живёт в вашем шкафу?"),
 ]
-STAB = {"dima": 0.0, "valera": 0.5, "mama": 0.5}
-TEMPO = {"dima": 1.06, "valera": 0.97, "mama": 1.03}
+STAB = {"narrator": 0.5, "dima": 0.0, "valera": 0.5, "mama": 0.5}
+TEMPO = {"narrator": 1.0, "dima": 1.06, "valera": 0.97, "mama": 1.03}
 
 
 def call(path, body):
