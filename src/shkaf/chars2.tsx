@@ -209,55 +209,75 @@ export const DimaFlat = ({ x, y, s = 1, t, flip = false, L, R, mouth = 1, rage =
       <path d={`M44 ${shY - 6} C76 -480 80 -360 76 -296 L88 -296 C96 -360 98 -480 84 ${shY + 8} Z`} fill={JK_SH} />
       <path d={`M0 ${shY - 6} V-296`} stroke={JK_SH} strokeWidth={5} />
       <path d="M-88 -318 H88" stroke={JK_SH} strokeWidth={10} />
-      {/* голова: лицо уже, объёмная причёска, сонные глаза; без реплики — обычное лицо */}
+      {/* голова: одна объёмная причёска, лицо с сужающейся челюстью, сонные глаза; без реплики — обычное лицо */}
       <g transform={`translate(0 ${-690 + br}) rotate(${rage * Math.sin(t * 40) * 2})`}>
-        <path d="M-14 118 V150 H14 V118 Z" fill={SKIN} {...O} strokeWidth={4} />
-        {/* задняя масса волос */}
-        <path d="M-96 10 C-120 -70 -96 -150 -20 -168 C40 -182 110 -150 112 -70 C116 -20 104 20 92 36 C88 -10 80 -40 70 -52 L-66 -52 C-80 -36 -86 -6 -86 30 Z" fill={HAIR} {...O} />
-        <ellipse cx={-78} cy={14} rx={15} ry={22} fill={SKIN} {...O} />
-        <ellipse cx={78} cy={14} rx={15} ry={22} fill={SKIN} {...O} />
-        <ellipse cx={0} cy={6} rx={78} ry={112} fill={SKIN} {...O} />
-        <ellipse cx={-44} cy={50} rx={15} ry={9} fill="#e89a86" opacity={0.35 + rage * 0.6} />
-        <ellipse cx={44} cy={50} rx={15} ry={9} fill="#e89a86" opacity={0.35 + rage * 0.6} />
-        {/* объёмная чёлка: пряди наслаиваются, вихор сверху */}
-        <path d="M-84 -10 C-100 -96 -50 -150 6 -148 C66 -150 104 -100 86 -8 C78 -40 66 -56 50 -60 C56 -40 52 -28 44 -22 C36 -44 22 -58 6 -62 C12 -42 6 -30 -4 -24 C-10 -46 -26 -60 -44 -60 C-38 -42 -42 -30 -52 -22 C-60 -40 -70 -40 -84 -10 Z" fill={HAIR} {...O} />
-        <path d="M-10 -146 C-6 -176 20 -190 40 -184 C24 -176 14 -164 12 -148 Z" fill={HAIR} {...O} strokeWidth={4} />
-        <path d="M-40 -120 C-20 -136 10 -138 30 -128 M10 -100 C30 -110 56 -104 66 -90" stroke="#5a3c26" strokeWidth={6} fill="none" strokeLinecap="round" />
-        {/* глаза в clipPath: тяжёлое сонное веко всегда, при злости ещё ниже */}
+        <path d="M-16 100 V150 H16 V100 Z" fill="#dcae86" {...O} strokeWidth={4} />
+        {/* уши */}
+        {[-1, 1].map((d) => (
+          <g key={d}>
+            <path d={`M${d * 70} -4 C${d * 98} -14 ${d * 100} 34 ${d * 72} 40 Z`} fill={SKIN} {...O} strokeWidth={4} />
+            <path d={`M${d * 76} 4 C${d * 90} 6 ${d * 88} 26 ${d * 76} 28`} stroke="#c98d6a" strokeWidth={3} fill="none" />
+          </g>
+        ))}
+        {/* лицо */}
+        <path d="M-74 -30 C-76 -100 -40 -118 0 -118 C40 -118 76 -100 74 -30 C72 40 50 100 0 110 C-50 100 -72 40 -74 -30 Z" fill={SKIN} {...O} />
+        <path d="M40 -112 C70 -96 76 -50 72 -10 C68 40 50 92 14 108 C44 80 58 30 58 -20 C58 -60 52 -92 40 -112 Z" fill="#e2b088" opacity={0.7} />
+        <ellipse cx={-42} cy={46} rx={14} ry={8} fill="#e89a86" opacity={0.3 + rage * 0.6} />
+        <ellipse cx={42} cy={46} rx={14} ry={8} fill="#e89a86" opacity={0.3 + rage * 0.6} />
+        {/* причёска: одна масса с прядями чёлки */}
+        <path d="M-80 6 C-96 -64 -82 -142 -18 -160 C34 -176 92 -148 98 -78 C102 -40 92 -8 82 10 C78 -22 72 -40 60 -50 C62 -34 56 -24 46 -18 C40 -38 28 -52 10 -58 C14 -40 8 -28 -2 -22 C-10 -42 -24 -54 -42 -56 C-36 -38 -40 -26 -50 -20 C-56 -36 -66 -42 -72 -36 C-76 -18 -78 -6 -80 6 Z" fill={HAIR} {...O} />
+        <path d="M-50 -132 C-24 -150 14 -152 40 -138 M4 -110 C26 -122 58 -116 72 -98 M-62 -96 C-50 -110 -30 -116 -14 -112" stroke="#5c3e26" strokeWidth={6} fill="none" strokeLinecap="round" />
+        {/* глаза: радужка, блик, тяжёлое веко с ресницей в уголке */}
         <defs>
-          {[-1, 1].map((d) => <clipPath key={d} id={`dfe${d}${x}`}><ellipse cx={d * 30} cy={0} rx={19} ry={22} /></clipPath>)}
+          {[-1, 1].map((d) => <clipPath key={d} id={`dfe${d}${x}`}><ellipse cx={d * (30 + rage * 6)} cy={-2 - rage * 6} rx={20 * (1 + rage * 0.5)} ry={23 * (1 + rage * 0.5)} /></clipPath>)}
         </defs>
         {[-1, 1].map((d) => {
-          const lid = 0.48 + rage * 0.12;
+          // злость: глаза на выкате (больше, веко поднято, зрачок-точка); спокойно — сонные
+          const es = 1 + rage * 0.5;
+          const lid = 0.46 * (1 - rage);
+          const ex = d * (30 + rage * 6);
+          const pr = 1 - rage * 0.55;
           return (
             <g key={d}>
-              <ellipse cx={d * 30} cy={0} rx={19} ry={22} fill="#fff" />
+              <ellipse cx={ex} cy={-2 - rage * 6} rx={20 * es} ry={23 * es} fill="#fbf7ee" />
               <g clipPath={`url(#dfe${d}${x})`}>
-                <circle cx={d * 30 + look * 7} cy={6} r={8} fill={LINE} />
-                <circle cx={d * 30 + look * 7 - 3} cy={3} r={2.4} fill="#fff" />
-                <rect x={d * 30 - 22} y={-24} width={44} height={lid * 44} fill={SKIN} />
-                <path d={`M${d * 30 - 20} ${-22 + lid * 44} H${d * 30 + 20}`} stroke={LINE} strokeWidth={4.5} strokeLinecap="round" />
+                <circle cx={ex + look * 7} cy={5 - rage * 8} r={11 * pr} fill="#6b4a2a" />
+                <circle cx={ex + look * 7} cy={5 - rage * 8} r={5.5 * pr} fill={LINE} />
+                <circle cx={ex + look * 7 - 3} cy={2 - rage * 8} r={2.4} fill="#fff" />
+                <rect x={ex - 34} y={-44} width={68} height={lid * 46 + 17 * (1 - rage)} fill={SKIN} />
+                <path d={`M${ex - 22} ${-25 + lid * 46} Q${ex} ${-21 + lid * 46} ${ex + 22} ${-25 + lid * 46}`} stroke={LINE} strokeWidth={4.5} fill="none" strokeLinecap="round" />
               </g>
-              <ellipse cx={d * 30} cy={0} rx={19} ry={22} fill="none" stroke={LINE} strokeWidth={4} />
-              {/* мешки под глазами */}
-              <path d={`M${d * 30 - 14} 28 Q${d * 30} 34 ${d * 30 + 14} 28`} stroke="#d49a7a" strokeWidth={3} fill="none" />
-              {/* брови: без реплики ровные, при крике сведены */}
-              <path d={`M${d * 12} ${-28 + rage * 8} L${d * 50} ${-34 - rage * 10}`} stroke={HAIR} strokeWidth={9} strokeLinecap="round" />
+              <ellipse cx={ex} cy={-2 - rage * 6} rx={20 * es} ry={23 * es} fill="none" stroke={LINE} strokeWidth={3.5} />
+              <path d={`M${ex + d * 18} ${-24 + lid * 46} l${d * 8} -4`} stroke={LINE} strokeWidth={3} strokeLinecap="round" />
+              <path d={`M${ex - 14} 26 Q${ex} 32 ${ex + 14} 26`} stroke="#d49a7a" strokeWidth={3} fill="none" />
+              {/* брови: сужаются к краю; при крике сведены */}
+              <path d={`M${d * 12} ${-30 + rage * 9} C${d * 26} ${-38 - rage * 2} ${d * 40} ${-40 - rage * 6} ${d * 50} ${-36 - rage * 10} L${d * 48} ${-30 - rage * 10} C${d * 38} ${-32 - rage * 6} ${d * 24} ${-30} ${d * 12} ${-24 + rage * 9} Z`} fill={HAIR} stroke={HAIR} strokeWidth={2} strokeLinejoin="round" />
             </g>
           );
         })}
-        <path d="M-3 18 Q6 30 -3 36" stroke={LINE} strokeWidth={4} fill="none" strokeLinecap="round" />
-        {m > 0.1 ? (
+        {/* нос */}
+        <path d="M-2 14 C4 26 8 34 0 38 C-4 40 -8 38 -10 36" stroke={LINE} strokeWidth={3.5} fill="none" strokeLinecap="round" />
+        {m > 0.1 && rage > 0.5 ? (
           <g>
-            <path d={`M-34 60 C-24 54 24 54 34 60 C36 ${60 + 44 * m} 18 ${66 + 46 * m} 0 ${66 + 46 * m} C-18 ${66 + 46 * m} -36 ${60 + 44 * m} -34 60 Z`} fill="#4a1414" {...O} strokeWidth={4} />
-            <path d="M-28 62 C-16 58 16 58 28 62 L26 71 C14 67 -14 67 -26 71 Z" fill="#fff" />
-            <ellipse cx={0} cy={60 + 36 * m} rx={16} ry={8 * m} fill="#c45a5a" />
+            {/* смешной крик: рот круглый «О» */}
+            <ellipse cx={0} cy={72} rx={22 + 6 * m} ry={20 + 22 * m} fill="#4a1414" {...O} strokeWidth={4} />
+            <path d={`M-14 ${56 - 12 * m} Q0 ${52 - 14 * m} 14 ${56 - 12 * m}`} stroke="#fff" strokeWidth={6} strokeLinecap="round" fill="none" />
+            <ellipse cx={0} cy={80 + 14 * m} rx={13} ry={7} fill="#c45a5a" />
+          </g>
+        ) : m > 0.1 ? (
+          <g>
+            <path d={`M-32 60 C-22 54 22 54 32 60 C34 ${60 + 42 * m} 16 ${66 + 44 * m} 0 ${66 + 44 * m} C-16 ${66 + 44 * m} -34 ${60 + 42 * m} -32 60 Z`} fill="#4a1414" {...O} strokeWidth={4} />
+            <path d="M-26 62 C-14 58 14 58 26 62 L24 70 C12 66 -12 66 -24 70 Z" fill="#fff" />
+            <ellipse cx={0} cy={60 + 34 * m} rx={15} ry={8 * m} fill="#c45a5a" />
           </g>
         ) : (
-          <path d="M-18 68 Q0 72 18 67" stroke={LINE} strokeWidth={4.5} fill="none" strokeLinecap="round" />
+          <g>
+            <path d="M-16 66 C-6 70 8 70 18 64" stroke={LINE} strokeWidth={4} fill="none" strokeLinecap="round" />
+            <path d="M-6 78 Q2 81 10 78" stroke="#d49a7a" strokeWidth={3} fill="none" strokeLinecap="round" />
+          </g>
         )}
         {rage > 0.3 && (
-          <g transform="translate(58 -96) scale(0.85)">
+          <g transform="translate(56 -100) scale(0.85)">
             {[0, 90, 180, 270].map((a) => <path key={a} transform={`rotate(${a})`} d="M4 -18 Q4 -4 18 -4" stroke="#d32f2f" strokeWidth={7} fill="none" strokeLinecap="round" />)}
           </g>
         )}
