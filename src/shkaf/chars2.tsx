@@ -202,7 +202,7 @@ const FlatShoe = () => (
 export type Pal = { jk: string; jkSh: string; skin: string; hair: string; pants: string };
 /** друг Тёма: оливковая худи, серые штаны, русые волосы, круглое лицо */
 export const TEMA_PAL: Pal = { jk: "#5f6b3c", jkSh: "#46502b", skin: "#efc29c", hair: "#a8834f", pants: "#55585e" };
-export const DimaFlat = ({ x, y, s = 1, t, flip = false, L, R, mouth = 1, rage = 0, look = 0, sit = 0, walk = 0, phase = 0, pal, beanie, droop = 0, fear = 0, round = 0, iris = "#6b4a2a", messy = 0 }: { x: number; y: number; s?: number; t: number; flip?: boolean; L: Wrist; R: Wrist; mouth?: number; rage?: number; look?: number; sit?: number; walk?: number; phase?: number; pal?: Pal; beanie?: string; droop?: number; fear?: number; round?: number; iris?: string; messy?: number }) => {
+export const DimaFlat = ({ x, y, s = 1, t, flip = false, L, R, mouth = 1, rage = 0, look = 0, sit = 0, walk = 0, phase = 0, pal, beanie, droop = 0, fear = 0, round = 0, iris = "#6b4a2a", messy = 0, lookY = 0 }: { x: number; y: number; s?: number; t: number; flip?: boolean; L: Wrist; R: Wrist; mouth?: number; rage?: number; look?: number; sit?: number; walk?: number; phase?: number; pal?: Pal; beanie?: string; droop?: number; fear?: number; round?: number; iris?: string; messy?: number; lookY?: number }) => {
   const drop = sit * 150;
   const fe = Math.max(0, Math.min(1, fear)) * (1 - Math.min(1, rage * 1.5)); // страх виден на спокойном лице
   const JK = pal?.jk ?? "#3b4d63";
@@ -274,10 +274,10 @@ export const DimaFlat = ({ x, y, s = 1, t, flip = false, L, R, mouth = 1, rage =
             <g key={d}>
               <ellipse cx={ex} cy={-2 - rage * 6} rx={20 * es} ry={23 * es} fill="#fbf7ee" />
               <g clipPath={`url(#dfe${d}${x})`}>
-                <circle cx={ex + look * 11} cy={5 - rage * 8} r={(iris !== "#6b4a2a" ? 13 : 11) * pr} fill={iris} />
-                {iris !== "#6b4a2a" && <circle cx={ex + look * 11} cy={5 - rage * 8} r={13 * pr} fill="none" stroke="#1f4f8a" strokeWidth={3} />}
-                <circle cx={ex + look * 11} cy={5 - rage * 8} r={5.5 * pr} fill={LINE} />
-                <circle cx={ex + look * 11 - 3} cy={2 - rage * 8} r={2.4} fill="#fff" />
+                <circle cx={ex + look * 11} cy={5 - rage * 8 + lookY * 9} r={(iris !== "#6b4a2a" ? 13 : 11) * pr} fill={iris} />
+                {iris !== "#6b4a2a" && <circle cx={ex + look * 11} cy={5 - rage * 8 + lookY * 9} r={13 * pr} fill="none" stroke="#1f4f8a" strokeWidth={3} />}
+                <circle cx={ex + look * 11} cy={5 - rage * 8 + lookY * 9} r={5.5 * pr} fill={LINE} />
+                <circle cx={ex + look * 11 - 3} cy={2 - rage * 8 + lookY * 9} r={2.4} fill="#fff" />
                 <rect x={ex - 34} y={-44} width={68} height={lid * 46 + 17 * (1 - rage)} fill={SKIN} />
                 <path d={`M${ex - 22} ${-25 + lid * 46} Q${ex} ${-21 + lid * 46} ${ex + 22} ${-25 + lid * 46}`} stroke={LINE} strokeWidth={4.5} fill="none" strokeLinecap="round" />
               </g>
@@ -331,7 +331,7 @@ export const DimaFlat = ({ x, y, s = 1, t, flip = false, L, R, mouth = 1, rage =
 };
 
 /** Валера v3: полностью чёрный высокий силуэт, рваные края, белые светящиеся глаза; пальцы длинные, без когтей. */
-export const ValeraBlack = ({ x, y, s = 1, t, flip = false, L, R, talk = 0, look = 0, lean = 6, squint = 0, id = "vb" }: { x: number; y: number; s?: number; t: number; flip?: boolean; L: Wrist; R: Wrist; talk?: number; look?: number; lean?: number; squint?: number; id?: string }) => {
+export const ValeraBlack = ({ x, y, s = 1, t, flip = false, L, R, talk = 0, look = 0, lookY = 0, lean = 6, squint = 0, id = "vb" }: { x: number; y: number; s?: number; t: number; flip?: boolean; L: Wrist; R: Wrist; talk?: number; look?: number; lookY?: number; lean?: number; squint?: number; id?: string }) => {
   const B = "#060607";
   const B2 = "#141418";
   const br = Math.sin(t * 1.7) * 5;
@@ -372,7 +372,7 @@ export const ValeraBlack = ({ x, y, s = 1, t, flip = false, L, R, talk = 0, look
               <g key={d}>
                 <ellipse cx={d * 36} cy={-14} rx={26} ry={34} transform={`rotate(${d * -14} ${d * 36} -14)`} fill="#f4f6fa" />
                 <g clipPath={`url(#${id}w${d})`}>
-                  <circle cx={d * 36 + look * 9} cy={-8} r={2.5} fill="#000" />
+                  <circle cx={d * 36 + look * 15} cy={-10 + lookY * 18} r={2.8} fill="#000" />
                   <rect x={d * 36 - 30} y={-50} width={60} height={squint * 60} fill={B} />
                 </g>
               </g>

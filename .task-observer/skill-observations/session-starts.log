@@ -22,3 +22,5 @@
 2026-12-01 07:30 [my-site] session start 4-5: activation=CLAUDE.md block present (stamp v3.12.0) concurrency=per-file, ok
 2026-12-01 11:53 [my-site] session start: 1 storage=ok 2 scan=files 5 parsed 5 3 review=last never, marker absent 6 staged=none 7 log=5 entries; 4-5 appended by the session
 2026-12-01 11:53:59 [post-compact] session start 4-5: activation=CLAUDE.md block present concurrency=per-file, n/a
+2026-12-01 23:12 [my-site] session start: 1 storage=ok 2 scan=files 7 parsed 7 3 review=last never, marker absent 6 staged=none 7 log=7 entries; 4-5 appended by the session
+2026-12-01 23:12:56 [resume] session start 4-5: activation=CLAUDE.md block present concurrency=per-file, n/a

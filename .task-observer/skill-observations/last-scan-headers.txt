@@ -98,3 +98,39 @@ resolution:
 reference: src/shkaf/Shkaf.tsx
 commands_verified: "selfcheck run — reported 3 cuts, about 19 s per shot"
 ---
+# 0006-voice-rule-fake-screams.md
+id: 6
+title: "Project voice rule (Dima always screams at top of lungs, stability 0, compressor) produced screams the user called fake"
+status: open
+type: internal
+skill: []
+proposes_skill: []
+target_file: [CLAUDE.md]
+siblings_checked: "none — no skill family; target is the project instruction file (style section, Ozvuchka bullet)"
+area: "CLAUDE.md style section, voice-over bullet: Dima always yells via eleven_v3 [screaming at the top of his lungs]"
+date: 2026-12-01
+session_context: "Shkaf episode re-cut after final render; user feedback on the rendered voice track"
+parked_until:
+resolved:
+resolution:
+reference: "scripts/shkaf_audio.py (old settings backed up as public/audio/shkaf/orig_scream/)"
+commands_verified: none
+---
+# 0007-shoe-must-cover-shin-cap.md
+id: 7
+title: "Shoe shapes smaller than the shin capsule's rounded end let the leg poke through the foot; QA sheets at thumbnail size never showed it"
+status: open
+type: open-source
+skill: []
+proposes_skill: []
+target_file: [CLAUDE.md]
+siblings_checked: "none — no skill family; target is the rig rules list in the project instruction file"
+area: "rig rules (legs/feet) and the render-QA checklist"
+date: 2026-12-01
+session_context: "Shkaf cartoon re-cut; user called fixing all feet the most important item"
+parked_until:
+resolved:
+resolution:
+reference:
+commands_verified: none
+---
