@@ -159,7 +159,7 @@ const Q = ({ f, u0, u1, v0, v1, fill, sw = 4, op = 1 }: { f: (u: number, v: numb
 
 /** объёмная кровать вдоль правой стены: каркас, матрас, одеяло со складками, подушка, спинка */
 const Bed = () => {
-  const X0 = 0.6, Z0 = 0.3, Z1 = 0.95, H = 0.15;
+  const X0 = 0.6, Z0 = 0.04, Z1 = 0.74, H = 0.15;
   return (
     <g>
       {/* спинка у изголовья */}
@@ -173,14 +173,14 @@ const Bed = () => {
       <Poly p={[P(X0, 0.08, Z0), P(1, 0.08, Z0), P(1, H, Z0), P(X0, H, Z0)]} fill="#e4ddc9" sw={4} />
       <Poly p={[P(X0, H, Z0), P(1, H, Z0), P(1, H, Z1), P(X0, H, Z1)]} fill="#efe8d6" sw={4} />
       {/* подушка */}
-      <Poly p={[P(X0 + 0.04, H, 0.82), P(0.96, H, 0.82), P(0.96, H + 0.06, 0.88), P(X0 + 0.04, H + 0.06, 0.88)]} fill="#f6f2e6" sw={4} />
+      <Poly p={[P(X0 + 0.04, H, 0.6), P(0.96, H, 0.6), P(0.96, H + 0.06, 0.66), P(X0 + 0.04, H + 0.06, 0.66)]} fill="#f6f2e6" sw={4} />
       {/* одеяло: свисает с бока и торца, складки */}
-      <Poly p={[P(X0 - 0.02, 0.05, Z0 - 0.01), P(X0 - 0.02, 0.05, 0.78), P(X0, H + 0.03, 0.78), P(1, H + 0.03, 0.78), P(1, H + 0.03, Z0), P(X0, H + 0.03, Z0)]} fill="#3a6a8a" sw={5} />
+      <Poly p={[P(X0 - 0.02, 0.05, Z0 - 0.01), P(X0 - 0.02, 0.05, 0.56), P(X0, H + 0.03, 0.56), P(1, H + 0.03, 0.56), P(1, H + 0.03, Z0), P(X0, H + 0.03, Z0)]} fill="#3a6a8a" sw={5} />
       <Poly p={[P(X0 - 0.02, 0.05, Z0 - 0.01), P(1, 0.05, Z0 - 0.01), P(1, H + 0.03, Z0), P(X0, H + 0.03, Z0)]} fill="#2e5672" sw={4} />
-      {[0.4, 0.52, 0.64].map((z, i) => (
+      {[0.14, 0.27, 0.4].map((z, i) => (
         <path key={i} d={`M${P(X0 + 0.04, H + 0.03, z).join(" ")} Q${P(0.8, H + 0.05, z + 0.04).join(" ")} ${P(0.96, H + 0.03, z).join(" ")}`} stroke="#264a62" strokeWidth={5} fill="none" strokeLinecap="round" />
       ))}
-      {Array.from({ length: 6 }, (_, i) => <circle key={i} cx={P(X0 + 0.07 + i * 0.06, H + 0.035, 0.36)[0]} cy={P(X0 + 0.07 + i * 0.06, H + 0.035, 0.36)[1]} r={5} fill="#e3c87a" opacity={0.7} />)}
+      {Array.from({ length: 6 }, (_, i) => <circle key={i} cx={P(X0 + 0.07 + i * 0.06, H + 0.035, 0.1)[0]} cy={P(X0 + 0.07 + i * 0.06, H + 0.035, 0.1)[1]} r={5} fill="#e3c87a" opacity={0.7} />)}
     </g>
   );
 };
@@ -242,15 +242,30 @@ const Room = () => (
     <rect x={512} y={1130} width={126} height={24} rx={9} fill="#2a2a32" {...O} strokeWidth={4} />
     <path d="M575 1154 V1210 M535 1216 H615" stroke="#16120e" strokeWidth={7} strokeLinecap="round" />
     {/* правая стена: ковёр над кроватью */}
-    <Q f={rw} u0={0.38} u1={0.9} v0={0.36} v1={0.66} fill="#7a2626" sw={5} />
-    <Q f={rw} u0={0.41} u1={0.87} v0={0.39} v1={0.63} fill="none" sw={0} />
-    <polygon points={pts([rw(0.41, 0.39), rw(0.87, 0.39), rw(0.87, 0.63), rw(0.41, 0.63)])} fill="none" stroke="#c9a24a" strokeWidth={5} />
-    <polygon points={pts([rw(0.64, 0.41), rw(0.84, 0.51), rw(0.64, 0.61), rw(0.44, 0.51)])} fill="#3a5a6a" stroke="#c9a24a" strokeWidth={4} />
-    <polygon points={pts([rw(0.64, 0.45), rw(0.74, 0.51), rw(0.64, 0.57), rw(0.54, 0.51)])} fill="#7a2626" stroke="#e3c87a" strokeWidth={3} />
-    {Array.from({ length: 12 }, (_, i) => {
-      const [x1, y1] = rw(0.39 + i * 0.043, 0.66);
-      return <path key={i} d={`M${x1} ${y1} v12`} stroke="#c9a24a" strokeWidth={3} />;
-    })}
+    {(() => {
+      // большой настенный ковёр: u 0.14..0.92, v 0.18..0.7
+      const U0 = 0.14, U1 = 0.92, V0 = 0.18, V1 = 0.7, uc = (U0 + U1) / 2, vc = (V0 + V1) / 2, du = (U1 - U0) / 2, dv = (V1 - V0) / 2;
+      const R = (fu: number, fv: number) => rw(uc + fu * du, vc + fv * dv);
+      const dia = (k: number) => [R(0, -k), R(k, 0), R(0, k), R(-k, 0)] as [number, number][];
+      return (
+        <g>
+          <Q f={rw} u0={U0} u1={U1} v0={V0} v1={V1} fill="#7a2626" sw={5} />
+          <polygon points={pts([R(-0.9, -0.88), R(0.9, -0.88), R(0.9, 0.88), R(-0.9, 0.88)])} fill="none" stroke="#c9a24a" strokeWidth={5} />
+          <polygon points={pts([R(-0.82, -0.78), R(0.82, -0.78), R(0.82, 0.78), R(-0.82, 0.78)])} fill="none" stroke="#3a5a6a" strokeWidth={6} />
+          <polygon points={pts(dia(0.7))} fill="#3a5a6a" stroke="#c9a24a" strokeWidth={4} />
+          <polygon points={pts(dia(0.45))} fill="#7a2626" stroke="#e3c87a" strokeWidth={4} />
+          <polygon points={pts(dia(0.2))} fill="#c9a24a" stroke="#16120e" strokeWidth={3} />
+          {[[-0.62, -0.6], [0.62, -0.6], [-0.62, 0.6], [0.62, 0.6]].map(([fu, fv], i) => {
+            const q = 0.12;
+            return <polygon key={i} points={pts([R(fu, fv - q), R(fu + q, fv), R(fu, fv + q), R(fu - q, fv)])} fill="#e3c87a" stroke="#16120e" strokeWidth={2} />;
+          })}
+          {Array.from({ length: 18 }, (_, i) => {
+            const [x1, y1] = rw(U0 + 0.01 + (i * (U1 - U0 - 0.02)) / 17, V1);
+            return <path key={i} d={`M${x1} ${y1} v14`} stroke="#c9a24a" strokeWidth={3} />;
+          })}
+        </g>
+      );
+    })()}
     <Bed />
     {/* левая стена: шкаф Валеры, дверца распахнута, внутри вешалки */}
     <Q f={lw} u0={0.06} u1={0.8} v0={0.08} v1={1} fill="#5a4026" sw={5} />
@@ -357,7 +372,7 @@ export const ShkafTest = () => {
         ) : (
           <>
             <ValeraBlack id="vr" x={140} y={FLOOR - 40} s={0.95} t={t} lean={8} R={{ w: [300, -1160] }} L={{ w: [-118, -470] }} talk={0.8} look={1} />
-            <DimaFlat x={850} y={1490} s={1.3} t={t} sit={1} flip R={{ w: [120, -740], item: <g transform="scale(-1 1)"><Phone /></g> }} L={{ w: [-120, -400] }} mouth={0} rage={0} look={1} />
+            <DimaFlat x={665} y={1468} s={1.37} t={t} sit={1} flip R={{ w: [120, -740], item: <g transform="scale(-1 1)"><Phone /></g> }} L={{ w: [-120, -400] }} mouth={0} rage={0} look={1} />
             <Sub who="ВАЛЕРА" text="ЗДРАВСТВУЙТЕ, ЛЮДМИЛА ПЕТРОВНА" />
           </>
         )}

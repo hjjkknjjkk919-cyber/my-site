@@ -2,6 +2,8 @@
 # SessionStart hook (task-observer): inject activation + review state as additionalContext.
 OBS_WORKSPACE="${OBS_WORKSPACE:-/home/user/my-site/.task-observer}"
 OBS_SKILL_DIR="${OBS_SKILL_DIR:-$(ls -d /root/.claude/plugins/cache/one-skill-to-rule-them-all/task-observer/*/skills/task-observer 2>/dev/null | sort -V | tail -1)}"
+# установлен в репозиторий (rebelytics/one-skill-to-rule-them-all v3.13.0) — живёт между сессиями
+[ -f "$OBS_SKILL_DIR/SKILL.md" ] || OBS_SKILL_DIR="${CLAUDE_PROJECT_DIR:-/home/user/my-site}/.claude/skills/task-observer"
 d="$OBS_WORKSPACE/skill-observations"
 s="$OBS_SKILL_DIR"
 if [ ! -f "$s/SKILL.md" ] || [ ! -f "$s/scripts/new-observation.sh" ]; then
