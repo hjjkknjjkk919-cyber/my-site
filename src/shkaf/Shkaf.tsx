@@ -3,6 +3,7 @@ import { AbsoluteFill, Audio, Sequence, staticFile, useCurrentFrame } from "remo
 import { MONT } from "../pelmeni/kit";
 import { DimaFlat, RimCold, RimDefs, ValeraBlack } from "./chars2";
 import { Room3D, ppm as roomPpm, proj as roomProj, View } from "./Room3D";
+import { Hall3D, hallProj } from "./Hall3D";
 import { Kitchen3D, kitchenProj, STOOL } from "./Kitchen3D";
 import { Film, Gazyava, Kiriki, Phone } from "./ShkafTest";
 import { MamaCallScreen } from "./MamaCall";
@@ -32,7 +33,7 @@ const NAME: Record<string, string> = { dima: "ДИМА", valera: "ВАЛЕРА",
 const ORDER = [27, 28, 29, 30, ...Array.from({ length: 25 }, (_, i) => i)];
 const gapBefore = (i: number, prevWho: string) => {
   if (i === 27) return 1.7; // ключи, дверь, свет из коридора
-  if (i === 28) return 0.35;
+  if (i === 28) return 1.45; // склейка: дверь комнаты, входит в темноту
   if (i === 29) return 1.2; // хруст из шкафа
   if (i === 30) return 1.8; // идёт к шкафу, открывает, рык
   if (i === 0) return 0.35; // щелчок света
@@ -59,6 +60,7 @@ const at = (i: number) => TL.find((s) => s.i === i)!;
 export const SHKAF_FRAMES = Math.ceil((TL[TL.length - 1].b + 1.6) * FPS);
 const CUT = at(15).a - 0.3; // переход в кухню
 const LIGHT_ON = at(0).a - 0.3;
+const HALL_END = at(27).b + 0.25; // прихожая → комната
 
 /* ── позы: запястья в локальных координатах ── */
 type P2 = [number, number];
@@ -256,9 +258,9 @@ const sitAt = (t: number) => {
   return { sit: lerp(prev, cur, ease(kk)), hop: prev !== cur ? Math.sin(kk * Math.PI) : 0 };
 };
 const dimaPath = (t: number) => {
-  const a27 = at(27).a, b29 = at(29).b, a30 = at(30).a;
+  const b29 = at(29).b, a30 = at(30).a;
   const K: [number, number, number][] = [
-    [a27 - 0.9, 1.15, -2.9], [a27 + 2.6, 0.5, -2.15], [b29 + 0.15, 0.5, -2.15], [a30 - 0.8, -0.28, -2.02], [a30 + 0.1, -0.28, -2.02], [a30 + 0.65, ROOM_D.x - 0.375, ROOM_D.z],
+    [HALL_END + 0.15, 1.15, -2.9], [HALL_END + 1.55, 0.5, -2.15], [b29 + 0.15, 0.5, -2.15], [a30 - 0.8, -0.28, -2.02], [a30 + 0.1, -0.28, -2.02], [a30 + 0.65, ROOM_D.x - 0.375, ROOM_D.z],
   ];
   if (t <= K[0][0]) return { x: K[0][1], z: K[0][2], walk: 0, d: 0 };
   for (let i = 0; i < K.length - 1; i++) {
@@ -290,8 +292,10 @@ export const Shkaf = () => {
   const t = f / FPS;
   const S = stateAt(t);
   const kitchen = t >= CUT;
-  // свет в комнате: темно на хуке, щелчок с миганием
-  const door = kitchen ? 1 : ease(clamp((t - (at(27).a - 1.55)) / 0.6));
+  const hall = t < HALL_END;
+  // входная дверь в прихожей; в комнате — дверь из коридора, через которую он входит
+  const hallDoor = ease(clamp((t - (at(27).a - 1.55)) / 0.6));
+  const door = kitchen ? 1 : ease(clamp((t - (HALL_END - 0.05)) / 0.5));
   const ward = kitchen ? 1 : ease(clamp((t - (at(30).a - 0.75)) / 0.4));
   const light = kitchen ? 1 : t < LIGHT_ON ? 0.03 : t < LIGHT_ON + 0.25 ? (Math.sin((t - LIGHT_ON) * 90) > 0 ? 0.8 : 0.15) : 1;
   const dimaSpeaking = S.speaking?.who === "dima";
@@ -331,7 +335,21 @@ export const Shkaf = () => {
   // проекции (в координатах полного кадра)
   let vx: number, vy: number, sV: number, dx: number, dy: number, sD: number;
   let walkA = 0, walkPh = 0;
-  if (kitchen) {
+  if (hall) {
+    // прихожая: входит с лестницы, ставит пакет и идёт на камеру
+    const a27 = at(27).a, b27 = at(27).b;
+    const HK: [number, number, number][] = [[a27 - 1.0, 0.0, -3.15], [a27 - 0.4, 0.0, -2.55], [a27 - 0.15, 0.0, -2.55], [b27 - 0.15, -0.12, -0.55]];
+    let hx = HK[0][1], hz = HK[0][2], hw = 0, hp = 0;
+    for (let i = 0; i < HK.length - 1; i++) {
+      const [ta, xa, za] = HK[i], [tb, xb, zb] = HK[i + 1];
+      if (t >= ta && t < tb) { const k = (t - ta) / (tb - ta); hx = lerp(xa, xb, k); hz = lerp(za, zb, k); hw = Math.hypot(xb - xa, zb - za) > 0.01 ? 0.8 : 0; hp = (t - ta) * 8; }
+      else if (t >= tb) { hx = xb; hz = zb; }
+    }
+    sD = (hallProj.ppm(hx, hz) * 1.75) / 830;
+    [dx, dy] = hallProj.proj(hx, 0, hz);
+    walkA = hw; walkPh = hp;
+    sV = 0; vx = -9999; vy = 0;
+  } else if (kitchen) {
     const { proj: kp, ppm: kppm } = kitchenProj;
     sV = (kppm(KIT_V.x, KIT_V.z) * 2.4) / 1500;
     [vx, vy] = kp(KIT_V.x, 0, KIT_V.z);
@@ -380,8 +398,10 @@ export const Shkaf = () => {
   const roarShot = !kitchen && t >= at(30).a - 0.45 && t < at(30).a + 0.5;
   // тапок летит в Валеру — общий план, чтобы было видно попадание
   const throwShot = !kitchen && t >= at(2).b - 0.1 && t < at(3).a;
-  const shot: Shot = roarShot ? "eyes" : throwShot ? "wide" : st.shot;
-  const t0 = roarShot ? at(30).a - 0.45 : throwShot ? at(2).b - 0.1 : st.t0;
+  // вход в тёмную комнату из коридора — общий план
+  const entryShot = !hall && !kitchen && t < at(28).a - 0.1;
+  const shot: Shot = entryShot ? "wide" : roarShot ? "eyes" : throwShot ? "wide" : st.shot;
+  const t0 = entryShot ? HALL_END : roarShot ? at(30).a - 0.45 : throwShot ? at(2).b - 0.1 : st.t0;
   const push = 1 + Math.min(t - t0, 4) * 0.025;
   const punchZ = 1 + S.punch * 0.08;
   let cx = 540, cy = 880, z = 1.12;
@@ -398,7 +418,7 @@ export const Shkaf = () => {
   const camX = Math.sin(t * 47) * 9 * scream + Math.sin(t * 61) * 12 * (sprayK > 0 && sprayK < 0.6 ? 1 : 0);
   const camY = Math.cos(t * 53) * 7 * scream;
   // склейка: короткий «вжух» затемнением
-  const cutFade = clamp(1 - Math.abs(t - CUT) / 0.15);
+  const cutFade = Math.max(clamp(1 - Math.abs(t - CUT) / 0.15), clamp(1 - Math.abs(t - HALL_END) / 0.12));
 
   const call = at(11);
   const sub = S.speaking;
@@ -411,14 +431,15 @@ export const Shkaf = () => {
   const sideEye = valeraSpeaking && [5, 9, 18, 23].includes(S.cur.i) && t - S.cur.a > 0.5 ? -1 : 1;
 
   // пыль в свете лампы
-  const lampX = kitchen ? kitchenProj.proj(0, 2.2, -0.9)[0] : roomProj(0.2, 2.2, -0.4)[0];
-  const lampY = kitchen ? kitchenProj.proj(0, 2.2, -0.9)[1] : roomProj(0.2, 2.2, -0.4)[1];
+  const hallLamp = hallProj.proj(0, 2.27, -0.8);
+  const lampX = hall ? hallLamp[0] : kitchen ? kitchenProj.proj(0, 2.2, -0.9)[0] : roomProj(0.2, 2.2, -0.4)[0];
+  const lampY = hall ? hallLamp[1] : kitchen ? kitchenProj.proj(0, 2.2, -0.9)[1] : roomProj(0.2, 2.2, -0.4)[1];
   const crumbs = (S.cur.i === 19 && dimaSpeaking) || (S.cur.i === 15 && dimaSpeaking);
 
   return (
     <AbsoluteFill style={{ background: "#080806", overflow: "hidden" }}>
       <AbsoluteFill style={{ transform: `translate(${camX}px, ${camY}px)` }}>
-        {kitchen ? <Kitchen3D light={light} view={view} /> : <Room3D light={light} view={view} door={door} ward={ward} />}
+        {hall ? <Hall3D door={hallDoor} view={view} /> : kitchen ? <Kitchen3D light={light} view={view} /> : <Room3D light={light} view={view} door={door} ward={ward} />}
         <AbsoluteFill>
           <svg viewBox={view.join(" ")} width={1080} height={1920} preserveAspectRatio="none">
             <RimDefs />
@@ -440,11 +461,11 @@ export const Shkaf = () => {
                 </clipPath>
               </defs>
             )}
-            <g clipPath={!kitchen && outK < 1 ? "url(#wardClip)" : undefined}>
+            {!hall && <g clipPath={!kitchen && outK < 1 ? "url(#wardClip)" : undefined}>
             <ValeraBlack id="v" x={vx} y={vy} s={sV} t={t} flip={kitchen} lean={lean} talk={talkV} look={1} squint={blink}
               R={{ w: vR, item: S.v.item === "pack" ? (kitchen ? <g transform="scale(-1 1)"><Kiriki s={1.3} /></g> : <Kiriki s={1.3} />) : undefined }} L={{ w: vL }} />
-            </g>
-            <g style={{ filter: `brightness(${0.2 + 0.8 * Math.max(light, door * 0.65)})` }} opacity={kitchen || t > at(27).a - 1.0 ? 1 : 0}>
+            </g>}
+            <g style={{ filter: `brightness(${hall ? 0.75 + 0.2 * hallDoor : 0.2 + 0.8 * Math.max(light, door * 0.65)})` }} opacity={kitchen || (hall ? t > at(27).a - 1.0 : t > HALL_END + 0.1) ? 1 : 0}>
               <DimaFlat x={dx} y={dy + (walkA ? -Math.abs(Math.sin(walkPh)) * 8 * sD : 0)} s={sD} t={t} sit={SD.sit} walk={walkA} phase={walkPh} flip={flipD} R={{ w: dR, item: <DimaItem item={S.d.item} /> }} L={{ w: dL }}
                 mouth={S.cur.i === 21 && dimaSpeaking ? Math.max(mouthD, 0.3) : mouthD} rage={S.rage} look={sideEye} />
             </g>
@@ -496,6 +517,7 @@ export const Shkaf = () => {
       <Audio src={staticFile("audio/shkaf/sfx_hum.mp3")} loop volume={0.22} />
       <Sequence from={Math.round((at(27).a - 1.7) * FPS)}><Audio src={staticFile("audio/shkaf/sfx_door.mp3")} volume={0.75} /></Sequence>
       <Sequence from={Math.round((at(27).a - 0.35) * FPS)}><Audio src={staticFile("audio/shkaf/sfx_bag.mp3")} volume={0.6} /></Sequence>
+      <Sequence from={Math.round((HALL_END - 0.05) * FPS)}><Audio src={staticFile("audio/shkaf/sfx_creak.mp3")} volume={0.45} /></Sequence>
       <Sequence from={Math.round(at(28).a * FPS)} durationInFrames={Math.round(V[28].dur * FPS)}><Audio src={staticFile("audio/shkaf/sfx_search.mp3")} volume={0.45} /></Sequence>
       <Sequence from={Math.round((at(29).a - 1.05) * FPS)} durationInFrames={27}><Audio src={staticFile("audio/shkaf/sfx_crunch.mp3")} volume={0.85} /></Sequence>
       <Sequence from={Math.round((at(30).a - 0.8) * FPS)}><Audio src={staticFile("audio/shkaf/sfx_creak.mp3")} volume={0.7} /></Sequence>
