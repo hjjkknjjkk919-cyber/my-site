@@ -1,3 +1,4 @@
+import { Obshak1, OBSHAK_FRAMES } from "./obshak/Obshak";
 import { TransDemo } from "./seans/Trans";
 import { Composition, Still } from "remotion";
 import { Main, TOTAL_FRAMES } from "./Main";
@@ -33,6 +34,7 @@ export const Root = () => (
     <Still id="AsfaltAvatar" component={AsfaltAvatar} width={1080} height={1080} />
     <Still id="AsfaltBanner" component={AsfaltBanner} width={2560} height={1440} />
     <Composition id="TransDemo" component={TransDemo} width={1080} height={1920} fps={30} durationInFrames={90} />
+    <Composition id="Obshak1" component={Obshak1} width={1080} height={1920} fps={30} durationInFrames={OBSHAK_FRAMES} />
     <Composition id="Seans1" component={Seans1} width={1080} height={1920} fps={30} durationInFrames={SEANS_FRAMES} />
     <Composition id="Everest" component={Main} width={1080} height={1920} fps={30} durationInFrames={TOTAL_FRAMES} />
     {/* отдельный ролик «Один на 6000 метров» */}

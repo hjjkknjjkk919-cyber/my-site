@@ -16,7 +16,7 @@ const SKIN = "#dcb79b";
 const SKIN_SH = "#b88f76";
 const KUZ_SKIN = "#c9a68c"; // землистый
 
-export type Who = "sasha" | "kuz" | "rustem" | "bugor" | "extra";
+export type Who = "sasha" | "kuz" | "rustem" | "bugor" | "ilya" | "extra";
 export type HandShape = "open" | "grip" | "point" | "pocket" | "relax";
 export type Item = "broom" | "vcr" | "suitcase" | "cig" | null;
 export type Emo = "neutral" | "angry" | "worried" | "sad" | "smirk" | "scared" | "hard";
@@ -35,6 +35,7 @@ const OUT: Record<Exclude<Who, "extra">, Outfit> = {
   kuz: { top: "#4b5045", topSh: "#363a31", pants: "#33353a", pantsSh: "#25272b", shoe: "#241f1c", sleeve: "#4b5045", kind: "vatnik" },
   rustem: { top: "#6b4e3a", topSh: "#4f3828", pants: "#3a3633", pantsSh: "#2a2725", shoe: "#241f1c", sleeve: "#6b4e3a", kind: "coat" },
   bugor: { top: "#2b2422", topSh: "#1b1615", pants: "#383b42", pantsSh: "#27292e", shoe: "#1a1a1c", sleeve: "#2b2422", kind: "leather" },
+  ilya: { top: "#7a3b30", topSh: "#5a2a22", pants: "#2e3440", pantsSh: "#1f242c", shoe: "#d6d0c2", stripe: "#e9e4d6", sleeve: "#7a3b30", kind: "sport" },
 };
 const EXTRA_TOPS: [string, string, Outfit["kind"]][] = [
   ["#2e2725", "#1d1817", "leather"], ["#3c4a3a", "#2b3629", "alaska"], ["#4b5045", "#363a31", "vatnik"],
@@ -321,13 +322,13 @@ const HatG = ({ hat, color }: { hat: Hat; color: string }) => {
 const GenericHead = ({ who, p, uid, back, hat = "none", hatColor = "#4f4438" }: { who: Who; p: FaceP; uid: string; back?: boolean; hat?: Hat; hatColor?: string }) => {
   const seed = p.seed ?? 0;
   const kuz = who === "kuz";
-  const hair = kuz ? "#7d7a74" : who === "rustem" ? "#2f2420" : who === "bugor" ? "#3a2e28" : ["#2f2420", "#4a3628", "#6b5236", "#1f1a18"][Math.floor(random(`hc${seed}`) * 4)];
+  const hair = kuz ? "#7d7a74" : who === "rustem" ? "#2f2420" : who === "bugor" ? "#3a2e28" : who === "ilya" ? "#a4552c" : ["#2f2420", "#4a3628", "#6b5236", "#1f1a18"][Math.floor(random(`hc${seed}`) * 4)];
   const skin = kuz ? KUZ_SKIN : who === "extra" ? ["#dcb79b", "#d0a688", "#e2c3a6"][Math.floor(random(`sk${seed}`) * 3)] : SKIN;
   const emo = p.emo ?? "neutral";
   const look = p.look ?? [0, 0];
   const baseOpen = p.eyes ?? (emo === "angry" ? 0.5 : emo === "hard" ? 0.55 : emo === "worried" || emo === "scared" ? 0.95 : emo === "sad" ? 0.6 : 0.75);
   const [bi, bo] = BROW[emo];
-  const wide = who === "bugor" ? 1.06 : who === "extra" ? 0.94 + random(`fw${seed}`) * 0.12 : 1;
+  const wide = who === "bugor" ? 1.06 : who === "ilya" ? 0.95 : who === "extra" ? 0.94 + random(`fw${seed}`) * 0.12 : 1;
   if (back)
     return (
       <g transform={`scale(${wide} 1)`}>
@@ -372,7 +373,7 @@ const GenericHead = ({ who, p, uid, back, hat = "none", hatColor = "#4f4438" }: 
           return <circle key={i} cx={x} cy={y} r={kuz ? 4 : 3.4} fill={kuz ? "#6e655e" : "#5e4c42"} opacity={kuz ? 0.7 : 0.55} />;
         })}
       {kuz && <path d="M-325 -60 C-330 -300 -200 -400 0 -400 C200 -400 330 -300 325 -60 C300 -170 250 -230 180 -250 C80 -220 -60 -260 -160 -240 C-240 -210 -300 -150 -325 -60 Z" fill={hair} stroke={LINE} strokeWidth={OL} />}
-      {(who === "rustem" || who === "extra") && <path d="M-322 -80 C-330 -320 -190 -410 0 -410 C190 -410 330 -320 322 -80 C290 -200 200 -270 60 -280 C-40 -250 -180 -260 -260 -200 C-290 -160 -310 -120 -322 -80 Z" fill={hair} stroke={LINE} strokeWidth={OL} />}
+      {(who === "rustem" || who === "extra" || who === "ilya") && <path d="M-322 -80 C-330 -320 -190 -410 0 -410 C190 -410 330 -320 322 -80 C290 -200 200 -270 60 -280 C-40 -250 -180 -260 -260 -200 C-290 -160 -310 -120 -322 -80 Z" fill={hair} stroke={LINE} strokeWidth={OL} />}
       {who === "bugor" && <path d="M-325 -90 C-320 -310 -180 -380 0 -380 C180 -380 320 -310 325 -90 C280 -230 160 -290 0 -290 C-160 -290 -280 -230 -325 -90 Z" fill={hair} stroke={LINE} strokeWidth={OL} />}
       {/* морщины мимики */}
       {(emo === "worried" || emo === "scared" || kuz) && (
@@ -399,6 +400,10 @@ const GenericHead = ({ who, p, uid, back, hat = "none", hatColor = "#4f4438" }: 
       <path d="M-34 108 Q-24 100 -14 108" stroke={LINE} strokeWidth={4} fill="none" />
       {who === "rustem" && <path d="M-110 165 C-60 140 -20 145 0 160 C20 145 60 140 110 165 C80 185 40 185 0 175 C-40 185 -80 185 -110 165 Z" fill={hair} stroke={LINE} strokeWidth={5} />}
       <MouthE y={who === "rustem" ? 205 : 195} open={p.mouth ?? 0} w={who === "bugor" ? 80 : 66} emo={emo} />
+      {who === "ilya" && Array.from({ length: 22 }, (_, i) => <circle key={`fr${i}`} cx={(i % 2 ? 1 : -1) * (70 + random(`fx${i}`) * 120)} cy={40 + random(`fy${i}`) * 70} r={5} fill="#b0623e" opacity={0.6} />)}
+      {who === "ilya" && (emo === "sad" || emo === "scared") && [-1, 1].map((sd) => (
+        <path key={`tr${sd}`} d={`M${sd * 130} 20 C${sd * 138} ${60 + ((p.t * 0.7) % 1) * 30} ${sd * 126} ${110 + ((p.t * 0.7) % 1) * 60} ${sd * 134} ${150 + ((p.t * 0.7) % 1) * 70}`} stroke="#bfe0ee" strokeWidth={14} strokeLinecap="round" fill="none" opacity={0.85} />
+      ))}
       {(emo === "scared" || emo === "worried") && <path d={`M250 -190 C232 -150 236 -122 254 -120 C272 -122 274 -150 250 -190 Z`} fill="#bfe0ee" stroke={LINE} strokeWidth={4} opacity={0.85} transform={`translate(0 ${((p.t * 0.5 + seed) % 1) * 40})`} />}
       {kuz && (
         <g>
@@ -577,7 +582,7 @@ export const Figure = ({ who, t, x, y, h = 900, flip, pose = {}, mouth = 0, look
                 <Seg len={-40} w={64} c={SKIN_SH} />
                 {who === "sasha" && !back && <path d="M-60 -10 C-40 20 40 20 60 -10" fill="#e9e4d6" stroke={LINE} strokeWidth={5} />}
                 {(o.kind === "vatnik" || o.kind === "alaska") && <path d="M-130 -20 C-110 30 110 30 130 -20 L110 10 C60 34 -60 34 -110 10 Z" fill={o.topSh} stroke={LINE} strokeWidth={5} />}
-                <g transform="translate(0 -150) scale(0.38)">
+                <g transform="translate(0 -140) scale(0.345)">
                   {who === "sasha" && !back ? <SashaHead p={fp} uid={uid} /> : <GenericHead who={back && who === "sasha" ? "rustem" : who} p={fp} uid={uid} back={back} hat={hat} hatColor={hatColor} />}
                 </g>
               </g>

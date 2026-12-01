@@ -837,8 +837,8 @@ const Porch = ({ t }: { t: number }) => {
   );
 };
 
-const Garages = ({ t }: { t: number }) => {
-  const as = MT("asph", asphaltTex("asph"));
+const Garages = ({ t, winter = false }: { t: number; winter?: boolean }) => {
+  const as = winter ? MT("snowG", snowTex("snowG")) : MT("asph", asphaltTex("asph"));
   const cols = ["#5f4a3c", "#4d5a48", "#4b5866", "#6b604c", "#5e4038", "#4d5a48", "#7a6a4a", "#4b5866"];
   const fl = 0.85 + Math.sin(t * 17) * 0.1 + Math.sin(t * 29) * 0.05;
   const fence = MT("fence", fenceTex());
@@ -1026,8 +1026,8 @@ const Cam = ({ pos, tgt, fov }: { pos: V3; tgt: V3; fov: number }) => {
   return null;
 };
 
-export type WorldProps = { loc: Loc; light: Light; t: number; pos: V3; tgt: V3; fov: number; hh?: number; mm?: number; poster?: boolean; staticOn?: number; flicker?: number };
-export const World = ({ loc, light, t, pos, tgt, fov, hh = 19, mm = 20, poster = true, staticOn = 0, flicker = 0 }: WorldProps) => {
+export type WorldProps = { loc: Loc; light: Light; t: number; pos: V3; tgt: V3; fov: number; hh?: number; mm?: number; poster?: boolean; staticOn?: number; flicker?: number; winter?: boolean };
+export const World = ({ loc, light, t, pos, tgt, fov, hh = 19, mm = 20, poster = true, staticOn = 0, flicker = 0, winter = false }: WorldProps) => {
   const L = LIGHT[light];
   const outdoor = loc === "porch" || loc === "garages" || loc === "city";
   const sc = loc === "city" ? 80 : 22;
@@ -1043,7 +1043,7 @@ export const World = ({ loc, light, t, pos, tgt, fov, hh = 19, mm = 20, poster =
       <Cam pos={pos} tgt={tgt} fov={fov} />
       {loc === "foyer" && <Foyer t={t} hh={hh} mm={mm} poster={poster} staticOn={staticOn} flicker={flicker} night={light === "night" || light === "dusk"} />}
       {loc === "porch" && <Porch t={t} />}
-      {loc === "garages" && <Garages t={t} />}
+      {loc === "garages" && <Garages t={t} winter={winter} />}
       {loc === "city" && <City t={t} />}
       {loc === "kamorka" && <Kamorka t={t} flicker={flicker} />}
     </>
