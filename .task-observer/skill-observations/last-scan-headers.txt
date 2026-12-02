@@ -134,3 +134,21 @@ resolution:
 reference:
 commands_verified: none
 ---
+# 0008-mirrored-ik-left-arm.md
+id: 8
+title: "Left arm solved with the same two-bone IK as the right arm (not mirrored) rendered two right arms; went through many previews and a final render"
+status: open
+type: open-source
+skill: []
+proposes_skill: []
+target_file: [CLAUDE.md]
+siblings_checked: "none — no skill family; target is the rig rules list in the project instruction file (rule 1–2 on bone hierarchy and elbows)"
+area: "2D rig: left/right limb symmetry; render QA"
+date: 2026-12-02
+session_context: "Shkaf cartoon after final render 2; user asked why Dima has two right hands"
+parked_until:
+resolved:
+resolution:
+reference: "preview/shkaf_arms_test.png (pose sheet after the fix)"
+commands_verified: none
+---
