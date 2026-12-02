@@ -76,16 +76,16 @@ type P2 = [number, number];
 type DPose = { R: P2; L: P2; item?: "phone" | "empty" | "pack" | "bottle"; shake?: number };
 type VPose = { R: P2; L: P2; item?: "pack"; shake?: number };
 const DP: Record<string, DPose> = {
-  rest: { R: [80, -360], L: [-100, -340] },
-  point: { R: [250, -600], L: [-100, -340] },
+  rest: { R: [104, -306], L: [-104, -306] },
+  point: { R: [250, -600], L: [-104, -306] },
   fists: { R: [120, -640], L: [-140, -600], shake: 1 },
-  phone: { R: [120, -740], L: [-100, -340], item: "phone" },
+  phone: { R: [120, -740], L: [-104, -306], item: "phone" },
   shakePack: { R: [130, -760], L: [-110, -330], item: "empty", shake: 2 },
-  eat: { R: [70, -650], L: [-100, -340], item: "pack" },
-  holdPack: { R: [90, -470], L: [-100, -340], item: "pack" },
-  bottle: { R: [150, -640], L: [-100, -340], item: "bottle", shake: 1.5 },
+  eat: { R: [70, -650], L: [-104, -306], item: "pack" },
+  holdPack: { R: [90, -470], L: [-104, -306], item: "pack" },
+  bottle: { R: [150, -640], L: [-104, -306], item: "bottle", shake: 1.5 },
   open: { R: [110, -680], L: [-20, -700], item: "bottle" },
-  wet: { R: [60, -380], L: [-90, -360] },
+  wet: { R: [100, -312], L: [-100, -312] },
   search: { R: [210, -470], L: [-40, -460], shake: 0.8 },
   panic: { R: [150, -780], L: [-150, -780], shake: 2 },
 };
@@ -556,8 +556,8 @@ export const Shkaf = () => {
               const temaSpeaking = S.speaking?.who === "tema";
               const fe = temaSpeaking ? S.env : 0;
               const share = (S.cur.i === 38 || S.cur.i === 52) && temaSpeaking;
-              const fR: P2 = share ? [230, -500] : [70 + Math.sin(t * 6) * 16 * fe, -340 - fe * 60];
-              const fL: P2 = [-75, -335];
+              const fR: P2 = share ? [230, -500] : [102 + Math.sin(t * 6) * 16 * fe, -306 - fe * 80];
+              const fL: P2 = [-102, -306];
               return (
                 <g style={{ filter: `brightness(${hall ? 0.75 + 0.2 * hallDoor : 0.2 + 0.8 * Math.max(light, door * 0.65)})` }} mask={!hall && !kitchen && FP.z < -1.85 && FP.x > 0.45 ? "url(#bedOcc)" : undefined}>
                   <defs>

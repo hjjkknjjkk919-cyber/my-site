@@ -221,7 +221,10 @@ export const DimaFlat = ({ x, y, s = 1, t, flip = false, L, R, mouth = 1, rage =
         <LegIK key={d} hip={[d * 32, -300 + drop]} ankle={[d * 38 + (178 + d * 10 - d * 38) * sit + walk * Math.sin(phase + (d > 0 ? 0 : Math.PI)) * 46, -24 - walk * Math.max(0, Math.cos(phase + (d > 0 ? 0 : Math.PI))) * 34]} l1={146} l2={136} r={[30, 26, 22]} c1={PANTS} c2={PANTS} foot={<FlatShoe />} />
       ))}
       <g transform={`translate(0 ${drop})`}>
-      <ArmIK sh={[-78, shY + 18]} wrist={L.w} l1={120} l2={112} r={[22, 19, 16]} c1={JK_SH} c2={JK_SH} hand={(world) => <HumanHand skin={SKIN} world={world} item={L.item} s={1.1} />} />
+      {/* левая рука — зеркало правой: IK в отражённом пространстве, локоть сгибается в свою сторону, кисть левая */}
+      <g transform="scale(-1 1)">
+        <ArmIK sh={[78, shY + 18]} wrist={[-L.w[0], L.w[1]]} l1={120} l2={112} r={[22, 19, 16]} c1={JK_SH} c2={JK_SH} hand={(world) => <HumanHand skin={SKIN} world={world} item={L.item} s={1.1} mirror />} />
+      </g>
       {/* куртка: простой силуэт, молния, тень */}
       <path d={`M-84 ${shY + 8} C-98 -480 -96 -360 -88 -296 L88 -296 C96 -360 98 -480 84 ${shY + 8} C56 ${shY - 18} -56 ${shY - 18} -84 ${shY + 8} Z`} fill={JK} {...O} />
       <path d={`M44 ${shY - 6} C76 -480 80 -360 76 -296 L88 -296 C96 -360 98 -480 84 ${shY + 8} Z`} fill={JK_SH} />
@@ -346,7 +349,9 @@ export const ValeraBlack = ({ x, y, s = 1, t, flip = false, L, R, talk = 0, look
           foot={<path d="M-20 -14 C-24 -28 10 -30 40 -20 C74 -12 90 10 74 22 L-16 22 C-24 22 -26 4 -20 -14 Z" fill={B} stroke="#000" strokeWidth={4} />} />
       ))}
       <g transform={`rotate(${lean} 0 -640)`}>
-        <ArmIK sh={[-84, shY + 30]} wrist={L.w} l1={340} l2={310} r={[18, 14, 11]} c1={B} c2={B} hand={(world) => <DemonHand color={B2} world={world} item={L.item} s={1.6} />} />
+        <g transform="scale(-1 1)">
+          <ArmIK sh={[84, shY + 30]} wrist={[-L.w[0], L.w[1]]} l1={340} l2={310} r={[18, 14, 11]} c1={B} c2={B} hand={(world) => <DemonHand color={B2} world={world} item={L.item} s={1.6} mirror />} />
+        </g>
         {/* туловище: худое, рваный подол */}
         <path d={`M-92 ${shY + 20} C-110 -960 -96 -800 -78 -640 L-60 -600 L-40 -650 L-22 -590 L0 -640 L22 -596 L44 -646 L64 -604 L78 -640 C96 -800 110 -960 92 ${shY + 20} C60 ${shY - 16} -60 ${shY - 16} -92 ${shY + 20} Z`} fill={B} stroke="#000" strokeWidth={4} />
         {/* рёбра еле видны */}
