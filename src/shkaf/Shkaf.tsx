@@ -354,7 +354,7 @@ const Sfx = ({ text, x, y, k, c = "#ffe08a", rot = -8 }: { text: string; x: numb
   );
 };
 
-export const Shkaf = () => {
+export const Shkaf = ({ audioOnly = false }: { audioOnly?: boolean }) => {
   const f = useCurrentFrame();
   const t = f / FPS;
   const S = stateAt(t);
@@ -529,6 +529,7 @@ export const Shkaf = () => {
 
   return (
     <AbsoluteFill style={{ background: "#080806", overflow: "hidden" }}>
+      {!audioOnly && (<>
       <AbsoluteFill style={{ transform: `translate(${camX}px, ${camY}px)` }}>
         {hall ? <Hall3D door={hallDoor} view={view} /> : kitchen ? <Kitchen3D light={light} view={view} /> : <Room3D light={light} view={view} door={door} ward={ward} />}
         <AbsoluteFill>
@@ -623,6 +624,7 @@ export const Shkaf = () => {
         </svg>
       </AbsoluteFill>
 
+      </>)}
       {/* звук */}
       <Audio src={staticFile("audio/shkaf/sfx_hum.mp3")} loop volume={0.22} />
       <Sequence from={Math.max(0, Math.round((at(27).a - 2.1) * FPS))}><Audio src={staticFile("audio/shkaf/sfx_door.mp3")} volume={0.75} /></Sequence>
