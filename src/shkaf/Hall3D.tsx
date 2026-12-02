@@ -61,16 +61,23 @@ const Scene = ({ door, view }: { door: number; view?: View }) => {
       {/* голая лампочка */}
       <pointLight position={[0, 2.3, -0.8]} intensity={3.2} distance={5} decay={1.8} color="#e2b058" castShadow shadow-mapSize={[1024, 1024]} shadow-radius={6} shadow-bias={-0.002} />
       {/* свет подъезда из открытой двери */}
-      <pointLight position={[0, 1.6, HZ0 - 0.3]} intensity={4 * door} distance={4} decay={1.5} color="#b8e0b0" />
+      <pointLight position={[0, 1.8, HZ0 - 0.5]} intensity={5 * door} distance={4} decay={1.5} color="#b8e0b0" />
       <Plane p={[0, 0, midZ]} s={[HW * 2, depth]} rot={[-Math.PI / 2, 0, 0]} c="#ffffff" map={T.lino} />
       <Plane p={[0, HH, midZ]} s={[HW * 2, depth]} rot={[Math.PI / 2, 0, 0]} c="#3a382c" />
-      <Plane p={[0, HH / 2, HZ0]} s={[HW * 2, HH]} c="#ffffff" map={T.wall} />
+      {/* задняя стена с проёмом под входную дверь (x −0.45…0.45, h 2.06) */}
+      <Plane p={[-(HW + 0.45) / 2, HH / 2, HZ0]} s={[HW - 0.45, HH]} c="#ffffff" map={T.wall} />
+      <Plane p={[(HW + 0.45) / 2, HH / 2, HZ0]} s={[HW - 0.45, HH]} c="#ffffff" map={T.wall} />
+      <Plane p={[0, (HH + 2.06) / 2, HZ0]} s={[0.9, HH - 2.06]} c="#ffffff" map={T.wall} />
+      {/* подъезд за дверью: зелёная стена, перила */}
+      <Plane p={[0, 1.2, HZ0 - 0.9]} s={[2.2, 2.4]} c="#3a5242" emissive="#a8cca0" ei={0.35 * door} />
+      <Box p={[0.3, 0.95, HZ0 - 0.6]} s={[0.04, 0.04, 0.9]} c="#2a2a2a" />
+      <Box p={[0.3, 0.5, HZ0 - 0.6]} s={[0.03, 0.9, 0.03]} c="#2a2a2a" />
       <Plane p={[-HW, HH / 2, midZ]} s={[depth, HH]} rot={[0, Math.PI / 2, 0]} c="#e8e0d0" map={T.wall} />
       <Plane p={[HW, HH / 2, midZ]} s={[depth, HH]} rot={[0, -Math.PI / 2, 0]} c="#e0d8c8" map={T.wall} />
       {/* дорожка на полу */}
       <Plane p={[0, 0.006, -1.0]} s={[0.8, 3.2]} rot={[-Math.PI / 2, 0, 0]} c="#ffffff" map={T.runner} />
       {/* входная дверь: проём с подъездом, дерматиновое полотно на петле справа, глазок, ручка */}
-      <Plane p={[0, 1.03, HZ0 - 0.01]} s={[0.9, 2.06]} c="#9ab89a" emissive="#b8e0b0" ei={0.9 * door} />
+      <Plane p={[0, 0.003, HZ0 - 0.45]} s={[0.9, 0.9]} rot={[-Math.PI / 2, 0, 0]} c="#5a5a52" emissive="#b8e0b0" ei={0.25 * door} />
       <Box p={[0, 2.1, HZ0 + 0.03]} s={[1.06, 0.08, 0.06]} c="#5a4026" />
       <Box p={[-0.5, 1.05, HZ0 + 0.03]} s={[0.06, 2.1, 0.06]} c="#5a4026" />
       <Box p={[0.5, 1.05, HZ0 + 0.03]} s={[0.06, 2.1, 0.06]} c="#5a4026" />

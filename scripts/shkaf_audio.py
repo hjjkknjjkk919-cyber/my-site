@@ -25,50 +25,50 @@ DESIGN = {
 }
 
 LINES = [
-    ("dima", "[shouting] [angry] Э, сука, это МОИ ки́рики!"),
+    ("dima", "[furious] [shouting] Э, СУКА, это МОИ ки́рики!!"),
     ("valera", "[growling] [monstrous deep voice] [menacing] Бы-ли-и..."),
-    ("dima", "[shouting] [panicked] Ты кто нахуй такой?! Вылезай!"),
+    ("dima", "[furious] [yelling] ТЫ КТО НАХУЙ ТАКОЙ?! ВЫЛЕЗАЙ!!"),
     ("valera", "[calm] [slowly] Валера. Сосед снизу. [pause] У тебя в шкафу теплее."),
-    ("dima", "[yelling] Так иди в ЖЭК!"),
+    ("dima", "[furious] [yelling] ТАК ИДИ В ЖЭК!!"),
     ("valera", "[deadpan] Ходил. [pause] Там тоже шкаф. [pause] Занят."),
-    ("dima", "[angry] [fast] И давно ты тут?!"),
+    ("dima", "[angry] [shouting] И ДАВНО ты тут?!"),
     ("valera", "[calm] С твоего переезда. Я коробки помогал носить."),
-    ("dima", "[shouting] Ты не помогал!"),
+    ("dima", "[furious] [shouting] ТЫ НЕ ПОМОГАЛ!!"),
     ("valera", "[deadpan] [slowly] Коробку с ки́риками. [pause] К себе."),
-    ("dima", "[shouting] [outraged] Так вот куда она делась!"),
+    ("dima", "[outraged] [yelling] ТАК ВОТ КУДА ОНА ДЕЛАСЬ!!"),
     ("mama", "[warm] [cheerful] Димочка, покушал?"),
-    ("dima", "[panicked] [shouting] Мам, у меня в шкафу монстр!!"),
+    ("dima", "[panicked] [yelling] МАМ!! У меня в шкафу МОНСТР!!"),
     ("valera", "[polite] [calm] Здравствуйте, Людмила Петровна."),
     ("mama", "[warm] [pleased] Ой, какой вежливый мальчик! Вот с кого пример бери."),
-    ("dima", "[shouting] [desperate] [voice cracking] Ки́риков не осталось!!"),
+    ("dima", "[desperate] [yelling] КИ́РИКОВ НЕ ОСТАЛОСЬ!!"),
     ("valera", "[calm] [slowly] Я тебе оставил. [pause] С хреном."),
-    ("dima", "[confused] [yelling] Таких не бывает!"),
+    ("dima", "[outraged] [yelling] ТАКИХ НЕ БЫВАЕТ!!"),
     ("valera", "[deadpan] В деревне бывают."),
-    ("dima", "[mouth full] [emotional] [shouting] Это лучшие ки́рики в моей жизни, и я тебя ненавижу!"),
+    ("dima", "[mouth full] [furious] [shouting] Это ЛУЧШИЕ ки́рики в моей жизни, и я тебя НЕНАВИЖУ!!"),
     ("valera", "[nervous] [whispering] [trembling] Она… живая?"),
-    ("dima", "[evil laugh] [menacing] Ну всё, Валера!"),
-    ("dima", "[yelling] [startled] А-а-а, нахуй!!"),
+    ("dima", "[evil laugh] [shouting] НУ ВСЁ, ВАЛЕРА!!"),
+    ("dima", "[screaming] А-А-А, НАХУЙ!!"),
     ("valera", "[deadpan] [quietly] Она тебя тоже не любит."),
     ("valera", "[calm] [kind] Коммуналку пополам."),
     # голос автора (рассказчик) — v25 хук, v26 финальная плашка
     ("narrator", "[intrigued] [conspiratorial] Что если в твоём шкафу живёт монстр… [pause] и жрёт твои ки́рики?"),
     ("narrator", "[curious] А кто живёт в вашем шкафу?"),
     # новое начало: Дима приходит с работы (v27–v29 без ора, v30 — истеричный визг)
-    ("dima", "[tired] [exhausted] [sighs] Короче, пришёл я с работы... [pause] Я, сука, заебался."),
-    ("dima", "[tired] [muttering] Так... где мои ки́рики? [pause] Тут же лежали..."),
+    ("dima", "[furious] [shouting] КОРОЧЕ! Пришёл я с работы!.. Я, СУКА, ЗАЕБАЛСЯ!!"),
+    ("dima", "[angry] [shouting] ТАК! Где мои ки́рики?! Тут же ЛЕЖАЛИ!"),
     ("dima", "[whispering] [suspicious] Чё за хруст?.."),
-    ("dima", "[terrified] [screams] А-а-а-а-а!!"),
+    ("dima", "[terrified] [screaming] А-А-А-А-А-А!!"),
     # v31–v35: длиннее вступление до монстра
-    ("dima", "[tired] [grumbling] Начальник — мудак, маршрутка сломалась, ещё и дождь хуярит..."),
-    ("dima", "[tired] [dreamy] Но дома меня ждут... ки́рики. С беконом. Последняя пачка."),
-    ("dima", "[confused] [muttering] В столе нет... под подушкой нет..."),
-    ("dima", "[annoyed] Я чё, во сне их жру, по-твоему?!"),
+    ("dima", "[furious] [yelling] Начальник — МУДАК! Маршрутка — СЛОМАЛАСЬ! Ещё и дождь ХУЯРИТ!!"),
+    ("dima", "[shouting] [excited] Но дома меня ждут... КИ́РИКИ! С беконом! Последняя пачка!"),
+    ("dima", "[frustrated] [shouting] В столе НЕТ! Под подушкой НЕТ!!"),
+    ("dima", "[furious] [yelling] Я ЧЁ, во сне их жру, по-твоему?!"),
     ("dima", "[whispering] [scared] Если это опять тараканы... я съезжаю."),
     # v36–v42: друг Тёма (флегматик) и ответ Димы
     ("tema", "[deadpan] [bored] Ты всегда заебался."),
     ("tema", "[deadpan] [bored] Бывает."),
     ("tema", "[lazy] [deadpan] Поделишься?"),
-    ("dima", "[flatly] Хуй тебе."),
+    ("dima", "[shouting] ХУЙ ТЕБЕ!"),
     ("tema", "[deadpan] [bored] Может, сам сожрал?"),
     ("tema", "[deadpan] [unbothered] Тараканы, наверное."),
     ("tema", "[deadpan] [unbothered] Ну... это не тараканы."),
@@ -87,8 +87,9 @@ LINES = [
     ("tema", "[deadpan] [calm] Щас узнаем."),
     ("tema", "[deadpan] [unbothered] А я тогда на антресоли."),
 ]
-CALM = {27, 28, 29, 31, 32, 33, 34, 35}  # без префикса ора
-STAB = {"tema": 0.5, "narrator": 0.5, "dima": 0.5, "valera": 0.5, "mama": 0.5}
+CALM = {29, 35}  # шёпот
+STAB = {"tema": 0.5, "narrator": 0.5, "dima": 0.0, "valera": 0.5, "mama": 0.5}  # Дима — Creative: настоящий ор по тегам
+DIMA_QUIET = {29, 35}  # шёпот — Natural
 TEMPO = {"tema": 1.0, "narrator": 1.0, "dima": 1.06, "valera": 0.97, "mama": 1.03}
 
 
@@ -117,7 +118,7 @@ def tts(i):
     elif who == "dima":  # живой крик: эмоция из тегов реплики, без «ора на максимум» (звучал фальшиво)
         text = "[native Russian, no accent] " + text
     post(f"{API}/text-to-speech/{VOICE[who]}?output_format=mp3_44100_128",
-         {"text": text, "model_id": "eleven_v3", "language_code": "ru", "voice_settings": {"stability": STAB[who]}}, raw)
+         {"text": text, "model_id": "eleven_v3", "language_code": "ru", "voice_settings": {"stability": 0.5 if (who == "dima" and i in DIMA_QUIET) else STAB[who]}}, raw)
     clean(raw, mid, TEMPO[who])
     raw.unlink()
     af = ["highpass=f=180", "lowpass=f=5500", "volume=2dB"] if who == "mama" else []  # мама — через телефон
