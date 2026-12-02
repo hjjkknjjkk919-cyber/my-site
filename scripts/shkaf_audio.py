@@ -54,7 +54,7 @@ LINES = [
     ("narrator", "[intrigued] [conspiratorial] Что если в твоём шкафу живёт монстр… [pause] и жрёт твои ки́рики?"),
     ("narrator", "[curious] А кто живёт в вашем шкафу?"),
     # новое начало: Дима приходит с работы (v27–v29 без ора, v30 — истеричный визг)
-    ("dima", "[furious] [shouting] КОРОЧЕ! Пришёл я с работы!.. Я, СУКА, ЗАЕБАЛСЯ!!"),
+    ("dima", "[furious] [shouting] КОРОЧЕ! Пришёл я — с РАБОТЫ!.. Я, СУКА, ЗАЕБАЛСЯ!!"),
     ("dima", "[angry] [shouting] ТАК! Где мои ки́рики?! Тут же ЛЕЖАЛИ!"),
     ("dima", "[whispering] [suspicious] Чё за хруст?.."),
     ("dima", "[terrified] [screaming] А-А-А-А-А-А!!"),
