@@ -101,3 +101,4 @@
 2026-12-04 15:16:04 shkaf v2 final render delivered (run 47355912565); selfcheck 1 issue = intended freeze silence; observations: none logged — real stutter in n24 caught by selfcheck, fixed + scorer penalizes repeats (task-specific script change)
 2026-12-04 16:15:19 shkaf3 build+stills: none logged
 2026-12-04 16:53:16 shkaf3 final render+selfcheck: none logged
+2026-12-04 17:56:27 shkaf3 banner break at 60.2s: none logged
