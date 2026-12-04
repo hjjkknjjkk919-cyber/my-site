@@ -96,3 +96,5 @@
 2026-12-02 01:55 loaded task-observer — 0 open observations
 2026-12-02 01:55 [my-site] session-start scan: files=8 parsed=8 principles=0
 2026-12-02 03:54:20 final render shkaf_ep1 r5 done (audioOnly wav job fix); session observations: 0001-examples-before-keyword-search.md 0002-assumed-artifact-from-metric.md 0003-render-without-approval-phrase.md 0004-fake-perspective-cramped-room.md 0005-slow-static-edit-and-unhidden-reveal.md 0006-voice-rule-fake-screams.md 0007-shoe-must-cover-shin-cap.md 0008-mirrored-ik-left-arm.md ; this task: none logged — audio-job timeout is a workflow/tool issue fixed in-code, not a skill observation
+2026-12-04 13:23 loaded task-observer — 0 open observations
+2026-12-04 13:39:18 shkaf v2 (master prompt) built: Shkaf2 composition, 49 lines audio, stills grid checked; render awaiting command; observations: none logged — fixes (mirrored pack text, subtitle overflow, meter overlap) caught by own stills QA before showing

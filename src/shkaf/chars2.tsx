@@ -202,7 +202,7 @@ const FlatShoe = () => (
 export type Pal = { jk: string; jkSh: string; skin: string; hair: string; pants: string };
 /** друг Тёма: оливковая худи, серые штаны, русые волосы, круглое лицо */
 export const TEMA_PAL: Pal = { jk: "#5f6b3c", jkSh: "#46502b", skin: "#efc29c", hair: "#a8834f", pants: "#55585e" };
-export const DimaFlat = ({ x, y, s = 1, t, flip = false, L, R, mouth = 1, rage = 0, look = 0, sit = 0, walk = 0, phase = 0, pal, beanie, droop = 0, fear = 0, round = 0, iris = "#6b4a2a", messy = 0, lookY = 0 }: { x: number; y: number; s?: number; t: number; flip?: boolean; L: Wrist; R: Wrist; mouth?: number; rage?: number; look?: number; sit?: number; walk?: number; phase?: number; pal?: Pal; beanie?: string; droop?: number; fear?: number; round?: number; iris?: string; messy?: number; lookY?: number }) => {
+export const DimaFlat = ({ x, y, s = 1, t, flip = false, L, R, mouth = 1, rage = 0, look = 0, sit = 0, walk = 0, phase = 0, pal, beanie, droop = 0, fear = 0, round = 0, iris = "#6b4a2a", messy = 0, lookY = 0, tired = 0, face, bloodshot = 0, white = 0, jit = [0, 0] }: { x: number; y: number; s?: number; t: number; flip?: boolean; L: Wrist; R: Wrist; mouth?: number; rage?: number; look?: number; sit?: number; walk?: number; phase?: number; pal?: Pal; beanie?: string; droop?: number; fear?: number; round?: number; iris?: string; messy?: number; lookY?: number; tired?: number; face?: "grin" | "smile" | "bliss" | "smirk"; bloodshot?: number; white?: number; jit?: [number, number] }) => {
   const drop = sit * 150;
   const fe = Math.max(0, Math.min(1, fear)) * (1 - Math.min(1, rage * 1.5)); // страх виден на спокойном лице
   const JK = pal?.jk ?? "#3b4d63";
@@ -220,7 +220,7 @@ export const DimaFlat = ({ x, y, s = 1, t, flip = false, L, R, mouth = 1, rage =
       {[-1, 1].map((d) => (
         <LegIK key={d} hip={[d * 32, -300 + drop]} ankle={[d * 38 + (178 + d * 10 - d * 38) * sit + walk * Math.sin(phase + (d > 0 ? 0 : Math.PI)) * 46, -24 - walk * Math.max(0, Math.cos(phase + (d > 0 ? 0 : Math.PI))) * 34]} l1={146} l2={136} r={[30, 26, 22]} c1={PANTS} c2={PANTS} foot={<FlatShoe />} />
       ))}
-      <g transform={`translate(0 ${drop})`}>
+      <g transform={`translate(${jit[0]} ${drop + jit[1]})`}>
       {/* левая рука — зеркало правой: IK в отражённом пространстве, локоть сгибается в свою сторону, кисть левая */}
       <g transform="scale(-1 1)">
         <ArmIK sh={[78, shY + 18]} wrist={[-L.w[0], L.w[1]]} l1={120} l2={112} r={[22, 19, 16]} c1={JK_SH} c2={JK_SH} hand={(world) => <HumanHand skin={SKIN} world={world} item={L.item} s={1.1} mirror />} />
@@ -270,9 +270,9 @@ export const DimaFlat = ({ x, y, s = 1, t, flip = false, L, R, mouth = 1, rage =
         {[-1, 1].map((d) => {
           // злость: глаза на выкате (больше, веко поднято, зрачок-точка); спокойно — сонные
           const es = 1 + rage * 0.5;
-          const lid = Math.max(0, Math.min(0.9, 0.46 * (1 - rage) + droop - fe * 0.42));
+          const lid = face === "bliss" ? 1.4 : Math.max(0, Math.min(0.9, 0.46 * (1 - rage) + droop + tired * 0.18 - fe * 0.42));
           const ex = d * (30 + rage * 6);
-          const pr = (1 - rage * 0.55) * (1 - fe * 0.45);
+          const pr = (1 - rage * 0.55) * (1 - fe * 0.45) * (1 - white * 0.88);
           return (
             <g key={d}>
               <ellipse cx={ex} cy={-2 - rage * 6} rx={20 * es} ry={23 * es} fill="#fbf7ee" />
@@ -280,26 +280,48 @@ export const DimaFlat = ({ x, y, s = 1, t, flip = false, L, R, mouth = 1, rage =
                 <circle cx={ex + look * 11} cy={5 - rage * 8 + lookY * 9} r={(iris !== "#6b4a2a" ? 13 : 11) * pr} fill={iris} />
                 {iris !== "#6b4a2a" && <circle cx={ex + look * 11} cy={5 - rage * 8 + lookY * 9} r={13 * pr} fill="none" stroke="#1f4f8a" strokeWidth={3} />}
                 <circle cx={ex + look * 11} cy={5 - rage * 8 + lookY * 9} r={5.5 * pr} fill={LINE} />
-                <circle cx={ex + look * 11 - 3} cy={2 - rage * 8 + lookY * 9} r={2.4} fill="#fff" />
+                <circle cx={ex + look * 11 - 3} cy={2 - rage * 8 + lookY * 9} r={2.4 * (1 - white)} fill="#fff" />
+                {bloodshot > 0 && [0, 1, 2, 3, 4].map((j) => { const a = j * 1.26 + 0.4, r0 = 26 * es; return <path key={j} d={`M${ex + Math.cos(a) * r0} ${-2 - rage * 6 + Math.sin(a) * r0} q${-Math.cos(a) * 6 + 3} ${-Math.sin(a) * 6} ${-Math.cos(a) * 12} ${-Math.sin(a) * 12}`} stroke="#e0302a" strokeWidth={2.2} fill="none" opacity={bloodshot} />; })}
                 <rect x={ex - 34} y={-44} width={68} height={lid * 46 + 17 * (1 - rage)} fill={SKIN} />
                 <path d={`M${ex - 22} ${-25 + lid * 46} Q${ex} ${-21 + lid * 46} ${ex + 22} ${-25 + lid * 46}`} stroke={LINE} strokeWidth={4.5} fill="none" strokeLinecap="round" />
               </g>
               <ellipse cx={ex} cy={-2 - rage * 6} rx={20 * es} ry={23 * es} fill="none" stroke={LINE} strokeWidth={3.5} />
               <path d={`M${ex + d * 18} ${-24 + lid * 46} l${d * 8} -4`} stroke={LINE} strokeWidth={3} strokeLinecap="round" />
               <path d={`M${ex - 14} 26 Q${ex} 32 ${ex + 14} 26`} stroke="#d49a7a" strokeWidth={3} fill="none" />
+              {tired > 0 && <path d={`M${ex - 19} 24 Q${ex} 38 ${ex + 19} 24`} stroke="#7a4f7e" strokeWidth={6} fill="none" strokeLinecap="round" opacity={tired * 0.55} />}
+              {face === "bliss" && <path d={`M${ex - 17} 2 Q${ex} -14 ${ex + 17} 2`} stroke={LINE} strokeWidth={5} fill="none" strokeLinecap="round" />}
               {/* брови: сужаются к краю; при крике сведены */}
               <path transform={`translate(0 ${-fe * 7}) rotate(${d * fe * 16} ${d * 31} -32)`} d={`M${d * 12} ${-30 + rage * 9} C${d * 26} ${-38 - rage * 2} ${d * 40} ${-40 - rage * 6} ${d * 50} ${-36 - rage * 10} L${d * 48} ${-30 - rage * 10} C${d * 38} ${-32 - rage * 6} ${d * 24} ${-30} ${d * 12} ${-24 + rage * 9} Z`} fill={HAIR} stroke={HAIR} strokeWidth={2} strokeLinejoin="round" />
             </g>
           );
         })}
         {/* страх: капля пота стекает по виску */}
-        {fe > 0.25 && (() => {
+        {(fe > 0.25 || face === "smile") && (() => {
           const ph = (t * 0.6) % 1;
-          return <path transform={`translate(${66} ${-70 + ph * 70})`} d="M0 -14 C6 -4 10 4 6 10 C3 14 -3 14 -6 10 C-10 4 -6 -4 0 -14 Z" fill="#bfe6ff" stroke={LINE} strokeWidth={3} opacity={fe * (1 - ph * 0.6)} />;
+          return <path transform={`translate(${66} ${-70 + ph * 70})`} d="M0 -14 C6 -4 10 4 6 10 C3 14 -3 14 -6 10 C-10 4 -6 -4 0 -14 Z" fill="#bfe6ff" stroke={LINE} strokeWidth={3} opacity={Math.max(fe, face === "smile" ? 0.9 : 0) * (1 - ph * 0.6)} />;
         })()}
         {/* нос */}
         <path d="M-2 14 C4 26 8 34 0 38 C-4 40 -8 38 -10 36" stroke={LINE} strokeWidth={3.5} fill="none" strokeLinecap="round" />
-        {m > 0.1 && rage > 0.5 ? (
+        {face === "grin" ? (
+          <g>
+            {/* оскал: стиснутые зубы, рот растянут */}
+            <path d={`M-42 60 Q0 52 42 60 Q38 ${78 + 18 * m} 0 ${82 + 20 * m} Q-38 ${78 + 18 * m} -42 60 Z`} fill="#4a1414" {...O} strokeWidth={4} />
+            <path d={`M-36 61 Q0 55 36 61 L34 ${68 + 4 * m} Q0 ${63 + 4 * m} -34 ${68 + 4 * m} Z`} fill="#fff" />
+            <path d={`M-30 ${76 + 14 * m} Q0 ${80 + 16 * m} 30 ${76 + 14 * m} L28 ${70 + 12 * m} Q0 ${74 + 14 * m} -28 ${70 + 12 * m} Z`} fill="#fff" />
+            {[-20, -7, 7, 20].map((tx) => <path key={tx} d={`M${tx} 58 V${80 + 16 * m}`} stroke="#4a1414" strokeWidth={2} />)}
+          </g>
+        ) : face === "smile" ? (
+          <g>
+            {/* натянутая улыбка перед мамой */}
+            <path d={`M-40 58 Q0 ${96 + 8 * m} 40 58 Q0 70 -40 58 Z`} fill="#fff" {...O} strokeWidth={4} />
+            <path d="M-40 58 l-8 -6 M40 58 l8 -6" stroke={LINE} strokeWidth={3.5} strokeLinecap="round" />
+            {[-18, 0, 18].map((tx) => <path key={tx} d={`M${tx} 64 V${80 + 4 * m}`} stroke="#c9b9a8" strokeWidth={2} />)}
+          </g>
+        ) : face === "bliss" ? (
+          <path d={`M-22 64 Q0 ${82 + 6 * m} 22 64`} stroke={LINE} strokeWidth={5} fill={m > 0.1 ? "#4a1414" : "none"} strokeLinecap="round" />
+        ) : face === "smirk" && m <= 0.1 ? (
+          <path d="M-14 70 Q6 73 24 60" stroke={LINE} strokeWidth={4} fill="none" strokeLinecap="round" />
+        ) : m > 0.1 && rage > 0.5 ? (
           <g>
             {/* смешной крик: рот круглый «О» */}
             <ellipse cx={0} cy={72} rx={22 + 6 * m} ry={20 + 22 * m} fill="#4a1414" {...O} strokeWidth={4} />
@@ -334,7 +356,7 @@ export const DimaFlat = ({ x, y, s = 1, t, flip = false, L, R, mouth = 1, rage =
 };
 
 /** Валера v3: полностью чёрный высокий силуэт, рваные края, белые светящиеся глаза; пальцы длинные, без когтей. */
-export const ValeraBlack = ({ x, y, s = 1, t, flip = false, L, R, talk = 0, look = 0, lookY = 0, lean = 6, squint = 0, id = "vb" }: { x: number; y: number; s?: number; t: number; flip?: boolean; L: Wrist; R: Wrist; talk?: number; look?: number; lookY?: number; lean?: number; squint?: number; id?: string }) => {
+export const ValeraBlack = ({ x, y, s = 1, t, flip = false, L, R, talk = 0, look = 0, lookY = 0, lean = 6, squint = 0, id = "vb", smile = 0, walk = 0, phase = 0 }: { x: number; y: number; s?: number; t: number; flip?: boolean; L: Wrist; R: Wrist; talk?: number; look?: number; lookY?: number; lean?: number; squint?: number; id?: string; smile?: number; walk?: number; phase?: number }) => {
   const B = "#060607";
   const B2 = "#141418";
   const br = Math.sin(t * 1.7) * 5;
@@ -345,7 +367,7 @@ export const ValeraBlack = ({ x, y, s = 1, t, flip = false, L, R, talk = 0, look
       <ellipse cx={10} cy={2} rx={150} ry={24} fill="url(#contactSh)" />
       <g filter="url(#rimCold)">
       {[-1, 1].map((d) => (
-        <LegIK key={d} hip={[d * 30, -640]} ankle={[d * 46, -22]} l1={330} l2={300} r={[22, 16, 12]} c1={B} c2={B}
+        <LegIK key={d} hip={[d * 30, -640]} ankle={[d * 46 + walk * Math.sin(phase + (d > 0 ? 0 : Math.PI)) * 70, -22 - walk * Math.max(0, Math.cos(phase + (d > 0 ? 0 : Math.PI))) * 50]} l1={330} l2={300} r={[22, 16, 12]} c1={B} c2={B}
           foot={<path d="M-20 -14 C-24 -28 10 -30 40 -20 C74 -12 90 10 74 22 L-16 22 C-24 22 -26 4 -20 -14 Z" fill={B} stroke="#000" strokeWidth={4} />} />
       ))}
       <g transform={`rotate(${lean} 0 -640)`}>
@@ -389,6 +411,8 @@ export const ValeraBlack = ({ x, y, s = 1, t, flip = false, L, R, talk = 0, look
               <path d={`M-40 70 Q0 ${60} 40 70 Q30 ${80 + mo} 0 ${84 + mo} Q-30 ${80 + mo} -40 70 Z`} fill="#000" stroke="#d8dce4" strokeWidth={3} />
               {[-28, -14, 0, 14, 28].map((tx, i) => <path key={i} d={`M${tx - 5} ${68 + Math.abs(tx) * 0.1} l5 ${8 + (i % 2) * 4} l5 ${-8 - (i % 2) * 4} Z`} fill="#e8ecf2" />)}
             </g>
+          ) : smile > 0 ? (
+            <path d={`M-46 ${68 - 6 * smile} Q0 ${76 + 30 * smile} 46 ${68 - 6 * smile}`} stroke="#d8dce4" strokeWidth={4} fill="none" strokeLinecap="round" />
           ) : (
             <path d="M-38 74 Q-10 82 0 76 Q14 70 38 80" stroke="#d8dce4" strokeWidth={3.5} fill="none" strokeLinecap="round" />
           )}

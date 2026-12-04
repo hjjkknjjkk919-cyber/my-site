@@ -14,13 +14,13 @@ const rnd = (i: number) => {
 };
 
 /* ── предметы ── */
-export const Kiriki = ({ empty = false, s = 1 }: { empty?: boolean; s?: number }) => (
+export const Kiriki = ({ empty = false, s = 1, label = "с беконом" }: { empty?: boolean; s?: number; label?: string }) => (
   <g transform={`scale(${s}) translate(-34 -40)`}>
     <path d={empty ? "M0 8 L68 0 L72 86 C50 96 18 96 -2 88 Z" : "M0 6 L68 0 L72 90 L-2 94 Z"} fill="#d8a02a" {...O} />
     <path d="M0 6 L68 0 L66 -6 L2 0 Z" fill="#b07d16" {...O} strokeWidth={3} />
     <rect x={6} y={22} width={58} height={30} rx={4} fill="#b3171d" />
     <text x={35} y={43} textAnchor="middle" fontFamily={MONT} fontWeight={900} fontSize={15} fill="#fff4d6">КИРИКИ</text>
-    <text x={35} y={72} textAnchor="middle" fontFamily={MONT} fontWeight={800} fontSize={10} fill="#5a3a08">с беконом</text>
+    <text x={35} y={label === "с беконом" ? 72 : 74} textAnchor="middle" fontFamily={MONT} fontWeight={900} fontSize={label === "с беконом" ? 10 : 14} fill="#5a3a08">{label}</text>
     {empty && <path d="M10 88 L22 78 L30 90 L44 80 L56 92" stroke="#16120e" strokeWidth={3} fill="none" />}
   </g>
 );
