@@ -202,7 +202,7 @@ const FlatShoe = () => (
 export type Pal = { jk: string; jkSh: string; skin: string; hair: string; pants: string };
 /** друг Тёма: оливковая худи, серые штаны, русые волосы, круглое лицо */
 export const TEMA_PAL: Pal = { jk: "#5f6b3c", jkSh: "#46502b", skin: "#efc29c", hair: "#a8834f", pants: "#55585e" };
-export const DimaFlat = ({ x, y, s = 1, t, flip = false, L, R, mouth = 1, rage = 0, look = 0, sit = 0, walk = 0, phase = 0, pal, beanie, droop = 0, fear = 0, round = 0, iris = "#6b4a2a", messy = 0, lookY = 0, tired = 0, face, bloodshot = 0, white = 0, jit = [0, 0] }: { x: number; y: number; s?: number; t: number; flip?: boolean; L: Wrist; R: Wrist; mouth?: number; rage?: number; look?: number; sit?: number; walk?: number; phase?: number; pal?: Pal; beanie?: string; droop?: number; fear?: number; round?: number; iris?: string; messy?: number; lookY?: number; tired?: number; face?: "grin" | "smile" | "bliss" | "smirk"; bloodshot?: number; white?: number; jit?: [number, number] }) => {
+export const DimaFlat = ({ x, y, s = 1, t, flip = false, L, R, mouth = 1, rage = 0, look = 0, sit = 0, walk = 0, phase = 0, pal, beanie, droop = 0, fear = 0, round = 0, iris = "#6b4a2a", messy = 0, lookY = 0, tired = 0, face, bloodshot = 0, white = 0, jit = [0, 0], lidBase = 0.46, noRim = false, lean = 0, flush = 0 }: { x: number; y: number; s?: number; t: number; flip?: boolean; L: Wrist; R: Wrist; mouth?: number; rage?: number; look?: number; sit?: number; walk?: number; phase?: number; pal?: Pal; beanie?: string; droop?: number; fear?: number; round?: number; iris?: string; messy?: number; lookY?: number; tired?: number; face?: "grin" | "smile" | "bliss" | "smirk"; bloodshot?: number; white?: number; jit?: [number, number]; lidBase?: number; noRim?: boolean; lean?: number; flush?: number }) => {
   const drop = sit * 150;
   const fe = Math.max(0, Math.min(1, fear)) * (1 - Math.min(1, rage * 1.5)); // страх виден на спокойном лице
   const JK = pal?.jk ?? "#3b4d63";
@@ -216,11 +216,11 @@ export const DimaFlat = ({ x, y, s = 1, t, flip = false, L, R, mouth = 1, rage =
   return (
     <g transform={`translate(${x} ${y}) scale(${flip ? -s : s} ${s})`} >
       <ellipse cx={6 + sit * 120} cy={2} rx={120 + sit * 70} ry={22} fill="url(#contactSh)" />
-      <g filter="url(#rimLight)">
+      <g filter={noRim ? undefined : "url(#rimLight)"}>
       {[-1, 1].map((d) => (
         <LegIK key={d} hip={[d * 32, -300 + drop]} ankle={[d * 38 + (178 + d * 10 - d * 38) * sit + walk * Math.sin(phase + (d > 0 ? 0 : Math.PI)) * 46, -24 - walk * Math.max(0, Math.cos(phase + (d > 0 ? 0 : Math.PI))) * 34]} l1={146} l2={136} r={[30, 26, 22]} c1={PANTS} c2={PANTS} foot={<FlatShoe />} />
       ))}
-      <g transform={`translate(${jit[0]} ${drop + jit[1]})`}>
+      <g transform={`translate(${jit[0]} ${drop + jit[1]}) rotate(${lean} 0 -300)`}>
       {/* левая рука — зеркало правой: IK в отражённом пространстве, локоть сгибается в свою сторону, кисть левая */}
       <g transform="scale(-1 1)">
         <ArmIK sh={[78, shY + 18]} wrist={[-L.w[0], L.w[1]]} l1={120} l2={112} r={[22, 19, 16]} c1={JK_SH} c2={JK_SH} hand={(world) => <HumanHand skin={SKIN} world={world} item={L.item} s={1.1} mirror />} />
@@ -243,6 +243,16 @@ export const DimaFlat = ({ x, y, s = 1, t, flip = false, L, R, mouth = 1, rage =
         {/* лицо */}
         <path d={round ? "M-80 -26 C-82 -100 -42 -120 0 -120 C42 -120 82 -100 80 -26 C80 44 62 102 0 108 C-62 102 -80 44 -80 -26 Z" : "M-74 -30 C-76 -100 -40 -118 0 -118 C40 -118 76 -100 74 -30 C72 40 50 100 0 110 C-50 100 -72 40 -74 -30 Z"} fill={SKIN} {...O} />
         <path d="M40 -112 C70 -96 76 -50 72 -10 C68 40 50 92 14 108 C44 80 58 30 58 -20 C58 -60 52 -92 40 -112 Z" fill="#e2b088" opacity={0.7} />
+        {flush > 0 && (
+          <g opacity={flush}>
+            <defs>
+              <radialGradient id={`fl${Math.round(x)}`} cx="50%" cy="50%" r="50%"><stop offset="0%" stopColor="#e8402e" stopOpacity={0.75} /><stop offset="100%" stopColor="#e8402e" stopOpacity={0} /></radialGradient>
+            </defs>
+            <ellipse cx={0} cy={-70} rx={66} ry={38} fill={`url(#fl${Math.round(x)})`} />
+            <ellipse cx={-44} cy={40} rx={30} ry={22} fill={`url(#fl${Math.round(x)})`} />
+            <ellipse cx={44} cy={40} rx={30} ry={22} fill={`url(#fl${Math.round(x)})`} />
+          </g>
+        )}
         <ellipse cx={-42} cy={46} rx={14} ry={8} fill="#e89a86" opacity={0.3 + rage * 0.6} />
         <ellipse cx={42} cy={46} rx={14} ry={8} fill="#e89a86" opacity={0.3 + rage * 0.6} />
         {/* причёска: одна масса с прядями чёлки */}
@@ -270,7 +280,7 @@ export const DimaFlat = ({ x, y, s = 1, t, flip = false, L, R, mouth = 1, rage =
         {[-1, 1].map((d) => {
           // злость: глаза на выкате (больше, веко поднято, зрачок-точка); спокойно — сонные
           const es = 1 + rage * 0.5;
-          const lid = face === "bliss" ? 1.4 : Math.max(0, Math.min(0.9, 0.46 * (1 - rage) + droop + tired * 0.18 - fe * 0.42));
+          const lid = face === "bliss" ? 1.4 : Math.max(0, Math.min(0.9, lidBase * (1 - rage) + droop + tired * 0.18 - fe * 0.42));
           const ex = d * (30 + rage * 6);
           const pr = (1 - rage * 0.55) * (1 - fe * 0.45) * (1 - white * 0.88);
           return (
@@ -278,7 +288,7 @@ export const DimaFlat = ({ x, y, s = 1, t, flip = false, L, R, mouth = 1, rage =
               <ellipse cx={ex} cy={-2 - rage * 6} rx={20 * es} ry={23 * es} fill="#fbf7ee" />
               <g clipPath={`url(#dfe${d}${x})`}>
                 <circle cx={ex + look * 11} cy={5 - rage * 8 + lookY * 9} r={(iris !== "#6b4a2a" ? 13 : 11) * pr} fill={iris} />
-                {iris !== "#6b4a2a" && <circle cx={ex + look * 11} cy={5 - rage * 8 + lookY * 9} r={13 * pr} fill="none" stroke="#1f4f8a" strokeWidth={3} />}
+                {iris !== "#6b4a2a" && <circle cx={ex + look * 11} cy={5 - rage * 8 + lookY * 9} r={13 * pr} fill="none" stroke={LINE} strokeOpacity={0.5} strokeWidth={3} />}
                 <circle cx={ex + look * 11} cy={5 - rage * 8 + lookY * 9} r={5.5 * pr} fill={LINE} />
                 <circle cx={ex + look * 11 - 3} cy={2 - rage * 8 + lookY * 9} r={2.4 * (1 - white)} fill="#fff" />
                 {bloodshot > 0 && [0, 1, 2, 3, 4].map((j) => { const a = j * 1.26 + 0.4, r0 = 26 * es; return <path key={j} d={`M${ex + Math.cos(a) * r0} ${-2 - rage * 6 + Math.sin(a) * r0} q${-Math.cos(a) * 6 + 3} ${-Math.sin(a) * 6} ${-Math.cos(a) * 12} ${-Math.sin(a) * 12}`} stroke="#e0302a" strokeWidth={2.2} fill="none" opacity={bloodshot} />; })}
@@ -356,7 +366,7 @@ export const DimaFlat = ({ x, y, s = 1, t, flip = false, L, R, mouth = 1, rage =
 };
 
 /** Валера v3: полностью чёрный высокий силуэт, рваные края, белые светящиеся глаза; пальцы длинные, без когтей. */
-export const ValeraBlack = ({ x, y, s = 1, t, flip = false, L, R, talk = 0, look = 0, lookY = 0, lean = 6, squint = 0, id = "vb", smile = 0, walk = 0, phase = 0 }: { x: number; y: number; s?: number; t: number; flip?: boolean; L: Wrist; R: Wrist; talk?: number; look?: number; lookY?: number; lean?: number; squint?: number; id?: string; smile?: number; walk?: number; phase?: number }) => {
+export const ValeraBlack = ({ x, y, s = 1, t, flip = false, L, R, talk = 0, look = 0, lookY = 0, lean = 6, squint = 0, id = "vb", smile = 0, walk = 0, phase = 0, pupil = 1 }: { x: number; y: number; s?: number; t: number; flip?: boolean; L: Wrist; R: Wrist; talk?: number; look?: number; lookY?: number; lean?: number; squint?: number; id?: string; smile?: number; walk?: number; phase?: number; pupil?: number }) => {
   const B = "#060607";
   const B2 = "#141418";
   const br = Math.sin(t * 1.7) * 5;
@@ -399,7 +409,7 @@ export const ValeraBlack = ({ x, y, s = 1, t, flip = false, L, R, talk = 0, look
               <g key={d}>
                 <ellipse cx={d * 36} cy={-14} rx={26} ry={34} transform={`rotate(${d * -14} ${d * 36} -14)`} fill="#f4f6fa" />
                 <g clipPath={`url(#${id}w${d})`}>
-                  <circle cx={d * 36 + look * 15} cy={-10 + lookY * 18} r={2.8} fill="#000" />
+                  <circle cx={d * 36 + look * 15} cy={-10 + lookY * 18} r={2.8 * pupil} fill="#000" />
                   <rect x={d * 36 - 30} y={-50} width={60} height={squint * 60} fill={B} />
                 </g>
               </g>

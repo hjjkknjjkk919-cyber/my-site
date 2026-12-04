@@ -163,7 +163,7 @@ const useTextures = () =>
     return { wall, floor, carpet, rug, night, code };
   }, []);
 
-const Scene = ({ light, view, door, ward }: { light: number; view?: View; door: number; ward: number }) => {
+const Scene = ({ light, view, door, ward, tree = -1 }: { light: number; view?: View; door: number; ward: number; tree?: number }) => {
   const T = useTextures();
   const midZ = (RZ0 + RZ1) / 2, depth = RZ1 - RZ0;
   return (
@@ -292,6 +292,27 @@ const Scene = ({ light, view, door, ward }: { light: number; view?: View; door: 
           <meshBasicMaterial color="#120c04" transparent opacity={0.35} />
         </mesh>
       ))}
+      {/* новогодняя ёлка в правом дальнем углу (перед дверью): ярусы, шары, мигающая гирлянда, звезда */}
+      {tree >= 0 && (
+        <group position={[1.08, 0, -2.5]}>
+          <Box p={[0, 0.12, 0]} s={[0.3, 0.24, 0.3]} c="#8a2a22" />
+          <mesh position={[0, 0.32, 0]}><cylinderGeometry args={[0.05, 0.06, 0.2, 10]} /><meshStandardMaterial color="#4a2e16" /></mesh>
+          {[[0.62, 0.52, 0.7], [1.05, 0.42, 0.6], [1.42, 0.31, 0.5], [1.74, 0.2, 0.4]].map(([y, r, h], i) => (
+            <mesh key={i} position={[0, y, 0]} castShadow><coneGeometry args={[r, h, 18]} /><meshStandardMaterial color={i % 2 ? "#1f6b34" : "#25803e"} roughness={0.9} /></mesh>
+          ))}
+          {Array.from({ length: 16 }, (_, i) => {
+            const y = 0.5 + (i % 8) * 0.17, r = 0.5 - (y - 0.4) * 0.3, a = i * 2.3;
+            return <mesh key={`b${i}`} position={[Math.cos(a) * r, y, Math.sin(a) * r]}><sphereGeometry args={[0.045, 12, 10]} /><meshStandardMaterial color={i % 2 ? "#c81e1e" : "#d8a82a"} metalness={0.6} roughness={0.3} /></mesh>;
+          })}
+          {Array.from({ length: 30 }, (_, i) => {
+            const y = 0.42 + i * 0.048, r = Math.max(0.06, 0.53 - (y - 0.35) * 0.32), a = i * 1.1;
+            const on = Math.sin(tree * 6 + i * 1.7) > -0.2;
+            return <mesh key={`l${i}`} position={[Math.cos(a) * r, y, Math.sin(a) * r]}><sphereGeometry args={[0.018, 8, 6]} /><meshBasicMaterial color={on ? ["#ffd65a", "#ff6a4a", "#6ad0ff"][i % 3] : "#3a3020"} /></mesh>;
+          })}
+          <mesh position={[0, 2.0, 0]}><octahedronGeometry args={[0.09, 0]} /><meshBasicMaterial color="#ffe070" /></mesh>
+          <pointLight position={[0.3, 1.2, 0.5]} intensity={1.4 + Math.sin(tree * 6) * 0.4} distance={2.4} decay={1.6} color="#ffb860" />
+        </group>
+      )}
       {/* абажур */}
       <Box p={[0.2, 2.6, -0.4]} s={[0.02, 0.2, 0.02]} c="#16120e" />
       <mesh position={[0.2, 2.42, -0.4]}>
@@ -306,8 +327,8 @@ const Scene = ({ light, view, door, ward }: { light: number; view?: View; door: 
   );
 };
 
-export const Room3D = ({ light = 1, view, door = 0, ward = 1 }: { light?: number; view?: View; door?: number; ward?: number }) => (
+export const Room3D = ({ light = 1, view, door = 0, ward = 1, tree = -1 }: { light?: number; view?: View; door?: number; ward?: number; tree?: number }) => (
   <ThreeCanvas width={W} height={H} shadows="soft" dpr={1} gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 0.78, preserveDrawingBuffer: true }}>
-    <Scene light={light} view={view} door={door} ward={ward} />
+    <Scene light={light} view={view} door={door} ward={ward} tree={tree} />
   </ThreeCanvas>
 );

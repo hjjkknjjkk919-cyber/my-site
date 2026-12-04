@@ -80,7 +80,7 @@ const MamaHead = ({ t, mouth, surprise, smile }: { t: number; mouth: number; sur
 };
 
 /** окошко камеры Димы (правый верхний угол) */
-const Pip = ({ t, valera, rage }: { t: number; valera: number; rage: number }) => (
+const Pip = ({ t, valera, rage, tree = 0, vTalk = 0, smile = false }: { t: number; valera: number; rage: number; tree?: number; vTalk?: number; smile?: boolean }) => (
   <g>
     <defs>
       <clipPath id="pipClip"><rect x={772} y={118} width={250} height={350} rx={28} /></clipPath>
@@ -88,19 +88,28 @@ const Pip = ({ t, valera, rage }: { t: number; valera: number; rage: number }) =
     <g clipPath="url(#pipClip)">
       <rect x={772} y={118} width={250} height={350} fill="#1a1610" />
       <circle cx={850} cy={140} r={120} fill="#ffc878" opacity={0.18} />
-      {valera > 0 && (
-        <g opacity={valera}>
-          <ValeraBlack id="pipv" x={830} y={720} s={0.36} t={t} lean={18} R={{ w: [300, -1160] }} L={{ w: [-118, -470] }} talk={0} look={1} />
+      {tree > 0 && (
+        <g transform="translate(985 470)">
+          {/* ёлка с гирляндой за Валерой */}
+          <rect x={-8} y={-30} width={16} height={30} fill="#4a2e16" />
+          {[[0, 120, 70], [-60, 100, 56], [-110, 78, 42], [-150, 52, 30]].map(([y, w, h], i) => <path key={i} d={`M${-w / 2} ${y - 30} L0 ${y - 30 - h} L${w / 2} ${y - 30} Z`} fill={i % 2 ? "#1f6b34" : "#25803e"} stroke="#0e2a14" strokeWidth={3} />)}
+          {Array.from({ length: 12 }, (_, i) => <circle key={i} cx={Math.sin(i * 2.4) * (12 + (i % 4) * 9)} cy={-50 - i * 11} r={4} fill={["#ffd65a", "#ff4a3a", "#5ad0ff"][i % 3]} opacity={0.45 + 0.55 * (Math.sin(t * 5 + i) > 0 ? 1 : 0)} />)}
+          <path d="M0 -232 l6 12 l13 1 l-10 8 l4 13 l-13 -7 l-13 7 l4 -13 l-10 -8 l13 -1 Z" fill="#ffd65a" stroke="#8a6a10" strokeWidth={2} />
         </g>
       )}
-      <DimaFlat x={910} y={720} s={0.56} t={t} R={{ w: [70, -360] }} L={{ w: [-100, -340] }} mouth={0} rage={rage} look={-0.4} />
+      {valera > 0 && (
+        <g opacity={valera}>
+          <ValeraBlack id="pipv" x={830} y={720} s={0.36} t={t} lean={18} R={{ w: [300, -1050 + Math.sin(t * 6) * 40] }} L={{ w: [-118, -470] }} talk={vTalk} look={1} smile={0.6} pupil={2.2} />
+        </g>
+      )}
+      <DimaFlat x={910} y={720} s={0.56} t={t} R={{ w: [70, -360] }} L={{ w: [-100, -340] }} mouth={0} rage={rage} look={-0.4} face={smile ? "smile" : undefined} />
     </g>
     <rect x={772} y={118} width={250} height={350} rx={28} fill="none" stroke="#fff" strokeWidth={5} />
   </g>
 );
 
 /** полноэкранный видеозвонок */
-export const MamaCallScreen = ({ t, k, mouth, surprise, smile, valera, dimaRage }: { t: number; k: number; mouth: number; surprise: number; smile: number; valera: number; dimaRage: number }) => {
+export const MamaCallScreen = ({ t, k, mouth, surprise, smile, valera, dimaRage, tree = 0, vTalk = 0, dimaSmile = false }: { t: number; k: number; mouth: number; surprise: number; smile: number; valera: number; dimaRage: number; tree?: number; vTalk?: number; dimaSmile?: boolean }) => {
   // мама держит телефон в руке: лёгкое покачивание кадра
   const hx = Math.sin(t * 1.6) * 10, hy = Math.cos(t * 1.2) * 8, hr = Math.sin(t * 0.9) * 1.2;
   const lean = 1 + surprise * 0.06 + smile * 0.03;
@@ -147,7 +156,7 @@ export const MamaCallScreen = ({ t, k, mouth, surprise, smile, valera, dimaRage 
       <rect x={0} y={0} width={1080} height={320} fill="url(#uiTop)" />
       <text x={60} y={150} fontFamily={MONT} fontWeight={900} fontSize={54} fill="#fff">Мама ❤</text>
       <text x={60} y={206} fontFamily={MONT} fontWeight={700} fontSize={34} fill="#d8d8d8">00:{String(secs).padStart(2, "0")}</text>
-      <Pip t={t} valera={valera} rage={dimaRage} />
+      <Pip t={t} valera={valera} rage={dimaRage} tree={tree} vTalk={vTalk} smile={dimaSmile} />
       {[[300, "#3a3a3e"], [540, "#e03a3a"], [780, "#3a3a3e"]].map(([x, c], i) => (
         <g key={i} transform={`translate(${x} 1760)`}>
           <circle r={66} fill={c as string} opacity={0.92} />

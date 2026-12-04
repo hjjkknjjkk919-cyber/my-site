@@ -2,6 +2,7 @@ import { Composition, Still } from "remotion";
 import { ShkafTest } from "./shkaf/ShkafTest";
 import { Shkaf, SHKAF_FRAMES } from "./shkaf/Shkaf";
 import { Shkaf2, SHKAF2_FRAMES } from "./shkaf/Shkaf2";
+import { Shkaf3, SHKAF3_FRAMES } from "./shkaf/Shkaf3";
 import { Main, TOTAL_FRAMES } from "./Main";
 import { Survival, SURVIVAL_FRAMES } from "./survival/Survival";
 import { ForestTest, FOREST_FRAMES } from "./forest/ForestTest";
@@ -63,6 +64,7 @@ export const Root = () => (
     <Composition id="Pelmeni43" component={Pelmeni43} width={1080} height={1920} fps={30} durationInFrames={PEL_FRAMES} />
     <Composition id="Shkaf" component={Shkaf} durationInFrames={SHKAF_FRAMES} fps={30} width={1080} height={1920} />
     <Composition id="Shkaf2" component={Shkaf2} durationInFrames={SHKAF2_FRAMES} fps={30} width={1080} height={1920} />
+    <Composition id="Shkaf3" component={Shkaf3} durationInFrames={SHKAF3_FRAMES} fps={30} width={1080} height={1920} />
       <Composition id="ShkafTest" component={ShkafTest} width={1080} height={1920} fps={30} durationInFrames={2} />
     <Composition id="DontOpen1" component={DontOpen1} width={1080} height={1920} fps={30} durationInFrames={DO1_FRAMES} />
     <Composition id="Ep1" component={Ep1} width={1080} height={1920} fps={30} durationInFrames={EP1_FRAMES} />

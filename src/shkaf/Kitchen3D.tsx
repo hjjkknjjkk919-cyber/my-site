@@ -61,7 +61,7 @@ const useKTex = () =>
     return { wall, tiles, lino, cloth, night, kiriki, clock };
   }, []);
 
-const Scene = ({ light, view }: { light: number; view?: View }) => {
+const Scene = ({ light, view, fridge = 0, pantry = 0, v3 = false }: { light: number; view?: View; fridge?: number; pantry?: number; v3?: boolean }) => {
   const T = useKTex();
   const midZ = (KZ0 + KZ1) / 2, depth = KZ1 - KZ0;
   const L = -KW; // левая стена
@@ -151,7 +151,8 @@ const Scene = ({ light, view }: { light: number; view?: View }) => {
       {Array.from({ length: 40 }, (_, i) => (
         <Box key={i} p={[-0.9 + ((i * 37) % 100) / 55, 0.008, -2.1 + ((i * 61) % 100) / 30]} s={[0.025, 0.012, 0.02]} c={i % 3 ? "#c89a4a" : "#6a5a3a"} e={false} />
       ))}
-      {/* веник, прислонённый в правом дальнем углу, и совок */}
+      {/* веник, прислонённый в правом дальнем углу, и совок (в v3 там стоит шкаф-пенал) */}
+      {!v3 && <>
       <group position={[KW - 0.14, 0, KZ0 + 0.16]} rotation={[0.12, 0, -0.16]}>
         <mesh position={[0, 0.78, 0]}>
           <cylinderGeometry args={[0.016, 0.016, 1.05, 8]} />
@@ -165,6 +166,42 @@ const Scene = ({ light, view }: { light: number; view?: View }) => {
       </group>
       <Box p={[KW - 0.42, 0.02, KZ0 + 0.22]} s={[0.24, 0.03, 0.2]} c="#3a6a3a" />
       <Box p={[KW - 0.42, 0.06, KZ0 + 0.11]} s={[0.24, 0.1, 0.02]} c="#3a6a3a" />
+      </>}
+      {v3 && <>
+        {/* холодильник: дверца на петле у задней кромки, внутри пусто и яркий холодный свет */}
+        <Plane p={[L + 0.637, 0.95, -2.25]} s={[0.6, 1.7]} rot={[0, Math.PI / 2, 0]} c="#e8f4ff" emissive="#d8ecff" ei={1.6 * fridge} />
+        {[0.55, 0.95, 1.35].map((y) => <Box key={y} p={[L + 0.6, y, -2.25]} s={[0.06, 0.015, 0.6]} c="#f0f6ff" />)}
+        <group position={[L + 0.655, 0, -2.58]} rotation={[0, fridge * 1.7, 0]}>
+          <Box p={[0, 0.9, 0.33]} s={[0.03, 1.76, 0.64]} c="#dcd8c8" />
+          <Box p={[0.03, 1.3, 0.58]} s={[0.03, 0.3, 0.04]} c="#8a8a80" />
+        </group>
+        <pointLight position={[L + 0.9, 1.1, -2.25]} intensity={3.5 * fridge} distance={2.6} decay={1.6} color="#cfe6ff" />
+        {/* микроволновка на холодильнике */}
+        <Box p={[L + 0.32, 1.94, -2.25]} s={[0.45, 0.27, 0.55]} c="#d2cec0" />
+        <Plane p={[L + 0.546, 1.94, -2.3]} s={[0.36, 0.2]} rot={[0, Math.PI / 2, 0]} c="#1a1a1a" />
+        {/* шкаф-пенал в дальнем правом углу: отсюда выходит Валера */}
+        <Box p={[1.0, 1.225, -2.31]} s={[0.56, 2.45, 0.56]} c="#6b4e2e" />
+        <Plane p={[1.0, 1.2, -2.025]} s={[0.52, 2.38]} c="#040404" />
+        <group position={[0.72, 0, -2.02]} rotation={[0, -pantry * 1.7, 0]}>
+          <Box p={[0.28, 1.225, 0]} s={[0.56, 2.42, 0.03]} c="#7a5a36" />
+          <Box p={[0.5, 1.15, 0.025]} s={[0.03, 0.14, 0.03]} c="#c9a24a" />
+        </group>
+        {/* стулья: Тёма сидит слева у стола, второй стул за столом */}
+        {[[-0.32, -1.38, -1], [0.3, -2.48, 0]].map(([x, z, side], i) => (
+          <group key={i} position={[x, 0, z]}>
+            <Box p={[0, 0.33, 0]} s={[0.4, 0.04, 0.4]} c="#7a5a36" />
+            {[[-0.17, -0.17], [0.17, -0.17], [-0.17, 0.17], [0.17, 0.17]].map(([dx, dz], j) => <Box key={j} p={[dx, 0.16, dz]} s={[0.04, 0.32, 0.04]} c="#5a4026" />)}
+            <Box p={side ? [-0.19, 0.6, 0] : [0, 0.6, -0.19]} s={side ? [0.04, 0.5, 0.4] : [0.4, 0.5, 0.04]} c="#7a5a36" />
+          </group>
+        ))}
+        {/* разорванная коробка из-под кириков и крошки на столе */}
+        <group position={[0.3, 0.74, -1.9]} rotation={[0, 0.35, 0]}>
+          <Box p={[0, 0.07, 0]} s={[0.26, 0.14, 0.18]} c="#b98a4a" />
+          <Box p={[0.05, 0.16, 0.1]} s={[0.2, 0.012, 0.12]} rot={[-0.9, 0, 0.2]} c="#a8783a" />
+          <Box p={[-0.14, 0.1, -0.02]} s={[0.012, 0.1, 0.16]} rot={[0, 0, 0.7]} c="#a8783a" />
+        </group>
+        {Array.from({ length: 22 }, (_, i) => <Box key={`c${i}`} p={[0.0 + ((i * 37) % 60) / 100, 0.745, -2.15 + ((i * 53) % 50) / 100]} s={[0.018, 0.012, 0.014]} rot={[0, i, 0]} c="#d8a02a" />)}
+      </>}
       {/* ведро */}
       <mesh position={[KW - 0.3, 0.17, -0.05]}>
         <cylinderGeometry args={[0.15, 0.12, 0.32, 18]} />
@@ -196,8 +233,8 @@ const Scene = ({ light, view }: { light: number; view?: View }) => {
   );
 };
 
-export const Kitchen3D = ({ light = 1, view }: { light?: number; view?: View }) => (
+export const Kitchen3D = ({ light = 1, view, fridge = 0, pantry = 0, v3 = false }: { light?: number; view?: View; fridge?: number; pantry?: number; v3?: boolean }) => (
   <ThreeCanvas width={1080} height={1920} shadows="soft" dpr={1} gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 0.8, preserveDrawingBuffer: true }}>
-    <Scene light={light} view={view} />
+    <Scene light={light} view={view} fridge={fridge} pantry={pantry} v3={v3} />
   </ThreeCanvas>
 );
