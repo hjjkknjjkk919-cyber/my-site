@@ -93,7 +93,10 @@ def asr(p: Path) -> str:
         return " ".join(x.text for x in s)
 
 norm = lambda s: re.sub(r"[^а-яё ]", "", s.lower().replace("ё", "е")).split()
-score = lambda a, b: difflib.SequenceMatcher(None, norm(a), norm(b)).ratio()
+def score(a, b):  # точность текста; повтор соседних слов, которого нет в сценарии (заикание), — штраф
+    wa, wb = norm(a), norm(b)
+    dup = sum(1 for i in range(len(wa) - 1) if wa[i] == wa[i + 1] and not any(wb[j] == wb[j + 1] == wa[i] for j in range(len(wb) - 1)))
+    return difflib.SequenceMatcher(None, wa, wb).ratio() - 0.3 * dup
 
 
 def design_narrator():
