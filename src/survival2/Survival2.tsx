@@ -10,6 +10,10 @@ export { S2_FRAMES };
 const pad = (n: number) => String(n).padStart(2, "0");
 const SCENES = [S.S1, S.S2, S.S3, S.S4, S.S5, S.S6, S.S7, S.S8, S.S9, S.S10, S.S11, S.S12, S.S13, S.S14, S.S15, S.S16];
 const PAPER = new Set([4, 5, 8, 10, 12]);
+/** Утверждённые длины битов (под которые нарисованы и утверждены картинки). После переозвучки (Сергей Лебедев)
+ *  время сцены растягивается: sceneT = t · APPROVED_LEN / len — те же кадры, в том же порядке, чуть дольше. */
+const APPROVED_LEN = [5.05, 4.43, 2.07, 8.99, 7.04, 7.62, 8.1, 9.37, 5.31, 10.81, 3.54, 12.63, 4.69, 3.78, 4.38, 5.07, 6.5];
+const FINALE_DUR = 4.06; // озвучка бита 17, под которую выставлен вопрос финала
 const TONE: Record<number, "dawn" | "heat" | "fire" | "night" | "black"> = { 1: "dawn", 2: "heat", 3: "heat", 6: "heat", 7: "heat", 9: "fire", 11: "heat", 13: "fire", 14: "night", 15: "night", 16: "night", 17: "black" };
 const Q = "НАЖАТЬ КНОПКУ И ПОТЕРЯТЬ МИЛЛИОН ИЛИ ПЕРЕЖИТЬ УКУС ГАДЮКИ ДО УТРА БЕЗ ВРАЧЕЙ?".split(" ");
 const Finale: React.FC<{ t: number }> = ({ t }) => {
@@ -36,13 +40,14 @@ const Beat: React.FC<{ i: number }> = ({ i }) => {
   const paper = PAPER.has(n);
   const Scene = n === 17 ? null : SCENES[i];
   const chunks = React.useMemo(() => makeChunks(b.text, b.dur), [b]);
+  const sl = APPROVED_LEN[i], st = (t * sl) / b.len;
   const fade = n === 17 ? 1 - seg(t, 0, 0.7) : 0; // затухание из предыдущей сцены в чёрный
   return (
     <AbsoluteFill>
       {paper ? <NotebookPaperBg /> : <DarkSpotlightBg tone={TONE[n] ?? "heat"} t={t} />}
-      {Scene && <Scene t={t} k={k} len={b.len} />}
-      {n === 17 && <S.S17 t={t} k={k} len={b.len} />}
-      {n === 17 && <Finale t={t} />}
+      {Scene && <Scene t={st} k={k} len={sl} />}
+      {n === 17 && <S.S17 t={st} k={k} len={sl} />}
+      {n === 17 && <Finale t={(t * FINALE_DUR) / b.dur} />}
       {n !== 17 && <TopBadge text={b.badge} f={f} paper={paper} />}
       {n !== 17 && <Subtitles chunks={chunks} t={t} hotColor={P.red} />}
       <Audio src={staticFile(`audio/survival2/b${pad(n)}.mp3`)} />

@@ -1,33 +1,49 @@
 #!/usr/bin/env python3
-"""SURVIVAL2 narration: ru-RU-DmitryNeural, rate +13%, pitch -2Hz. Lines are read verbatim from SURVIVAL2_STORYBOARD.md."""
-import asyncio, os, re, ssl, subprocess, json, sys
-import edge_tts, edge_tts.communicate as c
-CA = "/root/.ccr/ca-bundle.crt"
-if os.path.exists(CA):
-    c.SSL_CTX = ssl.create_default_context(cafile=CA)
+"""SURVIVAL2 narration: ElevenLabs, диктор Сергей Лебедев (XuEV9VY3VUASYgJVNBh0), eleven_v3.
+Весь текст — ОДНИМ монологом (LESSONS.md «Звук»), затем режется на 17 битов по таймстемпам символов.
+Реплики берутся дословно из SURVIVAL2_STORYBOARD.md. После — python3 scripts/survival2_rebuild_beats.py."""
+import base64, json, os, re, subprocess, time, urllib.request
 OUT = "public/audio/survival2"
-SLOTS_MS = [2800,3000,2000,5200,5000,5000,5000,6500,5500,7000,5000,10000,5000,5500,5500,5500,6500]
+VOICE = "XuEV9VY3VUASYgJVNBh0"  # Sergey Lebedev
 text = open("SURVIVAL2_STORYBOARD.md", encoding="utf-8").read()
 lines = [l.replace("[", "").replace("]", "") for l in re.findall(r"- Фраза: (.+)", text)]
 assert len(lines) == 17
-async def one(i, t):
-    raw = f"{OUT}/raw_{i:02d}.mp3"; fin = f"{OUT}/b{i:02d}.mp3"
-    for k in range(5):
+mono = " ".join(lines)
+starts, p = [], 0
+for l in lines:
+    starts.append(p); p += len(l) + 1
+
+def tts():
+    body = {"text": mono, "model_id": "eleven_v3", "voice_settings": {"stability": 0.5, "similarity_boost": 0.8}}
+    for k in range(4):
         try:
-            await edge_tts.Communicate(t, "ru-RU-DmitryNeural", rate="+13%", pitch="-2Hz", proxy=os.environ.get("HTTPS_PROXY")).save(raw); break
+            req = urllib.request.Request(f"https://api.elevenlabs.io/v1/text-to-speech/{VOICE}/with-timestamps?output_format=mp3_44100_128",
+                                         data=json.dumps(body).encode(), headers={"xi-api-key": os.environ.get("XI_API_KEY", "dummy"), "Content-Type": "application/json"})
+            return json.loads(urllib.request.urlopen(req, timeout=600).read())
         except Exception as e:
-            print("retry", i, k, type(e).__name__); await asyncio.sleep(4*(k+1))
-    else:
-        raise SystemExit(f"beat {i}: edge-tts unreachable")
-    subprocess.run(["ffmpeg","-v","error","-y","-i",raw,"-af","silenceremove=start_periods=1:start_threshold=-45dB,areverse,silenceremove=start_periods=1:start_threshold=-45dB,areverse",fin],check=True)
-    os.remove(raw)
-    d = float(subprocess.check_output(["ffprobe","-v","error","-show_entries","format=duration","-of","csv=p=0",fin]))
-    return d
-async def main():
-    res = []
-    for i, t in enumerate(lines, 1):
-        d = await one(i, t); slot = SLOTS_MS[i-1]/1000
-        res.append({"beat": i, "dur": round(d,2), "slot": slot, "over": round(d-slot,2)})
-        print(f"b{i:02d} dur={d:.2f}s slot={slot:.2f}s {'OVER' if d>slot else 'ok'}")
-    json.dump(res, open(f"{OUT}/durations.json","w"), indent=1)
-asyncio.run(main())
+            print("retry", k, e); time.sleep(10 * (k + 1))
+    raise SystemExit("ElevenLabs unreachable")
+
+r = tts()
+raw = f"{OUT}/raw_mono.mp3"
+open(raw, "wb").write(base64.b64decode(r["audio_base64"]))
+al = r.get("normalized_alignment") or r["alignment"]
+chars, st, en = al["characters"], al["character_start_times_seconds"], al["character_end_times_seconds"]
+assert "".join(chars) == mono, "alignment text differs from input"
+total = float(subprocess.check_output(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", raw]))
+cuts = [0.0]
+for i in range(1, 17):
+    a = en[starts[i] - 2]  # последний символ предыдущей реплики
+    b = st[starts[i]]      # первый символ следующей
+    cuts.append((a + b) / 2)
+cuts.append(total)
+af = "silenceremove=start_periods=1:start_threshold=-45dB,areverse,silenceremove=start_periods=1:start_threshold=-45dB,areverse,loudnorm=I=-16:TP=-1.5"
+res = []
+for i in range(17):
+    fin = f"{OUT}/b{i + 1:02d}.mp3"
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", raw, "-ss", f"{cuts[i]:.3f}", "-to", f"{cuts[i + 1]:.3f}", "-af", af, "-ar", "44100", "-b:a", "192k", fin], check=True)
+    d = float(subprocess.check_output(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", fin]))
+    res.append({"beat": i + 1, "dur": round(d, 2)}); print(f"b{i + 1:02d} {d:.2f}s")
+os.remove(raw)
+json.dump(res, open(f"{OUT}/durations.json", "w"), indent=1)
+print("total", round(sum(x["dur"] for x in res), 2))
