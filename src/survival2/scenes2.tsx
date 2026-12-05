@@ -1,7 +1,7 @@
 import React from "react";
 import { MaxBack, MaxBackWithRadio, CANOPY_LIGHT, MaxBust, MaxCharacter, MaxHand, Limb, MAX, K, KS, KL, RIM_COLD, RIM_WARM } from "../components/art/Max";
 import { FONT } from "../components/art/UI";
-import { Palm, JungleWall, Pebbles, Shell, Coconut, Driftwood, Crab, Tent, Footprints, ForegroundLeaves, Leaf, Bushes, G } from "./jungle";
+import { Palm, JungleWall, Pebbles, Shell, Coconut, Driftwood, Crab, Tent, Footprints, ForegroundLeaves, Leaf, Bushes, G, DeepRainforestBg, ForestFloorCamp, BigTrunk, Monstera, BananaLeaf, FernFrondNS, MossVine } from "./jungle";
 import { C, Callout, Cell, Draw, Drop, Fly, Grub, Hatch, KidneySection, Label, Rat, RottenMeat, Ruler, Stamp, Thermometer, VMark, ViperBody, ViperHead, XMark } from "./fauna";
 // SURVIVAL2 v2 — сцены по PRODUCTION_JOURNAL.md. Каждая сцена: t (с от начала бита), k (0..1), len.
 export type SP = { t: number; k: number; len: number };
@@ -264,6 +264,78 @@ const IslandCampSpace: React.FC<{ t: number; boat: number; Sky: React.FC; Jungle
     </>
   );
 };
+/** Эталон: общий план полуострова. Ровный горизонт y=680; справа открытое море с закатом и уходящим катером; слева остров тремя ярусами леса без обводок спускается песчаной косой к воде; лагерь на песке; спереди тёмная вода с перспективой волн. */
+const DetailedIslandPeninsula: React.FC<{ t: number; boat: number; pitRing: (cx: number, cy: number, r: number, key: string) => React.ReactNode }> = ({ t, boat, pitRing }) => {
+  const H = 680;
+  const SAND = "M-40 770 C200 758 470 762 640 774 C770 792 880 842 950 902 C900 946 760 986 600 1026 C400 1082 200 1122 -40 1142 Z";
+  const DRY = "M-40 770 C200 758 470 762 640 774 C750 790 840 830 900 884 C840 920 720 956 580 994 C390 1046 190 1086 -40 1104 Z";
+  const edge = "M950 902 C900 946 760 986 600 1026 C400 1082 200 1122 -40 1142";
+  const crowns = (pts: [number, number][], amp: number, sd: number) => pts.map((p, i) => { if (!i) return `M${p[0]} ${p[1]}`; const q = pts[i - 1]; return `Q${((p[0] + q[0]) / 2).toFixed(1)} ${(Math.min(p[1], q[1]) - amp * (0.5 + rnd(sd + i))).toFixed(1)} ${p[0]} ${p[1]}`; }).join(" ");
+  const line = (x0: number, x1: number, f: (x: number) => number, n: number): [number, number][] => Array.from({ length: n + 1 }, (_, i) => { const x = x0 + ((x1 - x0) * i) / n; return [x, f(x)]; });
+  const farTop = crowns(line(-40, 730, (x) => 330 + Math.pow(Math.max(0, x - 150) / 580, 1.8) * 350 - (x < 150 ? (150 - x) * 0.2 : 0), 16), 26, 900);
+  const midTop = crowns(line(-40, 664, (x) => 440 + Math.pow(Math.max(0, x - 120) / 544, 1.7) * 330, 14), 22, 950);
+  return (
+    <>
+      <defs>
+        <linearGradient id="pSky" x1="0" y1="0" x2="0" y2={H} gradientUnits="userSpaceOnUse"><stop offset="0" stopColor="#141C26" /><stop offset="0.6" stopColor="#2B3440" /><stop offset="1" stopColor="#8C5230" /></linearGradient>
+        <radialGradient id="pSun" cx={880} cy={H - 10} r={190} gradientUnits="userSpaceOnUse"><stop offset="0" stopColor="#F2B36A" stopOpacity={0.55} /><stop offset="1" stopColor="#F2B36A" stopOpacity={0} /></radialGradient>
+        <linearGradient id="pFront" x1="0" y1="1000" x2="0" y2="1960" gradientUnits="userSpaceOnUse"><stop offset="0" stopColor="#162634" stopOpacity={0} /><stop offset="0.18" stopColor="#162634" stopOpacity={1} /><stop offset="1" stopColor="#0B131B" /></linearGradient>
+        <linearGradient id="pShadow" x1="0" y1="760" x2="0" y2="830" gradientUnits="userSpaceOnUse"><stop offset="0" stopColor="#0B0D10" stopOpacity={0.55} /><stop offset="1" stopColor="#0B0D10" stopOpacity={0} /></linearGradient>
+        <clipPath id="pDry"><path d={DRY} /></clipPath>
+      </defs>
+      {/* слой 1: небо, солнце, открытое море, катер */}
+      <path d={`M-40 -40 L1120 -40 L1120 ${H} L-40 ${H} Z`} fill="url(#pSky)" />
+      <path d="M520 470 C700 462 860 468 1060 476 M600 560 C760 554 900 558 1080 566" stroke="rgba(214,150,100,0.22)" strokeWidth={12} strokeLinecap="round" fill="none" />
+      <rect x={600} y={H - 200} width={560} height={260} fill="url(#pSun)" />
+      <circle cx={880} cy={H - 8} r={34} fill="#F0A85E" />
+      <Sea t={t} y={H} sunX={880} bottom={1960} />
+      <path d="M0 1000 L1080 1000 L1080 1960 L0 1960 Z" fill="url(#pFront)" />
+      {Array.from({ length: 14 }, (_, i) => { const k = (i + 1) / 14, yy = 1150 + 780 * Math.pow(k, 1.7), wl = 40 + 260 * k, off = ((t * (12 + 40 * k) + i * 53) % (wl * 2)) - wl * 2; return <path key={i} d={Array.from({ length: Math.ceil(1200 / (wl * 2)) + 2 }, (_, j) => `M${off + j * wl * 2} ${yy.toFixed(1)} l${wl * (0.5 + 0.4 * rnd(i * 7 + j))} 0`).join(" ")} stroke="rgba(190,210,222,1)" strokeOpacity={0.28 - 0.14 * k} strokeWidth={1.5 + 2.5 * k} strokeLinecap="round" />; })}
+      <Boat x={960 + boat * 70} y={H + 6} s={0.1 - 0.03 * boat} t={t} />
+      {/* слой 2: остров — дальний холм в дымке → средний лес (стволы, лианы) → ближний край леса */}
+      <path d={`${farTop} L730 ${H} L-40 ${H} Z`} fill="#0E1A14" opacity={0.5} />
+      <defs><clipPath id="pMid"><path d={`${midTop} L664 780 L-40 780 Z`} /></clipPath></defs>
+      <path d={`${midTop} L664 780 L-40 780 Z`} fill="#122119" />
+      <g clipPath="url(#pMid)">
+        {[[60, 46], [190, 34], [300, 52], [430, 30], [520, 26]].map(([x, w], i) => <BigTrunk key={i} x={x} y0={380} y1={780} w={w} c="#0D1812" seed={70 + i} />)}
+        {[[110, 560], [260, 600], [380, 620], [500, 680]].map(([x, y1], i) => <MossVine key={i} x={x} y0={420} y1={y1} t={t} seed={80 + i} c="#1A2E22" />)}
+        <path d="M-40 380 L700 380 L700 800 L-40 800 Z" fill="#2E4236" opacity={0.12} />
+      </g>
+      {/* ближний край леса: папоротник, монстера, пальмы — без обводок */}
+      {[[40, 790], [180, 784], [320, 786], [450, 790], [560, 796]].map(([x, y], i) => <g key={i}><FernFrondNS x={x} y={y} L={110} dir={-1} up={0.9} droop={0.6} c="#182B21" seed={i} /><FernFrondNS x={x} y={y} L={110} dir={1} up={0.9} droop={0.6} c="#182B21" seed={i + 5} /><FernFrondNS x={x} y={y} L={90} dir={0.3} up={1.4} droop={0.3} c="#1E3428" seed={i + 9} /></g>)}
+      {[[100, 790, -20], [260, 788, 15], [400, 792, -10], [520, 798, 25]].map(([x, y, r], i) => <Monstera key={i} x={x} y={y} len={90} rot={r} c="#182B21" />)}
+      {[[150, 786, -30], [470, 794, 20]].map(([x, y, r], i) => <BananaLeaf key={i} x={x} y={y} len={160} rot={r} c="#1A2E22" seed={i} />)}
+      {/* слой 3: песчаная коса — мокрый песок по кромке, сухой выше, пена */}
+      <path d={SAND} fill="#6E5A41" />
+      <path d={DRY} fill="#B89A6E" />
+      <g clipPath="url(#pDry)">
+        {Array.from({ length: 420 }, (_, i) => <circle key={i} cx={rnd(i * 3 + 1) * 1000 - 40} cy={756 + rnd(i * 7 + 2) * 360} r={0.8 + rnd(i * 11 + 3) * 1.4} fill={rnd(i * 13) < 0.7 ? "rgba(90,70,44,0.45)" : "rgba(240,226,196,0.5)"} />)}
+        {Array.from({ length: 9 }, (_, i) => { const y = 800 + i * 34, x = rnd(i + 900) * 500; return <path key={i} d={`M${x} ${y} q70 -8 140 0 q70 8 140 0`} fill="none" stroke="rgba(90,70,44,0.28)" strokeWidth={3} />; })}
+        <path d="M-40 756 L1120 756 L1120 830 L-40 830 Z" fill="url(#pShadow)" />
+      </g>
+      <path d={edge} fill="none" stroke="#D8D5CE" strokeOpacity={0.65} strokeWidth={4} strokeDasharray="38 10 20 8" strokeDashoffset={-t * 30} />
+      <path d={edge} fill="none" stroke="#D8D5CE" strokeOpacity={0.3} strokeWidth={3} transform={`translate(0 ${12 + 3 * Math.sin(t * 2.5)})`} />
+      {/* лагерь */}
+      <ellipse cx={470} cy={960} rx={190} ry={44} fill="#F59E0B" opacity={0.16} />
+      <path d="M300 976 L380 976 L120 1006 L70 1000 Z" fill="#0B0D10" opacity={0.3} />
+      <path d="M150 886 L330 886 L40 914 L-30 908 Z" fill="#0B0D10" opacity={0.28} />
+      <Tent x={230} y={884} s={0.5} t={t} warm="#F59E0B" />
+      {pitRing(470, 962, 54, "pe")}
+      <Fire x={470} y={958} t={t} s={0.38} />
+      <MaxCharacter t={t} x={340} y={978} s={0.25} light={CANOPY_LIGHT}
+        armL={{ e: [-260, -320], h: [-250, -110], hand: "flat", rot: -20 }} armR={{ e: [260, -310], h: [230, -110], hand: "flat", rot: 20 }}
+        legL={{ k: [-300, 10], a: [70, 50] }} legR={{ k: [300, 10], a: [-60, 70] }}
+        head={{ t, turn: 0.45, look: [0.9, 0.05], lid: 0.42, tired: 0.4, brow: 0.4 }} />
+      <Driftwood x={640} y={1010} s={0.45} rot={-8} />
+      <Pebbles x={540} y={900} w={200} n={10} seed={61} light="#F5B56A" />
+      <Pebbles x={120} y={1050} w={260} n={12} seed={63} />
+      <Shell x={720} y={930} s={0.8} rot={10} /><Shell x={380} y={1060} s={0.9} rot={-25} /><Shell x={820} y={880} s={0.6} rot={40} />
+      <Crab x={790} y={950} s={0.55} t={t} />
+      <Coconut x={560} y={980} r={11} open />
+      <FireGlow x={470} y={920} r={520} t={t} o={0.32} id="pe" />
+    </>
+  );
+};
 export const S1: React.FC<SP> = ({ t }) => {
   // 0–1.2 через плечо на берегу | 1.2–2.4 остров: джунгли, лагерь | 2.4–5 Макс у джунглей смотрит на уходящий катер, свет от костра
   const shot = t < 1.2 ? 0 : t < 2.4 ? 1 : 2;
@@ -325,7 +397,7 @@ export const S1: React.FC<SP> = ({ t }) => {
     return (<>
       <Svg>
         <g transform={`translate(540 1000) scale(${zoom}) translate(-540 -1000)`}>
-          <IslandCampSpace t={t} boat={boat} Sky={Sky} JungleBg={JungleBg} pitRing={pitRing} />
+          <DetailedIslandPeninsula t={t} boat={boat} pitRing={pitRing} />
         </g>
         <XMark x={190} y={340} s={80} k={seg(t, 1.25, 1.42)} />
         <Label x={190} y={450} text="ЕДА" size={54} color={C.white} o={clamp((t - 1.3) * 6)} />
@@ -341,15 +413,15 @@ export const S1: React.FC<SP> = ({ t }) => {
   return (<>
     <Svg>
       <g transform={`translate(540 1000) scale(${push}) translate(-540 -1000)`}>
-        <JungleBg seed={41} y1={1300} near={760} tt={t} />
-        <path d="M-40 1300 C300 1280 760 1286 1120 1310 L1120 1600 L-40 1600 Z" fill="#14110C" />
-        <g transform="translate(540 1010) scale(1.5)">
-          <MaxBust head={{ t, turn: 0.3, look: [0.7, -0.25], lid: 0.42, brow: seg(t, 3.9, 4.5, 0.5, 1) }} light={CANOPY_LIGHT} />
-        </g>
-        <Bushes y={1500} t={t} seed={13} light="rgba(245,158,11,0.55)" dark={0.2} />
-        {pitRing(150, 1452, 80, "c")}
-        <Fire x={150} y={1446} t={t} s={0.6} />
-        <FireGlow x={170} y={1330} r={950} t={t} o={0.38} id="c" />
+        <DeepRainforestBg y1={1250} t={t} seed={41} warmX={0} />
+        <ForestFloorCamp y0={1190} warmX={130} seed={2} />
+        {pitRing(130, 1496, 84, "c")}
+        <Fire x={130} y={1490} t={t} s={0.62} />
+        <MaxCharacter t={t} x={540} y={1960} s={1.2} detail legsFront={false} light={CANOPY_LIGHT}
+          armL={{ e: [-262, -300], h: [-254, 60], hand: "flat", rot: -6 }} armR={{ e: [262, -300], h: [254, 60], hand: "flat", rot: 6 }}
+          legL={{ k: [-100, 300], a: [-100, 600] }} legR={{ k: [100, 300], a: [100, 600] }}
+          head={{ t, turn: 0.3, look: [0.7, -0.25], lid: 0.42, brow: seg(t, 3.9, 4.5, 0.5, 1) }} />
+        <FireGlow x={150} y={1400} r={900} t={t} o={0.34} id="c" />
       </g>
       {/* кадр от первого лица: катер уходит всё дальше */}
       <g>
@@ -370,9 +442,8 @@ export const S1: React.FC<SP> = ({ t }) => {
           : <path key={i} d="M58 462 L176 414" stroke={C.white} strokeWidth={10} strokeLinecap="round" />)}
         <Label x={160} y={560} text="7 ДНЕЙ" size={50} color={C.red} o={clamp((t - 2.6) * 5)} />
       </g>
-      <Money k={seg(t, 3.55, 3.9)} y={650} />
+      <Money k={seg(t, 3.55, 3.9)} y={640} />
     </Svg>
-    <ForegroundLeaves t={t} />
   </>);
 };
 // 2. ECU: пересохшие губы, бутылка поднимается к губам (глаза открыты)

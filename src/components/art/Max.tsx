@@ -366,11 +366,11 @@ export const MaxHand: React.FC<{ type?: "grip" | "point" | "flat"; item?: React.
 };
 
 /** Тёплый отблеск снизу сбоку (костёр): мягкое радиальное пятно в режиме screen. */
-const WarmBounce: React.FC<{ c: string; sd: 1 | -1; cy: number; r: number }> = ({ c, sd, cy, r }) => {
+const WarmBounce: React.FC<{ c: string; sd: 1 | -1; cy: number; r: number; cx?: number }> = ({ c, sd, cy, r, cx }) => {
   const id = useUid();
   return (
     <g style={{ mixBlendMode: "screen" }}>
-      <defs><radialGradient id={`wb${id}`} cx={sd * 110} cy={cy} r={r} gradientUnits="userSpaceOnUse"><stop offset="0" stopColor={c} stopOpacity={0.55} /><stop offset="1" stopColor={c} stopOpacity={0} /></radialGradient></defs>
+      <defs><radialGradient id={`wb${id}`} cx={cx ?? sd * 110} cy={cy} r={r} gradientUnits="userSpaceOnUse"><stop offset="0" stopColor={c} stopOpacity={0.55} /><stop offset="1" stopColor={c} stopOpacity={0} /></radialGradient></defs>
       <rect x={-600} y={cy - r - 400} width={1200} height={2 * r + 800} fill={`url(#wb${id})`} />
     </g>
   );
@@ -475,8 +475,8 @@ export type Leg = { k: V; a: V; bare?: boolean; swollen?: number; boot?: boolean
 export const MaxCharacter: React.FC<{
   t: number; x?: number; y?: number; s?: number; rot?: number;
   armL: Arm; armR: Arm; legL: Leg; legR: Leg; legsFront?: boolean;
-  head?: HeadProps; headTilt?: number; light?: Light; tremble?: number; breathe?: number; poison?: number; shrug?: number;
-}> = ({ t, x = 0, y = 0, s = 1, rot = 0, armL, armR, legL, legR, legsFront = true, head = { t }, headTilt = 0, light = {}, tremble = 0, breathe = 1, poison = 0, shrug = 0 }) => {
+  head?: HeadProps; headTilt?: number; light?: Light; tremble?: number; breathe?: number; poison?: number; shrug?: number; detail?: boolean;
+}> = ({ t, x = 0, y = 0, s = 1, rot = 0, armL, armR, legL, legR, legsFront = true, head = { t }, headTilt = 0, light = {}, tremble = 0, breathe = 1, poison = 0, shrug = 0, detail }) => {
   const id = useUid();
   const side = light.side ?? 1;
   const br = 1 + 0.02 * (0.5 + 0.5 * Math.sin(t * 2.4)) * breathe;
@@ -526,7 +526,29 @@ export const MaxCharacter: React.FC<{
             <path d="M-170 -420 L-50 -420 L-54 -340 L-166 -340 Z M50 -420 L170 -420 L166 -340 L54 -340 Z" fill={MAX.jacketDk} {...KS} />
             <path d="M-200 -200 L200 -200" stroke="rgba(0,0,0,0.25)" strokeWidth={3} vectorEffect={NS} />
             <path d="M-120 -560 C-80 -540 -40 -536 -6 -536 M120 -560 C80 -540 40 -536 6 -536" {...FOLD} />
+            {detail && (
+              <g>
+                {/* ветрозащитная планка с молнией и кнопками */}
+                <path d="M-16 -600 L16 -600 L16 10 L-16 10 Z" fill={MAX.jacketDk} />
+                <path d={Array.from({ length: 50 }, (_, i) => `M-4 ${-596 + i * 12} l8 0`).join(" ")} stroke="#1B1F1A" strokeWidth={3} />
+                {[-520, -400, -280, -160, -40].map((yy) => <circle key={yy} cx={0} cy={yy} r={7} fill="#2A3026" stroke={INKC} strokeWidth={2} />)}
+                {/* клапаны карманов с кнопками */}
+                <path d="M-176 -432 L-44 -432 L-48 -396 C-80 -388 -140 -388 -172 -396 Z M44 -432 L176 -432 L172 -396 C140 -388 80 -388 48 -396 Z" fill={MAX.jacket} stroke={INKC} strokeWidth={2.5} />
+                <path d="M-172 -398 C-140 -390 -80 -390 -48 -398 M48 -398 C80 -390 140 -390 172 -398" stroke="#0E120E" strokeWidth={6} opacity={0.6} fill="none" />
+                <circle cx={-110} cy={-408} r={6} fill="#2A3026" stroke={INKC} strokeWidth={2} /><circle cx={110} cy={-408} r={6} fill="#2A3026" stroke={INKC} strokeWidth={2} />
+                {/* плечевые швы и строчки */}
+                <path d="M-212 -540 C-170 -520 -130 -540 -96 -600 M212 -540 C170 -520 130 -540 96 -600" fill="none" stroke="rgba(0,0,0,0.45)" strokeWidth={3} vectorEffect={NS} />
+                <path d="M-206 -534 C-166 -514 -128 -534 -92 -594 M206 -534 C166 -514 128 -534 92 -594" fill="none" stroke="rgba(0,0,0,0.3)" strokeWidth={1.5} strokeDasharray="6 6" vectorEffect={NS} />
+                {/* жёсткие складки груди и живота */}
+                <path d="M-150 -300 C-110 -280 -70 -284 -30 -300 M30 -300 C70 -284 110 -280 150 -300 M-160 -150 C-120 -130 -80 -136 -30 -150 M30 -150 C80 -136 120 -130 160 -150 M-180 -80 C-140 -60 -90 -64 -40 -80 M40 -80 C90 -64 140 -60 180 -80" fill="none" stroke="rgba(14,18,14,0.6)" strokeWidth={4} vectorEffect={NS} />
+                {/* глубокие тени: подмышки, под клапанами */}
+                <path d="M-232 -540 C-214 -470 -206 -420 -212 -360 L-176 -420 C-190 -470 -200 -510 -232 -540 Z M232 -540 C214 -470 206 -420 212 -360 L176 -420 C190 -470 200 -510 232 -540 Z" fill="#0E120E" opacity={0.8} />
+                <path d="M-200 -10 C-100 4 100 4 200 -10 L196 10 L-196 10 Z" fill="#0E120E" opacity={0.6} />
+              </g>
+            )}
             <g transform={`scale(${side} 1)`}><Shade o={light.shade ?? 0.68} y0={-720} y1={60} top={light.top} /></g>
+            {detail && light.warm && <g opacity={0.6}><WarmBounce c="#FF9436" sd={light.warmSide ?? -1} cy={-340} r={360} cx={(light.warmSide ?? -1) * 260} /></g>}
+            {detail && light.warm && <path d={`M${(light.warmSide ?? -1) * 228} -552 C${(light.warmSide ?? -1) * 242} -480 ${(light.warmSide ?? -1) * 232} -300 ${(light.warmSide ?? -1) * 204} -120`} fill="none" stroke="#FF9436" strokeWidth={6} opacity={0.75} vectorEffect={NS} />}
           </g>
           {light.rim && (
             <g clipPath={`url(#t${id})`}>
@@ -538,8 +560,9 @@ export const MaxCharacter: React.FC<{
           {/* воротник-стойка и кофта в вырезе */}
           <path d="M-80 -650 L-90 -588 Q0 -556 90 -588 L80 -650 Q0 -628 -80 -650 Z" fill={MAX.jacket} {...K} />
           <path d="M-30 -630 L0 -566 L30 -630 Z" fill={MAX.sweater} {...KS} />
+          {detail && <path d="M-90 -588 Q0 -556 90 -588 Q60 -560 0 -548 Q-60 -560 -90 -588 Z" fill="#0E120E" opacity={0.8} />}
         </g>
-        <g transform={`translate(0 -836) rotate(${headTilt} 0 200)`}>
+        <g transform={`translate(0 ${detail ? -800 : -836}) rotate(${headTilt} 0 200)`}>
           <MaxHead {...head} light={{ ...light, ...(head.light ?? {}) }} />
         </g>
       </g>

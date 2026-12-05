@@ -227,3 +227,122 @@ export const Bushes: React.FC<{ y: number; t?: number; seed?: number; light?: st
     {Array.from({ length: 40 }, (_, i) => { const x = rnd(seed + i + 200) * 1080, h = 50 + rnd(seed + i + 300) * 90; return <path key={i} d={`M${x} ${y + 140} q${6 + Math.sin(t + i) * 4} ${-h / 2} ${14 + Math.sin(t * 1.3 + i) * 6} ${-h}`} stroke="#3B4A2C" strokeWidth={3} fill="none" strokeLinecap="round" />; })}
   </g>
 );
+
+// ================= Эталон «глубокий тропический лес» (без обводок) =================
+/** Массивный ствол со досковидными корнями, фактурой коры и вертикальной тенью. */
+export const BigTrunk: React.FC<{ x: number; y0: number; y1: number; w: number; c?: string; seed?: number; o?: number }> = ({ x, y0, y1, w, c = "#16241B", seed = 0, o = 1 }) => {
+  const lean = (rnd(seed) - 0.5) * 30;
+  const T = `M${x - w / 2} ${y1} C${x - w / 2 + lean * 0.3} ${(y0 + y1) / 2} ${x - w * 0.42 + lean} ${y0 + 80} ${x - w * 0.4 + lean} ${y0} L${x + w * 0.4 + lean} ${y0} C${x + w * 0.42 + lean} ${y0 + 80} ${x + w / 2 + lean * 0.3} ${(y0 + y1) / 2} ${x + w / 2} ${y1} Z`;
+  const roots = [-1, 1].map((sd) => `M${x + sd * w * 0.3} ${y1 - w * 1.6} C${x + sd * w * 0.6} ${y1 - w * 0.8} ${x + sd * w * 1.2} ${y1 - w * 0.2} ${x + sd * w * 1.7} ${y1} L${x + sd * w * 0.2} ${y1} Z`).join(" ") + ` M${x - w * 0.1} ${y1 - w} C${x - w * 0.3} ${y1 - w * 0.4} ${x - w * 0.6} ${y1 - 10} ${x - w * 0.9} ${y1 + 6} L${x} ${y1} Z`;
+  const bark = Array.from({ length: 7 }, (_, i) => { const xx = x - w * 0.35 + (i / 6) * w * 0.7 + lean * 0.5; return `M${xx} ${y0 + 20 + rnd(seed + i) * 60} C${xx + 4} ${(y0 + y1) / 2} ${xx - 4} ${y1 - 120} ${xx + 2} ${y1 - 40}`; }).join(" ");
+  return (
+    <g opacity={o}>
+      <path d={T + " " + roots} fill={c} />
+      <path d={bark} fill="none" stroke="rgba(0,0,0,0.35)" strokeWidth={Math.max(1.5, w * 0.03)} />
+      <path d={`M${x + w * 0.1} ${y1} C${x + w * 0.15 + lean * 0.3} ${(y0 + y1) / 2} ${x + w * 0.12 + lean} ${y0 + 80} ${x + w * 0.1 + lean} ${y0} L${x + w * 0.4 + lean} ${y0} C${x + w * 0.42 + lean} ${y0 + 80} ${x + w / 2 + lean * 0.3} ${(y0 + y1) / 2} ${x + w / 2} ${y1} Z`} fill="#050806" opacity={0.45} />
+      <path d={`M${x - w * 0.42} ${y1 - 30} C${x - w * 0.44 + lean * 0.3} ${(y0 + y1) / 2} ${x - w * 0.4 + lean} ${y0 + 80} ${x - w * 0.38 + lean} ${y0 + 10}`} fill="none" stroke="#3C5A44" strokeWidth={Math.max(2, w * 0.04)} opacity={0.35} />
+    </g>
+  );
+};
+
+/** Монстера: сердцевидный лист с прорезями от края и дырами. */
+export const Monstera: React.FC<{ x: number; y: number; len: number; rot?: number; c?: string; warm?: string }> = ({ x, y, len, rot = 0, c = "#22392A", warm }) => {
+  const w = len * 0.55;
+  const outline = `M0 0 C${w} ${-len * 0.1} ${w * 1.05} ${-len * 0.75} 0 ${-len} C${-w * 1.05} ${-len * 0.75} ${-w} ${-len * 0.1} 0 0 Z`;
+  const slits = Array.from({ length: 5 }, (_, i) => { const yy = -len * (0.18 + i * 0.15); const ww = w * Math.sin(Math.PI * (0.2 + (0.18 + i * 0.15) * 0.8)); return `M${ww * 1.02} ${yy - 4} L${ww * 0.45} ${yy + 2} L${ww * 1.02} ${yy + 6} Z M${-ww * 1.02} ${yy - 8} L${-ww * 0.45} ${yy - 2} L${-ww * 1.02} ${yy + 2} Z`; }).join(" ");
+  const holes = [0.3, 0.5, 0.66].map((u, i) => `M${(i % 2 ? 1 : -1) * w * 0.28} ${-len * u} m-6 0 a6 4 0 1 0 12 0 a6 4 0 1 0 -12 0 Z`).join(" ");
+  return (
+    <g transform={`translate(${x} ${y}) rotate(${rot})`}>
+      <path d={outline + " " + slits + " " + holes} fill={c} fillRule="evenodd" />
+      <path d={`M0 0 L0 ${-len * 0.95}`} stroke="rgba(0,0,0,0.3)" strokeWidth={2} />
+      {warm && <path d={`M0 0 C${-w} ${-len * 0.1} ${-w * 1.05} ${-len * 0.75} 0 ${-len}`} fill="none" stroke={warm} strokeWidth={4} opacity={0.6} />}
+    </g>
+  );
+};
+
+/** Банановый лист: длинный, широкий, порванный ветром поперечными разрывами. */
+export const BananaLeaf: React.FC<{ x: number; y: number; len: number; rot?: number; c?: string; seed?: number }> = ({ x, y, len, rot = 0, c = "#1F3527", seed = 0 }) => {
+  const w = len * 0.2;
+  const tears = Array.from({ length: 9 }, (_, i) => { const yy = -len * (0.12 + i * 0.09), sd = rnd(seed + i) < 0.5 ? 1 : -1, d = w * (0.6 + rnd(seed + i + 3) * 0.4); return `M${sd * w * 1.05} ${yy} L${sd * (w - d)} ${yy - 2} L${sd * w * 1.05} ${yy - 5} Z`; }).join(" ");
+  return (
+    <g transform={`translate(${x} ${y}) rotate(${rot})`}>
+      <path d={`M0 0 C${w * 1.1} ${-len * 0.1} ${w} ${-len * 0.85} 0 ${-len} C${-w} ${-len * 0.85} ${-w * 1.1} ${-len * 0.1} 0 0 Z ` + tears} fill={c} fillRule="evenodd" />
+      <path d={`M0 0 L0 ${-len}`} stroke="#3A5440" strokeWidth={3} opacity={0.6} />
+      <path d={Array.from({ length: 12 }, (_, i) => `M0 ${-len * (0.08 + i * 0.075)} l${w * 0.9} ${-len * 0.03} M0 ${-len * (0.08 + i * 0.075)} l${-w * 0.9} ${-len * 0.03}`).join(" ")} stroke="rgba(0,0,0,0.25)" strokeWidth={1.2} />
+    </g>
+  );
+};
+
+/** Перистая вайя папоротника без обводки. */
+export const FernFrondNS: React.FC<{ x: number; y: number; L: number; dir: number; up?: number; droop?: number; c?: string; seed?: number }> = ({ x, y, L, dir, up = 0.6, droop = 0.6, c = "#20372A", seed = 0 }) => {
+  const P = (u: number): [number, number] => [x + dir * L * u, y - L * up * Math.sin(Math.PI * u * 0.85) + L * droop * u * u];
+  const parts: string[] = [];
+  for (let i = 1; i <= 20; i++) {
+    const u = i / 20, [px, py] = P(u), [qx, qy] = P(u - 0.01), tx = px - qx, ty = py - qy, l = Math.hypot(tx, ty) || 1, nx = -ty / l, ny = tx / l;
+    const ln = L * 0.13 * (1 - 0.7 * u) * (0.85 + 0.3 * rnd(seed + i));
+    for (const sd of [1, -1]) parts.push(`M${px.toFixed(1)} ${py.toFixed(1)} L${(px + nx * ln * sd + (tx / l) * ln * 0.4).toFixed(1)} ${(py + ny * ln * sd + (ty / l) * ln * 0.4 + ln * 0.3).toFixed(1)}`);
+  }
+  const spine = Array.from({ length: 13 }, (_, i) => P(i / 12)).map((p, i) => `${i ? "L" : "M"}${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(" ");
+  return (
+    <g>
+      <path d={parts.join(" ")} fill="none" stroke={c} strokeWidth={5} strokeLinecap="round" />
+      <path d={spine} fill="none" stroke={c} strokeWidth={3} />
+    </g>
+  );
+};
+
+/** Лиана с мхом и воздушными корнями (без обводки). */
+export const MossVine: React.FC<{ x: number; y0: number; y1: number; t?: number; seed?: number; c?: string }> = ({ x, y0, y1, t = 0, seed = 0, c = "#22392A" }) => {
+  const sw = Math.sin(t * 0.8 + seed) * 6;
+  const d = `M${x} ${y0} C${x + 26 + sw} ${y0 + (y1 - y0) * 0.3} ${x - 22 + sw} ${y0 + (y1 - y0) * 0.7} ${x + sw} ${y1}`;
+  return (
+    <g>
+      <path d={d} fill="none" stroke="#1A2A1F" strokeWidth={7} />
+      {Array.from({ length: 7 }, (_, i) => { const u = (i + 0.5) / 7, yy = y0 + (y1 - y0) * u, xx = x + sw * u + Math.sin(u * 6) * 8; return <ellipse key={i} cx={xx} cy={yy} rx={8 + rnd(seed + i) * 6} ry={5} fill={c} />; })}
+      {Array.from({ length: 3 }, (_, i) => { const xx = x + (i - 1) * 14 + sw; return <path key={i} d={`M${xx} ${y1 - 40} q${4 - i * 4} 40 ${2 - i * 2} ${70 + i * 20}`} fill="none" stroke="#2A2218" strokeWidth={2} />; })}
+    </g>
+  );
+};
+
+/** Эталон фона: глубокий кинематографичный тропический лес. Дальний ярус стволов с корнями в дымке → лианы/мох → папоротники, монстера, банановые листья → ближние стволы с корой. Без обводок, без штампованных пальм. */
+export const DeepRainforestBg: React.FC<{ y1: number; t?: number; seed?: number; warmX?: number }> = ({ y1, t = 0, seed = 0, warmX = 0 }) => {
+  const warm = (x: number) => (x < warmX + 360 ? "#4F3017" : undefined);
+  return (
+    <g>
+      <defs>
+        <linearGradient id={`drf${seed}`} x1="0" y1="0" x2="0" y2={y1} gradientUnits="userSpaceOnUse"><stop offset="0" stopColor="#09110D" /><stop offset="1" stopColor="#13221B" /></linearGradient>
+        <linearGradient id={`fog${seed}`} x1="0" y1="0" x2="0" y2={y1} gradientUnits="userSpaceOnUse"><stop offset="0" stopColor="#2E4236" stopOpacity={0} /><stop offset="0.55" stopColor="#2E4236" stopOpacity={0.35} /><stop offset="1" stopColor="#2E4236" stopOpacity={0.1} /></linearGradient>
+      </defs>
+      <path d={`M-40 -40 L1120 -40 L1120 ${y1 + 40} L-40 ${y1 + 40} Z`} fill={`url(#drf${seed})`} />
+      {/* дальний ярус: старые стволы в дымке */}
+      {Array.from({ length: 7 }, (_, i) => <BigTrunk key={i} x={60 + i * 160 + rnd(seed + i) * 70} y0={-40} y1={y1 * 0.78 + rnd(seed + i + 4) * 40} w={40 + rnd(seed + i + 8) * 70} c="#13201A" seed={seed + i} o={0.55} />)}
+      <path d={`M-40 -40 L1120 -40 L1120 ${y1} L-40 ${y1} Z`} fill={`url(#fog${seed})`} />
+      {/* свет сквозь кроны */}
+      <path d="M260 -40 L330 -40 L520 900 L400 900 Z M700 -40 L740 -40 L860 760 L790 760 Z" fill="#9FB49A" opacity={0.05} />
+      {/* средний ярус: стволы с корнями, лианы, мох */}
+      {[[160, 120], [600, 150], [930, 110]].map(([x, w], i) => <BigTrunk key={i} x={x + rnd(seed + 20 + i) * 60} y0={-40} y1={y1 * 0.95} w={w} c="#122119" seed={seed + 20 + i} />)}
+      {Array.from({ length: 6 }, (_, i) => <MossVine key={i} x={80 + i * 180 + rnd(seed + i + 30) * 60} y0={-40} y1={y1 * (0.35 + rnd(seed + i + 31) * 0.3)} t={t} seed={seed + i} />)}
+      {/* растительность: папоротник, монстера, банан */}
+      {Array.from({ length: 6 }, (_, i) => { const x = 40 + i * 190 + rnd(seed + i + 40) * 60, y = y1 * (0.7 + rnd(seed + i + 41) * 0.2); return <BananaLeaf key={i} x={x} y={y} len={260 + rnd(seed + i + 42) * 140} rot={-40 + rnd(seed + i + 43) * 80} c={i % 2 ? "#1F3527" : "#1A2E22"} seed={seed + i} />; })}
+      {Array.from({ length: 8 }, (_, i) => { const x = rnd(seed + i + 50) * 1080, y = y1 * (0.8 + rnd(seed + i + 51) * 0.22); return <Monstera key={i} x={x} y={y} len={150 + rnd(seed + i + 52) * 110} rot={-60 + rnd(seed + i + 53) * 120} c={i % 3 ? "#22392A" : "#2B4532"} warm={warm(x)} />; })}
+      {Array.from({ length: 7 }, (_, i) => { const x = 60 + i * 160 + rnd(seed + i + 60) * 50, y = y1 + 10; return <g key={i}><FernFrondNS x={x} y={y} L={170 + rnd(seed + i) * 80} dir={-1} up={0.9} droop={0.7} c={warm(x) ? "#3A3A22" : "#20372A"} seed={seed + i} /><FernFrondNS x={x} y={y} L={170 + rnd(seed + i + 1) * 80} dir={1} up={0.9} droop={0.7} c="#20372A" seed={seed + i + 9} /><FernFrondNS x={x} y={y} L={140} dir={0.25} up={1.5} droop={0.3} c="#25402F" seed={seed + i + 3} /></g>; })}
+    </g>
+  );
+};
+
+/** Эталон земли: влажная лесная подстилка тропиков в перспективе. */
+export const ForestFloorCamp: React.FC<{ y0: number; warmX?: number; seed?: number }> = ({ y0, warmX = 120, seed = 0 }) => (
+  <g>
+    <defs>
+      <linearGradient id={`ff${seed}`} x1="0" y1={y0} x2="0" y2="1960" gradientUnits="userSpaceOnUse"><stop offset="0" stopColor="#0C120E" /><stop offset="1" stopColor="#101612" /></linearGradient>
+      <radialGradient id={`ffw${seed}`} cx={warmX} cy={y0 + 260} r={420} gradientUnits="userSpaceOnUse"><stop offset="0" stopColor="#4A2912" stopOpacity={0.65} /><stop offset="1" stopColor="#4A2912" stopOpacity={0} /></radialGradient>
+    </defs>
+    <path d={`M-40 ${y0 + 30} C300 ${y0} 760 ${y0 + 6} 1120 ${y0 + 34} L1120 1960 L-40 1960 Z`} fill={`url(#ff${seed})`} />
+    {Array.from({ length: 10 }, (_, i) => { const k = (i + 1) / 10, y = y0 + 40 + 700 * Math.pow(k, 1.6), x = rnd(seed + i) * 1080; return <ellipse key={i} cx={x} cy={y} rx={60 + 120 * k} ry={10 + 22 * k} fill="#19241B" />; })}
+    {Array.from({ length: 6 }, (_, i) => { const y = y0 + 60 + i * 90, x = rnd(seed + i + 10) * 900; return <path key={i} d={`M${x - 200} ${y} C${x - 80} ${y - 30} ${x + 60} ${y + 26} ${x + 260} ${y - 6}`} fill="none" stroke="#1C1610" strokeWidth={8 + i * 2} strokeLinecap="round" />; })}
+    {Array.from({ length: 40 }, (_, i) => { const k = rnd(seed + i + 20), y = y0 + 30 + 760 * k * k, x = rnd(seed + i + 21) * 1080, s = 0.5 + k * 1.4; return <path key={i} d={`M${x} ${y} c${8 * s} ${-6 * s} ${18 * s} ${-4 * s} ${22 * s} ${2 * s} c${-6 * s} ${5 * s} ${-16 * s} ${6 * s} ${-22 * s} ${-2 * s} Z`} fill={i % 3 ? "#2A2418" : "#1E2A1C"} transform={`rotate(${rnd(seed + i + 22) * 180} ${x} ${y})`} />; })}
+    {Array.from({ length: 8 }, (_, i) => { const k = rnd(seed + i + 70), y = y0 + 50 + 600 * k, x = rnd(seed + i + 71) * 1080, r = 8 + 20 * k; return <g key={i}><ellipse cx={x + 3} cy={y + r * 0.4} rx={r * 1.2} ry={r * 0.35} fill="#080B09" /><ellipse cx={x} cy={y} rx={r} ry={r * 0.6} fill="#3A3C36" /><path d={`M${x - r * 0.5} ${y - r * 0.25} q${r * 0.4} ${-r * 0.3} ${r * 0.8} 0`} stroke="#5E5A4E" strokeWidth={1.5} fill="none" /></g>; })}
+    <path d={`M-40 ${y0 + 30} C300 ${y0} 760 ${y0 + 6} 1120 ${y0 + 34} L1120 ${y0 + 90} L-40 ${y0 + 90} Z`} fill="#080B09" opacity={0.6} />
+    <rect x={-40} y={y0} width={1160} height={1960 - y0} fill={`url(#ffw${seed})`} style={{ mixBlendMode: "screen" }} />
+  </g>
+);
