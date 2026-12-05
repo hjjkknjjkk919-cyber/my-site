@@ -120,6 +120,51 @@ export const StubbleLayer: React.FC<{ clipId: string; gid: string }> = ({ clipId
   );
 };
 
+
+/** Стрижка «под троечку»: короткий ёжик по форме черепа (без объёма и без контура), мягкая неровная линия роста. */
+const HL: V[] = [[0, -116], [12, -115], [24, -111], [36, -106], [46, -100], [58, -93], [68, -80], [76, -62], [82, -38], [86, -8]];
+const hairlineY = (x: number) => {
+  const ax = Math.abs(x);
+  for (let i = 1; i < HL.length; i++) if (ax <= HL[i][0]) { const [x0, y0] = HL[i - 1], [x1, y1] = HL[i]; return y0 + ((ax - x0) / (x1 - x0)) * (y1 - y0); }
+  return 40;
+};
+const HAIRZONE = "M-130 -230 L130 -230 L130 -8 " + HL.slice().reverse().map(([x, y]) => `L${x} ${y}`).join(" ") + " " + HL.slice(1).map(([x, y]) => `L${-x} ${y}`).join(" ") + " L-130 -8 Z";
+export const BuzzCut: React.FC<{ clipId: string; gid: string }> = ({ clipId, gid }) => {
+  const [dark, light] = React.useMemo(() => {
+    const d: string[] = [], l: string[] = [];
+    let n = 0;
+    for (let y = -176; y < 0; y += 2.9) {
+      for (let x = -92; x < 92; x += 2.9) {
+        n++;
+        const jx = x + (rnd(n + 101) - 0.5) * 2.6, jy = y + (rnd(n + 103) - 0.5) * 2.6;
+        const edge = hairlineY(jx) + (rnd(n + 107) - 0.5) * 6; // неровная линия роста
+        if (jy > edge) continue;
+        if (jy > edge - 5 && rnd(n + 109) < 0.5) continue; // редеет к краю
+        const vx = jx, vy = jy + 150; // волос лежит от макушки наружу
+        const len = Math.hypot(vx, vy) || 1;
+        const L = 2.0 + rnd(n + 113) * 1.4;
+        const seg = `M${jx.toFixed(1)} ${jy.toFixed(1)} l${((vx / len) * L).toFixed(1)} ${((vy / len) * L).toFixed(1)}`;
+        (rnd(n + 117) < 0.72 ? d : l).push(seg);
+      }
+    }
+    return [d.join(" "), l.join(" ")];
+  }, []);
+  return (
+    <g clipPath={`url(#${clipId})`}>
+      <defs>
+        <filter id={`hb${gid}`} x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation={2.2} /></filter>
+        <radialGradient id={`hg${gid}`} cx="0" cy="-150" r="150" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stopColor="#A08A60" />
+          <stop offset="1" stopColor={MAX.hair} />
+        </radialGradient>
+      </defs>
+      <path d={HAIRZONE} fill={`url(#hg${gid})`} opacity={0.82} filter={`url(#hb${gid})`} />
+      <path d={dark} stroke="rgba(96,78,48,0.6)" strokeWidth={1.05} strokeLinecap="round" fill="none" />
+      <path d={light} stroke="rgba(238,226,190,0.5)" strokeWidth={1.0} strokeLinecap="round" fill="none" />
+    </g>
+  );
+};
+
 export type HeadProps = {
   t: number; lid?: number; squint?: number; look?: V; brow?: number; mouth?: "closed" | "open" | "grit" | "gasp"; mouthOpen?: number; lipTremble?: number;
   cracked?: boolean; veins?: number; tired?: number; gaunt?: number; sweat?: number; turn?: number; light?: Light; noBlink?: boolean;
@@ -185,6 +230,7 @@ export const MaxHead: React.FC<HeadProps> = ({ t, lid = 0.32, squint = 0.15, loo
         <path d="M-50 100 L-56 240 L56 240 L50 100 Z" fill={MAX.skin} {...K} />
         <path d="M-40 150 L-14 232 M40 150 L14 232" {...FOLD} />
         <path d="M-8 176 Q0 186 8 176" {...FOLD} />
+        <path d="M-42 196 Q0 206 42 196 M-38 214 Q0 222 38 214" {...FOLD} opacity={0.5} />
         <path d="M-50 120 C-30 160 30 160 50 120 L50 100 L-50 100 Z" fill="rgba(0,0,0,0.3)" />
         <path d={EAR_L} fill={MAX.skin} {...K} />
         <path d={EAR_R} fill={MAX.skin} {...K} />
@@ -200,8 +246,13 @@ export const MaxHead: React.FC<HeadProps> = ({ t, lid = 0.32, squint = 0.15, loo
           <g transform={`translate(${fx} 0)`}><StubbleLayer clipId={`s${id}`} gid={id} /></g>
         </g>
         <g transform={`translate(${fx} 0)`}>
-          <path d="M-6 -32 l-3 15 M6 -32 l3 15" {...FOLD} />
-          <path d="M-40 -82 C-14 -88 14 -88 40 -82 M-30 -70 C-10 -74 10 -74 30 -70" {...FOLD} opacity={0.6} />
+          {/* морщины: лоб (сильнее, когда брови вверх), переносица (сильнее при хмурости), гусиные лапки, под глазами, носогубные, марионетки, шея */}
+          <path d="M-6 -32 l-3 15 M6 -32 l3 15 M-14 -30 l-2 9" {...FOLD} opacity={0.5 + 0.5 * Math.max(0, brow)} />
+          <path d="M-48 -90 C-34 -95 -18 -95 -4 -92 M6 -93 C20 -96 34 -95 48 -90 M-42 -78 C-24 -83 -8 -82 4 -80 M10 -80 C22 -83 34 -82 44 -78 M-30 -66 C-16 -70 -2 -69 8 -67 M14 -67 C22 -69 30 -68 36 -66" {...FOLD} opacity={0.4 + 0.5 * Math.max(0, -brow) + 0.1} />
+          <path d="M-6 -18 q6 -3 12 0" {...FOLD} opacity={0.6} />
+          <path d="M60 -6 l11 -6 M62 1 l13 -1 M60 8 l11 5 M-62 -4 l-9 -6 M-63 8 l-10 5" {...FOLD} />
+          <path d="M-56 12 C-46 22 -32 22 -22 15 M56 12 C46 22 32 22 22 15" {...FOLD} opacity={0.55} />
+          <path d="M-34 100 C-36 110 -38 118 -42 128 M34 100 C36 110 38 118 42 128" {...FOLD} opacity={0.5} />
           <path d="M-74 22 C-62 36 -50 42 -36 44 M74 22 C62 36 50 42 36 44" {...FOLD} />
           <path d={`M-24 54 C-36 68 ${-40 - 3 * o} ${84 + 6 * o} ${-38 - 2 * o} ${100 + 8 * o} M24 54 C36 68 ${40 + 3 * o} ${84 + 6 * o} ${38 + 2 * o} ${100 + 8 * o}`} {...FOLD} />
           <path d="M-14 126 Q0 121 14 126" {...FOLD} />
@@ -229,13 +280,7 @@ export const MaxHead: React.FC<HeadProps> = ({ t, lid = 0.32, squint = 0.15, loo
             return <path key={i} d={`M${x} ${yy} q5 9 0 13 q-5 -4 0 -13 Z`} fill="#CFE3F0" stroke="#5B7C94" strokeWidth={1.4} opacity={sweat} />;
           })}
         </g>
-        <path d={HAIR} fill={MAX.hair} />
-        <path d="M-70 -96 C-40 -150 40 -150 70 -96" fill="none" stroke={MAX.hairDk} strokeWidth={9} opacity={0.35} />
-        {Array.from({ length: 22 }, (_, i) => {
-          const a = Math.PI * (0.06 + 0.88 * (i / 21));
-          const x = -Math.cos(a) * 74, y = -40 - Math.sin(a) * 70 - (Math.abs(x) < 50 ? 10 : 0);
-          return <path key={i} d={`M${x.toFixed(1)} ${y.toFixed(1)} l${(-Math.cos(a) * 3).toFixed(1)} ${(-6 - rnd(i) * 3).toFixed(1)}`} {...K} />;
-        })}
+        <BuzzCut clipId={`s${id}`} gid={id} />
         <g clipPath={`url(#u${id})`}>
           <g transform={`scale(${side} 1)`}><path d={shadowPath} fill={SHADOW} opacity={shade} /></g>
           {rim && (
@@ -243,14 +288,12 @@ export const MaxHead: React.FC<HeadProps> = ({ t, lid = 0.32, squint = 0.15, loo
               <clipPath id={`r${id}`}><rect x={side === 1 ? 30 : -330} y={-260} width={300} height={520} /></clipPath>
               <g clipPath={`url(#r${id})`}>
                 <path d={FACE} fill="none" stroke={rim} strokeWidth={8} vectorEffect={NS} />
-                <path d={HAIR} fill="none" stroke={rim} strokeWidth={8} vectorEffect={NS} />
                 <path d={side === 1 ? EAR_R : EAR_L} fill="none" stroke={rim} strokeWidth={8} vectorEffect={NS} />
               </g>
             </g>
           )}
         </g>
         <path d={FACE} fill="none" {...K} />
-        <path d={HAIR} fill="none" {...K} />
       </g>
     </g>
   );
