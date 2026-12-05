@@ -67,3 +67,6 @@
 2026-11-28 23:08:34 checkpoint: observations listed: 0001-examples-before-keyword-search.md 0002-assumed-artifact-from-metric.md 0003-render-without-approval-phrase.md (none new) — hero-vs-rule conflict resolved by asking once (Dima in TZ look); narration tempo capped at +12% (user earlier rejected rushed VO); render held for go-ahead
 2026-11-29 13:54:02 checkpoint god-mode setup: open=0001-examples-before-keyword-search.md 0002-assumed-artifact-from-metric.md 0003-render-without-approval-phrase.md  ; none new logged
 2026-11-30 00:25 loaded task-observer — 0 open observations
+2026-12-05 02:00 loaded task-observer — 0 open observations
+2026-12-05 02:00 [my-site] session-start scan: files=3 parsed=3 principles=0
+2026-12-05 02:00 [my-site] checkpoint: observations 0001 examples-before-keyword-search, 0002 assumed-artifact-from-metric, 0003 render-without-approval-phrase (all pre-existing, none new this task); user corrections this task: none; incidents: task-observer skill was uninstalled at start, installed from repo (not an observation: environment, fixed)
