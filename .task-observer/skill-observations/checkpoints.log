@@ -93,3 +93,4 @@
 2026-12-05T15:33:58Z beats 8-10: beat8 9 imgs; rat removed -> beats 9/10 raised bed (variant A), b09 re-voiced, b10 TTS blocked by edge-tts rate limit (retrying) — none logged; incident: edge-tts ConnectionClosedBeforeAudio, not a skill observation
 2026-12-05T15:36:25Z b10 re-voiced (10.56s), beats retimed (total 109.38s), beat10 collage 10 imgs — none logged
 2026-12-05T17:42:36Z beats 11-13 (4+13+5 images) — none logged
+2026-12-05T18:09:33Z beat11 redo: viper found coiled under a lifted rock (user: unrealistic) — none logged; user correction = art direction

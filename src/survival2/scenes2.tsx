@@ -1529,38 +1529,78 @@ const ViperOnRock: React.FC<{ t: number; strike: number; hit: number; cut?: numb
     {cut > 0 && <ellipse cx={60} cy={-30} rx={22} ry={14} fill="#8E2A2A" stroke={INKC} strokeWidth={3} />}
   </g>
 );
+// 11. ГАДЮКА под камнем — 4 картинки: руки поднимают плоский камень → под ним свернулась гадюка → палка над ней → удар за голову
+const coilPath = (cx: number, cy: number, r0: number, r1: number, turns: number, sq = 0.55) => {
+  const n = 64;
+  return Array.from({ length: n + 1 }, (_, i) => { const u = i / n, a = u * turns * Math.PI * 2 + 0.6, r = lerp(r0, r1, u); return `${i ? "L" : "M"}${(cx + Math.cos(a) * r).toFixed(1)} ${(cy + Math.sin(a) * r * sq).toFixed(1)}`; }).join(" ");
+};
+const Tongue: React.FC<{ t: number }> = ({ t }) => {
+  const k = Math.max(0, Math.sin(t * 9));
+  return <path d={`M88 4 L${88 + 34 * k} ${6} M${88 + 34 * k} 6 l10 -7 M${88 + 34 * k} 6 l10 7`} stroke="#8E2A2A" strokeWidth={3.5} strokeLinecap="round" fill="none" opacity={k > 0.1 ? 1 : 0} />;
+};
+const RockyGround: React.FC<{ t: number }> = ({ t }) => (
+  <g>
+    <GroundTop t={t} seed={57} wet={false} />
+    {Array.from({ length: 18 }, (_, i) => <Stone key={i} x={rnd(i + 800) * 1080} y={300 + rnd(i + 801) * 1600} w={70 + rnd(i + 802) * 120} h={40 + rnd(i + 803) * 60} light="#D9773A" />)}
+    <rect x={0} y={0} width={1080} height={1920} fill="#3A1E10" opacity={0.18} style={{ mixBlendMode: "multiply" }} />
+  </g>
+);
+const Hollow: React.FC<{ t: number; raise: number; cut?: number }> = ({ t, raise, cut = 0 }) => (
+  <g>
+    <ellipse cx={540} cy={1000} rx={360} ry={210} fill="#120E0A" />
+    <ellipse cx={540} cy={1010} rx={330} ry={186} fill="#1E1710" stroke="#0A0806" strokeWidth={4} />
+    {Array.from({ length: 14 }, (_, i) => <ellipse key={i} cx={300 + rnd(i + 820) * 480} cy={900 + rnd(i + 821) * 220} rx={8 + rnd(i) * 8} ry={5} fill="#3A3430" />)}
+    <ViperBody d={coilPath(540, 1030, 250, 80, 2.4)} w={50} />
+    <g transform={`translate(${540 + 80 * Math.cos(2.4 * Math.PI * 2 + 0.6) - 20 - cut * 160} ${1030 - 40 - 90 * raise + cut * 30}) rotate(${-20 - 15 * raise + cut * 60}) scale(1.05)`}>
+      <Tongue t={t} />
+      <ViperHead open={raise > 0.7 && cut < 0.1 ? 0.6 : 0.05} s={1} />
+    </g>
+    {raise > 0 && <path d={`M${540 + 80 * Math.cos(2.4 * Math.PI * 2 + 0.6)} ${1030 + 80 * 0.55 * Math.sin(2.4 * Math.PI * 2 + 0.6)} C${520} ${1000 - 40 * raise} ${510} ${990 - 70 * raise} ${520} ${985 - 80 * raise}`} fill="none" stroke={INKC} strokeWidth={50} strokeLinecap="round" opacity={1 - cut} />}
+    {raise > 0 && <path d={`M${540 + 80 * Math.cos(2.4 * Math.PI * 2 + 0.6)} ${1030 + 80 * 0.55 * Math.sin(2.4 * Math.PI * 2 + 0.6)} C${520} ${1000 - 40 * raise} ${510} ${990 - 70 * raise} ${520} ${985 - 80 * raise}`} fill="none" stroke="#8F7F66" strokeWidth={42} strokeLinecap="round" opacity={1 - cut} />}
+    {cut > 0 && <ellipse cx={520} cy={990} rx={16} ry={11} fill="#8E2A2A" stroke={INKC} strokeWidth={3} />}
+  </g>
+);
 export const S11: React.FC<SP> = ({ t, len }) => {
   const N = Math.max(3, Math.round(len)), shot = Math.min(N - 1, Math.floor((t / len) * N)), f = clamp((t / len) * N - shot);
   const push = (cy: number, a = 0.05) => `translate(540 ${cy}) scale(${1 + a * f}) translate(-540 -${cy})`;
-  if (shot === 0) return (<Svg><g transform={push(1100)}>
-    <DuskSky t={t} />
-    <Rock x={540} y={1400} w={1300} h={700} c="#3A3832" light="#D9773A" />
-    <Rock x={150} y={1200} w={380} h={300} c="#45413A" light="#D9773A" />
-    <Rock x={900} y={1250} w={420} h={280} c="#403C35" />
-    <MaxCharacter t={t} x={600} y={1250} s={0.42} light={{ side: -1, top: true, rim: "#D9773A" }}
-      armL={{ e: [-262, -300], h: [-254, 60], hand: "flat", rot: -6 }} armR={{ e: [300, -280], h: [330, -20], hand: "grip", rot: 0, item: <g transform="translate(0 40) rotate(170)"><Stick len={420} /></g> }}
-      legL={{ k: [-80, 300], a: [-90, 600] }} legR={{ k: [90, 300], a: [100, 600] }}
-      head={{ t, lid: 0.12, squint: 0.15, look: [0.2, 0.7], brow: 0.5, tired: 0.6 }} />
-    <rect x={0} y={0} width={1080} height={1920} fill="#1A0E14" opacity={0.25} />
-  </g></Svg>);
+  if (shot === 0) {
+    const lift = io(f);
+    return (<Svg><g transform={push(1000)}>
+      <RockyGround t={t} />
+      <Hollow t={t} raise={0} />
+      <g transform={`translate(540 ${1000 - 420 * lift}) rotate(${-14 * lift}) scale(${1 + 0.12 * lift})`}>
+        <ellipse cx={20} cy={60 + 80 * lift} rx={420} ry={150} fill="#000" opacity={0.35 * (1 - lift * 0.5)} />
+        <path d="M-420 0 C-430 -150 -200 -230 40 -220 C260 -210 430 -140 420 10 C410 150 220 220 -20 214 C-260 208 -414 130 -420 0 Z" fill="#5A554D" {...KL} />
+        <Hatch d="M-420 0 C-430 -150 -200 -230 40 -220 C260 -210 430 -140 420 10 C410 150 220 220 -20 214 C-260 208 -414 130 -420 0 Z" step={14} angle={30} o={0.15} box={[-430, -230, 860, 450]} />
+        <path d="M-300 -120 C-160 -180 120 -190 300 -120" fill="none" stroke="#D9773A" strokeWidth={6} opacity={0.6} />
+        {[[-200, -40], [80, 60], [220, -80]].map(([x, y], i) => <path key={i} d={`M${x} ${y} l40 10 l20 -14`} fill="none" stroke="rgba(0,0,0,0.35)" strokeWidth={4} />)}
+      </g>
+      <ArmIn from={[-40, 1990]} to={[150 + 20 * lift, 1080 - 400 * lift]} hand="grip" s={1.6} dark={0.3} />
+      <ArmIn from={[1120, 1990]} to={[930 - 20 * lift, 1060 - 420 * lift]} hand="grip" s={1.6} dark={0.3} />
+    </g></Svg>);
+  }
   if (shot === 1) return (<Svg><g transform={push(1000, 0.08)}>
-    <DuskSky t={t} />
-    <Rock x={540} y={1250} w={1000} h={330} c="#4A463F" light={RIM_WARM} />
-    <g transform="translate(470 1010) scale(1.6)"><ViperOnRock t={t} strike={0.25 * Math.max(0, Math.sin(t * 6))} hit={0} /></g>
-    <Callout x={620} y={880} tx={700} ty={560} text="ГАДЮКА" p={seg(f, 0.2, 0.6)} color={C.red} size={48} />
+    <RockyGround t={t} />
+    <Hollow t={t} raise={0.35 * io(f)} />
+    <path d="M-40 -40 L1120 -40 L1120 330 C800 380 300 390 -40 330 Z" fill="#2A2622" {...KL} />
+    <Hatch d="M-40 -40 L1120 -40 L1120 330 C800 380 300 390 -40 330 Z" step={12} angle={25} o={0.25} box={[-40, -40, 1160, 430]} />
+    {Array.from({ length: 6 }, (_, i) => <path key={i} d={`M${120 + i * 170} 330 q10 30 -6 60 q-14 26 4 50`} fill="none" stroke="#6B5A40" strokeWidth={4} />)}
+    <Callout x={500} y={940} tx={640} ty={560} text="ГАДЮКА" p={io(clamp((f - 0.2) / 0.4))} color={C.red} size={48} />
   </g></Svg>);
-  const hit = shot === 2 ? 0 : clamp(f / 0.2), strike = shot === 2 ? seg(f, 0.1, 0.4) : 0.4;
-  const shk = shot >= 3 && f > 0.2 && f < 0.7 ? 10 * Math.sin(t * 95) * (1 - (f - 0.2) / 0.5) : 0;
+  const hit = shot === 2 ? 0 : io(clamp(f / 0.22)), raise = shot === 2 ? 0.35 + 0.65 * io(f) : 1;
+  const shk = shot >= 3 && f > 0.22 && f < 0.7 ? 10 * Math.sin(t * 95) * (1 - (f - 0.22) / 0.48) : 0;
   return (<>
     <Svg style={{ transform: `translate(${shk}px ${shk * 0.6}px)` }}><g transform={push(1000, 0.06)}>
-      <DuskSky t={t} />
-      <Rock x={540} y={1250} w={1000} h={330} c="#4A463F" light={RIM_WARM} />
-      <g transform="translate(470 1010) scale(1.4)"><ViperOnRock t={t} strike={strike} hit={hit} cut={shot >= 3 ? seg(f, 0.2, 0.6) : 0} /></g>
-      <g transform={`translate(${shot === 2 ? lerp(900, 820, f) : lerp(820, 640, hit)} ${shot === 2 ? lerp(200, 260, f) : lerp(260, 900, hit)}) rotate(${shot === 2 ? -50 : lerp(-50, -10, hit)})`}><Stick len={380} /></g>
-      {shot === 2 && <ArmIn from={[1100, 260]} to={[900, 230]} hand="grip" s={1.4} dark={0.3} />}
-      {shot >= 3 && hit >= 1 && <g opacity={1 - seg(f, 0.3, 0.8)}>{Array.from({ length: 10 }, (_, i) => { const a = (i / 10) * Math.PI * 2; return <path key={i} d={`M${620 + Math.cos(a) * 50} ${960 + Math.sin(a) * 50} l${Math.cos(a) * 60} ${Math.sin(a) * 60}`} stroke={C.white} strokeWidth={8} strokeLinecap="round" />; })}</g>}
+      <RockyGround t={t} />
+      <Hollow t={t} raise={raise} cut={shot >= 3 ? io(clamp((f - 0.2) / 0.4)) : 0} />
+      {/* длинная палка в руке: замах сверху справа → удар сразу за головой */}
+      <g transform={`translate(${lerp(880, 560, hit)} ${lerp(420, 1000, hit)}) rotate(${lerp(-70, -35, hit)})`}>
+        <g transform="rotate(180)"><Stick len={560} /></g>
+      </g>
+      <ArmIn from={[1130, 1990]} to={[lerp(950, 760, hit), lerp(560, 1240, hit)]} hand="grip" s={1.6} dark={0.3} />
+      {shot >= 3 && hit >= 1 && <g opacity={1 - io(clamp((f - 0.3) / 0.5))}>{Array.from({ length: 10 }, (_, i) => { const a = (i / 10) * Math.PI * 2; return <path key={i} d={`M${540 + Math.cos(a) * 60} ${990 + Math.sin(a) * 40} l${Math.cos(a) * 70} ${Math.sin(a) * 45}`} stroke="#C9AF80" strokeWidth={8} strokeLinecap="round" />; })}</g>}
     </g></Svg>
-    {shot >= 3 && <div style={{ position: "absolute", inset: 0, background: "#fff", opacity: 0.5 * (1 - seg(f, 0.15, 0.4)) * (f > 0.15 ? 1 : 0), pointerEvents: "none" }} />}
+    {shot >= 3 && <div style={{ position: "absolute", inset: 0, background: "#fff", opacity: f > 0.2 ? 0.45 * (1 - io(clamp((f - 0.2) / 0.25))) : 0, pointerEvents: "none" }} />}
   </>);
 };
 
