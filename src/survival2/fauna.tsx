@@ -52,7 +52,7 @@ export const VMark: React.FC<{ x: number; y: number; s?: number; k?: number }> =
 /** Штамп: рамка + текст, падает с масштаба. */
 export const Stamp: React.FC<{ x: number; y: number; text: string; ok?: boolean; k?: number; size?: number; rot?: number }> = ({ x, y, text, ok, k = 1, size = 44, rot = -7 }) => {
   const col = ok ? "#3F7A4A" : C.red;
-  const w = text.length * size * 0.56 + 110;
+  const w = text.length * (size * 0.8 + 2) + 130;
   return (
     <g transform={`translate(${x} ${y}) rotate(${rot}) scale(${1.7 - 0.7 * clamp(k)})`} opacity={clamp(k * 3)}>
       <rect x={-w / 2} y={-size * 0.95} width={w} height={size * 1.9} rx={10} fill="rgba(244,239,230,0.55)" stroke={col} strokeWidth={7} />

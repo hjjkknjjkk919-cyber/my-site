@@ -478,7 +478,7 @@ const SunShafts: React.FC<{ t: number; o?: number }> = ({ t, o = 1 }) => (
 );
 /** Размытый лесной фон для крупных планов. */
 const BlurForest: React.FC<{ t: number; seed: number; px?: number }> = ({ t, seed, px = 7 }) => (
-  <div style={{ position: "absolute", inset: 0, filter: `blur(${px}px)` }}>
+  <div style={{ position: "absolute", inset: 0, filter: `blur(${px}px)`, transform: "scale(1.06)" }}>
     <svg viewBox="0 0 1080 1920" width={1080} height={1920}>
       <DeepRainforestBg y1={1500} t={t} seed={seed} warmX={-400} />
       <ForestFloorCamp y0={1420} warmX={-400} seed={seed} />
@@ -621,37 +621,158 @@ export const S3: React.FC<SP> = ({ t }) => {
     </>
   );
 };
-// 4. Срез почки, осмос из клеток, градация обезвоживания → отказ
+// 4. СОЛЬ + МОЧЕВИНА = ОТКАЗ — 9 картинок по секунде: бутылка на просвет → справочник (почка, выноски, глоток, осмос, клетка, шкала, отказ) → Макс держится за бок
+const Crystal: React.FC<{ x: number; y: number; r: number; s?: number; o?: number }> = ({ x, y, r, s = 1, o = 1 }) => (
+  <path d="M0 -9 L8 -2 L5 9 L-6 8 L-9 -1 Z" transform={`translate(${x} ${y}) rotate(${r}) scale(${s})`} fill="#F4EFE6" stroke={INKC} strokeWidth={1.6} opacity={o} />
+);
+const BODY = "M540 330 C600 330 640 375 640 440 C640 505 605 545 575 555 L575 600 C700 610 790 640 820 700 L860 1000 L780 1010 L760 760 L750 1250 L330 1250 L320 760 L300 1010 L220 1000 L260 700 C290 640 380 610 505 600 L505 555 C475 545 440 505 440 440 C440 375 480 330 540 330 Z";
+const STOM = "M560 820 C640 800 700 850 690 920 C680 990 600 1010 560 980 C520 950 540 900 520 880 C505 865 530 830 560 820 Z";
+const BEAN = "M-10 -40 C25 -48 46 -20 44 6 C42 34 18 48 -4 44 C-20 40 -24 26 -16 14 C-10 4 -26 -4 -26 -16 C-26 -30 -20 -38 -10 -40 Z";
+const Paper: React.FC<{ f: number; children: React.ReactNode }> = ({ f, children }) => (
+  <Svg grit={false}><g transform={`translate(540 860) scale(${1 + 0.035 * f}) translate(-540 -860)`}>{children}</g></Svg>
+);
 export const S4: React.FC<SP> = ({ t }) => {
-  const draw = seg(t, 0.2, 1.4), salt = seg(t, 1.2, 3.0), osm = seg(t, 3.0, 6.0), dead = seg(t, 6.2, 7.2);
-  return (
+  const shot = Math.min(8, Math.floor(t)), f = clamp(t - shot);
+  if (shot === 0) {
+    return (<>
+      <BlurForest t={t + 5} seed={61} px={12} />
+      <Svg>
+        <g transform={`translate(540 860) scale(${1 + 0.05 * f}) translate(-540 -860)`}>
+          {/* контровой свет сквозь бутылку */}
+          <defs><radialGradient id="b4halo"><stop offset="0" stopColor="#F4D27A" stopOpacity={0.35} /><stop offset="1" stopColor="#F4D27A" stopOpacity={0} /></radialGradient></defs>
+          <ellipse cx={540} cy={860} rx={420} ry={600} fill="url(#b4halo)" style={{ mixBlendMode: "screen" }} />
+          <g transform="translate(540 880) rotate(-6) scale(3)"><Bottle t={t} /></g>
+          <g transform="translate(540 880) rotate(-6)">
+            {Array.from({ length: 16 }, (_, i) => <Crystal key={i} x={-70 + rnd(i + 300) * 140} y={-40 + ((rnd(i + 301) * 380 + t * 40 * (0.5 + rnd(i + 302))) % 380)} r={rnd(i + 303) * 360 + t * 40} s={0.8 + rnd(i + 304)} o={0.85} />)}
+          </g>
+          <ellipse cx={540} cy={1330} rx={140} ry={16} fill="#050706" opacity={0.6} />
+        </g>
+        <Callout x={600} y={1000} tx={760} ty={560} text="СОЛЬ" color={C.red} p={seg(t, 0.25, 0.7)} size={40} />
+        <Callout x={600} y={1180} tx={700} ty={1260} text="МОЧЕВИНА" p={seg(t, 0.45, 0.9)} size={34} color="#F4EFE6" />
+      </Svg>
+    </>);
+  }
+  if (shot === 1) {
+    const d = seg(t, 1.0, 1.8);
+    return (
+      <Paper f={f}>
+        <Label x={540} y={370} text="полевой справочник · почка в разрезе" size={30} o={0.6} />
+        <path d="M150 395 L930 395" stroke={INKC} strokeWidth={2} opacity={0.4} />
+        <g transform="translate(600 820) scale(1.7)"><KidneySection p={d} /></g>
+        <Ruler x={600} y={1280} len={300} label="≈ 12 СМ" />
+        <Callout x={760} y={700} tx={850} ty={500} text="КОРА" p={seg(t, 1.35, 1.8)} size={28} />
+        <Callout x={390} y={1020} tx={330} ty={1150} text="МОЧЕТОЧНИК" p={seg(t, 1.5, 1.95)} size={26} />
+      </Paper>
+    );
+  }
+  if (shot === 2) {
+    return (
+      <Paper f={f}>
+        <Label x={540} y={370} text="что почка выводит с мочой" size={30} o={0.6} />
+        <g transform="translate(640 800) scale(1.45)">
+          <KidneySection p={1} />
+          {Array.from({ length: 9 }, (_, i) => { const pr = (f * 1.3 + i / 9) % 1; return <Crystal key={i} x={-50 - pr * 80 + (i % 2) * 10} y={20 + pr * 220} r={i * 40 + t * 90} s={1.1} o={pr < 0.95 ? 1 : 0} />; })}
+        </g>
+        <Callout x={540} y={890} tx={380} ty={520} text="NaCl (СОЛЬ)" p={seg(t, 2.1, 2.5)} color={C.red} size={36} />
+        <Callout x={500} y={1000} tx={380} ty={1170} text="МОЧЕВИНА" p={seg(t, 2.35, 2.75)} size={36} />
+        <Stamp x={660} y={1260} text="КОНЦЕНТРАТ" k={seg(t, 2.55, 2.8)} size={34} rot={-5} />
+      </Paper>
+    );
+  }
+  if (shot === 3) {
+    const pr = seg(t, 3.05, 3.85);
+    return (
+      <Paper f={f}>
+        <path d={BODY} fill="#EDE5D6" stroke={INKC} strokeWidth={4} strokeLinejoin="round" />
+        <Hatch d={BODY} step={14} angle={35} o={0.12} box={[200, 320, 680, 940]} />
+        <path d="M540 505 L540 600 C540 700 545 760 560 820" fill="none" stroke={INKC} strokeWidth={14} strokeLinecap="round" opacity={0.25} />
+        <Draw d="M540 505 L540 600 C540 700 545 760 560 820" p={pr} w={9} c="#D9B23A" len={330} />
+        <path d={STOM} fill="#D9B23A" opacity={0.15 + 0.7 * seg(t, 3.5, 3.95)} stroke={INKC} strokeWidth={3} />
+        {[[470, 1080], [610, 1080]].map(([x, y], i) => <g key={i} transform={`translate(${x} ${y}) scale(${i ? -1 : 1} 1)`}><path d={BEAN} fill="#A85A48" stroke={INKC} strokeWidth={3} /></g>)}
+        <Draw d="M590 990 C600 1020 600 1040 605 1050" p={seg(t, 3.6, 3.95)} w={5} c={C.red} len={80} />
+        <Draw d="M540 990 C510 1020 490 1035 482 1048" p={seg(t, 3.6, 3.95)} w={5} c={C.red} len={80} />
+        {/* бутылка-иконка и стрелка в рот */}
+        <g transform="translate(250 470) rotate(-35) scale(0.55)"><Bottle t={t} /></g>
+        <Draw d="M300 400 C360 360 430 380 500 470" p={seg(t, 3.0, 3.4)} w={6} c={C.red} len={260} />
+        <path d="M500 470 l-22 -6 l10 -18" fill="none" stroke={C.red} strokeWidth={6} strokeLinecap="round" opacity={seg(t, 3.3, 3.45)} />
+        <Label x={540} y={1200} text="соль снова в крови" size={30} color={C.red} o={seg(t, 3.5, 3.9)} />
+      </Paper>
+    );
+  }
+  if (shot === 4 || shot === 5) {
+    const k = shot === 4 ? 0.3 * f : 0.3 + 0.7 * io(seg(t, 5.0, 5.7));
+    return (
+      <Paper f={f}>
+        <Label x={540} y={370} text={shot === 4 ? "клетка · осмос" : "клетка без воды"} size={30} o={0.6} />
+        <g transform="translate(540 820) scale(4)"><Cell k={k} /></g>
+        {/* соль снаружи клетки */}
+        {Array.from({ length: 14 }, (_, i) => { const a = (i / 14) * Math.PI * 2 + 0.2; return <Crystal key={i} x={540 + Math.cos(a) * 330} y={820 + Math.sin(a) * 300} r={i * 30} s={1.6} />; })}
+        {/* вода уходит наружу */}
+        {Array.from({ length: 10 }, (_, i) => { const a = (i / 10) * Math.PI * 2, pr = (f * 0.9 + i * 0.13) % 1; const r0 = 200 * (1 - 0.35 * k); return <Drop key={i} x={540 + Math.cos(a) * (r0 + 170 * pr)} y={820 + Math.sin(a) * (r0 + 160 * pr)} s={1.5} o={shot === 4 || f < 0.6 ? 1 - pr * 0.6 : 0} />; })}
+        {shot === 4 && [0, 1, 2, 3].map((i) => { const a = (i / 4) * Math.PI * 2 + 0.78; return <Draw key={i} d={`M${540 + Math.cos(a) * 170} ${820 + Math.sin(a) * 160} L${540 + Math.cos(a) * 290} ${820 + Math.sin(a) * 270}`} p={seg(t, 4.1 + i * 0.1, 4.5 + i * 0.1)} w={6} c={C.blue} len={160} />; })}
+        {shot === 4 && <Callout x={700} y={600} tx={820} ty={470} text="ОСМОС" p={seg(t, 4.3, 4.7)} color={C.blue} size={34} />}
+        {shot === 5 && <Hatch d="M-170 0 C-170 -160 170 -160 170 0 C170 160 -170 160 -170 0 Z" step={12} angle={-35} o={0.25 * k} box={[370, 650, 340, 340]} />}
+        {shot === 5 && <Stamp x={540} y={1230} text="КЛЕТКА ВЫСОХЛА" k={seg(t, 5.55, 5.85)} size={38} />}
+        <Ruler x={150} y={1150} len={220} label="10 МКМ" />
+      </Paper>
+    );
+  }
+  if (shot === 6) {
+    const k = io(seg(t, 6.05, 6.9));
+    const marks = [["2%", "ЖАЖДА"], ["5%", "СЛАБОСТЬ"], ["10%", "СУДОРОГИ"], ["15%", "ОТКАЗ"]];
+    return (
+      <Paper f={f}>
+        <Label x={540} y={400} text="потеря воды от массы тела" size={30} o={0.6} />
+        <g transform="translate(150 760)">
+          <rect x={0} y={-30} width={780} height={60} rx={30} fill="#F4EFE6" stroke={INKC} strokeWidth={4} />
+          <rect x={6} y={-24} width={768 * k} height={48} rx={24} fill={k > 0.7 ? C.red : C.amber} />
+          <Hatch d={`M6 -24 L${6 + 768 * k} -24 L${6 + 768 * k} 24 L6 24 Z`} step={10} angle={40} o={0.25} box={[0, -30, 780, 60]} />
+          {marks.map(([pc, lb], i) => { const x = 120 + i * 200, on = k * 780 > x; return (
+            <g key={pc}>
+              <path d={`M${x} -44 L${x} 44`} stroke={INKC} strokeWidth={3} />
+              <Label x={x} y={-60} text={pc} size={34} />
+              <Label x={x} y={110} text={lb} size={26} color={i === 3 ? C.red : INKC} o={on ? 1 : 0.3} />
+              {on && (i === 3 ? <XMark x={x} y={190} s={60} k={seg(t, 6.75, 6.95)} /> : <Drop x={x} y={185} s={1.4} />)}
+            </g>); })}
+        </g>
+        <Ruler x={150} y={1150} len={780} label="ДНИ БЕЗ ВОДЫ: 1 → 3" />
+      </Paper>
+    );
+  }
+  if (shot === 7) {
+    const dd = io(seg(t, 7.05, 7.6));
+    return (
+      <Paper f={f}>
+        <Label x={540} y={370} text="почки не справляются" size={30} o={0.6} />
+        <g transform="translate(600 800) scale(1.7)">
+          <KidneySection p={1} dead={dd} />
+          <Draw d="M40 -150 L20 -90 L48 -40 L18 20 L40 70" p={seg(t, 7.3, 7.7)} w={4} c={C.red} len={260} />
+          <Draw d="M120 -60 L90 -20 L110 30" p={seg(t, 7.4, 7.8)} w={4} c={C.red} len={120} />
+        </g>
+        <Callout x={440} y={760} tx={360} ty={540} text="ЯД В КРОВИ" p={seg(t, 7.3, 7.7)} color={C.red} size={34} />
+        <Stamp x={560} y={1230} text="ОТКАЗ ПОЧЕК" k={seg(t, 7.55, 7.85)} size={44} />
+      </Paper>
+    );
+  }
+  // shot 8: Макс по пояс держится за бок, красная виньетка
+  const k = io(seg(t, 8.0, 8.35));
+  return (<>
     <Svg>
-      <Label x={540} y={400} text="полевой справочник · почка в разрезе" size={28} o={0.55} />
-      <g transform="translate(610 690) scale(1.25)">
-        <KidneySection p={draw} dead={dead} />
-        {Array.from({ length: 6 }, (_, i) => <path key={i} d="M0 -8 L8 0 L0 8 L-8 0 Z" transform={`translate(${-60 - i * 8} ${40 + i * 34}) rotate(${i * 22})`} fill={C.white} stroke={INKC} strokeWidth={2} opacity={salt > i / 7 ? 1 : 0} />)}
+      <g transform={`translate(540 1000) scale(${1 + 0.04 * f}) translate(-540 -1000)`}>
+        <DeepRainforestBg y1={1250} t={t} seed={67} warmX={-400} />
+        <ForestFloorCamp y0={1190} warmX={-400} seed={9} />
+        <SunShafts t={t} o={0.5} />
+        <MaxCharacter t={t} x={540} y={1880} s={1.2} detail legsFront={false} light={DAY_SHADE}
+          armL={{ e: [-262, -300], h: [-254, 60], hand: "flat", rot: -6 }}
+          armR={{ e: [336, -330], h: [176 - 10 * k, -226], hand: "flat", rot: 8 }}
+          legL={{ k: [-100, 300], a: [-100, 600] }} legR={{ k: [100, 300], a: [100, 600] }}
+          head={{ t, cracked: true, sweat: 0.9, lid: 0.22, squint: 0.35, look: [0.2, 0.5], brow: 0.95, mouth: "closed", lipTremble: 0.8, gaunt: 0.6, tired: 0.6, veins: 0.5 }} />
+        {/* красное «пульсирующее» пятно боли у почки */}
+        <ellipse cx={540 + 190 * 1.2} cy={1880 - 220 * 1.2} rx={150} ry={120} fill={C.red} opacity={(0.25 + 0.15 * Math.sin(t * 9)) * k} style={{ mixBlendMode: "screen" }} />
       </g>
-      <Callout x={510} y={760} tx={260} ty={560} text="NaCl (СОЛЬ)" p={seg(t, 1.2, 1.9)} />
-      <Callout x={480} y={880} tx={240} ty={930} text="МОЧЕВИНА" p={seg(t, 1.6, 2.3)} color={C.terra} />
-      <Callout x={720} y={660} tx={830} ty={470} text="КОРА" p={seg(t, 1.9, 2.5)} size={26} />
-      {/* клетки отдают воду */}
-      <g transform="translate(0 0)">
-        {[0, 1, 2].map((i) => (
-          <g key={i} transform={`translate(${260 + i * 140} 1090)`}><Cell k={osm} /></g>
-        ))}
-        {Array.from({ length: 6 }, (_, i) => { const pr = clamp(osm * 1.4 - i * 0.12); return <Drop key={i} x={lerp(260 + (i % 3) * 140, 620, pr)} y={lerp(1060, 900, pr) - Math.sin(pr * Math.PI) * 60} o={pr > 0 && pr < 1 ? 1 : 0} />; })}
-        <Draw d="M680 1090 C740 1060 780 1060 840 1080" p={osm} w={6} c={C.blue} len={200} />
-        <Label x={860} y={1060} text="осмос" size={30} color={C.blue} anchor="start" o={osm} />
-      </g>
-      {/* градация обезвоживания */}
-      <g transform="translate(160 1215)">
-        <rect x={0} y={-18} width={760} height={36} rx={18} fill="#F4EFE6" stroke={INKC} strokeWidth={3} />
-        <rect x={4} y={-14} width={752 * clamp(osm * 0.7 + dead * 0.3)} height={28} rx={14} fill={osm + dead > 1.2 ? C.red : C.amber} />
-        {["2%", "5%", "10%", "15%"].map((l, i) => <Label key={l} x={150 + i * 180} y={-28} text={l} size={22} />)}
-      </g>
-      <Stamp x={600} y={700} text="ОТКАЗ ПОЧЕК" k={dead} size={46} />
     </Svg>
-  );
+    <div style={{ position: "absolute", inset: 0, pointerEvents: "none", opacity: 0.4 + 0.5 * k, background: "radial-gradient(ellipse 78% 62% at 50% 44%, rgba(0,0,0,0) 62%, rgba(150,12,12,0.45) 84%, rgba(90,0,0,0.9) 100%)" }} />
+  </>);
 };
 // 5. Солнечный дистиллятор — инженерный разрез
 export const S5: React.FC<SP> = ({ t }) => {
