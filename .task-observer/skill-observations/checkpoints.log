@@ -98,3 +98,4 @@
 2026-12-05 18:21 loaded task-observer — 0 open observations
 2026-12-05 18:21 [my-site] session-start scan: files=4 parsed=4 principles=0
 2026-12-05 18:36:31 task: beats 15-16 leg/viper fix + SFX (Earshot, Openverse) — observations listing: 4 open (ids 1-4, unchanged), none logged this task; user correction: none new; incident: openverse/itch/realsfx hosts blocked by proxy → allowlist added (environment, not a skill observation)
+2026-12-05 19:37:14 task: final render SURVIVAL2 (run 47559301015, by user command) + selfcheck 0 issues — observations listing: 4 open (ids 1-4, unchanged), none logged; user correction: none; incident: selfcheck deps (faster-whisper/av version mismatch) fixed by pinning — environment, not a skill observation
