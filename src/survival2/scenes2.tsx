@@ -440,16 +440,16 @@ export const S1: React.FC<SP> = ({ t }) => {
       </g>
       {/* кадр от первого лица: катер уходит всё дальше */}
       <g>
-        <rect x={612} y={322} width={406} height={276} rx={16} fill="#07090B" />
-        <svg x={620} y={330} width={390} height={260} viewBox="0 640 1080 720" preserveAspectRatio="xMidYMid slice">
+        <rect x={642} y={320} width={376} height={256} rx={16} fill="#07090B" />
+        <svg x={650} y={328} width={360} height={240} viewBox="0 640 1080 720" preserveAspectRatio="xMidYMid slice">
           <Sky /><circle cx={820} cy={860} r={46} fill="#E6A45A" opacity={0.9} />
           <Sea t={t} y={880} sunX={820} bottom={1400} />
           <Boat x={420 + pov * 260} y={1180 - pov * 270} s={1.1 - 0.95 * pov} t={t} />
           <path d={"M0 1300 " + Array.from({ length: 23 }, (_, i) => `L${(i + 1) * 50} ${(1300 + 10 * Math.sin(t * 2.6 + i)).toFixed(1)}`).join(" ") + " L1080 1400 L0 1400 Z"} fill="#9C845A" />
         </svg>
-        <rect x={620} y={330} width={390} height={260} rx={10} fill="none" stroke={C.white} strokeWidth={4} />
-        <circle cx={648} cy={358} r={8} fill={C.red} opacity={Math.floor(t * 2) % 2 ? 1 : 0.3} />
-        <text x={664} y={367} fontFamily={FONT} fontWeight={800} fontSize={26} fill={C.white}>POV</text>
+        <rect x={650} y={328} width={360} height={240} rx={10} fill="none" stroke={C.white} strokeWidth={4} />
+        <circle cx={676} cy={354} r={8} fill={C.red} opacity={Math.floor(t * 2) % 2 ? 1 : 0.3} />
+        <text x={692} y={363} fontFamily={FONT} fontWeight={800} fontSize={26} fill={C.white}>POV</text>
       </g>
       <g opacity={tallyO}>
         {Array.from({ length: days }, (_, i) => i < 4 || i > 4
@@ -457,7 +457,7 @@ export const S1: React.FC<SP> = ({ t }) => {
           : <path key={i} d="M58 462 L176 414" stroke={C.white} strokeWidth={10} strokeLinecap="round" />)}
         <Label x={160} y={560} text="7 ДНЕЙ" size={50} color={C.red} o={clamp((t - 2.6) * 5)} />
       </g>
-      <Money k={seg(t, 3.55, 3.9)} y={640} />
+      <Money k={seg(t, 3.55, 3.9)} y={684} />
     </Svg>
   </>);
 };
