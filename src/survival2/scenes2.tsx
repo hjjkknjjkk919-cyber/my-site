@@ -1,0 +1,644 @@
+import React from "react";
+import { MaxBack, MaxBust, MaxCharacter, MaxHand, MAX, K, KS, KL, RIM_COLD, RIM_WARM } from "../components/art/Max";
+import { FONT } from "../components/art/UI";
+import { C, Callout, Cell, Draw, Drop, Fly, Grub, Hatch, KidneySection, Label, Rat, RottenMeat, Ruler, Stamp, Thermometer, VMark, ViperBody, ViperHead, XMark } from "./fauna";
+// SURVIVAL2 v2 — сцены по PRODUCTION_JOURNAL.md. Каждая сцена: t (с от начала бита), k (0..1), len.
+export type SP = { t: number; k: number; len: number };
+const INKC = "#1A1817";
+const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const lerp = (a: number, b: number, k: number) => a + (b - a) * clamp(k);
+const io = (k: number) => { const x = clamp(k); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; }; // Easing.inOut(cubic)
+const seg = (t: number, a: number, b: number, v0 = 0, v1 = 1) => lerp(v0, v1, io((t - a) / (b - a)));
+const rnd = (n: number) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+const noise = (t: number, s = 0) => Math.sin(t * 2.3 + s) * 0.5 + Math.sin(t * 3.7 + s * 2) * 0.3 + Math.sin(t * 5.9 + s * 3) * 0.2; // плавный шум
+const mix = (a: [number, number], b: [number, number], k: number): [number, number] => [lerp(a[0], b[0], k), lerp(a[1], b[1], k)];
+
+// ---------- общий холст ----------
+const Svg: React.FC<{ children: React.ReactNode; style?: React.CSSProperties; grit?: boolean }> = ({ children, style, grit = true }) => (
+  <svg viewBox="0 0 1080 1920" width={1080} height={1920} style={{ position: "absolute", inset: 0, ...style }}>
+    <defs>
+      <filter id="gritty-ink" x="-5%" y="-5%" width="110%" height="110%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves={3} seed={7} result="n" />
+        <feDisplacementMap in="SourceGraphic" in2="n" scale={2.2} xChannelSelector="R" yChannelSelector="G" />
+      </filter>
+    </defs>
+    <g filter={grit ? "url(#gritty-ink)" : undefined}>{children}</g>
+  </svg>
+);
+/** Размытый передний план (stdDeviation 4 ≈ blur 4px). */
+const Foreground: React.FC<{ kind?: "rocks" | "grass" | "rain"; t?: number; c?: string }> = ({ kind = "rocks", t = 0, c = "#07090B" }) => (
+  <div style={{ position: "absolute", inset: 0, filter: "blur(4px)" }}>
+    <svg viewBox="0 0 1080 1920" width={1080} height={1920}>
+      {kind === "rocks" && <path d="M-40 1920 L-40 1420 C40 1380 120 1400 190 1470 C240 1520 260 1600 250 1920 Z M1120 1920 L1120 1500 C1040 1470 980 1500 940 1560 C910 1610 900 1700 910 1920 Z" fill={c} />}
+      {kind === "grass" && Array.from({ length: 26 }, (_, i) => { const x = (i < 13 ? i * 18 - 30 : 840 + (i - 13) * 20); const h = 180 + rnd(i) * 220; return <path key={i} d={`M${x} 1920 Q${x + 10 + Math.sin(t + i) * 8} ${1920 - h / 2} ${x + 30 + Math.sin(t * 1.3 + i) * 14} ${1920 - h} L${x + 22} 1920 Z`} fill={c} />; })}
+      {kind === "rain" && Array.from({ length: 14 }, (_, i) => { const x = rnd(i) * 1080, y = ((rnd(i + 3) * 2200 + t * 2600) % 2300) - 200; return <path key={i} d={`M${x} ${y} l-40 160`} stroke="rgba(170,195,220,0.35)" strokeWidth={10} strokeLinecap="round" />; })}
+    </svg>
+  </div>
+);
+const Rock: React.FC<{ x: number; y: number; w: number; h: number; c?: string; wet?: boolean; light?: string }> = ({ x, y, w, h, c = "#4A4640", wet, light }) => {
+  const d = `M${-w / 2} 0 C${-w / 2} ${-h * 0.6} ${-w * 0.3} ${-h} ${-w * 0.05} ${-h} C${w * 0.25} ${-h * 1.05} ${w * 0.48} ${-h * 0.55} ${w / 2} 0 Z`;
+  return (
+    <g transform={`translate(${x} ${y})`}>
+      <path d={d} fill={c} {...KL} />
+      <Hatch d={d} step={9} angle={-40} o={0.35} box={[-w / 2, -h * 1.1, w, h * 1.2]} />
+      <path d={`M${w * 0.08} ${-h * 0.98} C${w * 0.3} ${-h * 0.9} ${w * 0.45} ${-h * 0.5} ${w / 2 - 4} -2 L${w * 0.12} -2 Z`} fill="rgba(0,0,0,0.3)" />
+      {light && <path d={`M${-w * 0.45} ${-h * 0.4} C${-w * 0.35} ${-h * 0.85} ${-w * 0.15} ${-h * 0.97} ${w * 0.05} ${-h * 0.98}`} fill="none" stroke={light} strokeWidth={4} opacity={0.8} />}
+      {wet && <path d={`M${-w * 0.2} ${-h * 0.8} l${w * 0.12} -4 M${w * 0.1} ${-h * 0.7} l${w * 0.1} 2`} stroke="#B9D3EA" strokeWidth={4} strokeLinecap="round" opacity={0.8} />}
+    </g>
+  );
+};
+const Fire: React.FC<{ x: number; y: number; t: number; s?: number; out?: number }> = ({ x, y, t, s = 1, out = 0 }) => {
+  const f = 1 - clamp(out);
+  const fl = (ph: number, amp: number) => amp * noise(t * 2.2, ph);
+  return (
+    <g transform={`translate(${x} ${y}) scale(${s})`}>
+      {[-1, 1].map((sd) => (
+        <g key={sd} transform={`rotate(${sd * 16})`}>
+          <path d="M-110 -14 L110 -14 C120 -14 124 14 110 14 L-110 14 C-120 14 -124 -14 -110 -14 Z" fill="#4A3423" {...K} />
+          <path d="M-90 -6 l40 0 M-30 4 l50 0 M40 -4 l40 0" stroke="rgba(0,0,0,0.4)" strokeWidth={2.5} />
+          <ellipse cx={110 * sd} cy={0} rx={8} ry={13} fill="#7A5A3A" {...KS} />
+        </g>
+      ))}
+      {Array.from({ length: 7 }, (_, i) => <ellipse key={i} cx={-60 + i * 20} cy={10} rx={12} ry={7} fill={out > 0.5 ? "#3a3632" : "#C4501E"} {...KS} />)}
+      <g transform={`scale(${f} ${f})`} opacity={f > 0.02 ? 1 : 0}>
+        <path d={`M-70 0 C-86 ${-60 + fl(0, 10)} -40 ${-110 + fl(1, 14)} -16 ${-200 + fl(2, 20)} C-6 ${-130 + fl(3, 10)} 6 ${-150 + fl(4, 14)} 20 ${-230 + fl(5, 22)} C40 ${-150 + fl(6, 12)} 90 ${-90 + fl(7, 10)} 72 0 Z`} fill="#B2452A" {...K} />
+        <path d={`M-44 0 C-52 ${-50 + fl(8, 8)} -20 ${-90 + fl(9, 10)} -2 ${-150 + fl(10, 14)} C14 ${-100 + fl(11, 10)} 50 ${-60 + fl(12, 8)} 44 0 Z`} fill={C.amber} {...KS} />
+        <path d={`M-18 0 C-20 -30 -6 ${-56 + fl(13, 6)} 2 ${-80 + fl(14, 8)} C14 -50 22 -26 18 0 Z`} fill="#FBE3A0" />
+        {Array.from({ length: 6 }, (_, i) => { const ph = (t * 0.6 + rnd(i)) % 1; return <circle key={i} cx={-40 + rnd(i + 3) * 80 + Math.sin(t * 3 + i) * 12} cy={-80 - ph * 260} r={3} fill="#FBC56A" opacity={1 - ph} />; })}
+      </g>
+    </g>
+  );
+};
+const Rain: React.FC<{ t: number; n?: number; o?: number; slant?: number }> = ({ t, n = 90, o = 0.5, slant = 0.25 }) => (
+  <g opacity={o}>
+    {Array.from({ length: n }, (_, i) => {
+      const x = rnd(i) * 1300 - 100, y = ((rnd(i + 2) * 2300 + t * (1700 + rnd(i + 3) * 600)) % 2300) - 200;
+      return <path key={i} d={`M${x} ${y} l${-80 * slant} 80`} stroke="#A9C1D8" strokeWidth={3} strokeLinecap="round" />;
+    })}
+  </g>
+);
+export const Radio: React.FC<{ t: number; s?: number }> = ({ t, s = 1 }) => {
+  const on = Math.floor(t * 3) % 2 === 0;
+  return (
+    <g transform={`scale(${s})`}>
+      <path d="M-14 -70 L-18 -150 C-18 -158 -8 -158 -8 -150 L-4 -70 Z" fill="#1F2226" {...KS} />
+      <path d="M-40 -70 C-40 -78 -32 -84 -24 -84 L24 -84 C32 -84 40 -78 40 -70 L40 84 C40 94 32 100 22 100 L-22 100 C-32 100 -40 94 -40 84 Z" fill="#2F3338" {...K} />
+      <path d="M-40 -60 L-46 -60 L-46 70 L-40 70 M40 -60 L46 -60 L46 70 L40 70" fill="#1A1C1F" {...KS} />
+      <path d="M-26 -66 L26 -66 L26 -30 L-26 -30 Z" fill="#7C9474" {...KS} />
+      <text x={0} y={-42} textAnchor="middle" fontFamily={FONT} fontWeight={700} fontSize={12} fill="#1A1817">CH 16</text>
+      {Array.from({ length: 5 }, (_, i) => <path key={i} d={`M-22 ${-18 + i * 9} L22 ${-18 + i * 9}`} stroke="#14161A" strokeWidth={3} strokeLinecap="round" />)}
+      <circle cx={0} cy={56} r={20} fill={on ? C.red : "#8E2A2A"} {...K} />
+      <circle cx={-6} cy={50} r={5} fill="rgba(255,255,255,0.45)" />
+      <text x={0} y={92} textAnchor="middle" fontFamily={FONT} fontWeight={700} fontSize={13} fill="#F4EFE6">SOS</text>
+    </g>
+  );
+};
+const Bottle: React.FC<{ t: number }> = ({ t }) => (
+  <g>
+    <path d="M-30 -70 C-30 -84 -14 -92 -12 -110 L-12 -134 L12 -134 L12 -110 C14 -92 30 -84 30 -70 L30 120 C30 132 22 138 12 138 L-12 138 C-22 138 -30 132 -30 120 Z" fill="rgba(236,232,220,0.28)" {...K} />
+    <path d={`M-28 ${-20 + 5 * noise(t * 3)} C-10 ${-26 - 6 * noise(t * 3, 2)} 10 ${-14 + 6 * noise(t * 3, 4)} 28 ${-20 - 4 * noise(t * 3, 1)} L28 120 C28 130 20 136 12 136 L-12 136 C-20 136 -28 130 -28 120 Z`} fill="#C9A83A" opacity={0.85} />
+    <path d="M-16 -134 L16 -134 L16 -150 L-16 -150 Z" fill="#3B5B76" {...KS} />
+    <path d="M18 -60 L18 100" stroke="rgba(255,255,255,0.5)" strokeWidth={5} strokeLinecap="round" />
+  </g>
+);
+/** Рукав + кисть, входящие в кадр (ECU рук). */
+const ArmIn: React.FC<{ from: [number, number]; to: [number, number]; hand: "grip" | "point" | "flat"; item?: React.ReactNode; s?: number; dark?: number; rim?: string }> = ({ from, to, hand, item, s = 1, dark = 0, rim }) => {
+  const a = (Math.atan2(-(to[0] - from[0]), to[1] - from[1]) * 180) / Math.PI;
+  const L = Math.hypot(to[0] - from[0], to[1] - from[1]) / s;
+  const d = `M-44 -40 L-38 ${L} L38 ${L} L44 -40 Z`;
+  return (
+    <g transform={`translate(${from[0]} ${from[1]}) rotate(${a}) scale(${s})`}>
+      <path d={d} fill={MAX.jacket} {...K} />
+      <path d={`M10 -40 L10 ${L}`} stroke="rgba(0,0,0,0.22)" strokeWidth={30} />
+      {dark > 0 && <path d={d} fill="#0B0D10" opacity={0.68 * dark} />}
+      {rim && <path d={`M44 -40 L38 ${L}`} stroke={rim} strokeWidth={4} vectorEffect="non-scaling-stroke" />}
+      <path d={`M-42 ${L - 24} L42 ${L - 24} L40 ${L + 4} L-40 ${L + 4} Z`} fill={MAX.jacketDk} {...KS} />
+      <g transform={`translate(0 ${L})`}><MaxHand type={hand} item={item} dark={dark * 0.5} /></g>
+    </g>
+  );
+};
+const Sea: React.FC<{ t: number; y?: number }> = ({ t, y = 880 }) => (
+  <g>
+    <path d={`M0 ${y} L1080 ${y} L1080 1400 L0 1400 Z`} fill="#24394A" />
+    {Array.from({ length: 9 }, (_, i) => <path key={i} d={`M-40 ${y + 20 + i * 40} ` + Array.from({ length: 12 }, (_, j) => `q45 ${-8 - i} 90 0`).join(" ")} transform={`translate(${((t * (14 + i * 4)) % 90) - 45} 0)`} fill="none" stroke="rgba(190,210,220,0.22)" strokeWidth={3} />)}
+    <path d={`M0 ${y} L1080 ${y}`} stroke="#E6B36A" strokeWidth={3} opacity={0.6} />
+  </g>
+);
+const Money: React.FC<{ k: number; v?: string; y?: number; red?: boolean }> = ({ k, v = "1 000 000 ₽", y = 480, red }) => (
+  <g transform={`translate(540 ${y}) scale(${1.4 - 0.4 * clamp(k)})`} opacity={clamp(k * 3)}>
+    <rect x={-230} y={-56} width={460} height={112} rx={12} fill="#1F2328" stroke={INKC} strokeWidth={4} />
+    <rect x={-222} y={-48} width={444} height={96} rx={8} fill="none" stroke={red ? C.red : C.amber} strokeWidth={3} />
+    <text x={0} y={20} textAnchor="middle" fontFamily={FONT} fontWeight={700} fontSize={60} fill={red ? C.red : C.amber}>{v}</text>
+  </g>
+);
+
+// ===================== БИТЫ =====================
+// 1. Через плечо: лодка уплывает; затем Макс 3/4 провожает её, всплывает миллион
+export const S1: React.FC<SP> = ({ t }) => {
+  const boat = seg(t, 0, 5, 0, 1);
+  const shotB = t > 2.6;
+  return (
+    <>
+      <Svg>
+        <path d="M0 0 L1080 0 L1080 900 L0 900 Z" fill="url(#sky1)" />
+        <defs><linearGradient id="sky1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#151A1F" /><stop offset="0.7" stopColor="#3A3A3A" /><stop offset="1" stopColor="#8A5A3A" /></linearGradient></defs>
+        <circle cx={800} cy={880} r={70} fill="#E6A45A" opacity={0.9} />
+        <Sea t={t} y={880} />
+        <g transform={`translate(${720 + boat * 380} 960) scale(${1 - 0.35 * boat})`}>
+          <path d="M-120 0 L120 0 C110 40 80 56 40 58 L-70 58 C-100 50 -118 30 -120 0 Z" fill={C.terra} {...K} />
+          <path d="M-60 0 L-60 -56 L40 -56 L50 0 Z" fill={C.white} {...K} />
+          <path d="M-46 -44 L-14 -44 L-14 -20 L-46 -20 Z M0 -44 L28 -44 L32 -20 L0 -20 Z" fill="#3B5B76" {...KS} />
+          <path d="M-56 -56 L-56 -110" stroke={INKC} strokeWidth={5} />
+          <path d="M-130 30 l-60 8 M-126 46 l-70 14" stroke="rgba(244,239,230,0.6)" strokeWidth={5} strokeLinecap="round" />
+        </g>
+        {!shotB && (
+          <g>
+            <Rock x={160} y={1400} w={460} h={140} c="#2E2C29" light={RIM_WARM} />
+            <g transform="translate(330 1330) scale(1.75)"><MaxBack t={t} light={{ side: 1, rim: RIM_WARM }} /></g>
+            <ArmIn from={[760, 1720]} to={[690, 1270]} hand="grip" s={1.4} dark={0.6} rim={RIM_WARM} item={<g transform="translate(0 30) scale(0.9)"><Radio t={t} /></g>} />
+          </g>
+        )}
+        {shotB && (
+          <g>
+            <path d="M0 1260 C200 1210 500 1230 1080 1260 L1080 1400 L0 1400 Z" fill="#2E2A25" {...KL} />
+            <g transform="translate(480 860) scale(1.85)">
+              <MaxBust head={{ t, turn: 0.45, look: [0.9, 0.05], lid: 0.38, brow: 0.6 }} light={{ side: -1, rim: RIM_WARM }} />
+            </g>
+            <Money k={seg(t, 2.9, 3.3)} y={470} />
+          </g>
+        )}
+      </Svg>
+      <Foreground kind="rocks" />
+    </>
+  );
+};
+// 2. ECU: пересохшие губы, бутылка поднимается к губам (глаза открыты)
+export const S2: React.FC<SP & { frozen?: number }> = ({ t, frozen }) => {
+  const tt = frozen ?? t;
+  const p = seg(tt, 0.4, 3.2);
+  const push = 1 + 0.05 * clamp(tt / 4.4);
+  const th = 55 * p; // наклон бутылки
+  const dir: [number, number] = [Math.sin((th * Math.PI) / 180), Math.cos((th * Math.PI) / 180)];
+  const cap: [number, number] = [548, 1084 + 520 * (1 - p)]; // горлышко идёт к губам снизу
+  const BS = 1.8, GRIP = 250; // масштаб бутылки, хват от горлышка
+  const G: [number, number] = [cap[0] + dir[0] * GRIP * BS, cap[1] + dir[1] * GRIP * BS];
+  const from: [number, number] = [1100, 1820];
+  const aArm = (Math.atan2(-(G[0] - from[0]), G[1] - from[1]) * 180) / Math.PI;
+  const S = 1.5;
+  const W: [number, number] = [G[0] + Math.sin((aArm * Math.PI) / 180) * 50 * S, G[1] - Math.cos((aArm * Math.PI) / 180) * 50 * S];
+  const item = <g transform={`translate(0 50) rotate(${-th - aArm}) scale(${BS / S}) translate(0 ${150 - GRIP})`}><Bottle t={tt} /></g>;
+  return (
+    <>
+      <Svg>
+        <g transform={`translate(540 820) scale(${push}) translate(-540 -820)`}>
+          <g transform="translate(540 820) scale(2.8)">
+            <MaxBust head={{ t: tt, cracked: true, lid: 0.42, tired: 0.7, veins: 0.35, sweat: 0.7, look: [-0.05, 0.75], brow: 0.8, mouth: p > 0.92 ? "open" : "closed" }} light={{ side: 1, rim: RIM_WARM }} />
+          </g>
+          <ArmIn from={from} to={W} hand="grip" s={S} dark={0.3} item={item} />
+        </g>
+      </Svg>
+      <Foreground kind="rocks" />
+    </>
+  );
+};
+// 3. СТОП: стоп-кадр, punch-zoom, штамп на уровне подбородка/груди
+export const S3: React.FC<SP> = ({ t }) => {
+  const z = 1 + 0.2 * io(t / 0.25);
+  const st = io((t - 0.08) / 0.25);
+  return (
+    <>
+      <div style={{ position: "absolute", inset: 0, transform: `scale(${z})`, transformOrigin: "50% 42%", filter: "grayscale(0.6) contrast(1.1)" }}>
+        <S2 t={4.3} k={1} len={4.43} frozen={4.3} />
+      </div>
+      <Svg grit={false}>
+        <g transform={`translate(540 1235) rotate(-7) scale(${1.7 - 0.7 * st})`} opacity={clamp(st * 3)}>
+          <rect x={-250} y={-86} width={500} height={172} rx={14} fill="rgba(20,10,10,0.35)" stroke={INKC} strokeWidth={22} />
+          <rect x={-250} y={-86} width={500} height={172} rx={14} fill="none" stroke={C.red} strokeWidth={13} />
+          <text x={0} y={46} textAnchor="middle" fontFamily={FONT} fontWeight={700} fontSize={136} fill={C.red} stroke={INKC} strokeWidth={6} paintOrder="stroke" letterSpacing={6}>СТОП</text>
+        </g>
+      </Svg>
+    </>
+  );
+};
+// 4. Срез почки, осмос из клеток, градация обезвоживания → отказ
+export const S4: React.FC<SP> = ({ t }) => {
+  const draw = seg(t, 0.2, 1.4), salt = seg(t, 1.2, 3.0), osm = seg(t, 3.0, 6.0), dead = seg(t, 6.2, 7.2);
+  return (
+    <Svg>
+      <Label x={540} y={400} text="полевой справочник · почка в разрезе" size={28} o={0.55} />
+      <g transform="translate(610 690) scale(1.25)">
+        <KidneySection p={draw} dead={dead} />
+        {Array.from({ length: 6 }, (_, i) => <path key={i} d="M0 -8 L8 0 L0 8 L-8 0 Z" transform={`translate(${-60 - i * 8} ${40 + i * 34}) rotate(${i * 22})`} fill={C.white} stroke={INKC} strokeWidth={2} opacity={salt > i / 7 ? 1 : 0} />)}
+      </g>
+      <Callout x={510} y={760} tx={260} ty={560} text="NaCl (СОЛЬ)" p={seg(t, 1.2, 1.9)} />
+      <Callout x={480} y={880} tx={240} ty={930} text="МОЧЕВИНА" p={seg(t, 1.6, 2.3)} color={C.terra} />
+      <Callout x={720} y={660} tx={830} ty={470} text="КОРА" p={seg(t, 1.9, 2.5)} size={26} />
+      {/* клетки отдают воду */}
+      <g transform="translate(0 0)">
+        {[0, 1, 2].map((i) => (
+          <g key={i} transform={`translate(${260 + i * 140} 1090)`}><Cell k={osm} /></g>
+        ))}
+        {Array.from({ length: 6 }, (_, i) => { const pr = clamp(osm * 1.4 - i * 0.12); return <Drop key={i} x={lerp(260 + (i % 3) * 140, 620, pr)} y={lerp(1060, 900, pr) - Math.sin(pr * Math.PI) * 60} o={pr > 0 && pr < 1 ? 1 : 0} />; })}
+        <Draw d="M680 1090 C740 1060 780 1060 840 1080" p={osm} w={6} c={C.blue} len={200} />
+        <Label x={860} y={1060} text="осмос" size={30} color={C.blue} anchor="start" o={osm} />
+      </g>
+      {/* градация обезвоживания */}
+      <g transform="translate(160 1215)">
+        <rect x={0} y={-18} width={760} height={36} rx={18} fill="#F4EFE6" stroke={INKC} strokeWidth={3} />
+        <rect x={4} y={-14} width={752 * clamp(osm * 0.7 + dead * 0.3)} height={28} rx={14} fill={osm + dead > 1.2 ? C.red : C.amber} />
+        {["2%", "5%", "10%", "15%"].map((l, i) => <Label key={l} x={150 + i * 180} y={-28} text={l} size={22} />)}
+      </g>
+      <Stamp x={600} y={700} text="ОТКАЗ ПОЧЕК" k={dead} size={46} />
+    </Svg>
+  );
+};
+// 5. Солнечный дистиллятор — инженерный разрез
+export const S5: React.FC<SP> = ({ t }) => {
+  const sun = seg(t, 0.2, 1.0), film = seg(t, 0.6, 1.6), cond = seg(t, 1.6, 3.4), vol = Math.round(seg(t, 2.2, 5.0, 0, 200));
+  const filmD = "M150 760 C300 800 440 880 540 900 C640 880 780 800 930 760";
+  return (
+    <Svg>
+      <g transform="translate(200 470)">
+        <path d="M-50 0 C-50 -30 -30 -50 0 -50 C30 -50 50 -30 50 0 C50 30 30 50 0 50 C-30 50 -50 30 -50 0 Z" fill={C.amber} {...K} />
+        {Array.from({ length: 8 }, (_, i) => { const a = (i / 8) * Math.PI * 2; return <Draw key={i} d={`M${Math.cos(a) * 64} ${Math.sin(a) * 64} L${Math.cos(a) * 92} ${Math.sin(a) * 92}`} p={sun} w={6} c={INKC} len={40} />; })}
+      </g>
+      {[0, 1, 2, 3].map((i) => <Draw key={i} d={`M${300 + i * 40} ${520 + i * 10} L${420 + i * 110} ${740}`} p={sun} w={4} c={C.amber} len={320} />)}
+      {/* грунт: песок и галька */}
+      <path d="M80 760 L1000 760 L1000 1230 L80 1230 Z" fill={C.sand} {...KL} />
+      {Array.from({ length: 140 }, (_, i) => <circle key={i} cx={90 + rnd(i) * 900} cy={770 + rnd(i + 5) * 230} r={1.6} fill="rgba(26,24,23,0.45)" />)}
+      <path d="M80 1020 L1000 1020" stroke={INKC} strokeWidth={2.5} strokeDasharray="10 8" />
+      {Array.from({ length: 34 }, (_, i) => { const x = 100 + rnd(i + 40) * 880, y = 1040 + rnd(i + 41) * 170; return <path key={i} d={`M${x - 12} ${y} C${x - 12} ${y - 9} ${x + 12} ${y - 9} ${x + 12} ${y} C${x + 12} ${y + 8} ${x - 12} ${y + 8} ${x - 12} ${y} Z`} fill="#9A8A70" stroke={INKC} strokeWidth={1.8} />; })}
+      {/* яма */}
+      <path d="M180 760 C220 880 300 1000 360 1060 L720 1060 C780 1000 860 880 900 760 Z" fill="#5E4A30" {...KL} />
+      <Hatch d="M180 760 C220 880 300 1000 360 1060 L720 1060 C780 1000 860 880 900 760 Z" step={10} angle={45} o={0.3} box={[170, 750, 740, 320]} />
+      {Array.from({ length: 7 }, (_, i) => <path key={i} d={`M${330 + i * 62} 1058 C${320 + i * 62} 1020 ${350 + i * 62} 1000 ${340 + i * 62} 960 C${360 + i * 62} 990 ${368 + i * 62} 1030 ${360 + i * 62} 1058 Z`} fill={C.olive} stroke={INKC} strokeWidth={2.5} />)}
+      {/* кружка */}
+      <path d="M490 960 L590 960 L582 1058 L498 1058 Z" fill="rgba(244,239,230,0.55)" {...K} />
+      <path d={`M${494 + 2} ${1056 - (vol / 200) * 90} L${586 - 2} ${1056 - (vol / 200) * 90} L582 1056 L498 1056 Z`} fill="#6FA3D6" />
+      {/* плёнка и камень-груз */}
+      <Draw d={filmD} p={film} w={7} c="rgba(220,235,245,0.95)" len={900} />
+      <path d={filmD} fill="none" stroke={INKC} strokeWidth={2} opacity={film} />
+      <g opacity={film}><path d="M505 868 C505 846 520 836 540 836 C560 836 575 846 575 868 C575 884 560 892 540 892 C520 892 505 884 505 868 Z" fill="#6A645A" {...K} /></g>
+      {Array.from({ length: 12 }, (_, i) => { const u = (i + 0.5) / 12, x = 160 + u * 760, y = 760 + Math.sin(u * Math.PI) * 140 + 10; return <Drop key={i} x={x} y={y} s={0.6} o={cond > i / 12 ? 1 : 0} />; })}
+      {[0, 1].map((i) => { const ph = ((t * 0.9 + i * 0.5) % 1); return <Drop key={i} x={540} y={lerp(910, 960, ph)} s={0.7} o={cond > 0.5 ? 1 : 0} />; })}
+      <Callout x={300} y={812} tx={180} ty={640} text="ПЛЁНКА" p={seg(t, 1.0, 1.6)} size={26} />
+      <Callout x={560} y={846} tx={760} ty={640} text="КАМЕНЬ-ГРУЗ" p={seg(t, 1.3, 1.9)} size={26} />
+      <Callout x={420} y={1020} tx={190} ty={1150} text="ВОДОРОСЛИ" p={seg(t, 1.6, 2.2)} size={26} />
+      <Callout x={760} y={812} tx={880} ty={940} text="КОНДЕНСАТ" p={seg(t, 2.0, 2.6)} size={26} color={C.blue} />
+      <Ruler x={180} y={1270} len={720} label="0 ——— 90 СМ" />
+      <Stamp x={700} y={1140} text={`+${vol} МЛ`} ok k={seg(t, 5.0, 5.4)} size={50} rot={-5} />
+    </Svg>
+  );
+};
+// 6. Голод: Макс у камней держится за живот → ECU руки у SOS, счётчик
+export const S6: React.FC<SP> = ({ t }) => {
+  const B = t > 3.4;
+  const tb = t - 3.4;
+  const reach = seg(tb, 0.1, 1.6) - seg(tb, 2.4, 3.0);
+  const money = Math.round(lerp(1000000, 0, seg(tb, 1.0, 2.2)));
+  const ring = (t * 1.4) % 1;
+  return (
+    <>
+      <Svg>
+        {!B && (
+          <g>
+            <Rock x={260} y={1150} w={420} h={330} c="#3E3A34" light={RIM_WARM} />
+            <Rock x={880} y={1170} w={360} h={200} c="#45413A" />
+            <path d="M0 1150 C300 1120 700 1130 1080 1160 L1080 1400 L0 1400 Z" fill="#3A332A" {...KL} />
+            <MaxCharacter t={t} x={540} y={1170} s={0.56} tremble={1} headTilt={8} light={{ side: 1, rim: RIM_WARM }}
+              armL={{ e: [-250, -310], h: [-60, -260], hand: "flat", rot: -70 }} armR={{ e: [250, -300], h: [70, -220], hand: "flat", rot: 70 }}
+              legL={{ k: [-300, 10], a: [70, 50] }} legR={{ k: [300, 10], a: [-60, 70] }}
+              head={{ t, brow: 1, lid: 0.5, mouth: "grit", tired: 0.9, veins: 0.5, look: [0.1, 0.8], sweat: 0.6 }} />
+            {[0, 1, 2].map((i) => { const r = (ring + i / 3) % 1; return <path key={i} d={`M${540 - 60 - r * 120} 1035 C${540 - 60 - r * 120} ${1035 - 40 - r * 60} ${540 + 60 + r * 120} ${1035 - 40 - r * 60} ${540 + 60 + r * 120} 1035`} fill="none" stroke={C.red} strokeWidth={6} opacity={(1 - r) * 0.9} />; })}
+            <g transform="translate(860 1080)"><Radio t={t} s={1.1} /></g>
+          </g>
+        )}
+        {B && (
+          <g>
+            <Rock x={600} y={1260} w={900} h={190} c="#3E3A34" light={RIM_WARM} />
+            <g transform="translate(620 1010) rotate(-8)"><Radio t={t} s={2.6} /></g>
+            <ArmIn from={[60, 1500]} to={mix([150, 1440], [443, 1268], reach)} hand="point" s={1.7} dark={0.4} rim={RIM_WARM} />
+            <Money k={seg(tb, 0.3, 0.7)} v={`${money.toLocaleString("ru-RU").replace(/ /g, " ")} ₽`} y={520} red={money === 0} />
+            {money === 0 && <g transform="translate(540 650)" opacity={seg(tb, 2.2, 2.4)}>
+              <path d="M-26 -6 L-26 -26 C-26 -46 26 -46 26 -26 L26 -6" fill="none" stroke={C.amber} strokeWidth={9} />
+              <rect x={-38} y={-8} width={76} height={58} rx={8} fill={C.amber} stroke={INKC} strokeWidth={4} />
+            </g>}
+          </g>
+        )}
+      </Svg>
+      <Foreground kind="rocks" />
+    </>
+  );
+};
+// 7. Макро: рука отрывает кору, личинки
+export const S7: React.FC<SP> = ({ t }) => {
+  const bark = seg(t, 0.5, 2.2);
+  const z = t < 4 ? 1 + 0.06 * (t / 4) : 1.5 + 0.08 * ((t - 4) / 4);
+  return (
+    <Svg>
+      <g transform={`translate(540 820) scale(${z}) translate(-540 -${t < 4 ? 820 : 860})`}>
+        <path d="M-60 560 C300 520 780 520 1140 560 L1140 1120 C780 1160 300 1160 -60 1120 Z" fill="#3B2C1E" {...KL} />
+        <path d="M120 620 C380 590 700 590 960 620 L960 1060 C700 1090 380 1090 120 1060 Z" fill="#B58D5E" {...K} />
+        <Hatch d="M120 620 C380 590 700 590 960 620 L960 1060 C700 1090 380 1090 120 1060 Z" step={12} angle={8} o={0.3} box={[110, 580, 860, 520]} />
+        {[0, 1, 2, 3, 4].map((i) => <path key={i} d={`M${160} ${660 + i * 85} C${400} ${640 + i * 85 + (i % 2 ? 20 : -16)} ${650} ${660 + i * 85} ${920} ${650 + i * 85}`} fill="none" stroke="#6B4A2D" strokeWidth={6} opacity={0.6} />)}
+        {Array.from({ length: 10 }, (_, i) => <g key={i} transform={`translate(${250 + (i % 4) * 170 + rnd(i) * 40} ${700 + Math.floor(i / 4) * 130 + rnd(i + 3) * 30}) rotate(${rnd(i + 7) * 360})`}><Grub s={1.05} wiggle={Math.sin(t * 5 + i)} /></g>)}
+        <g transform={`translate(${-230 * bark} ${-40 * bark}) rotate(${-35 * bark} 150 600)`}>
+          <path d="M-60 560 C80 540 200 548 300 566 L320 1120 C200 1140 60 1140 -60 1120 Z" fill="#3B2C1E" {...KL} />
+          <Hatch d="M-60 560 C80 540 200 548 300 566 L320 1120 C200 1140 60 1140 -60 1120 Z" step={14} angle={80} o={0.45} box={[-70, 530, 400, 620]} />
+          {[0, 1, 2].map((i) => <path key={i} d={`M${20 + i * 90} 580 l${10 - i * 6} 520`} stroke="#120C08" strokeWidth={6} />)}
+          <g transform="translate(300 760) rotate(-90)"><MaxHand type="grip" dark={0.3} /></g>
+        </g>
+      </g>
+    </Svg>
+  );
+};
+// 8. Древесные ✅ vs падаль ❌
+export const S8: React.FC<SP> = ({ t }) => {
+  const split = seg(t, 0, 0.6), head = seg(t, 3.4, 4.2), skew = seg(t, 4.6, 5.4), cook = seg(t, 5.4, 8.4);
+  return (
+    <Svg>
+      <Draw d="M540 380 L540 1280" p={split} w={4} />
+      <Label x={290} y={440} text="древесные" size={42} color={C.green} />
+      <Label x={800} y={440} text="падаль" size={42} color={C.red} />
+      <g transform="translate(800 760)"><RottenMeat s={1.05} /></g>
+      {Array.from({ length: 5 }, (_, i) => { const a = t * (1.6 + i * 0.3) + i * 1.3; return <Fly key={i} x={800 + Math.cos(a) * (150 + i * 8)} y={650 + Math.sin(a * 1.2) * 70} t={t} s={1.1} />; })}
+      <Stamp x={800} y={1010} text="БИОТОКСИНЫ" k={seg(t, 1.4, 1.8)} size={40} />
+      {/* слева: 1) оторви голову 2) обжарь */}
+      <Label x={110} y={560} text="1. оторви голову" size={28} anchor="start" o={seg(t, 2.8, 3.2)} />
+      <g transform={`translate(290 ${lerp(720, 640, skew)})`} opacity={1 - skew * 0}>
+        {skew < 0.99 && <g><Grub s={1.6} head={false} wiggle={Math.sin(t * 4)} cooked={0} />
+          <g transform={`translate(${lerp(-72, -150, head)} ${lerp(-14, 40, head)}) rotate(${head * 60})`}><path d="M-14 -8 C-12 -18 10 -18 14 -8 C16 6 8 14 0 14 C-8 14 -16 6 -14 -8 Z" fill="#6B4A2A" {...KS} transform="scale(1.6)" /></g>
+          <path d="M-90 -60 L-50 40" stroke={C.red} strokeWidth={4} strokeDasharray="10 8" opacity={seg(t, 2.9, 3.3) * (1 - head)} /></g>}
+      </g>
+      <Label x={110} y={900} text="2. обжарь на углях" size={28} anchor="start" o={skew} />
+      <g transform="translate(290 1060)" opacity={skew}>
+        <path d="M-210 -40 L210 -70" stroke="#6B4A2D" strokeWidth={12} strokeLinecap="round" />
+        <g transform="translate(0 -60) rotate(-4)"><Grub s={1.1} head={false} cooked={cook} /></g>
+        <path d="M-140 70 C-120 40 120 40 140 70 Z" fill="#3a2a20" {...K} />
+        {Array.from({ length: 9 }, (_, i) => <path key={i} d={`M${-120 + i * 30} 64 C${-126 + i * 30} 52 ${-108 + i * 30} 46 ${-104 + i * 30} 58 Z`} fill={i % 2 ? "#E2622A" : C.amber} stroke={INKC} strokeWidth={1.5} />)}
+        {Array.from({ length: 4 }, (_, i) => <path key={i} d={`M${-60 + i * 40} 40 q-10 -24 4 -40`} fill="none" stroke="rgba(26,24,23,0.35)" strokeWidth={3} transform={`translate(0 ${-((t * 30 + i * 10) % 30)})`} />)}
+      </g>
+      <VMark x={460} y={1180} s={70} k={seg(t, 8.0, 8.5)} />
+    </Svg>
+  );
+};
+// 9. Рука держит крысу за хвост над огнём → стоп-кадр
+export const S9: React.FC<SP> = ({ t, len }) => {
+  const fz = len * 0.66;
+  const tt = Math.min(t, fz);
+  const frozen = t >= fz;
+  const ff = seg(t, fz, fz + 0.2);
+  const sw = 5 * noise(tt * 0.8, 1);
+  const hand: [number, number] = [560, 470];
+  return (
+    <>
+      <div style={{ position: "absolute", inset: 0, filter: frozen ? "grayscale(0.45)" : undefined }}>
+        <Svg>
+          <path d="M0 1180 C300 1150 700 1150 1080 1180 L1080 1400 L0 1400 Z" fill="#2A241E" {...KL} />
+          <Fire x={540} y={1170} t={tt} s={1.25} />
+          <g transform={`rotate(${sw} ${hand[0]} ${hand[1]})`}>
+            <path d={`M${hand[0]} ${hand[1] + 40} C${hand[0] - 6} ${hand[1] + 90} ${hand[0] + 6} ${hand[1] + 130} ${hand[0]} 650`} fill="none" stroke={INKC} strokeWidth={17} strokeLinecap="round" />
+            <path d={`M${hand[0]} ${hand[1] + 40} C${hand[0] - 6} ${hand[1] + 90} ${hand[0] + 6} ${hand[1] + 130} ${hand[0]} 650`} fill="none" stroke="#C9A39C" strokeWidth={11} strokeLinecap="round" />
+            <g transform={`translate(${hand[0] + 12} 800) rotate(90) scale(1.1)`}><Rat noTail /></g>
+          </g>
+          <ArmIn from={[40, 160]} to={hand} hand="grip" s={1.5} dark={0.35} rim={RIM_WARM} item={<path d="M-6 -10 L6 -10 L6 110 L-6 110 Z" fill="#C9A39C" stroke={INKC} strokeWidth={2} />} />
+          {frozen && <rect x={360} y={760} width={400} height={300} rx={20} fill="none" stroke={C.red} strokeWidth={10} strokeDasharray="34 16" opacity={ff} />}
+        </Svg>
+      </div>
+      {frozen && <Svg grit={false}><Stamp x={540} y={1150} text="НЕ ЦЕЛИКОМ" k={ff} size={56} /></Svg>}
+      <Foreground kind="rocks" />
+    </>
+  );
+};
+// 10. Протокол разделки крысы + вертел и термометр
+export const S10: React.FC<SP> = ({ t }) => {
+  const cut = seg(t, 0.6, 1.8), up = seg(t, 4.4, 5.2), heat = seg(t, 5.4, 8.0);
+  return (
+    <Svg>
+      <g transform={`translate(${lerp(560, 560, up)} ${lerp(780, 560, up)}) scale(${lerp(1.45, 0.95, up)})`}>
+        <Rat cutP={cut} />
+        <g opacity={1 - up * 0.3}>
+          <Callout x={-40} y={-80} tx={-160} ty={-180} text="ШКУРА" p={seg(t, 1.6, 2.2)} size={34} />
+          <Callout x={0} y={40} tx={-120} ty={170} text="ЖКТ — ЛЕПТОСПИРОЗ" p={seg(t, 2.2, 2.8)} size={34} color={C.red} />
+          <Callout x={190} y={-20} tx={240} ty={-170} text="ХАНТАВИРУС" p={seg(t, 2.8, 3.4)} size={30} color={C.red} />
+        </g>
+        <XMark x={250} y={170} s={70} k={seg(t, 3.0, 3.4)} />
+      </g>
+      <g opacity={up}>
+        <g transform="translate(420 1050)">
+          <path d="M-260 -60 L260 -60" stroke="#6B4A2D" strokeWidth={12} strokeLinecap="round" />
+          <path d="M-150 -60 C-150 -110 -60 -130 20 -124 C100 -120 160 -96 170 -60 C160 -24 100 -6 20 -4 C-60 -6 -150 -20 -150 -60 Z" fill={`rgb(${Math.round(214 - 120 * heat)},${Math.round(160 - 110 * heat)},${Math.round(125 - 95 * heat)})`} {...K} />
+          <Hatch d="M-150 -60 C-150 -110 -60 -130 20 -124 C100 -120 160 -96 170 -60 C160 -24 100 -6 20 -4 C-60 -6 -150 -20 -150 -60 Z" step={9} angle={30} o={0.25 + 0.3 * heat} box={[-160, -130, 340, 130]} />
+          <path d="M-200 90 C-160 50 160 50 200 90 Z" fill="#3a2a20" {...K} />
+          {Array.from({ length: 11 }, (_, i) => <path key={i} d={`M${-180 + i * 36} 86 C${-186 + i * 36} 70 ${-166 + i * 36} 64 ${-162 + i * 36} 80 Z`} fill={i % 2 ? "#E2622A" : C.amber} stroke={INKC} strokeWidth={1.5} />)}
+          <Label x={0} y={150} text="до угольной корки" size={30} />
+        </g>
+        <g transform="translate(860 880) scale(0.9)"><Thermometer p={0.25 + 0.6 * heat} label=">75°C" /></g>
+      </g>
+      <VMark x={860} y={1200} s={70} k={seg(t, 7.8, 8.3)} />
+    </Svg>
+  );
+};
+// 11. Гадюка на камнях: выпад, палка, шейк
+export const S11: React.FC<SP> = ({ t }) => {
+  const strike = seg(t, 0.5, 0.75) - seg(t, 0.9, 1.4) * 0.6;
+  const hit = clamp((t - 1.9) / 0.18);
+  const shk = t > 2.08 && t < 2.5 ? 8 * Math.sin(t * 95) * (1 - (t - 2.08) / 0.42) : 0;
+  return (
+    <>
+      <Svg style={{ transform: `translate(${shk}px ${shk * 0.6}px)` }}>
+        <Rock x={540} y={1250} w={1000} h={330} c="#4A463F" light={RIM_WARM} />
+        <g transform="translate(470 1010) scale(1.25)">
+          <ViperBody d="M-240 60 C-300 20 -260 -40 -160 -30 C-60 -20 -80 50 0 50 C60 50 70 0 60 -30" w={46} />
+          <g transform={`translate(${60 + strike * 80 - hit * 20} ${-60 - strike * 20 + hit * 40}) rotate(${-10 + strike * 6 + hit * 30})`}><ViperHead open={strike > 0.2 && hit < 0.5 ? 1 : 0.1} s={2.0} /></g>
+        </g>
+        <g transform={`translate(${lerp(760, 640, hit)} ${lerp(320, 900, hit)}) rotate(${lerp(-40, -10, hit)})`}>
+          <path d="M-20 -300 C-24 -200 -18 -60 -20 60 L22 64 C24 -60 20 -200 18 -300 Z" fill="#6E5034" {...K} />
+          <Hatch d="M-20 -300 C-24 -200 -18 -60 -20 60 L22 64 C24 -60 20 -200 18 -300 Z" step={8} angle={80} o={0.4} box={[-30, -310, 60, 380]} />
+          <path d="M-22 -120 l-24 -20 M20 -40 l20 -18" stroke={INKC} strokeWidth={6} strokeLinecap="round" />
+        </g>
+        {hit >= 1 && <g opacity={1 - seg(t, 2.1, 2.6)}>{Array.from({ length: 8 }, (_, i) => { const a = (i / 8) * Math.PI * 2; return <path key={i} d={`M${620 + Math.cos(a) * 40} ${960 + Math.sin(a) * 40} l${Math.cos(a) * 40} ${Math.sin(a) * 40}`} stroke={C.white} strokeWidth={6} strokeLinecap="round" />; })}</g>}
+      </Svg>
+      <Foreground kind="grass" t={t} />
+    </>
+  );
+};
+// 12. Яд: кровоток vs желудок; закопать голову; таймер 20 минут
+export const S12: React.FC<SP> = ({ t }) => {
+  const a = seg(t, 0.4, 2.4), b = seg(t, 2.8, 5.0), c = seg(t, 5.6, 7.0), bury = seg(t, 7.0, 8.6), tm = seg(t, 8.6, 12.4);
+  return (
+    <Svg>
+      {/* кровоток */}
+      <g transform="translate(290 640)">
+        <rect x={-220} y={-190} width={440} height={340} rx={16} fill="rgba(244,239,230,0.8)" stroke={INKC} strokeWidth={3.5} />
+        <Label x={0} y={-150} text="кровоток (гемотоксин)" size={28} color={C.red} />
+        <path d="M-200 20 C-100 0 100 0 200 20 L200 100 C100 80 -100 80 -200 100 Z" fill="#B03A3A" {...K} />
+        <Hatch d="M-200 20 C-100 0 100 0 200 20 L200 100 C100 80 -100 80 -200 100 Z" step={8} angle={20} o={0.25} box={[-200, 0, 400, 100]} />
+        {Array.from({ length: 6 }, (_, i) => <ellipse key={i} cx={-160 + i * 64} cy={56} rx={20} ry={11} fill="#D65050" stroke={INKC} strokeWidth={2} />)}
+        <g transform={`translate(-30 ${lerp(-150, -10, a)}) rotate(20)`}><path d="M-10 -80 C-6 -30 -4 0 0 30 C4 0 6 -30 10 -80 Z" fill="#F4EFE6" {...K} /><path d="M-2 -60 L0 20" stroke="#C9A83A" strokeWidth={3} /></g>
+        <path d="M-20 50 C20 40 80 50 140 46" fill="none" stroke="#E3C04A" strokeWidth={10} strokeDasharray="200" strokeDashoffset={200 * (1 - seg(t, 1.6, 2.6))} strokeLinecap="round" />
+        <g transform="translate(150 -60) scale(1.2)"><path d="M-30 4 C-36 -36 -2 -42 0 -42 C2 -42 36 -36 30 4 C26 14 18 14 18 24 L-18 24 C-18 14 -26 14 -30 4 Z" fill={C.white} {...K} /><path d="M-18 -10 C-18 -20 -6 -20 -6 -10 C-6 -2 -18 -2 -18 -10 Z M6 -10 C6 -20 18 -20 18 -10 C18 -2 6 -2 6 -10 Z" fill={INKC} /><path d="M-10 24 V16 M0 24 V14 M10 24 V16" stroke={INKC} strokeWidth={2.5} /></g>
+      </g>
+      {/* желудок */}
+      <g transform="translate(790 640)" opacity={clamp(b * 3)}>
+        <rect x={-220} y={-190} width={440} height={340} rx={16} fill="rgba(244,239,230,0.8)" stroke={INKC} strokeWidth={3.5} />
+        <Label x={0} y={-150} text="желудок (HCl расщепляет белок)" size={24} color={C.green} />
+        <path d="M-120 -90 C-60 -120 40 -110 80 -60 C130 0 120 90 40 110 C-40 128 -110 90 -100 30 C-96 0 -140 -40 -120 -90 Z" fill="#D68B7C" {...K} />
+        <Hatch d="M-120 -90 C-60 -120 40 -110 80 -60 C130 0 120 90 40 110 C-40 128 -110 90 -100 30 C-96 0 -140 -40 -120 -90 Z" step={10} angle={35} o={0.2} box={[-140, -130, 280, 260]} />
+        {[0, 1, 2, 3].map((i) => <path key={i} d={`M${-80 + i * 40} -60 C${-90 + i * 40} -10 ${-70 + i * 40} 40 ${-80 + i * 40} 80`} fill="none" stroke="rgba(120,50,40,0.5)" strokeWidth={3} />)}
+        {Array.from({ length: 8 }, (_, i) => { const r = seg(t, 3.4, 5.0); return <circle key={i} cx={Math.cos(i) * 40 * r} cy={10 + Math.sin(i * 2) * 40 * r} r={lerp(22, 5, r)} fill="#E3C04A" stroke={INKC} strokeWidth={1.5} />; })}
+        {Array.from({ length: 6 }, (_, i) => <circle key={i} cx={-60 + i * 24} cy={60 - ((t * 40 + i * 13) % 80)} r={4} fill="none" stroke={INKC} strokeWidth={1.5} />)}
+        <VMark x={150} y={-90} s={50} k={seg(t, 5.0, 5.4)} />
+      </g>
+      {/* закопать голову: разрез грунта */}
+      <g opacity={clamp(c * 3)}>
+        <path d="M80 960 C300 950 500 970 700 960 L700 1250 L80 1250 Z" fill={C.sand} {...KL} />
+        {Array.from({ length: 70 }, (_, i) => <circle key={i} cx={90 + rnd(i) * 600} cy={970 + rnd(i + 9) * 270} r={1.6} fill="rgba(26,24,23,0.5)" />)}
+        {Array.from({ length: 12 }, (_, i) => <path key={i} d={`M${100 + i * 50} 958 l6 -26 M${110 + i * 50} 958 l-4 -20`} stroke={C.olive} strokeWidth={4} strokeLinecap="round" />)}
+        <path d={`M300 958 L300 ${lerp(958, 1180, c)} L480 ${lerp(958, 1180, c)} L480 958`} fill="#7E6A48" opacity={1 - bury} stroke={INKC} strokeWidth={2.5} strokeDasharray="10 8" />
+        <g transform={`translate(390 ${lerp(900, 1150, c)})`}><ViperHead open={0.8} s={1.0} /></g>
+        <path d={`M300 ${lerp(1180, 958, bury)} L480 ${lerp(1180, 958, bury)} L480 1180 L300 1180 Z`} fill="#BFA06E" stroke={INKC} strokeWidth={2.5} opacity={bury} />
+        <Ruler x={560} y={958} len={220} label="40 СМ" vertical />
+      </g>
+      <g transform="translate(860 1080)" opacity={clamp(bury * 3)}>
+        <circle r={110} fill="#F4EFE6" {...KL} />
+        <path d={`M0 0 L0 -100 A100 100 0 ${tm > 0.5 ? 1 : 0} 1 ${100 * Math.sin(tm * 2 * Math.PI)} ${-100 * Math.cos(tm * 2 * Math.PI)} Z`} fill={C.red} opacity={0.75} />
+        {Array.from({ length: 12 }, (_, i) => { const an = (i / 12) * Math.PI * 2; return <path key={i} d={`M${Math.sin(an) * 92} ${-Math.cos(an) * 92} L${Math.sin(an) * 106} ${-Math.cos(an) * 106}`} stroke={INKC} strokeWidth={3} />; })}
+        <circle r={110} fill="none" {...KL} />
+        <Label x={0} y={-130} text="20 минут" size={40} />
+        <g transform="translate(0 162)" opacity={Math.floor(t * 3) % 2 ? 1 : 0.45}>
+          <path d="M-150 14 L-130 -20 L-110 14 Z" fill={C.amber} stroke={INKC} strokeWidth={3} />
+          <path d="M-130 -8 L-130 4" stroke={INKC} strokeWidth={4} strokeLinecap="round" />
+          <Label x={-98} y={10} text="рефлекс укуса" size={28} color={C.red} anchor="start" />
+        </g>
+      </g>
+    </Svg>
+  );
+};
+// 13. Шестая ночь у костра, тёплый контровой свет, таймер
+const sitArms = (t: number, mode: "fire" | "storm") => ({
+  armR: { e: [260, -310] as [number, number], h: [230, -110] as [number, number], hand: "flat" as const, rot: 20 },
+  armL: mode === "fire"
+    ? { e: [-330, -330] as [number, number], h: [-470, -470] as [number, number], hand: "grip" as const, rot: 0, item: <g transform="rotate(-60)"><path d="M-6 -60 L6 -60 L6 330 L-6 330 Z" fill="#6B4A2D" stroke={INKC} strokeWidth={2.5} /><path d="M-44 300 C-44 260 44 260 44 300 C44 340 -44 340 -44 300 Z" fill="#7A3E22" stroke={INKC} strokeWidth={3} /><path d="M-30 290 l60 0 M-30 310 l60 0" stroke="#3a1a0e" strokeWidth={3} /></g> }
+    : { e: [-260, -320] as [number, number], h: [-250, -110] as [number, number], hand: "flat" as const, rot: -20 },
+});
+export const S13: React.FC<SP> = ({ t }) => (
+  <>
+    <Svg>
+      <path d="M0 1160 C300 1130 700 1140 1080 1170 L1080 1400 L0 1400 Z" fill="#2A241E" {...KL} />
+      <Fire x={250} y={1160} t={t} s={1.0} />
+      <MaxCharacter t={t} x={660} y={1170} s={0.56} light={{ side: 1, rim: RIM_WARM }} {...sitArms(t, "fire")}
+        legL={{ k: [-300, 10], a: [70, 50] }} legR={{ k: [300, 10], a: [-60, 70] }}
+        head={{ t, turn: -0.4, look: [-0.8, 0.25], lid: 0.45, tired: 0.6, brow: 0.4 }} />
+      <g transform="translate(540 470)">
+        <rect x={-300} y={-46} width={600} height={92} rx={12} fill="#1F2328" stroke={INKC} strokeWidth={4} />
+        <text x={0} y={18} textAnchor="middle" fontFamily={FONT} fontWeight={700} fontSize={48} fill={C.white}>ОСТАЛОСЬ: 12 ЧАСОВ</text>
+        <rect x={-300} y={64} width={600} height={34} rx={17} fill="#15181C" stroke={INKC} strokeWidth={3} />
+        <rect x={-296} y={68} width={592 * 0.93 * seg(t, 0.2, 1.6)} height={26} rx={13} fill="#4D9A5A" />
+        <text x={316} y={92} fontFamily={FONT} fontWeight={700} fontSize={30} fill="#7FC08A">{Math.round(93 * seg(t, 0.2, 1.6))}%</text>
+      </g>
+    </Svg>
+    <Foreground kind="grass" t={t} />
+  </>
+);
+// 14. Ливень гасит костёр: голландский наклон, молния, холодный свет
+export const S14: React.FC<SP> = ({ t }) => {
+  const flash = t > 0.5 && t < 0.75 ? 0.85 * (1 - (t - 0.5) / 0.25) : 0;
+  const out = seg(t, 0.8, 2.2);
+  const r = lerp(450, 140, out);
+  return (
+    <>
+      <div style={{ position: "absolute", inset: 0, transform: "rotate(-4deg) scale(1.08)" }}>
+        <Svg>
+          <path d="M0 1160 C300 1130 700 1140 1080 1170 L1080 1500 L0 1500 Z" fill="#1E1C19" {...KL} />
+          <Fire x={250} y={1160} t={t} s={1.0} out={out} />
+          {[0, 1, 2, 3].map((i) => <path key={i} d={`M${230 + i * 14} 1120 C${200 + i * 10} 1040 ${280 + i * 10} 980 ${240 + i * 12} 880`} fill="none" stroke="rgba(220,225,230,0.5)" strokeWidth={16} strokeLinecap="round" opacity={out} transform={`translate(${6 * noise(t + i)} ${-((t * 50 + i * 25) % 70)})`} />)}
+          <MaxCharacter t={t} x={660} y={1170} s={0.56} tremble={1} light={{ side: 1, rim: RIM_COLD }} {...sitArms(t, "storm")}
+            legL={{ k: [-300, 10], a: [70, 50] }} legR={{ k: [300, 10], a: [-60, 70] }}
+            head={{ t, turn: -0.2, look: [-0.3, -0.8], lid: 0.12, brow: -0.6, mouth: "gasp", veins: 0.4 }} />
+          <Rain t={t} n={120} o={0.6} />
+        </Svg>
+      </div>
+      <div style={{ position: "absolute", inset: 0, background: `radial-gradient(circle at 560px 960px, transparent ${r}px, rgba(4,6,10,0.85) ${r + 420}px)` }} />
+      <div style={{ position: "absolute", inset: 0, background: "#EAF2FF", opacity: flash }} />
+      <Foreground kind="rain" t={t} />
+    </>
+  );
+};
+// 15. ECU щиколотки: шаг, бросок второй гадюки (120 мс), алая вспышка
+export const S15: React.FC<SP> = ({ t }) => {
+  const step = seg(t, 0.3, 1.2);
+  const bite = clamp((t - 1.9) / 0.12);
+  const flash = t > 2.02 && t < 2.22 ? 0.55 * (1 - (t - 2.02) / 0.2) : 0;
+  const ly = lerp(-80, 0, step);
+  return (
+    <>
+      <div style={{ position: "absolute", inset: 0, transform: "rotate(-4deg) scale(1.08)" }}>
+        <Svg>
+          <Rock x={240} y={1260} w={520} h={170} c="#33312D" wet light={RIM_COLD} />
+          <Rock x={820} y={1260} w={520} h={130} c="#3A3833" wet light={RIM_COLD} />
+          <path d="M440 1260 C460 1210 500 1200 520 1260 Z" fill="#050505" />
+          <g transform={`translate(0 ${ly})`}>
+            <path d="M520 340 L700 340 L690 980 L530 980 Z" fill={MAX.pants} {...KL} />
+            <Hatch d="M520 340 L700 340 L690 980 L530 980 Z" step={12} angle={-20} o={0.3} box={[510, 330, 200, 660]} />
+            <path d="M540 520 C580 540 640 530 690 510 M536 760 C590 780 650 770 694 750" fill="none" stroke="rgba(0,0,0,0.4)" strokeWidth={4} />
+            <path d="M700 340 L690 980" stroke={RIM_COLD} strokeWidth={5} />
+            <path d="M532 980 L690 980 L688 1032 L534 1032 Z" fill={MAX.skin} {...K} />
+            <path d="M600 982 L690 982 L688 1032 L600 1032 Z" fill="#0B0D10" opacity={0.5} />
+            <path d="M520 1030 L704 1030 L716 1160 C760 1170 800 1180 800 1210 L800 1232 L470 1232 L470 1170 C480 1120 500 1080 520 1030 Z" fill={MAX.boot} {...KL} />
+            <path d="M470 1214 L800 1214 L800 1240 L470 1240 Z" fill={MAX.sole} {...K} />
+            {[0, 1, 2, 3].map((i) => <path key={i} d={`M${560 + i * 30} ${1060 + i * 26} l60 -10`} stroke="#8A7A62" strokeWidth={4} strokeLinecap="round" />)}
+            <path d="M716 1160 C760 1170 800 1180 800 1210" fill="none" stroke={RIM_COLD} strokeWidth={5} />
+            {bite >= 1 && <g><circle cx={548} cy={1012} r={6} fill="#6A0F18" /><circle cx={572} cy={1016} r={6} fill="#6A0F18" /><path d="M548 1018 l-2 18 M572 1022 l1 14" stroke="#8A1C24" strokeWidth={4} strokeLinecap="round" /></g>}
+          </g>
+          <g transform={`translate(${lerp(320, 470, bite)} ${lerp(1200, 1010, bite)}) rotate(${lerp(-10, -30, bite)})`}>
+            <ViperBody d="M-260 120 C-180 140 -120 60 -40 20" w={40} />
+            <ViperHead open={bite > 0.05 ? 1 : 0.2} s={1.25} />
+          </g>
+          <Rain t={t} n={80} o={0.4} />
+        </Svg>
+      </div>
+      <div style={{ position: "absolute", inset: 0, background: "radial-gradient(ellipse 55% 45% at 56% 52%, transparent 40%, rgba(3,4,7,0.88) 100%)" }} />
+      <div style={{ position: "absolute", inset: 0, background: C.red, opacity: flash }} />
+      <Foreground kind="rain" t={t} />
+    </>
+  );
+};
+// 16. Вид сверху: Макс лежит, отёк и линии яда → ECU пальца над SOS
+export const S16: React.FC<SP> = ({ t }) => {
+  const B = t > 2.5;
+  const poison = seg(t, 0.2, 2.4);
+  const hov: [number, number] = [6 * noise(t * 3, 1), 4 * noise(t * 3, 5)];
+  return (
+    <>
+      <Svg>
+        {!B && (
+          <g>
+            <path d="M0 0 L1080 0 L1080 1920 L0 1920 Z" fill="#1C1B18" />
+            {Array.from({ length: 40 }, (_, i) => <path key={i} d={`M${rnd(i) * 1080} ${360 + rnd(i + 1) * 960} l${10 + rnd(i + 2) * 30} 0`} stroke="rgba(255,255,255,0.08)" strokeWidth={4} strokeLinecap="round" />)}
+            {Array.from({ length: 5 }, (_, i) => <path key={i} d={`M${150 + i * 200} ${500 + rnd(i) * 700} C${200 + i * 200} ${480 + rnd(i) * 700} ${260 + i * 200} ${520 + rnd(i) * 700} ${200 + i * 200} ${540 + rnd(i) * 700} Z`} fill="#2A3138" opacity={0.8} />)}
+            {Array.from({ length: 60 }, (_, i) => { const x = rnd(i + 30) * 1080, y = 360 + rnd(i + 31) * 960; return <path key={i} d={`M${x} ${y} l-6 -22 M${x + 6} ${y} l4 -26 M${x + 12} ${y} l10 -18`} stroke="#3E4A34" strokeWidth={4} strokeLinecap="round" />; })}
+            <ellipse cx={560} cy={880} rx={250} ry={470} transform="rotate(-24 560 880)" fill="rgba(0,0,0,0.35)" />
+            <MaxCharacter t={t} x={560} y={930} s={0.47} rot={-24} legsFront={false} poison={poison} tremble={1} light={{ side: 1, rim: RIM_COLD }}
+              armL={{ e: [-330, -300], h: [-380, -60], hand: "flat" }} armR={{ e: [360, -420], h: [560, -380], hand: "point", rot: -40 }}
+              legL={{ k: [-130, 380], a: [-170, 760] }} legR={{ k: [130, 380], a: [190, 760] }}
+              head={{ t, mouth: "grit", veins: 0.9, tired: 1, sweat: 1, lid: 0.3, brow: 0.9, look: [0.6, 0.3] }} />
+            <g transform="translate(860 700) rotate(-30)"><Radio t={t} s={0.85} /></g>
+            {Array.from({ length: 16 }, (_, i) => { const ph = (t * 1.5 + rnd(i)) % 1; return <ellipse key={i} cx={rnd(i + 4) * 1080} cy={380 + rnd(i + 6) * 900} rx={ph * 26} ry={ph * 10} fill="none" stroke="rgba(180,200,220,0.5)" strokeWidth={2} opacity={1 - ph} />; })}
+          </g>
+        )}
+        {B && (
+          <g>
+            <path d="M0 1100 C300 1080 700 1090 1080 1110 L1080 1500 L0 1500 Z" fill="#22201C" {...KL} />
+            <g transform="translate(560 1020) rotate(-6)"><Radio t={t} s={3.0} /></g>
+            <g transform={`translate(${hov[0]} ${hov[1]})`}>
+              <ArmIn from={[1020, 380]} to={[677, 990]} hand="point" s={1.6} dark={0.45} rim={RIM_COLD} />
+            </g>
+          </g>
+        )}
+        <Rain t={t} n={70} o={0.45} slant={B ? 0.3 : 0.05} />
+      </Svg>
+      <Foreground kind="rain" t={t} />
+    </>
+  );
+};

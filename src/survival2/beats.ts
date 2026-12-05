@@ -146,12 +146,12 @@ export const S2_BEATS = [
  {
   "n": 17,
   "start": 101.35,
-  "len": 4.31,
+  "len": 6.5,
   "dur": 4.06,
   "badge": "",
   "text": "Нажать кнопку и [ПОТЕРЯТЬ МИЛЛИОН] или пережить укус гадюки до утра без врачей?",
   "dark": false
  }
 ] as const;
-export const S2_SECONDS = 105.66;
-export const S2_FRAMES = 3170;
+export const S2_SECONDS = 107.85;
+export const S2_FRAMES = 3236;
