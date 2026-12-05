@@ -11,7 +11,11 @@ const FOLD = { stroke: "rgba(26,24,23,0.45)", strokeWidth: 2, fill: "none", stro
 export const MAX = { skin: "#D7A587", skinWarm: "#C98E72", hair: "#B8A37E", hairDk: "#8E7B57", brow: "#6B5A3F", scar: "#9E6256", jacket: "#4E5D47", jacketDk: "#3F4C3A", hood: "#46553F", sweater: "#2B3036", pants: "#26292E", boot: "#3A2E25", sole: "#1F1A16", iris: "#4B7B9E", lip: "#8E5246", lipLo: "#A5604F" };
 export const RIM_COLD = "#6B9AC4";
 export const RIM_WARM = "#F59E0B";
-export type Light = { side?: 1 | -1; shade?: number; rim?: string | null };
+export type Light = { side?: 1 | -1; shade?: number; rim?: string | null; top?: boolean; warm?: string; warmSide?: 1 | -1 };
+/** Пресет «под кронами джунглей»: большая общая тень сверху вниз, без вертикальной границы, тёплый отблеск костра снизу слева. */
+export const CANOPY_LIGHT: Light = { side: 1, top: true, rim: null, warm: "#F59E0B", warmSide: -1 };
+/** Псевдоним из стандарта: «персонаж под большой тенью» = CANOPY_LIGHT. */
+export const MaxUnderBigShadow = CANOPY_LIGHT;
 const SHADOW = "#0B0D10";
 const useUid = () => React.useId().replace(/[^a-zA-Z0-9]/g, "");
 const rnd = (n: number) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
@@ -266,6 +270,13 @@ export const MaxHead: React.FC<HeadProps> = ({ t, lid = 0.32, squint = 0.15, loo
           <path d={browL} fill={MAX.brow} {...KS} />
           <path d={browR} fill={MAX.brow} {...KS} />
           <FaceScar />
+          {light.top && (
+            <g fill={SHADOW}>
+              <path d="M-70 -30 C-50 -40 -24 -40 -10 -30 C-20 -16 -56 -14 -70 -30 Z M70 -30 C50 -40 24 -40 10 -30 C20 -16 56 -14 70 -30 Z" opacity={0.22} />
+              <path d="M-16 64 C-8 72 8 72 16 64 C8 76 -8 76 -16 64 Z" opacity={0.35} />
+              <path d="M-20 102 C-8 110 8 110 20 102 C10 116 -10 116 -20 102 Z" opacity={0.3} />
+            </g>
+          )}
           <path d="M10 -22 C14 2 17 30 21 50" {...FOLD} />
           <path d="M-9 -20 C-12 4 -14 30 -17 48" {...FOLD} opacity={0.5} />
           <path d="M2 30 C6 44 8 52 4 58 C10 54 14 46 10 34 Z" fill="rgba(0,0,0,0.14)" />
@@ -280,7 +291,8 @@ export const MaxHead: React.FC<HeadProps> = ({ t, lid = 0.32, squint = 0.15, loo
         </g>
         <BuzzCut clipId={`s${id}`} gid={id} />
         <g clipPath={`url(#u${id})`}>
-          <g transform={`scale(${side} 1)`}><Shade o={shade} y0={-280} y1={320} /></g>
+          <g transform={`scale(${side} 1)`}><Shade o={shade} y0={-280} y1={320} top={light.top} /></g>
+          {light.warm && <WarmBounce c={light.warm} sd={light.warmSide ?? -1} cy={150} r={230} />}
           {rim && (
             <g>
               <clipPath id={`r${id}`}><rect x={side === 1 ? 30 : -330} y={-260} width={300} height={520} /></clipPath>
@@ -353,19 +365,65 @@ export const MaxHand: React.FC<{ type?: "grip" | "point" | "flat"; item?: React.
   );
 };
 
+/** Тёплый отблеск снизу сбоку (костёр): мягкое радиальное пятно в режиме screen. */
+const WarmBounce: React.FC<{ c: string; sd: 1 | -1; cy: number; r: number }> = ({ c, sd, cy, r }) => {
+  const id = useUid();
+  return (
+    <g style={{ mixBlendMode: "screen" }}>
+      <defs><radialGradient id={`wb${id}`} cx={sd * 110} cy={cy} r={r} gradientUnits="userSpaceOnUse"><stop offset="0" stopColor={c} stopOpacity={0.55} /><stop offset="1" stopColor={c} stopOpacity={0} /></radialGradient></defs>
+      <rect x={-600} y={cy - r - 400} width={1200} height={2 * r + 800} fill={`url(#wb${id})`} />
+    </g>
+  );
+};
+
 /** Большая общая тень: персонаж целиком в тени (62% силы), плюс мягкий градиент к теневой стороне. Без жёсткой границы по лицу. */
-const Shade: React.FC<{ o: number; y0: number; y1: number }> = ({ o, y0, y1 }) => {
+const Shade: React.FC<{ o: number; y0: number; y1: number; top?: boolean }> = ({ o, y0, y1, top }) => {
   const id = useUid();
   return (
     <g>
       <defs>
-        <linearGradient id={`sg${id}`} gradientUnits="userSpaceOnUse" x1={-50} y1={0} x2={140} y2={0}>
+        <linearGradient id={`sg${id}`} gradientUnits="userSpaceOnUse" x1={top ? 0 : -50} y1={top ? y0 + (y1 - y0) * 0.55 : 0} x2={top ? 0 : 140} y2={top ? y0 : 0}>
           <stop offset="0" stopColor={SHADOW} stopOpacity={0} />
           <stop offset="1" stopColor={SHADOW} stopOpacity={o * 0.5} />
         </linearGradient>
       </defs>
       <rect x={-600} y={y0} width={1200} height={y1 - y0} fill={SHADOW} opacity={o * 0.62} />
       <rect x={-600} y={y0} width={1200} height={y1 - y0} fill={`url(#sg${id})`} />
+    </g>
+  );
+};
+
+/** Кисть с рацией у уха (оси экрана, начало — запястье). Сэндвич: ладонь сзади → рация → 4 согнутых пальца спереди (по 2 фаланги, костяшки, тень между пальцами) → большой палец на левой грани. */
+export const RadioHand: React.FC<{ t: number; dark?: number; radio: React.ReactNode }> = ({ dark = 0, radio }) => {
+  const skin = MAX.skin, sh = 0.68 * dark;
+  const rows = [-92, -76, -60, -44];
+  const sd = (d: string) => sh > 0 ? <path d={d} fill={SHADOW} opacity={sh} /> : null;
+  const PALM = "M2 4 C-30 6 -70 -8 -82 -40 C-88 -70 -84 -96 -72 -104 C-40 -100 -10 -96 8 -80 C16 -50 14 -20 2 4 Z";
+  const THUMB = "M-4 -30 C6 -42 10 -62 6 -78 C2 -86 -6 -84 -8 -76 C-10 -64 -12 -50 -14 -40 Z";
+  return (
+    <g>
+      {/* ладонь сзади корпуса, запястье справа снизу */}
+      <path d={PALM} fill={skin} {...K} />{sd(PALM)}
+      {/* рация */}
+      <g transform="translate(-40 -66) scale(0.7)">{radio}</g>
+      {/* 4 согнутых пальца: костяшка на левой грани → проксимальная фаланга по передней панели вправо → средняя загибается вниз; тень между пальцами */}
+      {rows.map((y, i) => {
+        const l1 = 26 - i * 2, l2 = 14 - i;
+        const d = `M-74 ${y} L${-74 + l1} ${y + 2} Q${-70 + l1 + l2 * 0.6} ${y + 3} ${-72 + l1 + l2} ${y + 10}`;
+        return (
+          <g key={i}>
+            <path d={`M-76 ${y + 8} L${-72 + l1} ${y + 10}`} stroke="rgba(0,0,0,0.45)" strokeWidth={3} />
+            <path d={d} fill="none" stroke={INKC} strokeWidth={14} strokeLinecap="round" strokeLinejoin="round" />
+            <path d={d} fill="none" stroke={skin} strokeWidth={10} strokeLinecap="round" strokeLinejoin="round" />
+            {sh > 0 && <path d={d} fill="none" stroke={SHADOW} strokeWidth={10} strokeLinecap="round" opacity={sh * 0.9} />}
+            <path d={`M${-74 + l1 - 3} ${y - 4} q3 5 0 11`} fill="none" stroke="rgba(26,24,23,0.55)" strokeWidth={1.6} />
+            <ellipse cx={-76} cy={y} rx={6} ry={5} fill={skin} stroke={INKC} strokeWidth={1.6} />
+            {sh > 0 && <ellipse cx={-76} cy={y} rx={6} ry={5} fill={SHADOW} opacity={sh} />}
+          </g>
+        );
+      })}
+      {/* большой палец обхватывает правую грань */}
+      <path d={THUMB} fill={skin} {...KS} />{sd(THUMB)}
     </g>
   );
 };
@@ -468,7 +526,7 @@ export const MaxCharacter: React.FC<{
             <path d="M-170 -420 L-50 -420 L-54 -340 L-166 -340 Z M50 -420 L170 -420 L166 -340 L54 -340 Z" fill={MAX.jacketDk} {...KS} />
             <path d="M-200 -200 L200 -200" stroke="rgba(0,0,0,0.25)" strokeWidth={3} vectorEffect={NS} />
             <path d="M-120 -560 C-80 -540 -40 -536 -6 -536 M120 -560 C80 -540 40 -536 6 -536" {...FOLD} />
-            <g transform={`scale(${side} 1)`}><Shade o={light.shade ?? 0.68} y0={-720} y1={60} /></g>
+            <g transform={`scale(${side} 1)`}><Shade o={light.shade ?? 0.68} y0={-720} y1={60} top={light.top} /></g>
           </g>
           {light.rim && (
             <g clipPath={`url(#t${id})`}>
@@ -532,13 +590,30 @@ export const MaxBack: React.FC<{ t: number; light?: Light; full?: boolean }> = (
         <path d="M-40 60 C-20 66 20 66 40 60" {...FOLD} />
       </g>
       <g clipPath={`url(#b${id})`}>
-        <g transform={`scale(${side} 1)`}><Shade o={light.shade ?? 0.68} y0={-320} y1={full ? 840 : 300} /></g>
+        <g transform={`scale(${side} 1)`}><Shade o={light.shade ?? 0.68} y0={-320} y1={full ? 840 : 300} top={light.top} /></g>
         {light.rim && <g transform={`scale(${side} 1)`}><path d={"M260 260 C250 120 200 70 110 52 C60 44 40 30 40 0" + (full ? " M252 220 C248 340 232 460 214 590 M206 576 C214 640 218 700 216 820" : "")} fill="none" stroke={light.rim} strokeWidth={8} vectorEffect={NS} /></g>}
       </g>
       {full && (
         <Limb a={[-200, 80]} b={[-238, 330]} c={[-228, 560]} w={[92, 82, 66]} color={MAX.jacket} dark={side === 1 ? 0.62 : 1} cuff={MAX.jacketDk} endRot={4}
           end={<MaxHand type="flat" dark={side === 1 ? 0.62 : 1} s={0.8} />} />
       )}
+    </g>
+  );
+};
+
+/** Эталон: Макс со спины до бёдер, правая рука поднята, рация у уха (сгиб локтя ~95°, складки рукава), левая рука вдоль тела. */
+export const MaxBackWithRadio: React.FC<{ t: number; light?: Light; radio: React.ReactNode }> = ({ t, light = {}, radio }) => {
+  const a: V = [180, 70], b: V = [262, -20], c: V = [150, -112];
+  const t2 = ang(c[0] - b[0], c[1] - b[1]);
+  const dk = (light.side ?? 1) === 1 ? 1 : 0.62;
+  const folds = [0.3, 0.5, 0.7].map((u) => { const x = b[0] + (c[0] - b[0]) * u, y = b[1] + (c[1] - b[1]) * u; return `M${x - 20} ${y - 14} q10 8 26 6`; }).join(" ");
+  return (
+    <g>
+      <MaxBack t={t} full light={light} />
+      <Limb a={a} b={b} c={c} w={[92, 84, 70]} color={MAX.jacket} dark={dk} cuff={MAX.jacketDk} endRot={-t2}
+        end={<RadioHand t={t} dark={dk * 0.55} radio={radio} />} />
+      <path d={folds} fill="none" stroke="rgba(0,0,0,0.4)" strokeWidth={2.4} vectorEffect={NS} />
+      <path d={`M${b[0] - 30} ${b[1] - 4} q16 10 34 4`} fill="none" stroke="rgba(0,0,0,0.4)" strokeWidth={2.4} vectorEffect={NS} />
     </g>
   );
 };
@@ -557,7 +632,8 @@ export const MaxBust: React.FC<{ head: HeadProps; light?: Light }> = ({ head, li
       <g clipPath={`url(#m${id})`}>
         <path d="M0 230 L0 480" stroke={MAX.jacketDk} strokeWidth={5} vectorEffect={NS} />
         <path d="M-180 330 L-60 330 L-62 400 L-176 400 Z M60 330 L180 330 L176 400 L62 400 Z" fill={MAX.jacketDk} {...KS} />
-        <g transform={`scale(${side} 1)`}><Shade o={light.shade ?? 0.68} y0={160} y1={480} /></g>
+        <g transform={`scale(${side} 1)`}><Shade o={light.shade ?? 0.68} y0={160} y1={480} top={light.top} /></g>
+        {light.warm && <g opacity={0.45}><WarmBounce c={light.warm} sd={light.warmSide ?? -1} cy={360} r={240} /></g>}
         {light.rim && <g><clipPath id={`n${id}`}><rect x={side === 1 ? 80 : -380} y={160} width={300} height={320} /></clipPath><g clipPath={`url(#n${id})`}><path d={SH} fill="none" stroke={light.rim} strokeWidth={8} vectorEffect={NS} /></g></g>}
       </g>
       <path d={SH} fill="none" {...K} />

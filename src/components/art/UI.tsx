@@ -46,7 +46,7 @@ export const Subtitles: React.FC<{ chunks: Chunk[]; t: number; hotColor?: string
   const age = Math.min(1, (t - c.a) * 9);
   return (
     <AbsoluteFill>
-      <div style={{ position: "absolute", left: 40, right: 40, top: 1400, transform: `translateY(-50%) scale(${0.9 + 0.1 * age})`, textAlign: "center", fontFamily, fontWeight: 900, fontSize: 56, lineHeight: 1.1, color: c.hot ? hotColor : "#fff", WebkitTextStroke: "12px #000", paintOrder: "stroke fill", textTransform: "uppercase" }}>{c.words}</div>
+      <div style={{ position: "absolute", left: 40, right: 40, top: 1400, transform: `translateY(-50%) scale(${0.9 + 0.1 * age})`, textAlign: "center", fontFamily, fontWeight: 900, fontSize: 56, lineHeight: 1.1, letterSpacing: -1, color: c.hot ? hotColor : "#fff", WebkitTextStroke: "10px #000", paintOrder: "stroke fill", textTransform: "uppercase" }}>{c.words}</div>
     </AbsoluteFill>
   );
 };

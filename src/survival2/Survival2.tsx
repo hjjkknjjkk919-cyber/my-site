@@ -16,12 +16,12 @@ const Finale: React.FC<{ t: number }> = ({ t }) => {
   const n = Math.floor(seg(t, 0.3, 3.6, 0, Q.length + 0.999)); // весь вопрос к 4.0 с бита (≙ 87500 ms)
   return (
     <AbsoluteFill>
-      <div style={{ position: "absolute", left: 100, right: 100, top: 850, transform: "translateY(-50%)", textAlign: "center", fontFamily: FONT, fontWeight: 700, fontSize: 76, lineHeight: 1.15, color: P.white, textTransform: "uppercase" }}>
+      <div style={{ position: "absolute", left: 100, right: 100, top: 780, transform: "translateY(-50%)", textAlign: "center", fontFamily: FONT, fontWeight: 900, fontSize: 64, letterSpacing: -1, lineHeight: 1.15, color: P.white, textTransform: "uppercase" }}>
         {Q.slice(0, n).map((w, i) => (
-          <span key={i} style={{ color: i >= 3 && i <= 5 ? P.amber : P.white }}>{w} </span>
+          <span key={i} style={{ color: i >= 3 && i <= 4 ? P.red : P.white }}>{w} </span>
         ))}
       </div>
-      <div style={{ position: "absolute", left: 0, right: 0, top: 1060, display: "flex", justifyContent: "center", opacity: seg(t, 3.9, 4.15), transform: `scale(${1.3 - 0.3 * seg(t, 3.9, 4.15)})` }}>
+      <div style={{ position: "absolute", left: 0, right: 0, top: 1110, display: "flex", justifyContent: "center", opacity: seg(t, 3.9, 4.15), transform: `scale(${1.3 - 0.3 * seg(t, 3.9, 4.15)})` }}>
         <div style={{ fontFamily: FONT, fontWeight: 700, fontSize: 44, color: P.white, background: P.graphite, border: `3px solid ${P.ink}`, borderRadius: 12, padding: "10px 30px", letterSpacing: 2 }}>ЧАСТЬ 2 — СКОРО</div>
       </div>
     </AbsoluteFill>
