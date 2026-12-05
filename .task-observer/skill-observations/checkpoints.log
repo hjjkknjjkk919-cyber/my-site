@@ -70,3 +70,4 @@
 2026-12-05 02:00 loaded task-observer — 0 open observations
 2026-12-05 02:00 [my-site] session-start scan: files=3 parsed=3 principles=0
 2026-12-05 02:00 [my-site] checkpoint: observations 0001 examples-before-keyword-search, 0002 assumed-artifact-from-metric, 0003 render-without-approval-phrase (all pre-existing, none new this task); user corrections this task: none; incidents: task-observer skill was uninstalled at start, installed from repo (not an observation: environment, fixed)
+2026-12-05 03:08 [my-site] checkpoint: observations 0001-0003 (pre-existing), 0004 style-mismatch-with-reference (logged this session); user corrections: style rejected -> 0004; scar/stubble/head width feedback = design iteration, not an observation; 'ask before journaling character edits' -> written to CLAUDE.md as a project rule, not an observation; incidents: ffmpeg tile dropped frames with mixed pix_fmt -> switched to PIL tiling (tooling, not a skill)
