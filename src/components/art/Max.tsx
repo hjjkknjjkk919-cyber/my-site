@@ -272,7 +272,7 @@ export const MaxHead: React.FC<HeadProps> = ({ t, lid = 0.32, squint = 0.15, loo
           <FaceScar />
           {light.top && (
             <g fill={SHADOW}>
-              <path d="M-70 -30 C-50 -40 -24 -40 -10 -30 C-20 -16 -56 -14 -70 -30 Z M70 -30 C50 -40 24 -40 10 -30 C20 -16 56 -14 70 -30 Z" opacity={0.22} />
+              <path d="M-70 -30 C-50 -40 -24 -40 -10 -30 C-20 -16 -56 -14 -70 -30 Z M70 -30 C50 -40 24 -40 10 -30 C20 -16 56 -14 70 -30 Z" opacity={0.12} />
               <path d="M-16 64 C-8 72 8 72 16 64 C8 76 -8 76 -16 64 Z" opacity={0.35} />
               <path d="M-20 102 C-8 110 8 110 20 102 C10 116 -10 116 -20 102 Z" opacity={0.3} />
             </g>

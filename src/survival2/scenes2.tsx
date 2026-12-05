@@ -340,7 +340,7 @@ const DetailedIslandPeninsula: React.FC<{ t: number; boat: number; pitRing: (cx:
       <MaxCharacter t={t} x={340} y={978} s={0.25} light={CANOPY_LIGHT}
         armL={{ e: [-260, -320], h: [-250, -110], hand: "flat", rot: -20 }} armR={{ e: [260, -310], h: [230, -110], hand: "flat", rot: 20 }}
         legL={{ k: [-300, 10], a: [70, 50] }} legR={{ k: [300, 10], a: [-60, 70] }}
-        head={{ t, turn: 0.45, look: [0.9, 0.05], lid: 0.42, tired: 0.4, brow: 0.4 }} />
+        head={{ t, turn: 0.45, look: [0.9, 0.05], lid: 0.1, squint: 0, tired: 0.2, brow: 0.3 }} />
       <Driftwood x={640} y={1010} s={0.45} rot={-8} />
       <Pebbles x={540} y={900} w={200} n={10} seed={61} light="#F5B56A" />
       <Pebbles x={120} y={1050} w={260} n={12} seed={63} />
@@ -435,7 +435,7 @@ export const S1: React.FC<SP> = ({ t }) => {
         <MaxCharacter t={t} x={540} y={1960} s={1.2} detail legsFront={false} light={CANOPY_LIGHT}
           armL={{ e: [-262, -300], h: [-254, 60], hand: "flat", rot: -6 }} armR={{ e: [262, -300], h: [254, 60], hand: "flat", rot: 6 }}
           legL={{ k: [-100, 300], a: [-100, 600] }} legR={{ k: [100, 300], a: [100, 600] }}
-          head={{ t, turn: 0.3, look: [0.7, -0.25], lid: 0.42, brow: seg(t, 3.9, 4.5, 0.5, 1) }} />
+          head={{ t, turn: 0.3, look: [0.7, -0.12], lid: 0.08, squint: 0, brow: seg(t, 3.9, 4.5, 0.3, 0.7) }} />
         <FireGlow x={150} y={1400} r={900} t={t} o={0.34} id="c" />
       </g>
       {/* кадр от первого лица: катер уходит всё дальше */}
