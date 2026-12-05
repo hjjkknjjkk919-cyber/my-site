@@ -1,0 +1,10 @@
+import React from "react";
+export const P = { sand: "#D4B483", olive: "#5C6B54", terra: "#A85A48", blue: "#3B5B76", graphite: "#2B3036", white: "#F4EFE6", ink: "#1A1817", amber: "#F59E0B", red: "#EF4444", skin: "#E3B596", paper: "#E8DFC8" };
+export const INK = { stroke: P.ink, strokeWidth: 3.5, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
+export const INK_S = { ...INK, strokeWidth: 2.5 };
+export const INK_L = { ...INK, strokeWidth: 4 };
+export const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+export const lerp = (a: number, b: number, k: number) => a + (b - a) * clamp(k);
+export const ease = (k: number) => { const x = clamp(k); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
+export const seg = (t: number, a: number, b: number, v0 = 0, v1 = 1) => lerp(v0, v1, ease((t - a) / (b - a)));
+export const rnd = (n: number) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
