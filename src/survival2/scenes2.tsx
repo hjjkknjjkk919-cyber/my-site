@@ -570,14 +570,14 @@ export const S2: React.FC<SP & { frozen?: number; shut?: boolean }> = ({ t, froz
   );
 };
 /** Предплечье «на камеру»: прямой рукав из-за кадра + кисть-сэндвич (ладонь / бутылка / пальцы). */
-const ForeArm: React.FC<{ W: [number, number]; rot: number; S: number; t: number }> = ({ W, rot, S, t }) => (
+const ForeArm: React.FC<{ W: [number, number]; rot: number; S: number; t: number; item?: React.ReactNode }> = ({ W, rot, S, t, item }) => (
   <g transform={`translate(${W[0]} ${W[1]}) rotate(${rot}) scale(${S})`}>
     <path d="M-46 -6 L-58 900 L58 900 L40 -6 Z" fill={MAX.jacket} {...K} />
     <path d="M8 -6 L12 900" stroke="rgba(0,0,0,0.22)" strokeWidth={30} />
     <path d="M-46 -6 L-58 900 L58 900 L40 -6 Z" fill="#0B0D10" opacity={0.3} />
     <path d="M-30 120 C-10 128 14 128 30 118 M-34 260 C-12 270 16 270 36 258" fill="none" stroke="rgba(0,0,0,0.3)" strokeWidth={4} strokeLinecap="round" />
     <path d="M-48 -8 L42 -8 L44 22 L-50 22 Z" fill={MAX.jacketDk} {...KS} />
-    <RadioHand t={t} dark={0.3} radio={<g transform="scale(1.15)"><Bottle t={t} /></g>} />
+    <RadioHand t={t} dark={0.3} radio={item ?? <g transform="scale(1.15)"><Bottle t={t} /></g>} />
   </g>
 );
 // 3. СТОП: (1) стоп-кадр губ с бутылкой + штамп; (2) крупно: Макс отводит бутылку, на неё ложится красный ❌
@@ -774,105 +774,368 @@ export const S4: React.FC<SP> = ({ t }) => {
     <div style={{ position: "absolute", inset: 0, pointerEvents: "none", opacity: 0.4 + 0.5 * k, background: "radial-gradient(ellipse 78% 62% at 50% 44%, rgba(0,0,0,0) 62%, rgba(150,12,12,0.45) 84%, rgba(90,0,0,0.9) 100%)" }} />
   </>);
 };
-// 5. Солнечный дистиллятор — инженерный разрез
-export const S5: React.FC<SP> = ({ t }) => {
+// ===== общие детали битов 5–7 =====
+const Seaweed: React.FC<{ s?: number; seed?: number }> = ({ s = 1, seed = 0 }) => (
+  <g transform={`scale(${s})`}>
+    {Array.from({ length: 6 }, (_, i) => { const a = (i - 2.5) * 16 + rnd(seed + i) * 10; return <path key={i} d={`M0 0 C${-14 + a * 0.4} -30 ${18 + a * 0.6} -60 ${a * 1.4} -96`} transform={`rotate(${a * 0.6})`} fill="none" stroke={i % 2 ? "#4B6A2C" : "#33501F"} strokeWidth={14 - i} strokeLinecap="round" />; })}
+    <ellipse cx={0} cy={4} rx={38} ry={16} fill="#2C4219" stroke={INKC} strokeWidth={2.5} />
+    {[-20, 4, 22].map((x, i) => <circle key={i} cx={x} cy={-4 - i * 3} r={5} fill="#6E8A3A" />)}
+  </g>
+);
+const Mug: React.FC<{ fill?: number }> = ({ fill = 0.8 }) => {
+  const wy = 90 - 160 * fill;
+  return (
+    <g>
+      <path d="M58 -40 C110 -40 110 50 58 50" fill="none" stroke="#5E646B" strokeWidth={14} />
+      <path d="M-62 -80 L62 -80 L56 90 C56 98 -56 98 -56 90 Z" fill="#8C939B" {...K} />
+      <ellipse cx={0} cy={-80} rx={62} ry={16} fill="#5E646B" {...K} />
+      <ellipse cx={0} cy={-80 + 6 * fill} rx={56} ry={12} fill="#7FB3D9" />
+      <path d="M-30 -84 C-10 -90 14 -90 30 -84" fill="none" stroke="#E6F4FC" strokeWidth={4} strokeLinecap="round" />
+      <path d="M-40 -60 L-40 70" stroke="rgba(255,255,255,0.45)" strokeWidth={8} strokeLinecap="round" />
+      {[0, 1, 2].map((i) => <path key={i} d={`M-56 ${-50 + i * 50} C-20 ${-44 + i * 50} 20 ${-44 + i * 50} 56 ${-50 + i * 50}`} fill="none" stroke="rgba(26,24,23,0.25)" strokeWidth={3} />)}
+    </g>
+  );
+};
+const Flames: React.FC<{ x0: number; x1: number; y: number; h: number; t: number; o?: number }> = ({ x0, x1, y, h, t, o = 1 }) => (
+  <g opacity={o} style={{ mixBlendMode: "screen" }}>
+    {Array.from({ length: 12 }, (_, i) => { const x = x0 + ((i + 0.5) / 12) * (x1 - x0), hh = h * (0.6 + 0.4 * rnd(i + 50)) * (0.85 + 0.15 * Math.sin(t * 9 + i * 2)), w = (x1 - x0) / 9, sw = 10 * Math.sin(t * 7 + i);
+      return <g key={i}>
+        <path d={`M${x - w} ${y} C${x - w} ${y - hh * 0.45} ${x - w * 0.2 + sw} ${y - hh * 0.7} ${x + sw} ${y - hh} C${x + w * 0.3 + sw} ${y - hh * 0.6} ${x + w} ${y - hh * 0.4} ${x + w} ${y} Z`} fill="#E2622A" opacity={0.85} />
+        <path d={`M${x - w * 0.5} ${y} C${x - w * 0.5} ${y - hh * 0.3} ${x + sw * 0.6} ${y - hh * 0.5} ${x + sw * 0.6} ${y - hh * 0.62} C${x + w * 0.4} ${y - hh * 0.35} ${x + w * 0.5} ${y - hh * 0.2} ${x + w * 0.5} ${y} Z`} fill="#F5C04B" />
+      </g>; })}
+  </g>
+);
+const Embers: React.FC<{ t: number; x: number; y: number; w: number; n?: number }> = ({ t, x, y, w, n = 30 }) => (
+  <g>{Array.from({ length: n }, (_, i) => { const ph = (t * (0.4 + rnd(i + 70) * 0.5) + rnd(i + 71)) % 1; return <circle key={i} cx={x + (rnd(i + 72) - 0.5) * w + Math.sin(t * 2 + i) * 20} cy={y - ph * 700} r={2 + rnd(i + 73) * 3} fill={i % 3 ? "#F59E0B" : "#EF4444"} opacity={1 - ph} />; })}</g>
+);
+const Vignette: React.FC<{ o: number; c?: string; inner?: number }> = ({ o, c = "0,0,0", inner = 55 }) => (
+  <div style={{ position: "absolute", inset: 0, pointerEvents: "none", opacity: o, background: `radial-gradient(ellipse 75% 60% at 50% 45%, rgba(${c},0) ${inner}%, rgba(${c},0.75) 85%, rgba(${c},0.98) 100%)` }} />
+);
+/** Лист полевого справочника, лежащий в темноте. */
+const PaperCard: React.FC<{ children: React.ReactNode; rot?: number }> = ({ children, rot = -2 }) => (
+  <g transform={`rotate(${rot} 540 840)`}>
+    <rect x={130} y={350} width={840} height={980} rx={10} fill="#000" opacity={0.45} transform="translate(14 18)" />
+    <rect x={130} y={350} width={840} height={980} rx={10} fill={C.paper} stroke={INKC} strokeWidth={3} />
+    {Array.from({ length: 23 }, (_, i) => <path key={i} d={`M140 ${400 + i * 40} L960 ${400 + i * 40}`} stroke="#8FB3CC" strokeWidth={1.4} opacity={0.5} />)}
+    <path d="M210 352 L210 1328" stroke={C.red} strokeWidth={2} opacity={0.5} />
+    {children}
+  </g>
+);
+const Log: React.FC<{ y: number }> = ({ y }) => (
+  <g>
+    <path d={`M-60 ${y} C300 ${y - 30} 780 ${y - 30} 1140 ${y} L1140 ${y + 380} C780 ${y + 410} 300 ${y + 410} -60 ${y + 380} Z`} fill="#3B2C1E" {...KL} />
+    <Hatch d={`M-60 ${y} C300 ${y - 30} 780 ${y - 30} 1140 ${y} L1140 ${y + 380} C780 ${y + 410} 300 ${y + 410} -60 ${y + 380} Z`} step={14} angle={84} o={0.4} box={[-70, y - 40, 1220, 460]} />
+    {Array.from({ length: 9 }, (_, i) => <ellipse key={i} cx={60 + i * 120 + rnd(i + 90) * 40} cy={y - 8 + rnd(i + 91) * 10} rx={50 + rnd(i) * 30} ry={14} fill="#3F5A2A" opacity={0.85} />)}
+    {[[180, -10], [820, -6], [900, -12]].map(([x, d], i) => <g key={i} transform={`translate(${x} ${y + d})`}><path d="M-4 0 L-3 -26 L3 -26 L4 0 Z" fill="#D9CDB4" /><path d="M-22 -24 C-20 -44 20 -44 22 -24 Z" fill="#A85A48" stroke={INKC} strokeWidth={2} /></g>)}
+  </g>
+);
+const DawnBeach: React.FC<{ t: number }> = ({ t }) => (
+  <g>
+    <defs><linearGradient id="dwn" x1="0" y1="0" x2="0" y2="720"><stop offset="0" stopColor="#151C2A" /><stop offset="0.55" stopColor="#5A4458" /><stop offset="1" stopColor="#E0874A" /></linearGradient>
+      <radialGradient id="dwns"><stop offset="0" stopColor="#FFD38A" stopOpacity={0.9} /><stop offset="1" stopColor="#FFB060" stopOpacity={0} /></radialGradient></defs>
+    <rect x={0} y={0} width={1080} height={720} fill="url(#dwn)" />
+    <circle cx={700} cy={720} r={260} fill="url(#dwns)" />
+    <path d="M630 720 A70 70 0 0 1 770 720 Z" fill="#FFD38A" />
+    <rect x={0} y={720} width={1080} height={200} fill="#2A3442" />
+    {Array.from({ length: 12 }, (_, i) => <path key={i} d={`M${560 + Math.sin(t * 2 + i) * 30 + i * 6} ${732 + i * 15} l${120 - i * 6} 0`} stroke="#F2B36A" strokeWidth={3} opacity={0.7 - i * 0.05} />)}
+    <Sand d="M0 900 L1080 900 L1080 1920 L0 1920 Z" id="dw" y0={900} y1={1920} n={300} seed={15} />
+    <Foam y={905} t={t} o={0.6} />
+    <rect x={0} y={900} width={1080} height={1020} fill="#3A2A40" opacity={0.25} />
+  </g>
+);
+
+// 5. Солнечный дистиллятор: яма → водоросли → плёнка → разрез (2) → рассвет → кружка 200 мл
+const Distiller: React.FC<{ t: number }> = ({ t }) => {
   const sun = seg(t, 0.2, 1.0), film = seg(t, 0.6, 1.6), cond = seg(t, 1.6, 3.4), vol = Math.round(seg(t, 2.2, 5.0, 0, 200));
   const filmD = "M150 760 C300 800 440 880 540 900 C640 880 780 800 930 760";
   return (
-    <Svg>
+    <g>
       <g transform="translate(200 470)">
         <path d="M-50 0 C-50 -30 -30 -50 0 -50 C30 -50 50 -30 50 0 C50 30 30 50 0 50 C-30 50 -50 30 -50 0 Z" fill={C.amber} {...K} />
         {Array.from({ length: 8 }, (_, i) => { const a = (i / 8) * Math.PI * 2; return <Draw key={i} d={`M${Math.cos(a) * 64} ${Math.sin(a) * 64} L${Math.cos(a) * 92} ${Math.sin(a) * 92}`} p={sun} w={6} c={INKC} len={40} />; })}
       </g>
       {[0, 1, 2, 3].map((i) => <Draw key={i} d={`M${300 + i * 40} ${520 + i * 10} L${420 + i * 110} ${740}`} p={sun} w={4} c={C.amber} len={320} />)}
-      {/* грунт: песок и галька */}
       <path d="M80 760 L1000 760 L1000 1230 L80 1230 Z" fill={C.sand} {...KL} />
       {Array.from({ length: 140 }, (_, i) => <circle key={i} cx={90 + rnd(i) * 900} cy={770 + rnd(i + 5) * 230} r={1.6} fill="rgba(26,24,23,0.45)" />)}
       <path d="M80 1020 L1000 1020" stroke={INKC} strokeWidth={2.5} strokeDasharray="10 8" />
       {Array.from({ length: 34 }, (_, i) => { const x = 100 + rnd(i + 40) * 880, y = 1040 + rnd(i + 41) * 170; return <path key={i} d={`M${x - 12} ${y} C${x - 12} ${y - 9} ${x + 12} ${y - 9} ${x + 12} ${y} C${x + 12} ${y + 8} ${x - 12} ${y + 8} ${x - 12} ${y} Z`} fill="#9A8A70" stroke={INKC} strokeWidth={1.8} />; })}
-      {/* яма */}
       <path d="M180 760 C220 880 300 1000 360 1060 L720 1060 C780 1000 860 880 900 760 Z" fill="#5E4A30" {...KL} />
       <Hatch d="M180 760 C220 880 300 1000 360 1060 L720 1060 C780 1000 860 880 900 760 Z" step={10} angle={45} o={0.3} box={[170, 750, 740, 320]} />
       {Array.from({ length: 7 }, (_, i) => <path key={i} d={`M${330 + i * 62} 1058 C${320 + i * 62} 1020 ${350 + i * 62} 1000 ${340 + i * 62} 960 C${360 + i * 62} 990 ${368 + i * 62} 1030 ${360 + i * 62} 1058 Z`} fill={C.olive} stroke={INKC} strokeWidth={2.5} />)}
-      {/* кружка */}
       <path d="M490 960 L590 960 L582 1058 L498 1058 Z" fill="rgba(244,239,230,0.55)" {...K} />
-      <path d={`M${494 + 2} ${1056 - (vol / 200) * 90} L${586 - 2} ${1056 - (vol / 200) * 90} L582 1056 L498 1056 Z`} fill="#6FA3D6" />
-      {/* плёнка и камень-груз */}
+      <path d={`M496 ${1056 - (vol / 200) * 90} L584 ${1056 - (vol / 200) * 90} L582 1056 L498 1056 Z`} fill="#6FA3D6" />
       <Draw d={filmD} p={film} w={7} c="rgba(220,235,245,0.95)" len={900} />
       <path d={filmD} fill="none" stroke={INKC} strokeWidth={2} opacity={film} />
       <g opacity={film}><path d="M505 868 C505 846 520 836 540 836 C560 836 575 846 575 868 C575 884 560 892 540 892 C520 892 505 884 505 868 Z" fill="#6A645A" {...K} /></g>
       {Array.from({ length: 12 }, (_, i) => { const u = (i + 0.5) / 12, x = 160 + u * 760, y = 760 + Math.sin(u * Math.PI) * 140 + 10; return <Drop key={i} x={x} y={y} s={0.6} o={cond > i / 12 ? 1 : 0} />; })}
       {[0, 1].map((i) => { const ph = ((t * 0.9 + i * 0.5) % 1); return <Drop key={i} x={540} y={lerp(910, 960, ph)} s={0.7} o={cond > 0.5 ? 1 : 0} />; })}
-      <Callout x={300} y={812} tx={180} ty={640} text="ПЛЁНКА" p={seg(t, 1.0, 1.6)} size={26} />
-      <Callout x={560} y={846} tx={760} ty={640} text="КАМЕНЬ-ГРУЗ" p={seg(t, 1.3, 1.9)} size={26} />
-      <Callout x={420} y={1020} tx={190} ty={1150} text="ВОДОРОСЛИ" p={seg(t, 1.6, 2.2)} size={26} />
-      <Callout x={760} y={812} tx={880} ty={940} text="КОНДЕНСАТ" p={seg(t, 2.0, 2.6)} size={26} color={C.blue} />
+      <Callout x={300} y={812} tx={330} ty={640} text="ПЛЁНКА" p={seg(t, 1.0, 1.6)} size={26} />
+      <Callout x={560} y={846} tx={700} ty={640} text="КАМЕНЬ-ГРУЗ" p={seg(t, 1.3, 1.9)} size={26} />
+      <Callout x={420} y={1020} tx={330} ty={1150} text="ВОДОРОСЛИ" p={seg(t, 1.6, 2.2)} size={26} />
+      <Callout x={760} y={812} tx={800} ty={940} text="КОНДЕНСАТ" p={seg(t, 2.0, 2.6)} size={26} color={C.blue} />
       <Ruler x={180} y={1270} len={720} label="0 ——— 90 СМ" />
-      <Stamp x={700} y={1140} text={`+${vol} МЛ`} ok k={seg(t, 5.0, 5.4)} size={50} rot={-5} />
+    </g>
+  );
+};
+const Stone: React.FC<{ x: number; y: number; w: number; h: number; light?: string }> = ({ x, y, w, h, light }) => (
+  <g transform={`translate(${x} ${y})`}>
+    <ellipse cx={4} cy={h * 0.35} rx={w * 0.55} ry={h * 0.3} fill="#000" opacity={0.35} />
+    <path d={`M${-w / 2} 0 C${-w / 2} ${-h * 0.7} ${-w * 0.1} ${-h * 0.62} ${w * 0.1} ${-h * 0.6} C${w * 0.4} ${-h * 0.58} ${w / 2} ${-h * 0.3} ${w / 2} 0 C${w / 2} ${h * 0.35} ${-w / 2} ${h * 0.35} ${-w / 2} 0 Z`} fill="#6A645A" {...K} />
+    <path d={`M${-w * 0.3} ${-h * 0.3} C${-w * 0.15} ${-h * 0.5} ${w * 0.15} ${-h * 0.5} ${w * 0.25} ${-h * 0.4}`} fill="none" stroke={light ?? "rgba(255,255,255,0.35)"} strokeWidth={5} strokeLinecap="round" />
+  </g>
+);
+const Pit: React.FC<{ k: number; cx?: number; cy?: number }> = ({ k, cx = 540, cy = 1020 }) => (
+  <g>
+    <defs><radialGradient id="pitg"><stop offset="0" stopColor="#2E2215" /><stop offset="0.7" stopColor="#5A4529" /><stop offset="1" stopColor="#8A7048" /></radialGradient></defs>
+    <ellipse cx={cx} cy={cy} rx={330 * k + 20} ry={150 * k + 10} fill="none" stroke="#C9AF80" strokeWidth={34 * k} opacity={0.9} />
+    <ellipse cx={cx} cy={cy} rx={300 * k} ry={130 * k} fill="url(#pitg)" stroke={INKC} strokeWidth={3} />
+    {Array.from({ length: 14 }, (_, i) => { const a = (i / 14) * Math.PI * 2; return <ellipse key={i} cx={cx + Math.cos(a) * (350 * k + 10)} cy={cy + Math.sin(a) * (165 * k + 6)} rx={22 * k + 2} ry={10 * k + 1} fill="#B89A6E" stroke="rgba(26,24,23,0.4)" strokeWidth={1.5} />; })}
+  </g>
+);
+const BeachTop: React.FC<{ t: number }> = ({ t }) => (
+  <g>
+    <defs><linearGradient id="btw" x1="0" y1="0" x2="0" y2="420"><stop offset="0" stopColor="#123040" /><stop offset="1" stopColor="#2F5F6E" /></linearGradient></defs>
+    <rect x={0} y={0} width={1080} height={440} fill="url(#btw)" />
+    {Array.from({ length: 8 }, (_, i) => <path key={i} d={`M${-40 + i * 150 + Math.sin(t + i) * 20} ${120 + i * 36} q60 -10 120 0`} fill="none" stroke="rgba(200,230,235,0.3)" strokeWidth={4} />)}
+    <Sand d="M0 420 L1080 420 L1080 1920 L0 1920 Z" id="bt" y0={420} y1={1920} n={420} seed={21} />
+    <path d="M0 420 L1080 420 L1080 520 C700 540 300 500 0 520 Z" fill="#6E5A41" opacity={0.8} />
+    <Foam y={425} t={t} amp={8} o={0.75} />
+    {[[180, 640], [900, 700], [820, 1500], [140, 1420]].map(([x, y], i) => <Shell key={i} x={x} y={y} s={1.4 + i * 0.15} rot={i * 50} />)}
+    <rect x={0} y={0} width={1080} height={1920} fill="#0B0D10" opacity={0.18} />
+  </g>
+);
+export const S5: React.FC<SP> = ({ t }) => {
+  const shot = Math.min(6, Math.floor(t)), f = clamp(t - shot);
+  const push = (cy: number, a = 0.04) => `translate(540 ${cy}) scale(${1 + a * f}) translate(-540 -${cy})`;
+  if (shot <= 2) {
+    const dig = shot === 0 ? 0.35 + 0.65 * io(f) : 1, w = shot === 2 ? io(clamp(f * 1.2)) : 0;
+    const o = Math.sin(t * 9);
+    return (<Svg>
+      <g transform={push(1020)}>
+        <BeachTop t={t} />
+        <Pit k={dig} />
+        {shot >= 1 && Array.from({ length: shot === 1 ? Math.floor(1 + f * 5) : 6 }, (_, i) => <g key={i} transform={`translate(${380 + i * 64} ${1040 + (i % 2) * 30})`}><Seaweed s={1.1} seed={i * 7} /></g>)}
+        {shot === 2 && (<g>
+          <defs><clipPath id="flmc"><rect x={170} y={800} width={760 * w} height={460} /></clipPath></defs>
+          <g clipPath="url(#flmc)">
+            <ellipse cx={540} cy={1030} rx={380} ry={190} fill="rgba(220,235,245,0.32)" stroke="rgba(240,248,252,0.9)" strokeWidth={4} />
+            {[0, 1, 2, 3].map((i) => <path key={i} d={`M${240 + i * 150} ${900 + i * 12} C${300 + i * 150} ${980} ${260 + i * 150} ${1080} ${330 + i * 150} ${1160 - i * 10}`} fill="none" stroke="rgba(255,255,255,0.45)" strokeWidth={5} />)}
+            <path d="M200 960 C400 900 700 900 880 980" fill="none" stroke="rgba(255,255,255,0.7)" strokeWidth={8} strokeLinecap="round" />
+          </g>
+          {w > 0.95 && <g><Stone x={540} y={1040} w={80} h={56} />{[[170, 1020], [910, 1030], [540, 845], [540, 1220]].map(([x, y], i) => <Stone key={i} x={x} y={y} w={100} h={64} />)}</g>}
+          {/* рюкзак, из которого взята плёнка */}
+          <g transform="translate(170 640) rotate(-12)">
+            <path d="M-80 -90 C-80 -130 80 -130 80 -90 L90 100 C90 120 -90 120 -90 100 Z" fill="#3F4C3A" {...K} />
+            <path d="M-60 -20 L60 -20 L64 70 L-64 70 Z" fill="#33402F" {...KS} />
+            <path d="M-80 -90 C-40 -60 40 -60 80 -90" fill="none" stroke="#1A1817" strokeWidth={4} />
+            <path d="M-20 -130 C-20 -160 20 -160 20 -130" fill="none" stroke="#2A2D30" strokeWidth={10} />
+            <path d="M-84 -96 C-60 -40 60 -40 84 -96 C60 -128 -60 -128 -84 -96 Z" fill="#46553F" {...KS} />
+            <path d="M-96 -70 C-130 -20 -130 60 -96 90 M96 -70 C130 -20 130 60 96 90" fill="none" stroke="#2A2D30" strokeWidth={12} strokeLinecap="round" />
+            <path d="M-10 -50 L10 -50 L10 -20 L-10 -20 Z" fill="#8C939B" {...KS} />
+          </g>
+        </g>)}
+        {shot === 0 && <>
+          <ArmIn from={[120, 1990]} to={[380 + 26 * o, 1080 + 16 * Math.cos(t * 9)]} hand="flat" s={1.5} dark={0.25} />
+          <ArmIn from={[960, 1990]} to={[700 - 26 * o, 1080 - 16 * Math.cos(t * 9)]} hand="flat" s={1.5} dark={0.25} />
+          {Array.from({ length: 10 }, (_, i) => { const ph = (t * 1.6 + i * 0.1) % 1; return <circle key={i} cx={540 + (i % 2 ? 1 : -1) * (200 + ph * 260)} cy={1000 - Math.sin(ph * Math.PI) * 160} r={6 + rnd(i) * 6} fill="#B89A6E" stroke="rgba(26,24,23,0.4)" strokeWidth={1.5} />; })}
+        </>}
+        {shot === 1 && <ArmIn from={[1040, 1990]} to={[700, 900 + 80 * io(f)]} hand="grip" s={1.5} dark={0.25} item={<g transform="translate(0 40) rotate(180) scale(1.1)"><Seaweed seed={3} /></g>} />}
+        {shot === 2 && <ArmIn from={[1060, 1990]} to={[190 + 760 * w, 1120]} hand="grip" s={1.5} dark={0.25} />}
+      </g>
+    </Svg>);
+  }
+  if (shot <= 4) {
+    const tt = shot === 3 ? f * 1.6 : 1.6 + f * 3.6;
+    return <Svg grit={false}><g transform={push(900, 0.03)}>
+      <Label x={540} y={370} text="полевой справочник · солнечный дистиллятор" size={28} o={0.6} />
+      <Distiller t={tt} />
+      {shot === 4 && Array.from({ length: 3 }, (_, i) => { const ph = (f * 1.5 + i / 3) % 1; return <path key={i} d={`M${330 + i * 200} ${1000 - ph * 140} q12 -18 0 -36 q-12 -18 0 -36`} fill="none" stroke="#8FB3CC" strokeWidth={4} opacity={1 - ph} />; })}
+    </g></Svg>;
+  }
+  if (shot === 5) {
+    return <Svg><g transform={push(1200, 0.05)}>
+      <DawnBeach t={t} />
+      <g transform="translate(540 1260) scale(1 0.42)">
+        <ellipse cx={0} cy={0} rx={380} ry={300} fill="#5A4529" stroke={INKC} strokeWidth={4} />
+        <ellipse cx={0} cy={0} rx={360} ry={280} fill="rgba(240,200,170,0.35)" stroke="rgba(255,230,200,0.9)" strokeWidth={5} />
+        {Array.from({ length: 60 }, (_, i) => { const a = rnd(i + 120) * Math.PI * 2, r = Math.sqrt(rnd(i + 121)) * 320; return <circle key={i} cx={Math.cos(a) * r} cy={Math.sin(a) * r} r={5 + rnd(i + 122) * 6} fill="#FFFFFF" opacity={0.5 + 0.5 * Math.sin(t * 6 + i)} />; })}
+        <ellipse cx={0} cy={0} rx={50} ry={40} fill="#6A645A" stroke={INKC} strokeWidth={3} />
+      </g>
+      {[[170, 1260], [910, 1270], [540, 1135], [540, 1385]].map(([x, y], i) => <Stone key={i} x={x} y={y} w={100} h={50} light="#F2B36A" />)}
+      <path d="M0 1520 C300 1490 700 1500 1080 1530 L1080 1920 L0 1920 Z" fill="#1A1410" opacity={0.75} />
+    </g></Svg>;
+  }
+  // shot 6: кружка 200 мл в руке на фоне рассвета
+  return (<>
+    <div style={{ position: "absolute", inset: 0, filter: "blur(9px)", transform: "scale(1.06)" }}><svg viewBox="0 0 1080 1920" width={1080} height={1920}><DawnBeach t={t} /></svg></div>
+    <Svg><g transform={push(1000, 0.05)}>
+      <ForeArm W={[640, 1330]} rot={-8} S={2.3} t={t} item={<g transform="scale(1.35)"><Mug fill={0.8} /></g>} />
+    </g>
+      <Stamp x={540} y={560} text="+200 МЛ" ok k={seg(t, 6.35, 6.65)} size={54} rot={-5} />
     </Svg>
-  );
+  </>);
 };
-// 6. Голод: Макс у камней держится за живот → ECU руки у SOS, счётчик
+
+// 6. Голод: лагерь → спазм → темнеет в глазах → двоится → рация → палец на SOS → миллион горит → 0 ₽
 export const S6: React.FC<SP> = ({ t }) => {
-  const B = t > 3.4;
-  const tb = t - 3.4;
-  const reach = seg(tb, 0.1, 1.6) - seg(tb, 2.4, 3.0);
-  const money = Math.round(lerp(1000000, 0, seg(tb, 1.0, 2.2)));
-  const ring = (t * 1.4) % 1;
-  return (
-    <>
-      <Svg>
-        {!B && (
-          <g>
-            <Rock x={260} y={1150} w={420} h={330} c="#3E3A34" light={RIM_WARM} />
-            <Rock x={880} y={1170} w={360} h={200} c="#45413A" />
-            <path d="M0 1150 C300 1120 700 1130 1080 1160 L1080 1400 L0 1400 Z" fill="#3A332A" {...KL} />
-            <MaxCharacter t={t} x={540} y={1170} s={0.56} tremble={1} headTilt={8} light={{ side: 1, rim: RIM_WARM }}
-              armL={{ e: [-250, -310], h: [-60, -260], hand: "flat", rot: -70 }} armR={{ e: [250, -300], h: [70, -220], hand: "flat", rot: 70 }}
-              legL={{ k: [-300, 10], a: [70, 50] }} legR={{ k: [300, 10], a: [-60, 70] }}
-              head={{ t, brow: 1, lid: 0.5, mouth: "grit", tired: 0.9, veins: 0.5, look: [0.1, 0.8], sweat: 0.6 }} />
-            {[0, 1, 2].map((i) => { const r = (ring + i / 3) % 1; return <path key={i} d={`M${540 - 60 - r * 120} 1035 C${540 - 60 - r * 120} ${1035 - 40 - r * 60} ${540 + 60 + r * 120} ${1035 - 40 - r * 60} ${540 + 60 + r * 120} 1035`} fill="none" stroke={C.red} strokeWidth={6} opacity={(1 - r) * 0.9} />; })}
-            <g transform="translate(860 1080)"><Radio t={t} s={1.1} /></g>
-          </g>
-        )}
-        {B && (
-          <g>
-            <Rock x={600} y={1260} w={900} h={190} c="#3E3A34" light={RIM_WARM} />
-            <g transform="translate(620 1010) rotate(-8)"><Radio t={t} s={2.6} /></g>
-            <ArmIn from={[60, 1500]} to={mix([150, 1440], [443, 1268], reach)} hand="point" s={1.7} dark={0.4} rim={RIM_WARM} />
-            <Money k={seg(tb, 0.3, 0.7)} v={`${money.toLocaleString("ru-RU").replace(/ /g, " ")} ₽`} y={520} red={money === 0} />
-            {money === 0 && <g transform="translate(540 650)" opacity={seg(tb, 2.2, 2.4)}>
-              <path d="M-26 -6 L-26 -26 C-26 -46 26 -46 26 -26 L26 -6" fill="none" stroke={C.amber} strokeWidth={9} />
-              <rect x={-38} y={-8} width={76} height={58} rx={8} fill={C.amber} stroke={INKC} strokeWidth={4} />
-            </g>}
-          </g>
-        )}
-      </Svg>
-      <Foreground kind="rocks" />
-    </>
-  );
+  const shot = Math.min(7, Math.floor(t)), f = clamp(t - shot);
+  const push = (cy: number, a = 0.04) => `translate(540 ${cy}) scale(${1 + a * f}) translate(-540 -${cy})`;
+  const hunch = { e: [-250, -310] as [number, number], h: [-60, -250] as [number, number] };
+  if (shot === 0) return (<Svg><g transform={push(1150)}>
+    <DeepRainforestBg y1={1240} t={t} seed={71} warmX={-400} />
+    <ForestFloorCamp y0={1180} warmX={-400} seed={11} />
+    {/* зарубки дней на стволе */}
+    <path d="M150 560 C160 800 150 1100 170 1320 L290 1320 C270 1100 280 800 270 560 Z" fill="#4A3826" {...K} />
+    <Hatch d="M150 560 C160 800 150 1100 170 1320 L290 1320 C270 1100 280 800 270 560 Z" step={12} angle={82} o={0.35} box={[140, 550, 160, 780]} />
+    {[0, 1, 2, 3].map((i) => <path key={i} d={`M${182 + i * 20} 860 L${186 + i * 20} 960`} stroke="#E8DFC8" strokeWidth={7} strokeLinecap="round" opacity={i < 3 || f > 0.4 ? 1 : 0} />)}
+    <Label x={215} y={1010} text="ДЕНЬ 4" size={30} color={C.red} o={seg(t, 0.4, 0.7)} />
+    <MaxCharacter t={t} x={600} y={1330} s={0.55} tremble={1} headTilt={8} light={DAY_SHADE}
+      armL={{ ...hunch, hand: "flat", rot: -70 }} armR={{ e: [250, -300], h: [70, -220], hand: "flat", rot: 70 }}
+      legL={{ k: [-300, 10], a: [70, 50] }} legR={{ k: [300, 10], a: [-60, 70] }}
+      head={{ t, brow: 0.9, lid: 0.2, squint: 0.3, mouth: "closed", lipTremble: 0.6, tired: 0.9, sweat: 0.8, look: [0.1, 0.8], cracked: true }} />
+    <ellipse cx={600} cy={1342} rx={240} ry={22} fill="#080B09" opacity={0.45} />
+    <SunShafts t={t} o={0.6} />
+  </g></Svg>);
+  if (shot === 1) {
+    const ring = (t * 1.6) % 1;
+    return (<Svg><g transform={push(1000)}>
+      <DeepRainforestBg y1={1250} t={t} seed={73} warmX={-400} />
+      <ForestFloorCamp y0={1190} warmX={-400} seed={13} />
+      <MaxCharacter t={t} x={540} y={1880} s={1.2} detail legsFront={false} tremble={1.5} headTilt={6} light={DAY_SHADE}
+        armL={{ e: [-300, -330], h: [-90, -240], hand: "flat", rot: -60 }} armR={{ e: [300, -330], h: [90, -240], hand: "flat", rot: 60 }}
+        legL={{ k: [-100, 300], a: [-100, 600] }} legR={{ k: [100, 300], a: [100, 600] }}
+        head={{ t, brow: 1, lid: 0.2, squint: 0.5, mouth: "closed", lipTremble: 0.9, gaunt: 0.7, tired: 0.9, sweat: 0.9, look: [0, 0.6], veins: 0.5 }} />
+      {[0, 1, 2].map((i) => { const r = (ring + i / 3) % 1; return <ellipse key={i} cx={540} cy={1600} rx={80 + r * 220} ry={40 + r * 90} fill="none" stroke={C.red} strokeWidth={7} opacity={(1 - r) * 0.9} />; })}
+    </g></Svg>);
+  }
+  if (shot === 2) return (<>
+    <BlurForest t={t} seed={75} />
+    <div style={{ position: "absolute", inset: 0, filter: `blur(${f * 3}px)` }}><Svg><g transform={push(640, 0.06)}>
+      <g transform="translate(540 640) scale(3.4)">
+        <MaxBust head={{ t, cracked: true, lid: 0.35 + 0.2 * f, squint: 0.3, tired: 0.9, sweat: 1, look: [0.05, 0.3], brow: 0.9, lipTremble: 0.6, gaunt: 0.7, veins: 0.6, noBlink: true }} light={DAY_SHADE} />
+      </g>
+    </g></Svg></div>
+    <Vignette o={0.5 + 0.5 * f} inner={40 - 25 * f} />
+  </>);
+  if (shot === 3) {
+    const d = 16 + 12 * Math.sin(t * 5);
+    const scene = (<g>
+      <DeepRainforestBg y1={1240} t={t} seed={77} warmX={-400} />
+      <ForestFloorCamp y0={1180} warmX={-400} seed={15} />
+      <path d="M220 1220 C400 1200 700 1200 880 1222 L880 1330 C700 1350 400 1350 220 1330 Z" fill="#3B2C1E" {...K} />
+      <g transform="translate(540 1050) rotate(-6)"><Radio t={t} s={2} /></g>
+    </g>);
+    return (<>
+      <div style={{ position: "absolute", inset: 0, filter: "blur(4px)" }}><svg viewBox="0 0 1080 1920" width={1080} height={1920}>
+        <g transform={push(1100, 0.05)}><g opacity={0.6} transform={`translate(${-d} 0)`}>{scene}</g><g opacity={0.6} transform={`translate(${d} 4)`}>{scene}</g></g>
+      </svg></div>
+      <Vignette o={0.6 + 0.15 * Math.sin(t * 6)} inner={42} />
+    </>);
+  }
+  if (shot === 4 || shot === 5) {
+    const reach = shot === 4 ? io(f) : 1, press = shot === 5 ? seg(t, 5.05, 5.25) : 0;
+    const R = (Math.PI / 180) * -6, bx = 540 + (0 * Math.cos(R) - 56 * Math.sin(R)) * 3.6, by = 880 + (0 * Math.sin(R) + 56 * Math.cos(R)) * 3.6;
+    return (<>
+      <BlurForest t={t} seed={79} />
+      <Svg><g transform={push(1000, shot === 5 ? 0.08 : 0.04)}>
+        <Log y={1190} />
+        <g transform={`translate(540 880) rotate(-6) scale(${3.6 * (1 - 0.01 * press)})`}><Radio t={shot === 5 ? 0 : t} s={1} /></g>
+        {shot === 5 && [0, 1, 2].map((i) => { const r = ((t - 5) * 1.4 + i / 3) % 1; return <circle key={i} cx={bx} cy={by} r={60 + r * 300} fill="none" stroke={C.red} strokeWidth={8} opacity={(1 - r) * press} />; })}
+        <ArmIn from={[1080, 1990]} to={mix([1000, 1800], [bx + 120, by + 240], reach)} hand="point" s={1.9} dark={0.3} />
+      </g></Svg>
+      {shot === 5 && <div style={{ position: "absolute", inset: 0, background: "#fff", opacity: 0.5 * (1 - seg(t, 5.2, 5.5)) * press, pointerEvents: "none" }} />}
+    </>);
+  }
+  const money = shot === 6 ? Math.round(lerp(1000000, 0, seg(t, 6.45, 7.0)) / 1000) * 1000 : 0;
+  return (<Svg><g transform={push(860, 0.05)}>
+    <defs><radialGradient id="b6g"><stop offset="0" stopColor="#E2622A" stopOpacity={0.45} /><stop offset="1" stopColor="#E2622A" stopOpacity={0} /></radialGradient></defs>
+    <ellipse cx={540} cy={900} rx={560} ry={500} fill="url(#b6g)" />
+    <Flames x0={160} x1={920} y={990} h={shot === 6 ? 200 + 260 * f : 220} t={t} o={shot === 6 ? 0.6 + 0.4 * f : 0.8} />
+    <g>
+      <g transform="translate(540 860) scale(1.6) translate(-540 -860)"><Money k={1} y={860} v={`${money.toLocaleString("ru-RU").replace(/ /g, " ")} ₽`} red /></g>
+      {shot === 7 && <path d="M172 860 L172 772 L230 790 L300 760 L380 795 L460 765 L540 800 L620 768 L700 798 L780 762 L860 790 L908 772 L908 860 Z" fill="#0B0D10" opacity={0.75} />}
+    </g>
+    <Flames x0={180} x1={900} y={985} h={50 + 20 * f} t={t + 1} o={0.9} />
+    <Embers t={t} x={540} y={980} w={760} n={40} />
+    {shot === 7 && <Stamp x={540} y={1180} text="МИЛЛИОН СГОРЕЛ" k={seg(t, 7.15, 7.45)} size={42} />}
+  </g></Svg>);
 };
-// 7. Макро: рука отрывает кору, личинки
+
+// 7. Личинки: рука срывает кору → кишат → макро → тошнота → личинка в руке → 40% белка → сравнение
 export const S7: React.FC<SP> = ({ t }) => {
-  const bark = seg(t, 0.5, 2.2);
-  const z = t < 4 ? 1 + 0.06 * (t / 4) : 1.5 + 0.08 * ((t - 4) / 4);
-  return (
-    <Svg>
-      <g transform={`translate(540 820) scale(${z}) translate(-540 -${t < 4 ? 820 : 860})`}>
+  const shot = Math.min(7, Math.floor(t)), f = clamp(t - shot);
+  const push = (cy: number, a = 0.04) => `translate(540 ${cy}) scale(${1 + a * f}) translate(-540 -${cy})`;
+  if (shot <= 3) {
+    const bark = shot === 0 ? 0.15 * io(f) : shot === 1 ? 0.15 + 0.85 * io(f) : 1;
+    const z = shot === 3 ? 1.6 + 0.1 * f : shot === 2 ? 1.15 + 0.1 * f : 1 + 0.04 * f;
+    return (<>
+      <BlurForest t={t} seed={81} />
+      <Svg><g transform={`translate(540 840) scale(${z}) translate(-540 -${shot === 3 ? 860 : 840})`}>
         <path d="M-60 560 C300 520 780 520 1140 560 L1140 1120 C780 1160 300 1160 -60 1120 Z" fill="#3B2C1E" {...KL} />
         <path d="M120 620 C380 590 700 590 960 620 L960 1060 C700 1090 380 1090 120 1060 Z" fill="#B58D5E" {...K} />
         <Hatch d="M120 620 C380 590 700 590 960 620 L960 1060 C700 1090 380 1090 120 1060 Z" step={12} angle={8} o={0.3} box={[110, 580, 860, 520]} />
-        {[0, 1, 2, 3, 4].map((i) => <path key={i} d={`M${160} ${660 + i * 85} C${400} ${640 + i * 85 + (i % 2 ? 20 : -16)} ${650} ${660 + i * 85} ${920} ${650 + i * 85}`} fill="none" stroke="#6B4A2D" strokeWidth={6} opacity={0.6} />)}
-        {Array.from({ length: 10 }, (_, i) => <g key={i} transform={`translate(${250 + (i % 4) * 170 + rnd(i) * 40} ${700 + Math.floor(i / 4) * 130 + rnd(i + 3) * 30}) rotate(${rnd(i + 7) * 360})`}><Grub s={1.05} wiggle={Math.sin(t * 5 + i)} /></g>)}
-        <g transform={`translate(${-230 * bark} ${-40 * bark}) rotate(${-35 * bark} 150 600)`}>
-          <path d="M-60 560 C80 540 200 548 300 566 L320 1120 C200 1140 60 1140 -60 1120 Z" fill="#3B2C1E" {...KL} />
-          <Hatch d="M-60 560 C80 540 200 548 300 566 L320 1120 C200 1140 60 1140 -60 1120 Z" step={14} angle={80} o={0.45} box={[-70, 530, 400, 620]} />
-          {[0, 1, 2].map((i) => <path key={i} d={`M${20 + i * 90} 580 l${10 - i * 6} 520`} stroke="#120C08" strokeWidth={6} />)}
-          <g transform="translate(300 760) rotate(-90)"><MaxHand type="grip" dark={0.3} /></g>
+        {[0, 1, 2, 3, 4].map((i) => <path key={i} d={`M160 ${660 + i * 85} C400 ${640 + i * 85 + (i % 2 ? 20 : -16)} 650 ${660 + i * 85} 920 ${650 + i * 85}`} fill="none" stroke="#6B4A2D" strokeWidth={6} opacity={0.6} />)}
+        {Array.from({ length: 12 }, (_, i) => <g key={i} transform={`translate(${230 + (i % 4) * 175 + rnd(i) * 40} ${690 + Math.floor(i / 4) * 125 + rnd(i + 3) * 30}) rotate(${rnd(i + 7) * 360 + Math.sin(t * 2 + i) * 10})`}><Grub s={1.05} wiggle={Math.sin(t * 6 + i)} /></g>)}
+        <g transform={`translate(${-420 * bark} ${-60 * bark}) rotate(${-30 * bark} 150 600)`}>
+          <path d="M-60 560 C140 540 400 548 640 566 C700 700 690 900 660 1120 C400 1140 160 1140 -60 1120 Z" fill="#3B2C1E" {...KL} />
+          <Hatch d="M-60 560 C140 540 400 548 640 566 C700 700 690 900 660 1120 C400 1140 160 1140 -60 1120 Z" step={14} angle={80} o={0.45} box={[-70, 530, 780, 620]} />
+          {[0, 1, 2, 3, 4].map((i) => <path key={i} d={`M${40 + i * 130} 580 l${10 - i * 4} 520`} stroke="#120C08" strokeWidth={6} />)}
+          {Array.from({ length: 6 }, (_, i) => <ellipse key={i} cx={60 + i * 100} cy={572} rx={46} ry={12} fill="#3F5A2A" opacity={0.85} />)}
+          {/* рукав из-за левого края → кисть, пальцы обхватывают край коры */}
+          <path d="M-500 700 L560 712 L560 812 L-500 824 Z" fill={MAX.jacket} {...K} />
+          <path d="M-500 760 L560 762" stroke="rgba(0,0,0,0.22)" strokeWidth={30} />
+          <path d="M520 704 L566 704 L566 820 L520 820 Z" fill={MAX.jacketDk} {...KS} />
+          <g transform="translate(566 762) rotate(-90) scale(1.3)"><MaxHand type="grip" dark={0.3} /></g>
         </g>
-      </g>
-    </Svg>
-  );
+      </g></Svg>
+      {shot === 3 && <Svg grit={false}><Callout x={640} y={900} tx={600} ty={560} text="ЛИЧИНКИ" p={seg(t, 3.2, 3.6)} color={C.red} size={44} /></Svg>}
+    </>);
+  }
+  if (shot <= 5) {
+    const swirl = (t * 2) % 1;
+    return (<>
+      <BlurForest t={t} seed={83} />
+      <Svg><g transform={push(700, 0.05)}>
+        <g transform={`translate(540 ${shot === 4 ? 660 : 620}) scale(${shot === 4 ? 3.4 : 3.0})`}>
+          <MaxBust head={{ t, cracked: true, lid: 0.18, squint: 0.45, tired: 0.6, sweat: 0.7, look: [0.1, 0.85], brow: 0.95, mouth: "closed", lipTremble: 1, gaunt: 0.4 }} light={DAY_SHADE} />
+        </g>
+        <defs><radialGradient id="nau"><stop offset="0" stopColor="#7FA35A" stopOpacity={0.4} /><stop offset="1" stopColor="#7FA35A" stopOpacity={0} /></radialGradient></defs>
+        <ellipse cx={540} cy={shot === 4 ? 780 : 720} rx={380} ry={440} fill="url(#nau)" style={{ mixBlendMode: "color" }} />
+        {[0, 1, 2].map((i) => { const x = [230, 850, 820][i], y = [520, 470, 760][i]; return <path key={i} d={`M${x} ${y} m-30 0 a30 30 0 1 1 30 30 a18 18 0 1 1 -18 -18`} fill="none" stroke="#8FBF5A" strokeWidth={6} strokeLinecap="round" transform={`rotate(${swirl * 360 * (i % 2 ? -1 : 1)} ${x} ${y})`} opacity={0.85} />; })}
+        {shot === 5 && <ForeArm W={[650, 1560 - 120 * io(f)]} rot={-10} S={2.4} t={t} item={<g transform="rotate(90) scale(2.1)"><Grub s={1} wiggle={Math.sin(t * 7)} /></g>} />}
+      </g></Svg>
+    </>);
+  }
+  if (shot === 6) {
+    const p = seg(t, 6.1, 6.8), a1 = -Math.PI / 2, a2 = a1 + p * 0.4 * Math.PI * 2, r = 150, cx = 700, cy = 760;
+    return (<Svg grit={false}><g transform={push(840, 0.03)}>
+      <PaperCard>
+        <Label x={570} y={430} text="полевой справочник · личинка жука" size={26} o={0.6} />
+        <g transform="translate(330 760) rotate(90) scale(3)"><Grub s={1} wiggle={Math.sin(t * 4)} /></g>
+        <circle cx={cx} cy={cy} r={r} fill="#F4EFE6" stroke={INKC} strokeWidth={4} />
+        {p > 0 && <path d={`M${cx} ${cy} L${cx + r * Math.cos(a1)} ${cy + r * Math.sin(a1)} A${r} ${r} 0 ${p * 0.4 > 0.5 ? 1 : 0} 1 ${cx + r * Math.cos(a2)} ${cy + r * Math.sin(a2)} Z`} fill={C.red} stroke={INKC} strokeWidth={3} />}
+        <Hatch d={`M${cx - r} ${cy} A${r} ${r} 0 1 0 ${cx + r} ${cy} A${r} ${r} 0 1 0 ${cx - r} ${cy} Z`} step={12} angle={-35} o={0.15} box={[cx - r, cy - r, 2 * r, 2 * r]} />
+        <text x={cx} y={cy + r + 80} textAnchor="middle" fontFamily={FONT} fontWeight={800} fontSize={64} fill={C.red} letterSpacing={-1} opacity={p}>40% БЕЛОК</text>
+        <Callout x={330} y={900} tx={360} ty={1150} text="ЖИР · ВОДА" p={seg(t, 6.4, 6.8)} size={26} />
+        <Ruler x={240} y={1250} len={200} label="3 СМ" />
+      </PaperCard>
+    </g></Svg>);
+  }
+  const rows: [string, number, boolean][] = [["ЛИЧИНКА", 40, true], ["ГОВЯДИНА", 26, false], ["КУРИЦА", 23, false], ["ЯЙЦО", 13, false]];
+  return (<Svg grit={false}><g transform={push(840, 0.03)}>
+    <PaperCard rot={1.5}>
+      <Label x={570} y={440} text="белок на 100 г" size={30} o={0.7} />
+      {rows.map(([n, v, hot], i) => { const y = 560 + i * 170, k = seg(t, 7.05 + i * 0.1, 7.5 + i * 0.1), w = (v / 40) * 560 * k; return (
+        <g key={n}>
+          <text x={250} y={y} fontFamily={FONT} fontWeight={800} fontSize={34} fill={hot ? C.red : INKC} letterSpacing={-1}>{n}</text>
+          <rect x={250} y={y + 20} width={600} height={56} rx={10} fill="none" stroke={INKC} strokeWidth={3} />
+          <rect x={256} y={y + 26} width={w} height={44} rx={8} fill={hot ? C.red : "#8E9A86"} />
+          <Hatch d={`M256 ${y + 26} L${256 + w} ${y + 26} L${256 + w} ${y + 70} L256 ${y + 70} Z`} step={10} angle={40} o={0.2} box={[250, y + 20, 610, 60]} />
+          <text x={870} y={y + 62} fontFamily={FONT} fontWeight={800} fontSize={34} fill={hot ? C.red : INKC} opacity={k}>{v}%</text>
+        </g>); })}
+      <Stamp x={560} y={1240} text="40% БЕЛКА" ok k={seg(t, 7.55, 7.85)} size={44} />
+    </PaperCard>
+  </g></Svg>);
 };
 // 8. Древесные ✅ vs падаль ❌
 export const S8: React.FC<SP> = ({ t }) => {
