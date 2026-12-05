@@ -580,21 +580,41 @@ const ForeArm: React.FC<{ W: [number, number]; rot: number; S: number; t: number
     <RadioHand t={t} dark={0.3} radio={<g transform="scale(1.15)"><Bottle t={t} /></g>} />
   </g>
 );
-// 3. СТОП: стоп-кадр, punch-zoom, штамп на уровне подбородка/груди
+// 3. СТОП: (1) стоп-кадр губ с бутылкой + штамп; (2) крупно: Макс отводит бутылку, на неё ложится красный ❌
 export const S3: React.FC<SP> = ({ t }) => {
-  const z = 1 + 0.2 * io(t / 0.25);
-  const st = io((t - 0.08) / 0.25);
+  if (t < 1.0) {
+    const z = 1 + 0.05 * io(t / 0.25);
+    const st = io((t - 0.08) / 0.25);
+    return (
+      <>
+        <div style={{ position: "absolute", inset: 0, transform: `scale(${z})`, transformOrigin: "50% 42%", filter: "grayscale(0.6) contrast(1.1)" }}>
+          <S2 t={4.3} k={1} len={4.43} frozen={4.3} />
+        </div>
+        <Svg grit={false}>
+          <g transform={`translate(470 1215) rotate(-7) scale(${1.4 - 0.6 * st})`} opacity={clamp(st * 3)}>
+            <rect x={-250} y={-86} width={500} height={172} rx={14} fill="rgba(20,10,10,0.35)" stroke={INKC} strokeWidth={22} />
+            <rect x={-250} y={-86} width={500} height={172} rx={14} fill="none" stroke={C.red} strokeWidth={13} />
+            <text x={0} y={46} textAnchor="middle" fontFamily={FONT} fontWeight={800} fontSize={136} fill={C.red} stroke={INKC} strokeWidth={6} paintOrder="stroke" letterSpacing={-1}>СТОП</text>
+          </g>
+        </Svg>
+      </>
+    );
+  }
+  const k = io(clamp((t - 1.0) / 0.45)), x = seg(t, 1.3, 1.6), HS = 4.2;
+  const rot = -20 + 38 * k, S = 3.0, r = (rot * Math.PI) / 180;
+  const W: [number, number] = [740 + 170 * k, 1380 + 260 * k];
+  const bc: [number, number] = [W[0] + S * (-40 * Math.cos(r) + 110 * Math.sin(r)), W[1] + S * (-40 * Math.sin(r) - 110 * Math.cos(r))];
   return (
     <>
-      <div style={{ position: "absolute", inset: 0, transform: `scale(${z})`, transformOrigin: "50% 42%", filter: "grayscale(0.6) contrast(1.1)" }}>
-        <S2 t={4.3} k={1} len={4.43} frozen={4.3} />
-      </div>
-      <Svg grit={false}>
-        <g transform={`translate(540 1235) rotate(-7) scale(${1.7 - 0.7 * st})`} opacity={clamp(st * 3)}>
-          <rect x={-250} y={-86} width={500} height={172} rx={14} fill="rgba(20,10,10,0.35)" stroke={INKC} strokeWidth={22} />
-          <rect x={-250} y={-86} width={500} height={172} rx={14} fill="none" stroke={C.red} strokeWidth={13} />
-          <text x={0} y={46} textAnchor="middle" fontFamily={FONT} fontWeight={700} fontSize={136} fill={C.red} stroke={INKC} strokeWidth={6} paintOrder="stroke" letterSpacing={6}>СТОП</text>
+      <BlurForest t={t + 4.3} seed={59} px={10} />
+      <Svg>
+        <g transform={`translate(540 ${880 - 4 * k}) scale(${1 + 0.03 * k}) translate(-540 -880)`}>
+          <g transform={`translate(${540 - 3 * HS} ${880 - 94 * HS}) scale(${HS})`}>
+            <MaxBust head={{ t: t + 4.3, cracked: true, lid: 0.1, squint: 0.1, tired: 0.6, veins: 0.4, sweat: 0.8, look: [0.45, 0.7], brow: 0.95, mouth: "closed", lipTremble: 0.6, gaunt: 0.5 }} light={DAY_SHADE} />
+          </g>
+          <ForeArm W={W} rot={rot} S={S} t={t + 4.3} />
         </g>
+        <XMark x={bc[0] - 30} y={bc[1]} s={190} k={x} />
       </Svg>
     </>
   );
