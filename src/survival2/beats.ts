@@ -83,15 +83,15 @@ export const S2_BEATS = [
  {
   "n": 10,
   "start": 57.98,
-  "len": 8.7,
-  "dur": 8.45,
+  "len": 10.81,
+  "dur": 10.56,
   "badge": "ЛЕЖАНКА: 40 СМ НАД ЗЕМЛЁЙ",
   "text": "Сырая земля за ночь вытянет из тебя тепло, а снизу приползут муравьи, скорпионы и пиявки. Вбей четыре рогатины, уложи поперёк жерди и накрой пальмовыми листьями в [ЛАДОНЬ] толщиной.",
   "dark": false
  },
  {
   "n": 11,
-  "start": 66.68,
+  "start": 68.79,
   "len": 3.54,
   "dur": 3.29,
   "badge": "ГАДЮКА",
@@ -100,7 +100,7 @@ export const S2_BEATS = [
  },
  {
   "n": 12,
-  "start": 70.22,
+  "start": 72.33,
   "len": 12.63,
   "dur": 12.38,
   "badge": "ЯД В ЖЕЛУДКЕ БЕЗОПАСЕН",
@@ -109,7 +109,7 @@ export const S2_BEATS = [
  },
  {
   "n": 13,
-  "start": 82.85,
+  "start": 84.96,
   "len": 4.69,
   "dur": 4.44,
   "badge": "ДЕНЬ 6: ПОЧТИ ФИНАЛ",
@@ -118,7 +118,7 @@ export const S2_BEATS = [
  },
  {
   "n": 14,
-  "start": 87.54,
+  "start": 89.65,
   "len": 3.78,
   "dur": 3.53,
   "badge": "ТРОПИЧЕСКИЙ ЛИВЕНЬ",
@@ -127,7 +127,7 @@ export const S2_BEATS = [
  },
  {
   "n": 15,
-  "start": 91.32,
+  "start": 93.43,
   "len": 4.38,
   "dur": 4.13,
   "badge": "❌ УКУС В ТЕМНОТЕ",
@@ -136,7 +136,7 @@ export const S2_BEATS = [
  },
  {
   "n": 16,
-  "start": 95.7,
+  "start": 97.81,
   "len": 5.07,
   "dur": 4.82,
   "badge": "1 000 000 ₽ или ЖИЗНЬ",
@@ -145,7 +145,7 @@ export const S2_BEATS = [
  },
  {
   "n": 17,
-  "start": 100.77,
+  "start": 102.88,
   "len": 6.5,
   "dur": 4.06,
   "badge": "",
@@ -153,5 +153,5 @@ export const S2_BEATS = [
   "dark": false
  }
 ] as const;
-export const S2_SECONDS = 107.27;
-export const S2_FRAMES = 3218;
+export const S2_SECONDS = 109.38;
+export const S2_FRAMES = 3281;
