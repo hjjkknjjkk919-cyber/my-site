@@ -494,14 +494,28 @@ export const MaxCharacter: React.FC<{
 
 /** Макс со спины (вид через плечо): затылок, уши, капюшон, плечи. */
 const SKULL_B = "M-82 -20 C-90 -90 -66 -160 0 -168 C66 -160 90 -90 82 -20 C80 20 60 60 40 70 L-40 70 C-60 60 -80 20 -82 -20 Z";
-export const MaxBack: React.FC<{ t: number; light?: Light }> = ({ t, light = {} }) => {
+const TORSO_B = "M-252 220 C-248 340 -232 460 -214 590 C-120 604 120 604 214 590 C232 460 248 340 252 220 Z";
+const PANTS_B = "M-206 576 L206 576 C214 640 218 700 216 820 L22 820 L6 690 L-6 690 L-22 820 L-216 820 C-218 700 -214 640 -206 576 Z";
+/** Вид со спины. full — туловище до бёдер: подол куртки, ремень, штаны с задними карманами, левая рука висит вдоль тела. */
+export const MaxBack: React.FC<{ t: number; light?: Light; full?: boolean }> = ({ t, light = {}, full }) => {
   const id = useUid();
   const side = light.side ?? 1;
   const BACK = "M-260 260 C-250 120 -200 70 -110 52 C-60 44 -40 30 -40 0 L40 0 C40 30 60 44 110 52 C200 70 250 120 260 260 Z";
   const br = 1 + 0.015 * Math.sin(t * 2.4);
   return (
     <g>
-      <clipPath id={`b${id}`}><path d={BACK} /><path d="M-82 -20 C-90 -90 -66 -160 0 -168 C66 -160 90 -90 82 -20 C80 20 60 60 40 70 L-40 70 C-60 60 -80 20 -82 -20 Z" transform="translate(0 -120)" /></clipPath>
+      <clipPath id={`b${id}`}><path d={BACK} />{full && <><path d={TORSO_B} /><path d={PANTS_B} /></>}<path d="M-82 -20 C-90 -90 -66 -160 0 -168 C66 -160 90 -90 82 -20 C80 20 60 60 40 70 L-40 70 C-60 60 -80 20 -82 -20 Z" transform="translate(0 -120)" /></clipPath>
+      {full && (
+        <g>
+          <path d={PANTS_B} fill={MAX.pants} {...K} />
+          <path d="M-170 640 L-70 640 L-74 712 L-166 712 Z M70 640 L170 640 L166 712 L74 712 Z" fill="none" stroke="rgba(0,0,0,0.45)" strokeWidth={2.5} vectorEffect={NS} />
+          <path d="M0 600 L0 690 M-120 780 C-100 740 -90 720 -70 700 M120 780 C100 740 90 720 70 700" {...FOLD} />
+          <path d="M-208 574 L208 574 L208 596 L-208 596 Z" fill="#1B1D20" {...KS} />
+          <path d={TORSO_B} fill={MAX.jacket} {...K} />
+          <path d="M-214 560 C-120 574 120 574 214 560 L214 590 C120 604 -120 604 -214 590 Z" fill={MAX.jacketDk} {...KS} />
+          <path d="M0 240 L0 590 M-200 330 C-180 400 -176 470 -184 540 M200 330 C180 400 176 470 184 540 M-120 420 C-60 440 60 440 120 420" {...FOLD} />
+        </g>
+      )}
       <g transform={`scale(1 ${br})`}>
         <path d="M-150 70 C-140 0 -90 -20 0 -24 C90 -20 140 0 150 70 Z" fill={MAX.hood} {...K} />
         <path d={BACK} fill={MAX.jacket} {...K} />
@@ -518,9 +532,13 @@ export const MaxBack: React.FC<{ t: number; light?: Light }> = ({ t, light = {} 
         <path d="M-40 60 C-20 66 20 66 40 60" {...FOLD} />
       </g>
       <g clipPath={`url(#b${id})`}>
-        <g transform={`scale(${side} 1)`}><Shade o={light.shade ?? 0.68} y0={-320} y1={300} /></g>
-        {light.rim && <g transform={`scale(${side} 1)`}><path d="M260 260 C250 120 200 70 110 52 C60 44 40 30 40 0" fill="none" stroke={light.rim} strokeWidth={8} vectorEffect={NS} /></g>}
+        <g transform={`scale(${side} 1)`}><Shade o={light.shade ?? 0.68} y0={-320} y1={full ? 840 : 300} /></g>
+        {light.rim && <g transform={`scale(${side} 1)`}><path d={"M260 260 C250 120 200 70 110 52 C60 44 40 30 40 0" + (full ? " M252 220 C248 340 232 460 214 590 M206 576 C214 640 218 700 216 820" : "")} fill="none" stroke={light.rim} strokeWidth={8} vectorEffect={NS} /></g>}
       </g>
+      {full && (
+        <Limb a={[-200, 80]} b={[-238, 330]} c={[-228, 560]} w={[92, 82, 66]} color={MAX.jacket} dark={side === 1 ? 0.62 : 1} cuff={MAX.jacketDk} endRot={4}
+          end={<MaxHand type="flat" dark={side === 1 ? 0.62 : 1} s={0.8} />} />
+      )}
     </g>
   );
 };

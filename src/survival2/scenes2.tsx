@@ -1,7 +1,7 @@
 import React from "react";
 import { MaxBack, MaxBust, MaxCharacter, MaxHand, Limb, MAX, K, KS, KL, RIM_COLD, RIM_WARM } from "../components/art/Max";
 import { FONT } from "../components/art/UI";
-import { Palm, JungleWall, Pebbles, Shell, Coconut, Driftwood, Crab, Tent, Footprints, ForegroundLeaves, Leaf, G } from "./jungle";
+import { Palm, JungleWall, Pebbles, Shell, Coconut, Driftwood, Crab, Tent, Footprints, ForegroundLeaves, Leaf, Bushes, G } from "./jungle";
 import { C, Callout, Cell, Draw, Drop, Fly, Grub, Hatch, KidneySection, Label, Rat, RottenMeat, Ruler, Stamp, Thermometer, VMark, ViperBody, ViperHead, XMark } from "./fauna";
 // SURVIVAL2 v2 — сцены по PRODUCTION_JOURNAL.md. Каждая сцена: t (с от начала бита), k (0..1), len.
 export type SP = { t: number; k: number; len: number };
@@ -209,9 +209,26 @@ export const S1: React.FC<SP> = ({ t }) => {
     <defs><linearGradient id="sky1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#151A1F" /><stop offset="0.6" stopColor="#3A3A3A" /><stop offset="0.9" stopColor="#8A5A3A" /></linearGradient></defs>
     <path d="M80 430 C260 420 420 426 560 436 M620 500 C760 492 900 498 1010 508 M140 580 C300 572 420 576 520 586" stroke="rgba(214,170,130,0.22)" strokeWidth={14} strokeLinecap="round" fill="none" />
   </>);
+  const pitRing = (cx: number, cy: number, r: number, key: string) => Array.from({ length: 10 }, (_, i) => <ellipse key={key + i} cx={cx + Math.cos((i / 10) * Math.PI * 2) * r} cy={cy + Math.sin((i / 10) * Math.PI * 2) * r * 0.26} rx={r * 0.2} ry={r * 0.13} fill={i % 2 ? "#6B6660" : "#55514B"} stroke={INKC} strokeWidth={1.6} />);
+  const JungleBg = ({ seed, y1, near, tt }: { seed: number; y1: number; near: number; tt: number }) => (<>
+    <defs><linearGradient id={`jb${seed}`} x1="0" y1="0" x2="0" y2={y1} gradientUnits="userSpaceOnUse"><stop offset="0" stopColor="#0B100B" /><stop offset="1" stopColor="#1C281C" /></linearGradient></defs>
+    <path d={`M-40 -40 L1120 -40 L1120 ${y1 + 40} L-40 ${y1 + 40} Z`} fill={`url(#jb${seed})`} />
+    {/* дальний ярус в дымке */}
+    <JungleWall y0={60} y1={near - 40} t={tt} seed={seed} />
+    <path d={`M-40 0 L1120 0 L1120 ${near} L-40 ${near} Z`} fill="#6E7E74" opacity={0.2} />
+    {/* лучи сквозь кроны */}
+    <path d="M300 0 L380 0 L560 900 L420 900 Z M640 0 L690 0 L820 820 L740 820 Z" fill="#D8C9A0" opacity={0.05} />
+    {/* средний ярус: стволы пальм */}
+    {[[120, -20, 1], [430, 30, 2], [700, -40, 3], [980, 20, 4]].map(([x, l, sd]) => <Palm key={sd} x={x} y={near + 120} h={near - 120} lean={l} t={tt} seed={seed + sd} c="#1C281A" trunk="#2A2118" fs={0.45} />)}
+    <path d={`M-40 0 L1120 0 L1120 ${near + 140} L-40 ${near + 140} Z`} fill="#4E5E54" opacity={0.1} />
+    {/* ближний ярус */}
+    <JungleWall y0={near - 120} y1={y1} t={tt} seed={seed + 7} light="rgba(245,158,11,0.55)" />
+    <path d="M-40 -40 L1120 -40 L1120 260 L-40 260 Z" fill="url(#topDk)" />
+    <defs><linearGradient id="topDk" x1="0" y1="-40" x2="0" y2="260" gradientUnits="userSpaceOnUse"><stop offset="0" stopColor="#07090B" stopOpacity={0.9} /><stop offset="1" stopColor="#07090B" stopOpacity={0} /></linearGradient></defs>
+  </>);
   if (shot === 0) {
-    const push = 1 + 0.05 * clamp(t / 1.2);
-    const BEACH = "M-20 1110 C260 1086 620 1094 1100 1124 L1100 1700 L-20 1700 Z";
+    const push = 1 + 0.04 * clamp(t / 1.2);
+    const BEACH = "M-40 1110 C260 1086 620 1094 1120 1124 L1120 1960 L-40 1960 Z";
     return (<>
       <Svg>
         <g transform={`translate(540 1150) scale(${push}) translate(-540 -1150)`}>
@@ -219,66 +236,57 @@ export const S1: React.FC<SP> = ({ t }) => {
           <path d="M20 822 C70 796 140 790 200 810 C230 806 262 812 290 822 Z" fill="#59626A" opacity={0.75} />
           <Sea t={t} y={822} sunX={790} bottom={1130} />
           <Boat x={640 + boat * 360} y={900} s={0.72 - 0.28 * boat} t={t} />
-          <path d="M-20 1124 C260 1100 620 1108 1100 1138 L1100 1150 L-20 1150 Z" fill="#4E3F2B" opacity={0.8} />
-          <Sand d={BEACH} id="a" y0={1086} y1={1700} seed={3} />
+          <path d="M-40 1124 C260 1100 620 1108 1120 1138 L1120 1150 L-40 1150 Z" fill="#4E3F2B" opacity={0.8} />
+          <Sand d={BEACH} id="a" y0={1086} y1={1960} n={520} seed={3} />
           <Foam y={1112} t={t} />
           <Foam y={1128} t={t + 1} amp={4} o={0.4} />
-          <Footprints pts={[[560, 1520], [540, 1470], [552, 1420], [532, 1380], [545, 1340]]} s={1.3} />
-          <Pebbles x={640} y={1300} w={260} n={12} seed={4} light={RIM_WARM} />
-          <Pebbles x={60} y={1250} w={200} n={9} seed={9} light={RIM_WARM} />
-          <Shell x={760} y={1350} s={1.2} rot={20} /><Shell x={250} y={1320} s={1} rot={-30} />
-          <Driftwood x={860} y={1250} s={0.9} rot={-6} />
-          <Coconut x={180} y={1380} r={22} />
-          <Palm x={-20} y={1560} h={1100} lean={120} t={t} seed={1} c="#1F2A1A" trunk="#2E241A" rim={RIM_WARM} fs={0.42} />
-          <Palm x={1100} y={1480} h={940} lean={-110} t={t} seed={5} c="#1F2A1A" trunk="#2E241A" fs={0.42} />
-          <ellipse cx={440} cy={1560} rx={160} ry={18} fill="#0B0D10" opacity={0.35} />
-          <g transform="translate(470 1290) scale(1.15)">
-            <MaxBack t={t} light={{ side: 1, rim: RIM_WARM }} />
+          <Pebbles x={60} y={1240} w={220} n={10} seed={9} light={RIM_WARM} />
+          <Shell x={250} y={1300} s={1} rot={-30} /><Shell x={930} y={1330} s={1.1} rot={18} />
+          <Driftwood x={900} y={1200} s={0.7} rot={-6} />
+          <Coconut x={180} y={1350} r={20} />
+          {pitRing(760, 1262, 70, "p")}
+          <Fire x={760} y={1258} t={t} s={0.5} />
+          <FireGlow x={760} y={1200} r={560} t={t} o={0.34} id="a" />
+          <g transform="translate(400 1090) scale(0.84)">
+            <MaxBack t={t} full light={{ side: 1, rim: RIM_WARM }} />
             <Limb a={[180, 70]} b={[246, -8]} c={[128, -118]} w={[92, 82, 66]} color={MAX.jacket} dark={1} cuff={MAX.jacketDk} endRot={-43}
               end={<MaxHand type="grip" dark={0.7} s={0.8} item={<g transform="translate(0 50) rotate(-100) scale(0.8)"><Radio t={t} /></g>} />} />
           </g>
+          <Bushes y={1660} t={t} seed={5} light="rgba(245,158,11,0.5)" />
         </g>
       </Svg>
       <ForegroundLeaves t={t} />
     </>);
   }
   if (shot === 1) {
-    const k = (t - 1.2) / 1.2, zoom = 1.08 - 0.08 * io(k);
-    const ISL = "M40 1050 C70 920 110 760 200 620 C280 500 400 420 540 414 C690 408 820 480 900 610 C970 730 1000 900 1040 1050 Z";
-    const BEACH = "M10 1010 C200 972 880 970 1070 1010 C1100 1100 1090 1200 1060 1250 C800 1272 300 1272 20 1250 C-10 1180 -10 1080 10 1010 Z";
-    const pit = Array.from({ length: 10 }, (_, i) => [430 + Math.cos((i / 10) * Math.PI * 2) * 62, 1160 + Math.sin((i / 10) * Math.PI * 2) * 16] as [number, number]);
+    const k = (t - 1.2) / 1.2, zoom = 1.06 - 0.06 * io(k);
+    const BEACH = "M-40 990 C300 962 780 962 1120 990 L1120 1460 L-40 1460 Z";
     return (<>
       <Svg>
-        <g transform={`translate(540 900) scale(${zoom}) translate(-540 -900)`}>
-          <Sky /><circle cx={900} cy={640} r={40} fill="#E6A45A" opacity={0.85} />
-          <Sea t={t} y={640} sunX={900} bottom={1420} />
-          <defs><clipPath id="islJ"><path d={ISL} /></clipPath></defs>
-          <path d={ISL} fill={G.deep} {...K} />
-          <g clipPath="url(#islJ)">
-            <JungleWall y0={408} y1={1040} t={t} seed={3} light="rgba(245,158,11,0.55)" />
-            <Palm x={260} y={820} h={380} lean={30} t={t} seed={2} c="#24321F" />
-            <Palm x={560} y={700} h={300} lean={-20} t={t} seed={8} c="#2A3A25" />
-            <Palm x={820} y={800} h={400} lean={-50} t={t} seed={4} c="#24321F" />
-            <path d="M-30 372 L1110 372 L1110 1050 L-30 1050 Z" fill="#0B0D10" opacity={0.25} />
-            <path d="M200 620 C280 500 400 420 540 414 C690 408 820 480 900 610" fill="none" stroke={RIM_WARM} strokeWidth={4} opacity={0.6} />
-          </g>
-          <Sand d={BEACH} id="b" y0={966} y1={1272} seed={7} />
-          <Foam y={1252} t={t} />
-          <Foam y={1272} t={t + 2} amp={5} o={0.45} />
-          <Palm x={110} y={1060} h={480} lean={50} t={t} seed={11} c="#2C3B27" rim={RIM_WARM} fs={0.7} />
-          <Palm x={980} y={1040} h={440} lean={-60} t={t} seed={13} c="#2C3B27" fs={0.7} />
-          <Tent x={720} y={1120} s={0.8} t={t} warm="#F59E0B" />
-          <Driftwood x={300} y={1210} s={0.55} rot={4} />
-          <Driftwood x={560} y={1190} s={0.5} rot={-8} />
-          {pit.map(([x, y], i) => <ellipse key={i} cx={x} cy={y} rx={13} ry={8} fill={i % 2 ? "#6B6660" : "#55514B"} stroke={INKC} strokeWidth={1.6} />)}
-          <Fire x={430} y={1156} t={t} s={0.42} />
-          <Pebbles x={80} y={1180} w={180} n={10} seed={21} light="#F5B56A" />
-          <Pebbles x={860} y={1200} w={180} n={8} seed={31} />
-          <Crab x={210} y={1226} s={0.8} t={t} />
-          <Coconut x={560} y={1225} r={14} open /><Coconut x={590} y={1232} r={13} />
-          <Shell x={930} y={1240} s={0.9} rot={15} /><Shell x={140} y={1240} s={0.8} rot={-20} />
-          <Footprints pts={[[480, 1240], [500, 1220], [520, 1200], [560, 1180], [600, 1160]]} />
-          <FireGlow x={430} y={1120} r={420} t={t} o={0.35} id="b" />
+        <g transform={`translate(540 1000) scale(${zoom}) translate(-540 -1000)`}>
+          <JungleBg seed={23} y1={1010} near={640} tt={t} />
+          <Sand d={BEACH} id="b" y0={962} y1={1460} n={460} seed={7} />
+          <path d="M-40 990 C300 962 780 962 1120 990 L1120 1010 C780 984 300 984 -40 1012 Z" fill="#0B0D10" opacity={0.35} />
+          {/* только спереди пляж омывает волна */}
+          <path d={"M-40 1330 " + Array.from({ length: 23 }, (_, i) => `L${(i + 1) * 50 - 40} ${(1330 + 8 * Math.sin(t * 2.6 + i * 0.9)).toFixed(1)}`).join(" ") + " L1120 1960 L-40 1960 Z"} fill="#2F4654" opacity={0.95} />
+          <path d={"M-40 1330 " + Array.from({ length: 23 }, (_, i) => `L${(i + 1) * 50 - 40} ${(1330 + 8 * Math.sin(t * 2.6 + i * 0.9)).toFixed(1)}`).join(" ") + ""} fill="none" stroke="rgba(236,242,240,0.85)" strokeWidth={6} />
+          <Foam y={1356} t={t + 1} amp={5} o={0.45} />
+          <Tent x={830} y={1040} s={0.6} t={t} warm="#F59E0B" />
+          <Driftwood x={240} y={1060} s={0.45} rot={4} />
+          <Pebbles x={60} y={1080} w={160} n={8} seed={21} light="#F5B56A" />
+          {pitRing(620, 1170, 64, "q")}
+          <Fire x={620} y={1166} t={t} s={0.46} />
+          <MaxCharacter t={t} x={420} y={1180} s={0.3} light={{ side: -1, rim: RIM_COLD }}
+            armL={{ e: [-260, -320], h: [-250, -110], hand: "flat", rot: -20 }} armR={{ e: [260, -310], h: [230, -110], hand: "flat", rot: 20 }}
+            legL={{ k: [-300, 10], a: [70, 50] }} legR={{ k: [300, 10], a: [-60, 70] }}
+            head={{ t, turn: 0.45, look: [0.8, 0.35], lid: 0.45, tired: 0.4, brow: 0.4 }} />
+          <ellipse cx={420} cy={1192} rx={130} ry={14} fill="#0B0D10" opacity={0.3} />
+          <Crab x={190} y={1270} s={0.75} t={t} />
+          <Coconut x={760} y={1250} r={14} open /><Coconut x={790} y={1258} r={13} />
+          <Shell x={930} y={1290} s={0.9} rot={15} /><Shell x={110} y={1300} s={0.8} rot={-20} />
+          <Pebbles x={860} y={1180} w={180} n={8} seed={31} />
+          <Footprints pts={[[470, 1320], [480, 1290], [470, 1260], [478, 1230], [466, 1205]]} />
+          <FireGlow x={620} y={1120} r={620} t={t} o={0.36} id="b" />
         </g>
         <XMark x={190} y={340} s={80} k={seg(t, 1.25, 1.42)} />
         <Label x={190} y={450} text="ЕДА" size={54} color={C.white} o={clamp((t - 1.3) * 6)} />
@@ -288,34 +296,35 @@ export const S1: React.FC<SP> = ({ t }) => {
       <Foreground kind="grass" t={t} />
     </>);
   }
-  const k = t - 2.4, push = 1 + 0.08 * clamp(k / 2.65);
+  const k = t - 2.4, push = 1 + 0.06 * clamp(k / 2.65);
   const days = Math.min(7, Math.floor(seg(t, 2.42, 3.0, 0, 7.99)));
   const tallyO = 1 - seg(t, 3.5, 3.8);
-  // просвет в джунглях с рваным «лиственным» краем (зубцы-листья заходят внутрь просвета)
-  const WN = 26, wp = Array.from({ length: WN + 1 }, (_, i) => { const a = Math.PI * (0.5 + i / WN); return [960 + Math.cos(a) * 170, 770 - Math.sin(a) * 220] as [number, number]; });
-  const WIN_HOLE = `M1120 550 L${wp[0][0]} 550 ` + wp.slice(1).map((p, i) => { const q = wp[i], mx = (p[0] + q[0]) / 2, my = (p[1] + q[1]) / 2, dx = 960 - mx, dy = 770 - my, l = Math.hypot(dx, dy) || 1, d = 18 + rnd(i + 80) * 22; return `Q${(mx + (dx / l) * d).toFixed(1)} ${(my + (dy / l) * d).toFixed(1)} ${p[0].toFixed(1)} ${p[1].toFixed(1)}`; }).join(" ") + " L1120 990 Z";
-  const WIN = "M-40 300 L1120 300 L1120 1500 L-40 1500 Z " + WIN_HOLE;
+  const pov = seg(t, 2.4, 5.05);
   return (<>
     <Svg>
-      <g transform={`translate(540 950) scale(${push}) translate(-540 -950)`}>
-        <Sky /><circle cx={980} cy={760} r={40} fill="#E6A45A" opacity={0.8} />
-        <Sea t={t} y={770} sunX={980} bottom={1100} />
-        <Boat x={860 + boat * 260} y={820} s={0.34 - 0.1 * boat} t={t} />
-        <defs><clipPath id="win1"><path d={WIN} clipRule="evenodd" /></clipPath></defs>
-        <g clipPath="url(#win1)">
-          <path d={WIN} fill={G.deep} fillRule="evenodd" />
-          <JungleWall y0={330} y1={1300} t={t} seed={17} light="rgba(245,158,11,0.6)" />
-          <Palm x={120} y={1300} h={760} lean={40} t={t} seed={19} c="#22301E" />
-          <path d="M-40 300 L1120 300 L1120 1500 L-40 1500 Z" fill="#0B0D10" opacity={0.22} />
+      <g transform={`translate(540 1000) scale(${push}) translate(-540 -1000)`}>
+        <JungleBg seed={41} y1={1300} near={760} tt={t} />
+        <path d="M-40 1300 C300 1280 760 1286 1120 1310 L1120 1600 L-40 1600 Z" fill="#14110C" />
+        <g transform="translate(540 1010) scale(1.5)">
+          <MaxBust head={{ t, turn: 0.3, look: [0.7, -0.25], lid: 0.42, brow: seg(t, 3.9, 4.5, 0.5, 1) }} light={{ side: 1, rim: RIM_COLD }} />
         </g>
-        <path d={WIN_HOLE} fill="none" stroke="#141C14" strokeWidth={5} />
-        <path d="M-40 1250 C300 1230 700 1236 1120 1260 L1120 1500 L-40 1500 Z" fill="#3A3022" {...KL} />
-        <Pebbles x={600} y={1262} w={300} n={10} seed={41} light="#F5B56A" />
-        <g transform="translate(430 900) scale(1.62)">
-          <MaxBust head={{ t, turn: 0.45, look: [0.9, 0.05], lid: 0.4, brow: seg(t, 3.9, 4.5, 0.5, 1) }} light={{ side: 1, rim: RIM_COLD }} />
-        </g>
-        <Fire x={90} y={1340} t={t} s={0.62} />
-        <FireGlow x={120} y={1260} r={900} t={t} o={0.38} id="c" />
+        <Bushes y={1500} t={t} seed={13} light="rgba(245,158,11,0.55)" dark={0.2} />
+        {pitRing(150, 1452, 80, "c")}
+        <Fire x={150} y={1446} t={t} s={0.6} />
+        <FireGlow x={170} y={1330} r={950} t={t} o={0.38} id="c" />
+      </g>
+      {/* кадр от первого лица: катер уходит всё дальше */}
+      <g>
+        <rect x={612} y={322} width={406} height={276} rx={16} fill="#07090B" />
+        <svg x={620} y={330} width={390} height={260} viewBox="0 640 1080 720" preserveAspectRatio="xMidYMid slice">
+          <Sky /><circle cx={820} cy={860} r={46} fill="#E6A45A" opacity={0.9} />
+          <Sea t={t} y={880} sunX={820} bottom={1400} />
+          <Boat x={420 + pov * 260} y={1180 - pov * 270} s={1.1 - 0.95 * pov} t={t} />
+          <path d={"M0 1300 " + Array.from({ length: 23 }, (_, i) => `L${(i + 1) * 50} ${(1300 + 10 * Math.sin(t * 2.6 + i)).toFixed(1)}`).join(" ") + " L1080 1400 L0 1400 Z"} fill="#9C845A" />
+        </svg>
+        <rect x={620} y={330} width={390} height={260} rx={10} fill="none" stroke={C.white} strokeWidth={4} />
+        <circle cx={648} cy={358} r={8} fill={C.red} opacity={Math.floor(t * 2) % 2 ? 1 : 0.3} />
+        <text x={664} y={367} fontFamily={FONT} fontWeight={800} fontSize={26} fill={C.white}>POV</text>
       </g>
       <g opacity={tallyO}>
         {Array.from({ length: days }, (_, i) => i < 4 || i > 4
@@ -323,7 +332,7 @@ export const S1: React.FC<SP> = ({ t }) => {
           : <path key={i} d="M58 462 L176 414" stroke={C.white} strokeWidth={10} strokeLinecap="round" />)}
         <Label x={160} y={560} text="7 ДНЕЙ" size={50} color={C.red} o={clamp((t - 2.6) * 5)} />
       </g>
-      <Money k={seg(t, 3.55, 3.9)} y={470} />
+      <Money k={seg(t, 3.55, 3.9)} y={650} />
     </Svg>
     <ForegroundLeaves t={t} />
   </>);

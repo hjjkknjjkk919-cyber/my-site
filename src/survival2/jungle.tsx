@@ -217,3 +217,13 @@ export const ForegroundLeaves: React.FC<{ t?: number }> = ({ t = 0 }) => (
     </svg>
   </div>
 );
+
+/** Чёткие кусты переднего плана от y до низа кадра: листья, папоротники, травинки; кромка подсвечена. */
+export const Bushes: React.FC<{ y: number; t?: number; seed?: number; light?: string; dark?: number }> = ({ y, t = 0, seed = 0, light, dark = 0.35 }) => (
+  <g>
+    <path d={`M-40 1960 L-40 ${y + 60} ` + Array.from({ length: 12 }, (_, i) => `Q${i * 100 + 50} ${y - 40 - rnd(seed + i) * 60} ${i * 100 + 100} ${y + 30 + rnd(seed + i + 4) * 30}`).join(" ") + " L1120 1960 Z"} fill="#121A11" stroke={INK} strokeWidth={2.5} />
+    {Array.from({ length: 22 }, (_, i) => { const x = rnd(seed + i * 3) * 1100 - 10, yy = y + 40 + rnd(seed + i * 5) * 160; return <Leaf key={i} x={x} y={yy} len={110 + rnd(seed + i) * 120} rot={-70 + rnd(seed + i + 1) * 140 + Math.sin(t * 1.1 + i) * 2} c={i % 3 ? "#22301F" : "#2E3F27"} split={i % 5 === 0} edge={light} />; })}
+    {Array.from({ length: 4 }, (_, i) => <Fern key={i} x={80 + i * 300 + rnd(seed + i + 9) * 80} y={y + 120} s={0.9} c="#2A3A24" seed={seed + i * 11} />)}
+    {Array.from({ length: 40 }, (_, i) => { const x = rnd(seed + i + 200) * 1080, h = 50 + rnd(seed + i + 300) * 90; return <path key={i} d={`M${x} ${y + 140} q${6 + Math.sin(t + i) * 4} ${-h / 2} ${14 + Math.sin(t * 1.3 + i) * 6} ${-h}`} stroke="#3B4A2C" strokeWidth={3} fill="none" strokeLinecap="round" />; })}
+  </g>
+);
