@@ -1137,36 +1137,146 @@ export const S7: React.FC<SP> = ({ t }) => {
     </PaperCard>
   </g></Svg>);
 };
-// 8. Древесные ✅ vs падаль ❌
+// 8. Древесные ✅ vs падаль ❌ — 9 картинок: правило → падаль с опарышами → токсины → древесная личинка → оторви голову → на прутик → угли → жар → паразиты
+const Nematode: React.FC<{ x: number; y: number; s?: number; t: number; dead?: number }> = ({ x, y, s = 1, t, dead = 0 }) => {
+  const a = (1 - dead) * 14;
+  const d = Array.from({ length: 13 }, (_, i) => `${i ? "L" : "M"}${-120 + i * 20} ${Math.sin(t * 5 + i * 0.9) * a + (dead ? (i - 6) * (i - 6) * 0.6 : 0)}`).join(" ");
+  return <g transform={`translate(${x} ${y}) scale(${s})`}>
+    <path d={d} fill="none" stroke={INKC} strokeWidth={16} strokeLinecap="round" strokeLinejoin="round" />
+    <path d={d} fill="none" stroke={dead ? "#B9A58A" : "#E8D9C0"} strokeWidth={10} strokeLinecap="round" strokeLinejoin="round" />
+    <circle cx={120} cy={Math.sin(t * 5 + 12 * 0.9) * a + (dead ? 36 * 0.6 : 0)} r={2.5} fill={INKC} />
+  </g>;
+};
+const Coals: React.FC<{ t: number; y: number }> = ({ t, y }) => (
+  <g>
+    <ellipse cx={540} cy={y + 30} rx={520} ry={120} fill="#1A1210" />
+    {Array.from({ length: 26 }, (_, i) => { const x = 80 + (i % 13) * 76 + rnd(i + 200) * 30, yy = y + (i < 13 ? 0 : 60) + rnd(i + 201) * 20, g = 0.6 + 0.4 * Math.sin(t * 3 + i);
+      return <g key={i}><ellipse cx={x} cy={yy} rx={40 + rnd(i) * 14} ry={22} fill="#2A1A14" stroke={INKC} strokeWidth={2} />
+        <path d={`M${x - 26} ${yy} q10 -10 22 -2 q10 8 26 -4`} fill="none" stroke={i % 3 ? "#F59E0B" : "#E2622A"} strokeWidth={5} opacity={g} /></g>; })}
+  </g>
+);
+const Skewer: React.FC<{ t: number; cook: number; y: number }> = ({ t, cook, y }) => (
+  <g>
+    {[150, 930].map((x, i) => <g key={i}><path d={`M${x} ${y + 260} L${x} ${y + 10} M${x} ${y + 40} L${x - 34} ${y - 30} M${x} ${y + 40} L${x + 34} ${y - 30}`} fill="none" stroke="#5A3F28" strokeWidth={22} strokeLinecap="round" /><path d={`M${x} ${y + 260} L${x} ${y + 10}`} stroke="rgba(0,0,0,0.3)" strokeWidth={8} /></g>)}
+    <path d={`M60 ${y + 6} L1020 ${y - 14}`} stroke="#7A5634" strokeWidth={16} strokeLinecap="round" />
+    {[0, 1, 2, 3].map((i) => <g key={i} transform={`translate(${300 + i * 160} ${y - 4 - i * 3}) rotate(${-2 + Math.sin(t * 2 + i) * 2}) scale(1.9)`}><Grub s={1} head={false} cooked={cook} /></g>)}
+  </g>
+);
 export const S8: React.FC<SP> = ({ t }) => {
-  const split = seg(t, 0, 0.6), head = seg(t, 3.4, 4.2), skew = seg(t, 4.6, 5.4), cook = seg(t, 5.4, 8.4);
-  return (
-    <Svg>
-      <Draw d="M540 380 L540 1280" p={split} w={4} />
-      <Label x={290} y={440} text="древесные" size={42} color={C.green} />
-      <Label x={800} y={440} text="падаль" size={42} color={C.red} />
-      <g transform="translate(800 760)"><RottenMeat s={1.05} /></g>
-      {Array.from({ length: 5 }, (_, i) => { const a = t * (1.6 + i * 0.3) + i * 1.3; return <Fly key={i} x={800 + Math.cos(a) * (150 + i * 8)} y={650 + Math.sin(a * 1.2) * 70} t={t} s={1.1} />; })}
-      <Stamp x={800} y={1010} text="БИОТОКСИНЫ" k={seg(t, 1.4, 1.8)} size={40} />
-      {/* слева: 1) оторви голову 2) обжарь */}
-      <Label x={110} y={560} text="1. оторви голову" size={28} anchor="start" o={seg(t, 2.8, 3.2)} />
-      <g transform={`translate(290 ${lerp(720, 640, skew)})`} opacity={1 - skew * 0}>
-        {skew < 0.99 && <g><Grub s={1.6} head={false} wiggle={Math.sin(t * 4)} cooked={0} />
-          <g transform={`translate(${lerp(-72, -150, head)} ${lerp(-14, 40, head)}) rotate(${head * 60})`}><path d="M-14 -8 C-12 -18 10 -18 14 -8 C16 6 8 14 0 14 C-8 14 -16 6 -14 -8 Z" fill="#6B4A2A" {...KS} transform="scale(1.6)" /></g>
-          <path d="M-90 -60 L-50 40" stroke={C.red} strokeWidth={4} strokeDasharray="10 8" opacity={seg(t, 2.9, 3.3) * (1 - head)} /></g>}
-      </g>
-      <Label x={110} y={900} text="2. обжарь на углях" size={28} anchor="start" o={skew} />
-      <g transform="translate(290 1060)" opacity={skew}>
-        <path d="M-210 -40 L210 -70" stroke="#6B4A2D" strokeWidth={12} strokeLinecap="round" />
-        <g transform="translate(0 -60) rotate(-4)"><Grub s={1.1} head={false} cooked={cook} /></g>
-        <path d="M-140 70 C-120 40 120 40 140 70 Z" fill="#3a2a20" {...K} />
-        {Array.from({ length: 9 }, (_, i) => <path key={i} d={`M${-120 + i * 30} 64 C${-126 + i * 30} 52 ${-108 + i * 30} 46 ${-104 + i * 30} 58 Z`} fill={i % 2 ? "#E2622A" : C.amber} stroke={INKC} strokeWidth={1.5} />)}
-        {Array.from({ length: 4 }, (_, i) => <path key={i} d={`M${-60 + i * 40} 40 q-10 -24 4 -40`} fill="none" stroke="rgba(26,24,23,0.35)" strokeWidth={3} transform={`translate(0 ${-((t * 30 + i * 10) % 30)})`} />)}
-      </g>
-      <VMark x={460} y={1180} s={70} k={seg(t, 8.0, 8.5)} />
+  const shot = Math.min(8, Math.floor(t)), f = clamp(t - shot);
+  const push = (cy: number, a = 0.04) => `translate(540 ${cy}) scale(${1 + a * f}) translate(-540 -${cy})`;
+  if (shot === 0) return (
+    <Paper f={f}>
+      <Label x={540} y={420} text="главное правило" size={56} color={C.red} />
+      <Draw d="M260 450 C420 462 660 456 820 446" p={seg(t, 0.2, 0.6)} w={6} c={C.red} len={600} />
+      <Draw d="M540 520 L540 1260" p={seg(t, 0.3, 0.8)} w={4} len={760} />
+      <Label x={300} y={600} text="древесные" size={42} color={C.green} o={seg(t, 0.4, 0.7)} />
+      <Label x={790} y={600} text="падаль" size={42} color={C.red} o={seg(t, 0.5, 0.8)} />
+      <g transform="translate(300 860) rotate(-10) scale(2.2)" opacity={seg(t, 0.5, 0.8)}><Grub s={1} wiggle={Math.sin(t * 4)} /></g>
+      <g transform="translate(790 860) scale(0.8)" opacity={seg(t, 0.6, 0.9)}><RottenMeat s={1} /></g>
+      <VMark x={300} y={1120} s={90} k={seg(t, 0.7, 0.95)} />
+      <XMark x={790} y={1120} s={90} k={seg(t, 0.75, 1.0)} />
+    </Paper>
+  );
+  if (shot === 1) return (<>
+    <BlurForest t={t} seed={85} px={10} />
+    <Svg><g transform={push(1000)}>
+      <path d="M0 1050 C300 1020 760 1030 1080 1060 L1080 1920 L0 1920 Z" fill="#101612" />
+      <g transform="translate(540 1080) scale(2.6)"><RottenMeat s={1} /></g>
+      {Array.from({ length: 14 }, (_, i) => <g key={i} transform={`translate(${330 + (i % 7) * 70 + rnd(i + 210) * 20} ${980 + Math.floor(i / 7) * 120 + rnd(i + 211) * 30}) rotate(${rnd(i + 212) * 360}) scale(0.8)`}><Grub s={1} wiggle={Math.sin(t * 8 + i)} /></g>)}
+      {Array.from({ length: 7 }, (_, i) => { const a = t * (1.8 + i * 0.3) + i * 1.3; return <Fly key={i} x={540 + Math.cos(a) * (300 + i * 12)} y={820 + Math.sin(a * 1.2) * 120} t={t} s={2} />; })}
+      <path d="M260 700 q20 -40 0 -80 M540 660 q-20 -40 0 -80 M800 700 q20 -40 0 -80" fill="none" stroke="#7FA35A" strokeWidth={6} opacity={0.6} transform={`translate(0 ${-20 * f})`} />
+      <ArmIn from={[1080, 1990]} to={[820 - 40 * io(f), 1460 - 60 * io(f)]} hand="flat" s={1.8} dark={0.35} />
+    </g>
+    <XMark x={540} y={1000} s={300} k={seg(t, 1.5, 1.75)} />
     </Svg>
+  </>);
+  if (shot === 2) return (
+    <Paper f={f}>
+      <Label x={540} y={370} text="падаль · что внутри" size={30} o={0.6} />
+      <g transform="translate(540 800) scale(1.6)"><RottenMeat s={1} /></g>
+      {Array.from({ length: 5 }, (_, i) => { const a = t * (1.6 + i * 0.3) + i * 1.3; return <Fly key={i} x={540 + Math.cos(a) * 300} y={620 + Math.sin(a * 1.2) * 70} t={t} s={1.3} />; })}
+      <Callout x={430} y={760} tx={430} ty={540} text="БОТУЛОТОКСИН" p={seg(t, 2.1, 2.45)} color={C.red} size={32} />
+      <Callout x={650} y={880} tx={720} ty={1080} text="ТРУПНЫЙ ЯД" p={seg(t, 2.3, 2.65)} color={C.red} size={32} />
+      <Stamp x={540} y={1240} text="СМЕРТЕЛЬНО" k={seg(t, 2.55, 2.85)} size={46} />
+    </Paper>
+  );
+  if (shot === 3) return (<>
+    <BlurForest t={t} seed={81} px={10} />
+    <Svg><g transform={push(900, 0.05)}>
+      <path d="M-60 980 C300 950 780 950 1140 980 L1140 1500 C780 1530 300 1530 -60 1500 Z" fill="#3B2C1E" {...KL} />
+      <path d="M100 1020 C380 1000 700 1000 980 1020 L980 1420 C700 1440 380 1440 100 1420 Z" fill="#B58D5E" {...K} />
+      <Hatch d="M100 1020 C380 1000 700 1000 980 1020 L980 1420 C700 1440 380 1440 100 1420 Z" step={12} angle={8} o={0.3} box={[90, 990, 900, 460]} />
+      {Array.from({ length: 6 }, (_, i) => <g key={i} transform={`translate(${220 + i * 130} ${1150 + (i % 2) * 120}) rotate(${i * 50})`}><Grub s={1.2} wiggle={Math.sin(t * 6 + i)} /></g>)}
+      <ForeArm W={[680, 960 - 60 * io(f)]} rot={-12} S={2.2} t={t} item={<g transform="rotate(90) scale(2)"><Grub s={1} wiggle={Math.sin(t * 7)} /></g>} />
+    </g>
+    <VMark x={300} y={640} s={140} k={seg(t, 3.4, 3.65)} />
+    </Svg>
+  </>);
+  if (shot === 4 || shot === 5) {
+    const head = shot === 4 ? seg(t, 4.3, 4.85) : 1, sk = shot === 5 ? seg(t, 5.1, 5.7) : 0;
+    return (
+      <Paper f={f}>
+        <Label x={540} y={370} text={shot === 4 ? "шаг 1 · оторви голову" : "шаг 2 · на прутик"} size={34} />
+        {shot === 4 && <g transform="translate(600 860) scale(1.3)">
+          <Grub s={3.4} head={false} wiggle={Math.sin(t * 4) * (1 - head)} />
+          <g transform={`translate(${lerp(-150, -330, head)} ${lerp(-30, 90, head)}) rotate(${head * 70}) scale(3.4)`}><path d="M-14 -8 C-12 -18 10 -18 14 -8 C16 6 8 14 0 14 C-8 14 -16 6 -14 -8 Z" fill="#6B4A2A" {...KS} /></g>
+          <path d="M-200 -140 L-110 120" stroke={C.red} strokeWidth={6} strokeDasharray="14 10" opacity={1 - head} />
+          <Callout x={-170} y={-20} tx={-60} ty={-260} text="КИШЕЧНИК С ГРЯЗЬЮ" p={seg(t, 4.2, 4.6)} size={28} />
+        </g>}
+        {shot === 4 && <VMark x={820} y={1200} s={90} k={seg(t, 4.75, 4.95)} />}
+        {shot === 5 && <g>
+          <path d={`M140 ${860} L${140 + 820 * sk} ${860 - 40 * sk}`} stroke="#7A5634" strokeWidth={14} strokeLinecap="round" />
+          {[0, 1, 2, 3].map((i) => <g key={i} transform={`translate(${300 + i * 160} ${852 - i * 8}) scale(1.9)`} opacity={sk > (i + 1) / 5 ? 1 : 0.25}><Grub s={1} head={false} /></g>)}
+          <Ruler x={300} y={1100} len={480} label="ПРУТИК ≈ 50 СМ" />
+        </g>}
+      </Paper>
+    );
+  }
+  if (shot === 6) {
+    const cook = 0.2 + 0.5 * f;
+    return (<Svg><g transform={push(1000, 0.05)}>
+      <rect x={0} y={0} width={1080} height={1920} fill="#0B0908" />
+      <BlurForestFlat />
+      <Coals t={t} y={1240} />
+      <FireGlow x={540} y={1240} r={700} t={t} o={0.55} id="b8c" />
+      <Skewer t={t} cook={cook} y={960} />
+      {Array.from({ length: 5 }, (_, i) => { const ph = (t * 0.7 + i * 0.2) % 1; return <path key={i} d={`M${330 + i * 120} ${930 - ph * 300} q-16 -30 0 -60 q16 -30 0 -60`} fill="none" stroke="rgba(220,220,210,0.25)" strokeWidth={8} opacity={1 - ph} />; })}
+      <Embers t={t} x={540} y={1240} w={900} n={30} />
+    </g></Svg>);
+  }
+  if (shot === 7) return (<Svg><g transform={push(900, 0.06)}>
+    <rect x={0} y={0} width={1080} height={1920} fill="#0B0908" />
+    <BlurForestFlat />
+    <Coals t={t} y={1240} />
+    <FireGlow x={540} y={1240} r={700} t={t} o={0.6} id="b8d" />
+    <g transform="translate(540 960) scale(1.5) translate(-540 -960)"><Skewer t={t} cook={0.7 + 0.3 * f} y={960} /></g>
+    <Embers t={t} x={540} y={1240} w={900} n={30} />
+  </g>
+    <VMark x={540} y={560} s={150} k={seg(t, 7.4, 7.7)} />
+  </Svg>);
+  const kill = seg(t, 8.05, 8.5);
+  return (
+    <Paper f={f}>
+      <Label x={540} y={370} text="под лупой · паразиты" size={30} o={0.6} />
+      <circle cx={470} cy={800} r={300} fill="#F4EFE6" stroke={INKC} strokeWidth={14} />
+      <circle cx={470} cy={800} r={300} fill="none" stroke="#8FB3CC" strokeWidth={5} opacity={0.6} />
+      <path d="M680 1010 L860 1190" stroke={INKC} strokeWidth={46} strokeLinecap="round" />
+      <path d="M680 1010 L860 1190" stroke="#6B4A2D" strokeWidth={32} strokeLinecap="round" />
+      <defs><clipPath id="lup"><circle cx={470} cy={800} r={290} /></clipPath></defs>
+      <g clipPath="url(#lup)">
+        <Nematode x={440} y={680} s={1.4} t={t} dead={kill} />
+        <Nematode x={500} y={830} s={1.2} t={t + 1} dead={kill} />
+        <Nematode x={430} y={960} s={1.3} t={t + 2} dead={kill} />
+      </g>
+      <g transform="translate(860 760)"><Thermometer p={0.4 + 0.5 * kill} label="70°C" /></g>
+      <Stamp x={480} y={1250} text="ПАРАЗИТЫ МЕРТВЫ" ok k={seg(t, 8.45, 8.75)} size={36} />
+    </Paper>
   );
 };
+const BlurForestFlat: React.FC = () => (
+  <g opacity={0.35}><DeepRainforestBg y1={1100} t={0} seed={87} warmX={540} /></g>
+);
 // 9. Рука держит крысу за хвост над огнём → стоп-кадр
 export const S9: React.FC<SP> = ({ t, len }) => {
   const fz = len * 0.66;
