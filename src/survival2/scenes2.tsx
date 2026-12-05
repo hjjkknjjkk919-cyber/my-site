@@ -487,7 +487,7 @@ const BlurForest: React.FC<{ t: number; seed: number; px?: number }> = ({ t, see
   </div>
 );
 // 2. ДЕНЬ 2: в тени у джунглей → губы трескаются → подносит бутылку → горлышко у губ (финальный кадр замораживается в бите 3)
-export const S2: React.FC<SP & { frozen?: number }> = ({ t, frozen }) => {
+export const S2: React.FC<SP & { frozen?: number; shut?: boolean }> = ({ t, frozen, shut }) => {
   const tt = frozen ?? t;
   const shot = tt < 1.1 ? 0 : tt < 2.2 ? 1 : tt < 3.3 ? 2 : 3;
   if (shot === 0) {
@@ -561,7 +561,7 @@ export const S2: React.FC<SP & { frozen?: number }> = ({ t, frozen }) => {
       <Svg>
         <g transform={`translate(540 1060) scale(${push}) translate(-540 -1060)`}>
           <g transform={`translate(${540 - 3 * HS} ${1060 - 94 * HS}) scale(${HS})`}>
-            <MaxBust head={{ t: tt, cracked: true, lid: 0.12, squint: 0.05, tired: 0.6, veins: 0.35, sweat: 0.8, look: [-0.05, 0.85], brow: 0.8, mouth: p > 0.9 ? "open" : "closed", lipTremble: 0.4 }} light={DAY_SHADE} />
+            <MaxBust head={{ t: tt, cracked: true, lid: shut ? 1 : 0.12, squint: 0.05, tired: 0.6, veins: 0.35, sweat: 0.8, look: [-0.05, 0.85], brow: 0.8, mouth: p > 0.9 ? "open" : "closed", lipTremble: 0.4 }} light={DAY_SHADE} />
           </g>
           <ForeArm W={W} rot={-th} S={S} t={tt} />
         </g>
@@ -588,7 +588,7 @@ export const S3: React.FC<SP> = ({ t }) => {
     return (
       <>
         <div style={{ position: "absolute", inset: 0, transform: `scale(${z})`, transformOrigin: "50% 42%", filter: "grayscale(0.6) contrast(1.1)" }}>
-          <S2 t={4.3} k={1} len={4.43} frozen={4.3} />
+          <S2 t={4.3} k={1} len={4.43} frozen={4.3} shut />
         </div>
         <Svg grit={false}>
           <g transform={`translate(470 1215) rotate(-7) scale(${1.4 - 0.6 * st})`} opacity={clamp(st * 3)}>
@@ -610,12 +610,14 @@ export const S3: React.FC<SP> = ({ t }) => {
       <Svg>
         <g transform={`translate(540 ${880 - 4 * k}) scale(${1 + 0.03 * k}) translate(-540 -880)`}>
           <g transform={`translate(${540 - 3 * HS} ${880 - 94 * HS}) scale(${HS})`}>
-            <MaxBust head={{ t: t + 4.3, cracked: true, lid: 0.1, squint: 0.1, tired: 0.6, veins: 0.4, sweat: 0.8, look: [0.45, 0.7], brow: 0.95, mouth: "closed", lipTremble: 0.6, gaunt: 0.5 }} light={DAY_SHADE} />
+            <MaxBust head={{ t: t + 4.3, cracked: true, lid: 0, squint: 0, noBlink: true, tired: 0.4, veins: 0.5, sweat: 0.9, look: [0.35, 0.55], brow: -0.9, mouth: "gasp", lipTremble: 0.7, gaunt: 0.5 }} light={DAY_SHADE} />
           </g>
           <ForeArm W={W} rot={rot} S={S} t={t + 4.3} />
         </g>
         <XMark x={bc[0] - 30} y={bc[1]} s={190} k={x} />
       </Svg>
+      {/* красная виньетка шока */}
+      <div style={{ position: "absolute", inset: 0, pointerEvents: "none", opacity: 0.4 + 0.5 * k, background: "radial-gradient(ellipse 78% 62% at 50% 44%, rgba(0,0,0,0) 62%, rgba(150,12,12,0.45) 84%, rgba(90,0,0,0.9) 100%)" }} />
     </>
   );
 };

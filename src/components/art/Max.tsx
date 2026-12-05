@@ -174,7 +174,7 @@ export type HeadProps = {
 /** Рот: открытие o (0..1) — губы, полость, верхние/нижние зубы, язык; grit — сжатые зубы. */
 const Mouth: React.FC<{ o: number; grit?: boolean; cracked?: boolean; trem: number }> = ({ o, grit, cracked, trem }) => {
   const id = useUid();
-  const cw = grit ? 34 : 31 - 4 * o;
+  const cw = grit ? 34 : o > 0.7 ? 19 : 31 - 4 * o; // o > 0.7 — «О» шока
   const top = 92 - 2 * o - (grit ? 2 : 0);
   const bot = 94 + 28 * o + (grit ? 9 : 0) + trem;
   const cav = `M${-cw} 93 C-14 ${top} 14 ${top} ${cw} 93 C16 ${bot + 6} -16 ${bot + 6} ${-cw} 93 Z`;
@@ -212,7 +212,8 @@ export const MaxHead: React.FC<HeadProps> = ({ t, lid = 0.32, squint = 0.15, loo
   const blink = noBlink ? 0 : ph < 0.12 ? Math.sin((ph / 0.12) * Math.PI) : 0; // моргание 120 мс раз в 3.6 с
   const low = Math.max(squint, blink * 0.3);
   // радужка и блик видны всегда, кроме моргания: зазор век ≥ 7 ед.
-  const L = blink > 0.5 ? Math.max(lid, blink * 0.92) : Math.min(Math.max(lid, blink * 0.92), (13 - 9 * low) / 21);
+  // lid ≥ 0.9 — глаза закрыты намеренно (зажмурился)
+  const L = lid >= 0.9 ? 0.92 : blink > 0.5 ? Math.max(lid, blink * 0.92) : Math.min(Math.max(lid, blink * 0.92), (13 - 9 * low) / 21);
   const fx = turn * 14;
   const bIn = brow * 7;
   const browL = `M-66 -36 C-54 -49 -32 -49 -13 ${-38 + bIn} L-14 ${-29 + bIn} C-31 -38 -50 -39 -64 -27 Z`;
@@ -264,6 +265,14 @@ export const MaxHead: React.FC<HeadProps> = ({ t, lid = 0.32, squint = 0.15, loo
       <g transform={`translate(${fx * HW} 0)`}>
         <CharacterEyes cx={-38 * HW} side={-1} lid={L} lower={low} look={look} veins={veins} tired={tired} squash={1 - Math.max(0, turn) * 0.22} />
         <CharacterEyes cx={38 * HW} side={1} lid={L} lower={low} look={look} veins={veins} tired={tired} squash={1 + Math.min(0, turn) * 0.22} />
+
+        {lid >= 0.9 && [-1, 1].map((sd) => <g key={sd} transform={`translate(${sd * 38 * HW} 0)`}>
+          <path d="M-22 1 C-12 -10 10 -11 22 -1 C12 8 -10 9 -22 1 Z" fill={MAX.skin} />
+          <path d="M-22 1 C-12 -10 10 -11 22 -1 C12 8 -10 9 -22 1 Z" fill="#0B0D10" opacity={0.18} />
+          <path d="M-22 0 C-10 7 10 7 22 0" fill="none" stroke="#1A1817" strokeWidth={2.6} strokeLinecap="round" />
+          <path d="M-14 5 l-2 4 M-6 7 l-1 4 M3 7 l1 4 M12 5 l2 4" stroke="#1A1817" strokeWidth={1.4} strokeLinecap="round" />
+          <path d="M-20 -6 C-8 -13 10 -13 20 -6" fill="none" stroke="rgba(0,0,0,0.25)" strokeWidth={1.5} />
+        </g>)}
       </g>
       <g transform={`scale(${HW} 1)`}>
         <g transform={`translate(${fx} 0)`}>
