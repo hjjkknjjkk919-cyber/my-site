@@ -274,6 +274,8 @@ const DetailedIslandPeninsula: React.FC<{ t: number; boat: number; pitRing: (cx:
   const line = (x0: number, x1: number, f: (x: number) => number, n: number): [number, number][] => Array.from({ length: n + 1 }, (_, i) => { const x = x0 + ((x1 - x0) * i) / n; return [x, f(x)]; });
   const farTop = crowns(line(-40, 730, (x) => 330 + Math.pow(Math.max(0, x - 150) / 580, 1.8) * 350 - (x < 150 ? (150 - x) * 0.2 : 0), 16), 26, 900);
   const midTop = crowns(line(-40, 664, (x) => 440 + Math.pow(Math.max(0, x - 120) / 544, 1.7) * 330, 14), 22, 950);
+  const crownPts = line(-40, 748, (x) => 300 + Math.pow(Math.max(0, x - 120) / 628, 1.8) * 470 + 18 * Math.sin(x * 0.05), 30);
+  const forestTop = crownPts.map((p, i) => { if (!i) return `M${p[0]} ${p[1]}`; const q = crownPts[i - 1]; return `Q${((p[0] + q[0]) / 2).toFixed(1)} ${(Math.min(p[1], q[1]) - 14 - rnd(980 + i) * 20).toFixed(1)} ${p[0].toFixed(1)} ${p[1].toFixed(1)}`; }).join(" ");
   return (
     <>
       <defs>
@@ -292,15 +294,28 @@ const DetailedIslandPeninsula: React.FC<{ t: number; boat: number; pitRing: (cx:
       <path d="M0 1000 L1080 1000 L1080 1960 L0 1960 Z" fill="url(#pFront)" />
       {Array.from({ length: 14 }, (_, i) => { const k = (i + 1) / 14, yy = 1150 + 780 * Math.pow(k, 1.7), wl = 40 + 260 * k, off = ((t * (12 + 40 * k) + i * 53) % (wl * 2)) - wl * 2; return <path key={i} d={Array.from({ length: Math.ceil(1200 / (wl * 2)) + 2 }, (_, j) => `M${off + j * wl * 2} ${yy.toFixed(1)} l${wl * (0.5 + 0.4 * rnd(i * 7 + j))} 0`).join(" ")} stroke="rgba(190,210,222,1)" strokeOpacity={0.28 - 0.14 * k} strokeWidth={1.5 + 2.5 * k} strokeLinecap="round" />; })}
       <Boat x={960 + boat * 70} y={H + 6} s={0.1 - 0.03 * boat} t={t} />
-      {/* слой 2: остров — дальний холм в дымке → средний лес (стволы, лианы) → ближний край леса */}
-      <path d={`${farTop} L730 ${H} L-40 ${H} Z`} fill="#0E1A14" opacity={0.5} />
-      <defs><clipPath id="pMid"><path d={`${midTop} L664 780 L-40 780 Z`} /></clipPath></defs>
-      <path d={`${midTop} L664 780 L-40 780 Z`} fill="#122119" />
-      <g clipPath="url(#pMid)">
-        {[[60, 46], [190, 34], [300, 52], [430, 30], [520, 26]].map(([x, w], i) => <BigTrunk key={i} x={x} y0={380} y1={780} w={w} c="#0D1812" seed={70 + i} />)}
-        {[[110, 560], [260, 600], [380, 620], [500, 680]].map(([x, y1], i) => <MossVine key={i} x={x} y0={420} y1={y1} t={t} seed={80 + i} c="#1A2E22" />)}
-        <path d="M-40 380 L700 380 L700 800 L-40 800 Z" fill="#2E4236" opacity={0.12} />
+      {/* слой 2: остров — тот же глубокий лес, что в кадре 3 (DeepRainforestBg), обрезанный по живому рваному силуэту крон */}
+      <defs>
+        <clipPath id="pForest"><path d={`${forestTop} L748 792 L-40 792 Z`} /></clipPath>
+        <radialGradient id="pWarm" cx={470} cy={800} r={330} gradientUnits="userSpaceOnUse"><stop offset="0" stopColor="#4F3017" stopOpacity={0.45} /><stop offset="1" stopColor="#4F3017" stopOpacity={0} /></radialGradient>
+      </defs>
+      <g clipPath="url(#pForest)">
+        <DeepRainforestBg y1={792} t={t} seed={5} warmX={-400} />
+        <rect x={-40} y={300} width={800} height={500} fill="url(#pWarm)" style={{ mixBlendMode: "screen" }} />
       </g>
+      {/* рваный край: кроны, пальмы над лесом, листья на фоне неба */}
+      {crownPts.filter((_, i) => i % 2 === 0).map(([x, y], i) => <g key={i}>
+        <FernFrondNS x={x} y={y + 18} L={70 + rnd(i + 400) * 50} dir={-1} up={0.8} droop={0.7} c="#0F1B14" seed={i + 400} />
+        <FernFrondNS x={x} y={y + 18} L={70 + rnd(i + 410) * 50} dir={1} up={0.8} droop={0.7} c="#0F1B14" seed={i + 410} />
+        <Monstera x={x + 10} y={y + 40} len={60 + rnd(i + 420) * 30} rot={-30 + rnd(i + 421) * 60} c="#10201A" />
+      </g>)}
+      {[[120, 360, 250, 30], [330, 410, 230, -20], [560, 560, 190, 26]].map(([x, top, h, lean], i) => {
+        const cx = x + lean, cy = top - 20;
+        return <g key={i}>
+          <path d={`M${x - 7} ${top + h} Q${x + lean * 0.3} ${top + h * 0.4} ${cx - 4} ${cy} L${cx + 4} ${cy} Q${x + lean * 0.3 + 8} ${top + h * 0.4} ${x + 7} ${top + h} Z`} fill="#16211A" />
+          {[[-1, 0.5, 0.6], [1, 0.45, 0.6], [-1, 0.2, 0.9], [1, 0.25, 0.85], [1, 0.05, 1.1], [-1, 0.75, 0.35]].map(([dir, up, dr], j) => <FernFrondNS key={j} x={cx} y={cy} L={80 + rnd(i * 9 + j) * 30} dir={dir} up={up} droop={dr} c="#121E17" seed={i * 9 + j} />)}
+        </g>;
+      })}
       {/* ближний край леса: папоротник, монстера, пальмы — без обводок */}
       {[[40, 790], [180, 784], [320, 786], [450, 790], [560, 796]].map(([x, y], i) => <g key={i}><FernFrondNS x={x} y={y} L={110} dir={-1} up={0.9} droop={0.6} c="#182B21" seed={i} /><FernFrondNS x={x} y={y} L={110} dir={1} up={0.9} droop={0.6} c="#182B21" seed={i + 5} /><FernFrondNS x={x} y={y} L={90} dir={0.3} up={1.4} droop={0.3} c="#1E3428" seed={i + 9} /></g>)}
       {[[100, 790, -20], [260, 788, 15], [400, 792, -10], [520, 798, 25]].map(([x, y, r], i) => <Monstera key={i} x={x} y={y} len={90} rot={r} c="#182B21" />)}
