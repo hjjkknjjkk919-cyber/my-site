@@ -470,7 +470,7 @@ const Boot: React.FC<{ dark?: number; side?: 1 | -1 }> = ({ dark = 0, side = 1 }
 );
 
 // ---------- тело ----------
-export type Arm = { e: V; h: V; hand?: "grip" | "point" | "flat"; item?: React.ReactNode; rot?: number };
+export type Arm = { e: V; h: V; hand?: "grip" | "point" | "flat"; item?: React.ReactNode; rot?: number; custom?: React.ReactNode; upright?: boolean };
 export type Leg = { k: V; a: V; bare?: boolean; swollen?: number; boot?: boolean; flex?: number };
 export const MaxCharacter: React.FC<{
   t: number; x?: number; y?: number; s?: number; rot?: number;
@@ -509,8 +509,8 @@ export const MaxCharacter: React.FC<{
     </g>
   );
   const arm = (a: Arm, sh: V, dk: number) => (
-    <Limb a={sh} b={a.e} c={a.h} w={[106, 94, 78]} color={MAX.jacket} dark={dk} cuff={MAX.jacketDk} endRot={a.rot ?? 0}
-      end={<MaxHand type={a.hand} item={a.item} dark={dk} />} />
+    <Limb a={sh} b={a.e} c={a.h} w={[106, 94, 78]} color={MAX.jacket} dark={dk} cuff={MAX.jacketDk} endRot={a.upright ? -ang(a.h[0] - a.e[0], a.h[1] - a.e[1]) : (a.rot ?? 0)}
+      end={a.custom ?? <MaxHand type={a.hand} item={a.item} dark={dk} />} />
   );
   return (
     <g transform={`translate(${x} ${y}) rotate(${rot}) scale(${s})`}>

@@ -1,5 +1,5 @@
 import React from "react";
-import { MaxBack, MaxBackWithRadio, CANOPY_LIGHT, MaxBust, MaxCharacter, MaxHand, Limb, MAX, K, KS, KL, RIM_COLD, RIM_WARM } from "../components/art/Max";
+import { MaxBack, MaxBackWithRadio, CANOPY_LIGHT, RadioHand, MaxBust, MaxCharacter, MaxHand, Limb, MAX, K, KS, KL, RIM_COLD, RIM_WARM } from "../components/art/Max";
 import { FONT } from "../components/art/UI";
 import { Palm, JungleWall, Pebbles, Shell, Coconut, Driftwood, Crab, Tent, Footprints, ForegroundLeaves, Leaf, Bushes, G, DeepRainforestBg, ForestFloorCamp, BigTrunk, Monstera, BananaLeaf, FernFrondNS, MossVine } from "./jungle";
 import { C, Callout, Cell, Draw, Drop, Fly, Grub, Hatch, KidneySection, Label, Rat, RottenMeat, Ruler, Stamp, Thermometer, VMark, ViperBody, ViperHead, XMark } from "./fauna";
@@ -461,32 +461,118 @@ export const S1: React.FC<SP> = ({ t }) => {
     </Svg>
   </>);
 };
-// 2. ECU: пересохшие губы, бутылка поднимается к губам (глаза открыты)
+/** Двухзвенная IK: локоть по длинам сегментов, наружу (+x). Сгиб не больше 115° при |a−c| ≥ 1.07·L. */
+const ik = (a: [number, number], c: [number, number], L = 250): [number, number] => {
+  const dx = c[0] - a[0], dy = c[1] - a[1], d = Math.min(Math.hypot(dx, dy), 2 * L - 1), mx = a[0] + dx / 2, my = a[1] + dy / 2;
+  const h = Math.sqrt(Math.max(0, L * L - (d / 2) * (d / 2))), n = Math.hypot(dx, dy) || 1;
+  const p1: [number, number] = [mx + (dy / n) * h, my - (dx / n) * h], p2: [number, number] = [mx - (dy / n) * h, my + (dx / n) * h];
+  return p1[0] > p2[0] ? p1 : p2;
+};
+const DAY_SHADE = { side: 1 as const, top: true, rim: null };
+/** Дневные лучи сквозь кроны и жар. */
+const SunShafts: React.FC<{ t: number; o?: number }> = ({ t, o = 1 }) => (
+  <g style={{ mixBlendMode: "screen" }} opacity={o}>
+    <path d="M760 -40 L860 -40 L560 1500 L380 1500 Z M940 -40 L990 -40 L820 1300 L720 1300 Z M560 -40 L590 -40 L300 1200 L240 1200 Z" fill="#F4E2B0" opacity={0.09 + 0.02 * Math.sin(t * 1.3)} />
+    {Array.from({ length: 14 }, (_, i) => { const ph = (t * 0.15 + rnd(i + 900)) % 1; return <circle key={i} cx={420 + rnd(i + 901) * 500 + Math.sin(t + i) * 12} cy={200 + ph * 1100} r={2 + rnd(i + 902) * 2} fill="#F4E2B0" opacity={0.5 * (1 - ph)} />; })}
+  </g>
+);
+/** Размытый лесной фон для крупных планов. */
+const BlurForest: React.FC<{ t: number; seed: number; px?: number }> = ({ t, seed, px = 7 }) => (
+  <div style={{ position: "absolute", inset: 0, filter: `blur(${px}px)` }}>
+    <svg viewBox="0 0 1080 1920" width={1080} height={1920}>
+      <DeepRainforestBg y1={1500} t={t} seed={seed} warmX={-400} />
+      <ForestFloorCamp y0={1420} warmX={-400} seed={seed} />
+      <SunShafts t={t} />
+    </svg>
+  </div>
+);
+// 2. ДЕНЬ 2: в тени у джунглей → губы трескаются → подносит бутылку → горлышко у губ (финальный кадр замораживается в бите 3)
 export const S2: React.FC<SP & { frozen?: number }> = ({ t, frozen }) => {
   const tt = frozen ?? t;
-  const p = seg(tt, 0.4, 3.2);
-  const push = 1 + 0.05 * clamp(tt / 4.4);
-  const th = 55 * p; // наклон бутылки
-  const dir: [number, number] = [Math.sin((th * Math.PI) / 180), Math.cos((th * Math.PI) / 180)];
-  const cap: [number, number] = [548, 1084 + 520 * (1 - p)]; // горлышко идёт к губам снизу
-  const BS = 1.8, GRIP = 250; // масштаб бутылки, хват от горлышка
-  const G: [number, number] = [cap[0] + dir[0] * GRIP * BS, cap[1] + dir[1] * GRIP * BS];
-  const from: [number, number] = [1100, 1820];
-  const aArm = (Math.atan2(-(G[0] - from[0]), G[1] - from[1]) * 180) / Math.PI;
-  const S = 1.5;
-  const W: [number, number] = [G[0] + Math.sin((aArm * Math.PI) / 180) * 50 * S, G[1] - Math.cos((aArm * Math.PI) / 180) * 50 * S];
-  const item = <g transform={`translate(0 50) rotate(${-th - aArm}) scale(${BS / S}) translate(0 ${150 - GRIP})`}><Bottle t={tt} /></g>;
+  const shot = tt < 1.1 ? 0 : tt < 2.2 ? 1 : tt < 3.3 ? 2 : 3;
+  if (shot === 0) {
+    const push = 1 + 0.04 * clamp(tt / 1.1);
+    return (<>
+      <Svg>
+        <g transform={`translate(540 1100) scale(${push}) translate(-540 -1100)`}>
+          <DeepRainforestBg y1={1240} t={tt} seed={51} warmX={-400} />
+          <ForestFloorCamp y0={1180} warmX={-400} seed={5} />
+          {/* потухший костёр: угли, пепел, дымок */}
+          {Array.from({ length: 10 }, (_, i) => <ellipse key={i} cx={250 + Math.cos((i / 10) * Math.PI * 2) * 70} cy={1300 + Math.sin((i / 10) * Math.PI * 2) * 18} rx={14} ry={9} fill={i % 2 ? "#4A4844" : "#3A3834"} />)}
+          <ellipse cx={250} cy={1300} rx={56} ry={14} fill="#2A2724" />
+          {[-30, 0, 26].map((x, i) => <path key={i} d={`M${220 + x} 1300 L${280 + x} 1290`} stroke="#1A1612" strokeWidth={9} strokeLinecap="round" />)}
+          <path d={`M250 1290 C${236 + Math.sin(tt * 2) * 10} 1220 ${266 + Math.sin(tt * 2.4) * 12} 1160 ${246 + Math.sin(tt * 1.7) * 14} 1080`} fill="none" stroke="rgba(200,200,190,0.18)" strokeWidth={16} strokeLinecap="round" />
+          {/* бутылка с мочой на земле — «ружьё» */}
+          <g transform="translate(790 1290) rotate(-8) scale(0.55)"><Bottle t={tt} /></g>
+          <ellipse cx={790} cy={1366} rx={40} ry={8} fill="#080B09" opacity={0.6} />
+          <MaxCharacter t={tt} x={540} y={1330} s={0.55} light={DAY_SHADE}
+            armL={{ e: [-260, -320], h: [-250, -110], hand: "flat", rot: -20 }} armR={{ e: [260, -310], h: [230, -110], hand: "flat", rot: 20 }}
+            legL={{ k: [-300, 10], a: [70, 50] }} legR={{ k: [300, 10], a: [-60, 70] }}
+            head={{ t: tt, lid: 0.12, squint: 0.1, tired: 0.5, sweat: 0.7, cracked: true, look: [0.55, 0.35], brow: 0.5 }} />
+          <ellipse cx={540} cy={1342} rx={240} ry={22} fill="#080B09" opacity={0.45} />
+          <SunShafts t={tt} />
+        </g>
+      </Svg>
+    </>);
+  }
+  if (shot === 1) {
+    const k = (tt - 1.1) / 1.1, push = 1 + 0.06 * io(k);
+    return (<>
+      <BlurForest t={tt} seed={53} />
+      <Svg>
+        <g transform={`translate(540 860) scale(${push}) translate(-540 -860)`}>
+          <g transform="translate(540 640) scale(3.4)">
+            <MaxBust head={{ t: tt, cracked: true, lid: 0.14, squint: 0.15, tired: 0.6, sweat: 0.95, look: [0.1, 0.4], brow: 0.6, mouthOpen: 0, gaunt: 0.6, lipTremble: 0.5 }} light={DAY_SHADE} />
+          </g>
+        </g>
+      </Svg>
+    </>);
+  }
+  if (shot === 2) {
+    const k = clamp((tt - 2.2) / 1.1), sh: [number, number] = [200, -540];
+    const hand: [number, number] = [60 - 60 * io(k), -140 - 240 * io(k)];
+    const el = ik(sh, hand);
+    const push = 1 + 0.05 * k;
+    return (<>
+      <Svg>
+        <g transform={`translate(540 1000) scale(${push}) translate(-540 -1000)`}>
+          <DeepRainforestBg y1={1250} t={tt} seed={57} warmX={-400} />
+          <ForestFloorCamp y0={1190} warmX={-400} seed={7} />
+          <SunShafts t={tt} o={0.8} />
+          <MaxCharacter t={tt} x={540} y={1960} s={1.2} detail legsFront={false} light={DAY_SHADE}
+            armL={{ e: [-262, -300], h: [-254, 60], hand: "flat", rot: -6 }}
+            armR={{ e: el, h: hand, upright: true, custom: <RadioHand t={tt} dark={0.3} radio={<g transform="scale(1.15)"><Bottle t={tt} /></g>} /> }}
+            legL={{ k: [-100, 300], a: [-100, 600] }} legR={{ k: [100, 300], a: [100, 600] }}
+            head={{ t: tt, cracked: true, sweat: 0.7, lid: 0.12, squint: 0, look: [-0.1, 0.65], brow: 0.75, tired: 0.4 }} />
+        </g>
+      </Svg>
+    </>);
+  }
+  // shot 3: ECU — горлышко идёт к губам снизу (глаза открыты, смотрят на бутылку)
+  const p = seg(tt, 3.22, 3.95);
+  const push = 1 + 0.05 * clamp((tt - 3.3) / 1.1);
+  const th = 55 * p, r = (-th * Math.PI) / 180, S = 1.9, K2 = 1.15;
+  const capL: [number, number] = [-40, -66 - 0.7 * K2 * 150];
+  const cap: [number, number] = [548, 1084 + 560 * (1 - p)];
+  const W: [number, number] = [cap[0] - S * (capL[0] * Math.cos(r) - capL[1] * Math.sin(r)), cap[1] - S * (capL[0] * Math.sin(r) + capL[1] * Math.cos(r))];
   return (
     <>
+      <BlurForest t={tt} seed={59} />
       <Svg>
         <g transform={`translate(540 820) scale(${push}) translate(-540 -820)`}>
           <g transform="translate(540 820) scale(2.8)">
-            <MaxBust head={{ t: tt, cracked: true, lid: 0.42, tired: 0.7, veins: 0.35, sweat: 0.7, look: [-0.05, 0.75], brow: 0.8, mouth: p > 0.92 ? "open" : "closed" }} light={{ side: 1, rim: RIM_WARM }} />
+            <MaxBust head={{ t: tt, cracked: true, lid: 0.12, squint: 0.05, tired: 0.6, veins: 0.35, sweat: 0.7, look: [-0.05, 0.75], brow: 0.8, mouth: p > 0.92 ? "open" : "closed" }} light={DAY_SHADE} />
           </g>
-          <ArmIn from={from} to={W} hand="grip" s={S} dark={0.3} item={item} />
+          {/* рука: прямой рукав из-за кадра справа снизу → кисть (сэндвич: ладонь / бутылка / пальцы) */}
+          <g transform={`translate(${W[0]} ${W[1]}) rotate(${-th}) scale(${S})`}>
+            <path d="M-46 -6 L-52 900 L52 900 L40 -6 Z" fill={MAX.jacket} {...K} />
+            <path d="M8 -6 L10 900" stroke="rgba(0,0,0,0.22)" strokeWidth={30} />
+            <path d="M-46 -6 L-52 900 L52 900 L40 -6 Z" fill="#0B0D10" opacity={0.3} />
+            <path d="M-48 -8 L42 -8 L44 22 L-50 22 Z" fill={MAX.jacketDk} {...KS} />
+            <RadioHand t={tt} dark={0.35} radio={<g transform={`scale(${K2})`}><Bottle t={tt} /></g>} />
+          </g>
         </g>
       </Svg>
-      <Foreground kind="rocks" />
     </>
   );
 };
