@@ -62,3 +62,24 @@ next_actor: review
 use_evidence:
 escalated:
 ---
+# 0004-style-mismatch-with-reference.md
+id: 4
+title: "Built a new series with the old cartoon hero and primitive shapes instead of matching the reference's adult, cinematic look"
+status: open
+type: internal
+skill: []
+proposes_skill: []
+target_file: [/home/user/my-site/CLAUDE.md, /home/user/my-site/PRODUCTION_JOURNAL.md]
+siblings_checked: "none — no skill-families.md registry; target is the project instruction file and the new production journal"
+area: "SURVIVAL series visual standard"
+date: 2026-12-05
+session_context: "SURVIVAL2 first build: Dima rig (ball head, saucer eyes) plus circle/rect schemes; user replied the style does not fit and issued an anti-parody standard with a new adult hero Max"
+parked_until:
+resolved:
+resolution:
+reference:
+commands_verified: "run — stills_grid.png of the first build reviewed by the user"
+next_actor: review
+use_evidence:
+escalated:
+---

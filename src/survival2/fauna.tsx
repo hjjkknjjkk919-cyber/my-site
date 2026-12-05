@@ -23,13 +23,13 @@ export const Hatch: React.FC<{ d: string; step?: number; angle?: number; o?: num
   );
 };
 /** Выноска: точка на объекте → излом → подпись. */
-export const Callout: React.FC<{ x: number; y: number; tx: number; ty: number; text: string; color?: string; p?: number; size?: number }> = ({ x, y, tx, ty, text, color = INKC, p = 1, size = 30 }) => {
+export const Callout: React.FC<{ x: number; y: number; tx: number; ty: number; text: string; color?: string; p?: number; size?: number; line?: string }> = ({ x, y, tx, ty, text, color = INKC, p = 1, size = 30, line = INKC }) => {
   const right = tx >= x;
   const L = Math.hypot(tx - x, ty - y) + 60;
   return (
     <g opacity={clamp(p * 3)}>
-      <circle cx={x} cy={y} r={6} fill={color} stroke={INKC} strokeWidth={2} />
-      <path d={`M${x} ${y} L${tx} ${ty} L${tx + (right ? 60 : -60)} ${ty}`} fill="none" stroke={INKC} strokeWidth={2.5} strokeDasharray={L} strokeDashoffset={L * (1 - clamp(p))} />
+      <circle cx={x} cy={y} r={6} fill={color} stroke={line === INKC ? INKC : "#fff"} strokeWidth={2} />
+      <path d={`M${x} ${y} L${tx} ${ty} L${tx + (right ? 60 : -60)} ${ty}`} fill="none" stroke={line} strokeWidth={line === INKC ? 2.5 : 3.5} strokeDasharray={L} strokeDashoffset={L * (1 - clamp(p))} />
       <text x={tx + (right ? 68 : -68)} y={ty + size * 0.35} textAnchor={right ? "start" : "end"} fontFamily={FONT} fontWeight={700} fontSize={size} fill={color} opacity={clamp(p * 2 - 0.6)}>{text}</text>
     </g>
   );

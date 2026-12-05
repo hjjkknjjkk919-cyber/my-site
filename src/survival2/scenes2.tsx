@@ -2,6 +2,7 @@ import React from "react";
 import { MaxBack, MaxBackWithRadio, CANOPY_LIGHT, RadioHand, MaxBust, MaxCharacter, MaxHand, Limb, MAX, K, KS, KL, RIM_COLD, RIM_WARM } from "../components/art/Max";
 import { FONT } from "../components/art/UI";
 import { Palm, JungleWall, Pebbles, Shell, Coconut, Driftwood, Crab, Tent, Footprints, ForegroundLeaves, Leaf, Bushes, G, DeepRainforestBg, ForestFloorCamp, BigTrunk, Monstera, BananaLeaf, FernFrondNS, MossVine } from "./jungle";
+import { AnatomicalLegBoot, CrawlingViperAttack, ViperStage, LEG_ANKLE, STAGE_DY, swellPt } from "./closeups";
 import { C, Callout, Cell, Draw, Drop, Fly, Grub, Hatch, KidneySection, Label, Rat, RottenMeat, Ruler, Stamp, Thermometer, VMark, ViperBody, ViperHead, XMark } from "./fauna";
 // SURVIVAL2 v2 — сцены по PRODUCTION_JOURNAL.md. Каждая сцена: t (с от начала бита), k (0..1), len.
 export type SP = { t: number; k: number; len: number };
@@ -1831,6 +1832,7 @@ export const S14: React.FC<SP> = ({ t, len }) => {
 };
 
 // 15. УКУС В ТЕМНОТЕ — 4 картинки: тьма и дождь → шаг к камням → из-под камня бросок → укус в щиколотку
+// старый плоский Leg — только для тусклого фона финала (S17, утверждён)
 const Leg: React.FC<{ ly: number; bite: number }> = ({ ly, bite }) => (
   <g transform={`translate(0 ${ly})`}>
     <path d="M520 340 L700 340 L690 980 L530 980 Z" fill={MAX.pants} {...KL} />
@@ -1864,24 +1866,26 @@ export const S15: React.FC<SP> = ({ t, len }) => {
       <Rain t={t} n={140} o={0.55} slant={0.3} /></Svg>)}
     {vig}
   </>);
-  const step = shot === 1 ? io(f) : 1, bite = shot === 3 ? clamp(f / 0.12) : 0, lunge = shot === 2 ? io(clamp((f - 0.3) / 0.7)) * 0.6 : shot === 3 ? 0.6 + 0.4 * bite : 0;
-  const flash = shot === 3 && f > 0.12 && f < 0.4 ? 0.6 * (1 - (f - 0.12) / 0.28) : 0;
+  // кадры 2–4: <CrawlingViperAttack /> по мокрому камню + <AnatomicalLegBoot />
+  const phase = shot === 1 ? "crawl" : shot === 2 ? "strike" : "recoil";
+  const k = shot === 1 ? io(clamp(f / 0.85)) : shot === 2 ? clamp(f / 0.12) : io(clamp(f / 0.4));
+  const hit = shot === 2 && f >= 0.12;
+  const flash = shot === 2 && f > 0.12 && f < 0.42 ? 0.6 * (1 - (f - 0.12) / 0.3) : 0;
+  const cam = shot === 2 ? "translate(540 880) scale(1.7) translate(-573 -1050)" : `translate(540 ${960 + STAGE_DY}) scale(${shot === 3 ? 1 + 0.05 * f : 1}) translate(-540 -960)`;
+  const tiltPt = ([x, y]: [number, number]): [number, number] => { const r = (-4 * Math.PI) / 180, dx = x - 540, dy = y - 960; return [540 + 1.08 * (dx * Math.cos(r) - dy * Math.sin(r)), 960 + 1.08 * (dx * Math.sin(r) + dy * Math.cos(r))]; };
+  const sc = 1 + 0.05 * f, anc = tiltPt([540 + (LEG_ANKLE[0] - 540) * sc, 960 + STAGE_DY + (LEG_ANKLE[1] - 960) * sc]);
   return (<>
-    {tilt(<Svg>
-      <DarkRocks t={t} />
-      {/* щель под камнем, откуда бросается гадюка */}
-      <path d="M380 1320 C420 1270 500 1262 540 1320 Z" fill="#000" />
-      <g transform={`translate(${lerp(420, 520, lunge)} ${lerp(1300, 1010, lunge)}) rotate(${lerp(-30, -40, lunge)})`} opacity={shot >= 2 ? 1 : 0}>
-        <ViperBody d={`M-${120 + 60 * lunge} ${140 + 120 * lunge} C-${80 + 40 * lunge} ${120 + 60 * lunge} -60 40 -30 10`} w={34} />
-        <Tongue t={t} />
-        <ViperHead open={shot === 3 || lunge > 0.4 ? 1 : 0.2} s={0.95} />
-      </g>
-      <Leg ly={lerp(-90, 0, step)} bite={bite} />
+    {tilt(<Svg><g transform={cam}>
+      <ViperStage uid="s15st" t={t} />
+      <AnatomicalLegBoot uid="s15lg" bite={shot === 3 ? 1 : hit ? 0.7 : 0} trickle={shot === 3 ? 0.35 + 0.65 * io(f) : 0.15} t={t} />
+      <CrawlingViperAttack uid="s15vp" phase={phase} k={k} t={t} />
+      {hit && [0, 1, 2, 3, 4].map((i) => { const q = clamp((f - 0.12) / 0.35); return <circle key={i} cx={566 - q * (20 + 30 * rnd(i))} cy={1030 - q * (30 + 40 * rnd(i + 9)) + q * q * 60} r={3 + 2 * rnd(i + 2)} fill={C.red} opacity={1 - q} />; })}
+    </g>
       <Rain t={t} n={80} o={0.45} slant={0.3} />
     </Svg>)}
     {vig}
     <div style={{ position: "absolute", inset: 0, background: C.red, opacity: flash, pointerEvents: "none" }} />
-    {shot === 3 && <Svg grit={false}><Callout x={562} y={1010} tx={600} ty={720} text="ЩИКОЛОТКА" p={io(clamp((f - 0.3) / 0.4))} color={C.red} size={42} /></Svg>}
+    {shot === 3 && <Svg grit={false}><Callout x={anc[0]} y={anc[1]} tx={690} ty={760} text="ЩИКОЛОТКА" p={io(clamp((f - 0.3) / 0.4))} color={C.red} size={40} line="#E8EEF4" /></Svg>}
   </>);
 };
 
@@ -1890,19 +1894,16 @@ export const S16: React.FC<SP> = ({ t, len }) => {
   const N = Math.max(4, Math.round(len)), shot = Math.min(N - 1, Math.floor((t / len) * N)), f = clamp((t / len) * N - shot);
   const push = (cy: number, a = 0.05) => `translate(540 ${cy}) scale(${1 + a * f}) translate(-540 -${cy})`;
   if (shot === 0) {
-    const sw = io(f);
-    return (<Svg><g transform={push(1000, 0.08)}>
-      <DarkRocks t={t} />
-      <path d={`M${520 - 30 * sw} 300 L${700 + 30 * sw} 300 L${700 + 50 * sw} 980 L${520 - 50 * sw} 980 Z`} fill={MAX.pants} {...KL} />
-      <path d={`M${510 - 60 * sw} 980 C${500 - 80 * sw} 1010 ${500 - 80 * sw} 1050 ${520 - 40 * sw} 1080 L${700 + 40 * sw} 1080 C${720 + 80 * sw} 1050 ${720 + 80 * sw} 1010 ${710 + 60 * sw} 980 Z`} fill={MAX.skin} {...K} />
-      <path d={`M${510 - 60 * sw} 980 C${500 - 80 * sw} 1010 ${500 - 80 * sw} 1050 ${520 - 40 * sw} 1080 L${700 + 40 * sw} 1080 C${720 + 80 * sw} 1050 ${720 + 80 * sw} 1010 ${710 + 60 * sw} 980 Z`} fill="#7A2A4A" opacity={0.15 + 0.3 * sw} />
-      <ellipse cx={570} cy={1030} rx={60 + 40 * sw} ry={30 + 12 * sw} fill="#5A1A3A" opacity={0.35 * sw} />
-      <path d={`M${520 - 50 * sw} 990 C${560} ${1000} ${640} ${1000} ${700 + 50 * sw} 990`} fill="none" stroke="rgba(255,255,255,0.25)" strokeWidth={6} />
-      <circle cx={560} cy={1020} r={7} fill="#4A0A10" /><circle cx={588} cy={1024} r={7} fill="#4A0A10" />
-      <path d="M520 1080 L704 1080 L716 1190 C760 1200 800 1210 800 1240 L800 1262 L470 1262 L470 1200 C480 1150 500 1110 520 1080 Z" fill={MAX.boot} {...KL} />
+    // <AnatomicalLegBoot swell> — щиколотка +28 %, глянец, воспаление внутри кожи, лимфа под штанину
+    const sw = 0.3 + 0.7 * io(clamp(f / 0.8)), sc = 1 + 0.08 * f;
+    const [ax, ay] = swellPt(LEG_ANKLE[0] + 6, LEG_ANKLE[1], sw);
+    return (<Svg><g transform={push(1000, 0.08)}><g transform={`translate(0 ${STAGE_DY})`}>
+      <ViperStage uid="s16st" t={t} />
+      <AnatomicalLegBoot uid="s16lg" swell={sw} bite={1} trickle={1} t={t} />
+    </g>
       <Rain t={t} n={70} o={0.4} slant={0.3} />
     </g>
-      <Callout x={660} y={1030} tx={720} ty={760} text="ОТЁК" p={io(clamp((f - 0.3) / 0.4))} color={C.red} size={44} />
+      <Callout x={540 + (ax - 540) * sc} y={1000 + (ay + STAGE_DY - 1000) * sc} tx={740} ty={720} text="ОТЁК" p={io(clamp((f - 0.3) / 0.4))} color={C.red} size={44} line="#E8EEF4" />
     </Svg>);
   }
   if (shot === 1) {
