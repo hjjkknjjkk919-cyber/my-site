@@ -529,10 +529,9 @@ export const S2: React.FC<SP & { frozen?: number }> = ({ t, frozen }) => {
     </>);
   }
   if (shot === 2) {
-    const k = clamp((tt - 2.2) / 1.1), sh: [number, number] = [200, -540];
-    const hand: [number, number] = [60 - 60 * io(k), -140 - 240 * io(k)];
-    const el = ik(sh, hand);
-    const push = 1 + 0.05 * k;
+    // предплечье идёт из-за нижнего края на камеру (локоть за кадром), кисть с бутылкой поднимается к груди
+    const k = io(clamp((tt - 2.2) / 1.1)), push = 1 + 0.05 * k;
+    const W: [number, number] = [720 - 30 * k, 1760 - 260 * k];
     return (<>
       <Svg>
         <g transform={`translate(540 1000) scale(${push}) translate(-540 -1000)`}>
@@ -541,41 +540,46 @@ export const S2: React.FC<SP & { frozen?: number }> = ({ t, frozen }) => {
           <SunShafts t={tt} o={0.8} />
           <MaxCharacter t={tt} x={540} y={1960} s={1.2} detail legsFront={false} light={DAY_SHADE}
             armL={{ e: [-262, -300], h: [-254, 60], hand: "flat", rot: -6 }}
-            armR={{ e: el, h: hand, upright: true, custom: <RadioHand t={tt} dark={0.3} radio={<g transform="scale(1.15)"><Bottle t={tt} /></g>} /> }}
+            armR={{ e: [272, 200], h: [272, 500], hand: "flat" }}
             legL={{ k: [-100, 300], a: [-100, 600] }} legR={{ k: [100, 300], a: [100, 600] }}
-            head={{ t: tt, cracked: true, sweat: 0.7, lid: 0.12, squint: 0, look: [-0.1, 0.65], brow: 0.75, tired: 0.4 }} />
+            head={{ t: tt, cracked: true, sweat: 0.7, lid: 0.12, squint: 0, look: [0.15, 0.7], brow: 0.75, tired: 0.4 }} />
+          <ForeArm W={W} rot={-14 - 6 * k} S={1.6} t={tt} />
         </g>
       </Svg>
     </>);
   }
-  // shot 3: ECU — горлышко идёт к губам снизу (глаза открыты, смотрят на бутылку)
+  // shot 3: ECU — губы, горлышко и кисть; горлышко идёт к губам снизу (глаза открыты, смотрят на бутылку)
   const p = seg(tt, 3.22, 3.95);
-  const push = 1 + 0.05 * clamp((tt - 3.3) / 1.1);
-  const th = 55 * p, r = (-th * Math.PI) / 180, S = 1.9, K2 = 1.15;
+  const push = 1 + 0.04 * clamp((tt - 3.3) / 1.1);
+  const th = 40 * p, r = (-th * Math.PI) / 180, S = 3.2, K2 = 1.15, HS = 5.5;
   const capL: [number, number] = [-40, -66 - 0.7 * K2 * 150];
-  const cap: [number, number] = [548, 1084 + 560 * (1 - p)];
+  const cap: [number, number] = [548, 1065 + 560 * (1 - p)];
   const W: [number, number] = [cap[0] - S * (capL[0] * Math.cos(r) - capL[1] * Math.sin(r)), cap[1] - S * (capL[0] * Math.sin(r) + capL[1] * Math.cos(r))];
   return (
     <>
-      <BlurForest t={tt} seed={59} />
+      <BlurForest t={tt} seed={59} px={10} />
       <Svg>
-        <g transform={`translate(540 820) scale(${push}) translate(-540 -820)`}>
-          <g transform="translate(540 820) scale(2.8)">
-            <MaxBust head={{ t: tt, cracked: true, lid: 0.12, squint: 0.05, tired: 0.6, veins: 0.35, sweat: 0.7, look: [-0.05, 0.75], brow: 0.8, mouth: p > 0.92 ? "open" : "closed" }} light={DAY_SHADE} />
+        <g transform={`translate(540 1060) scale(${push}) translate(-540 -1060)`}>
+          <g transform={`translate(${540 - 3 * HS} ${1060 - 94 * HS}) scale(${HS})`}>
+            <MaxBust head={{ t: tt, cracked: true, lid: 0.12, squint: 0.05, tired: 0.6, veins: 0.35, sweat: 0.8, look: [-0.05, 0.85], brow: 0.8, mouth: p > 0.9 ? "open" : "closed", lipTremble: 0.4 }} light={DAY_SHADE} />
           </g>
-          {/* рука: прямой рукав из-за кадра справа снизу → кисть (сэндвич: ладонь / бутылка / пальцы) */}
-          <g transform={`translate(${W[0]} ${W[1]}) rotate(${-th}) scale(${S})`}>
-            <path d="M-46 -6 L-52 900 L52 900 L40 -6 Z" fill={MAX.jacket} {...K} />
-            <path d="M8 -6 L10 900" stroke="rgba(0,0,0,0.22)" strokeWidth={30} />
-            <path d="M-46 -6 L-52 900 L52 900 L40 -6 Z" fill="#0B0D10" opacity={0.3} />
-            <path d="M-48 -8 L42 -8 L44 22 L-50 22 Z" fill={MAX.jacketDk} {...KS} />
-            <RadioHand t={tt} dark={0.35} radio={<g transform={`scale(${K2})`}><Bottle t={tt} /></g>} />
-          </g>
+          <ForeArm W={W} rot={-th} S={S} t={tt} />
         </g>
       </Svg>
     </>
   );
 };
+/** Предплечье «на камеру»: прямой рукав из-за кадра + кисть-сэндвич (ладонь / бутылка / пальцы). */
+const ForeArm: React.FC<{ W: [number, number]; rot: number; S: number; t: number }> = ({ W, rot, S, t }) => (
+  <g transform={`translate(${W[0]} ${W[1]}) rotate(${rot}) scale(${S})`}>
+    <path d="M-46 -6 L-58 900 L58 900 L40 -6 Z" fill={MAX.jacket} {...K} />
+    <path d="M8 -6 L12 900" stroke="rgba(0,0,0,0.22)" strokeWidth={30} />
+    <path d="M-46 -6 L-58 900 L58 900 L40 -6 Z" fill="#0B0D10" opacity={0.3} />
+    <path d="M-30 120 C-10 128 14 128 30 118 M-34 260 C-12 270 16 270 36 258" fill="none" stroke="rgba(0,0,0,0.3)" strokeWidth={4} strokeLinecap="round" />
+    <path d="M-48 -8 L42 -8 L44 22 L-50 22 Z" fill={MAX.jacketDk} {...KS} />
+    <RadioHand t={t} dark={0.3} radio={<g transform="scale(1.15)"><Bottle t={t} /></g>} />
+  </g>
+);
 // 3. СТОП: стоп-кадр, punch-zoom, штамп на уровне подбородка/груди
 export const S3: React.FC<SP> = ({ t }) => {
   const z = 1 + 0.2 * io(t / 0.25);
