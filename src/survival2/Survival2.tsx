@@ -41,6 +41,7 @@ const Beat: React.FC<{ i: number }> = ({ i }) => {
     <AbsoluteFill>
       {paper ? <NotebookPaperBg /> : <DarkSpotlightBg tone={TONE[n] ?? "heat"} t={t} />}
       {Scene && <Scene t={t} k={k} len={b.len} />}
+      {n === 17 && <S.S17 t={t} k={k} len={b.len} />}
       {n === 17 && <Finale t={t} />}
       {n !== 17 && <TopBadge text={b.badge} f={f} paper={paper} />}
       {n !== 17 && <Subtitles chunks={chunks} t={t} hotColor={P.red} />}

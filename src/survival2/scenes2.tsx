@@ -1774,104 +1774,196 @@ const sitArms = (t: number, mode: "fire" | "storm") => ({
     ? { e: [-330, -330] as [number, number], h: [-470, -470] as [number, number], hand: "grip" as const, rot: 0, item: <g transform="rotate(-60)"><path d="M-6 -60 L6 -60 L6 330 L-6 330 Z" fill="#6B4A2D" stroke={INKC} strokeWidth={2.5} /><path d="M-44 300 C-44 260 44 260 44 300 C44 340 -44 340 -44 300 Z" fill="#7A3E22" stroke={INKC} strokeWidth={3} /><path d="M-30 290 l60 0 M-30 310 l60 0" stroke="#3a1a0e" strokeWidth={3} /></g> }
     : { e: [-260, -320] as [number, number], h: [-250, -110] as [number, number], hand: "flat" as const, rot: -20 },
 });
-// 14. Ливень гасит костёр: голландский наклон, молния, холодный свет
-export const S14: React.FC<SP> = ({ t }) => {
-  const flash = t > 0.5 && t < 0.75 ? 0.85 * (1 - (t - 0.5) / 0.25) : 0;
-  const out = seg(t, 0.8, 2.2);
-  const r = lerp(450, 140, out);
-  return (
-    <>
-      <div style={{ position: "absolute", inset: 0, transform: "rotate(-4deg) scale(1.08)" }}>
-        <Svg>
-          <path d="M0 1160 C300 1130 700 1140 1080 1170 L1080 1500 L0 1500 Z" fill="#1E1C19" {...KL} />
-          <Fire x={250} y={1160} t={t} s={1.0} out={out} />
-          {[0, 1, 2, 3].map((i) => <path key={i} d={`M${230 + i * 14} 1120 C${200 + i * 10} 1040 ${280 + i * 10} 980 ${240 + i * 12} 880`} fill="none" stroke="rgba(220,225,230,0.5)" strokeWidth={16} strokeLinecap="round" opacity={out} transform={`translate(${6 * noise(t + i)} ${-((t * 50 + i * 25) % 70)})`} />)}
-          <MaxCharacter t={t} x={660} y={1170} s={0.56} tremble={1} light={{ side: 1, rim: RIM_COLD }} {...sitArms(t, "storm")}
-            legL={{ k: [-300, 10], a: [70, 50] }} legR={{ k: [300, 10], a: [-60, 70] }}
-            head={{ t, turn: -0.2, look: [-0.3, -0.8], lid: 0.12, brow: -0.6, mouth: "gasp", veins: 0.4 }} />
-          <Rain t={t} n={120} o={0.6} />
-        </Svg>
-      </div>
-      <div style={{ position: "absolute", inset: 0, background: `radial-gradient(circle at 560px 960px, transparent ${r}px, rgba(4,6,10,0.85) ${r + 420}px)` }} />
-      <div style={{ position: "absolute", inset: 0, background: "#EAF2FF", opacity: flash }} />
-      <Foreground kind="rain" t={t} />
-    </>
+// 14. ТРОПИЧЕСКИЙ ЛИВЕНЬ — 4 картинки: первые капли у костра → молния над джунглями → дождь бьёт в огонь → костёр потух
+const NightCamp: React.FC<{ t: number; out: number; seed?: number }> = ({ t, out, seed = 97 }) => (
+  <g>
+    <DuskSky t={t} night />
+    <g opacity={0.85}><DeepRainforestBg y1={1240} t={t} seed={seed} warmX={300} /></g>
+    <ForestFloorCamp y0={1180} warmX={300} seed={21} />
+    <rect x={0} y={0} width={1080} height={1920} fill="#060A14" opacity={0.45 + 0.3 * out} />
+    <Fire x={300} y={1300} t={t} s={1.1} out={out} />
+    <FireGlow x={300} y={1260} r={760} t={t} o={0.6 * (1 - out)} id={`nc${seed}`} />
+  </g>
+);
+export const S14: React.FC<SP> = ({ t, len }) => {
+  const N = Math.max(3, Math.round(len)), shot = Math.min(N - 1, Math.floor((t / len) * N)), f = clamp((t / len) * N - shot);
+  const push = (cy: number, a = 0.05) => `translate(540 ${cy}) scale(${1 + a * f}) translate(-540 -${cy})`;
+  const tilt = (c: React.ReactNode) => <div style={{ position: "absolute", inset: 0, transform: "rotate(-4deg) scale(1.1)" }}>{c}</div>;
+  const maxSit = (head: object) => (
+    <MaxCharacter t={t} x={660} y={1330} s={0.55} tremble={shot >= 2 ? 1.2 : 0.3} light={{ side: -1, top: true, rim: shot >= 3 ? RIM_COLD : RIM_WARM }}
+      armL={{ e: [-300, -330], h: [-330, -170], hand: "flat", rot: -30 }} armR={{ e: [260, -310], h: [230, -110], hand: "flat", rot: 20 }}
+      legL={{ k: [-300, 10], a: [70, 50] }} legR={{ k: [300, 10], a: [-60, 70] }} head={{ t, ...head }} />
   );
+  if (shot === 0) return tilt(<Svg><g transform={push(1150)}>
+    <NightCamp t={t} out={0} />
+    {maxSit({ turn: 0.2, look: [0.2, -0.8], lid: 0.08, squint: 0, brow: -0.4 })}
+    <Rain t={t} n={30 + Math.round(60 * f)} o={0.5} slant={0.3} />
+  </g></Svg>);
+  if (shot === 1) {
+    const fl = f > 0.15 && f < 0.45 ? 1 - (f - 0.15) / 0.3 : 0;
+    return (<>{tilt(<Svg><g transform={push(900)}>
+      <DuskSky t={t} night />
+      <path d={"M0 1100 " + Array.from({ length: 28 }, (_, i) => `L${i * 40} ${980 - 70 * Math.abs(Math.sin(i * 1.7)) - 30 * rnd(i + 700)}`).join(" ") + " L1080 1000 L1080 1920 L0 1920 Z"} fill="#05080C" />
+      <rect x={0} y={0} width={1080} height={1000} fill="#2A3442" opacity={0.6} />
+      <path d="M640 0 L600 180 L660 200 L560 420 L620 430 L520 700" fill="none" stroke="#EAF2FF" strokeWidth={10} strokeLinejoin="round" opacity={fl > 0 ? 1 : 0} />
+      <path d="M640 0 L600 180 L660 200 L560 420 L620 430 L520 700" fill="none" stroke="#9FC3FF" strokeWidth={30} strokeLinejoin="round" opacity={fl * 0.5} />
+      <Rain t={t} n={160} o={0.7} slant={0.35} />
+    </g></Svg>)}
+      <div style={{ position: "absolute", inset: 0, background: "#EAF2FF", opacity: fl * 0.7, pointerEvents: "none" }} />
+    </>);
+  }
+  if (shot === 2) {
+    const out = 0.2 + 0.6 * io(f);
+    return tilt(<Svg><g transform={`translate(300 1300) scale(${2.4 + 0.1 * f}) translate(-300 -1300) translate(240 -250)`}>
+      <NightCamp t={t} out={out} />
+      {Array.from({ length: 6 }, (_, i) => { const ph = (t * 0.9 + i / 6) % 1; return <path key={i} d={`M${250 + i * 20} ${1260 - ph * 260} q-14 -26 0 -52 q14 -26 0 -52`} fill="none" stroke="rgba(220,225,230,0.5)" strokeWidth={10} opacity={(1 - ph) * out} />; })}
+      {Array.from({ length: 12 }, (_, i) => { const ph = (t * 2 + i / 12) % 1; return <ellipse key={i} cx={220 + rnd(i + 900) * 160} cy={1300} rx={ph * 20} ry={ph * 6} fill="none" stroke="rgba(200,215,230,0.7)" strokeWidth={2} opacity={1 - ph} />; })}
+      <Rain t={t} n={120} o={0.6} slant={0.3} />
+    </g></Svg>);
+  }
+  return tilt(<Svg><g transform={push(1150)}>
+    <NightCamp t={t} out={1} />
+    {[0, 1, 2, 3].map((i) => <path key={i} d={`M${290 + i * 14} 1280 C${260 + i * 10} 1200 ${330 + i * 10} 1140 ${300 + i * 12} 1040`} fill="none" stroke="rgba(220,225,230,0.4)" strokeWidth={16} strokeLinecap="round" transform={`translate(${6 * noise(t + i)} ${-((t * 50 + i * 25) % 70)})`} />)}
+    {maxSit({ turn: -0.3, look: [-0.6, 0.3], lid: 0.1, squint: 0.1, brow: 0.6, mouth: "closed", lipTremble: 1, sweat: 0.6 })}
+    <Rain t={t} n={140} o={0.65} slant={0.3} />
+    <rect x={0} y={0} width={1080} height={1920} fill="#0A1A2E" opacity={0.3} style={{ mixBlendMode: "color" }} />
+  </g></Svg>);
 };
-// 15. ECU щиколотки: шаг, бросок второй гадюки (120 мс), алая вспышка
-export const S15: React.FC<SP> = ({ t }) => {
-  const step = seg(t, 0.3, 1.2);
-  const bite = clamp((t - 1.9) / 0.12);
-  const flash = t > 2.02 && t < 2.22 ? 0.55 * (1 - (t - 2.02) / 0.2) : 0;
-  const ly = lerp(-80, 0, step);
-  return (
-    <>
-      <div style={{ position: "absolute", inset: 0, transform: "rotate(-4deg) scale(1.08)" }}>
-        <Svg>
-          <Rock x={240} y={1260} w={520} h={170} c="#33312D" wet light={RIM_COLD} />
-          <Rock x={820} y={1260} w={520} h={130} c="#3A3833" wet light={RIM_COLD} />
-          <path d="M440 1260 C460 1210 500 1200 520 1260 Z" fill="#050505" />
-          <g transform={`translate(0 ${ly})`}>
-            <path d="M520 340 L700 340 L690 980 L530 980 Z" fill={MAX.pants} {...KL} />
-            <Hatch d="M520 340 L700 340 L690 980 L530 980 Z" step={12} angle={-20} o={0.3} box={[510, 330, 200, 660]} />
-            <path d="M540 520 C580 540 640 530 690 510 M536 760 C590 780 650 770 694 750" fill="none" stroke="rgba(0,0,0,0.4)" strokeWidth={4} />
-            <path d="M700 340 L690 980" stroke={RIM_COLD} strokeWidth={5} />
-            <path d="M532 980 L690 980 L688 1032 L534 1032 Z" fill={MAX.skin} {...K} />
-            <path d="M600 982 L690 982 L688 1032 L600 1032 Z" fill="#0B0D10" opacity={0.5} />
-            <path d="M520 1030 L704 1030 L716 1160 C760 1170 800 1180 800 1210 L800 1232 L470 1232 L470 1170 C480 1120 500 1080 520 1030 Z" fill={MAX.boot} {...KL} />
-            <path d="M470 1214 L800 1214 L800 1240 L470 1240 Z" fill={MAX.sole} {...K} />
-            {[0, 1, 2, 3].map((i) => <path key={i} d={`M${560 + i * 30} ${1060 + i * 26} l60 -10`} stroke="#8A7A62" strokeWidth={4} strokeLinecap="round" />)}
-            <path d="M716 1160 C760 1170 800 1180 800 1210" fill="none" stroke={RIM_COLD} strokeWidth={5} />
-            {bite >= 1 && <g><circle cx={548} cy={1012} r={6} fill="#6A0F18" /><circle cx={572} cy={1016} r={6} fill="#6A0F18" /><path d="M548 1018 l-2 18 M572 1022 l1 14" stroke="#8A1C24" strokeWidth={4} strokeLinecap="round" /></g>}
-          </g>
-          <g transform={`translate(${lerp(320, 470, bite)} ${lerp(1200, 1010, bite)}) rotate(${lerp(-10, -30, bite)})`}>
-            <ViperBody d="M-260 120 C-180 140 -120 60 -40 20" w={40} />
-            <ViperHead open={bite > 0.05 ? 1 : 0.2} s={1.25} />
-          </g>
-          <Rain t={t} n={80} o={0.4} />
-        </Svg>
-      </div>
-      <div style={{ position: "absolute", inset: 0, background: "radial-gradient(ellipse 55% 45% at 56% 52%, transparent 40%, rgba(3,4,7,0.88) 100%)" }} />
-      <div style={{ position: "absolute", inset: 0, background: C.red, opacity: flash }} />
-      <Foreground kind="rain" t={t} />
-    </>
-  );
+
+// 15. УКУС В ТЕМНОТЕ — 4 картинки: тьма и дождь → шаг к камням → из-под камня бросок → укус в щиколотку
+const Leg: React.FC<{ ly: number; bite: number }> = ({ ly, bite }) => (
+  <g transform={`translate(0 ${ly})`}>
+    <path d="M520 340 L700 340 L690 980 L530 980 Z" fill={MAX.pants} {...KL} />
+    <Hatch d="M520 340 L700 340 L690 980 L530 980 Z" step={12} angle={-20} o={0.3} box={[510, 330, 200, 660]} />
+    <path d="M540 520 C580 540 640 530 690 510 M536 760 C590 780 650 770 694 750" fill="none" stroke="rgba(0,0,0,0.4)" strokeWidth={4} />
+    <path d="M700 340 L690 980" stroke={RIM_COLD} strokeWidth={5} />
+    <path d="M532 980 L690 980 L688 1032 L534 1032 Z" fill={MAX.skin} {...K} />
+    <path d="M600 982 L690 982 L688 1032 L600 1032 Z" fill="#0B0D10" opacity={0.5} />
+    <path d="M520 1030 L704 1030 L716 1160 C760 1170 800 1180 800 1210 L800 1232 L470 1232 L470 1170 C480 1120 500 1080 520 1030 Z" fill={MAX.boot} {...KL} />
+    <path d="M470 1214 L800 1214 L800 1240 L470 1240 Z" fill={MAX.sole} {...K} />
+    {[0, 1, 2, 3].map((i) => <path key={i} d={`M${560 + i * 30} ${1060 + i * 26} l60 -10`} stroke="#8A7A62" strokeWidth={4} strokeLinecap="round" />)}
+    {bite >= 1 && <g><circle cx={548} cy={1006} r={7} fill="#6A0F18" /><circle cx={576} cy={1010} r={7} fill="#6A0F18" /><path d="M548 1013 l-2 20 M576 1017 l1 16" stroke="#8A1C24" strokeWidth={4} strokeLinecap="round" /></g>}
+  </g>
+);
+const DarkRocks: React.FC<{ t: number }> = ({ t }) => (
+  <g>
+    <rect x={0} y={0} width={1080} height={1920} fill="#05070A" />
+    <Stone x={240} y={1290} w={560} h={240} light={RIM_COLD} />
+    <Stone x={860} y={1300} w={520} h={200} light={RIM_COLD} />
+    <path d="M0 1320 C300 1300 700 1310 1080 1330 L1080 1920 L0 1920 Z" fill="#0B0E12" />
+    {Array.from({ length: 14 }, (_, i) => { const ph = (t * 1.5 + rnd(i)) % 1; return <ellipse key={i} cx={rnd(i + 4) * 1080} cy={1340 + rnd(i + 6) * 300} rx={ph * 30} ry={ph * 8} fill="none" stroke="rgba(180,200,220,0.5)" strokeWidth={2} opacity={1 - ph} />; })}
+  </g>
+);
+export const S15: React.FC<SP> = ({ t, len }) => {
+  const N = Math.max(3, Math.round(len)), shot = Math.min(N - 1, Math.floor((t / len) * N)), f = clamp((t / len) * N - shot);
+  const tilt = (c: React.ReactNode) => <div style={{ position: "absolute", inset: 0, transform: "rotate(-4deg) scale(1.08)" }}>{c}</div>;
+  const vig = <div style={{ position: "absolute", inset: 0, background: "radial-gradient(ellipse 55% 45% at 56% 52%, transparent 40%, rgba(3,4,7,0.9) 100%)" }} />;
+  if (shot === 0) return (<>
+    {tilt(<Svg><DuskSky t={t} night /><rect x={0} y={0} width={1080} height={1920} fill="#020306" opacity={0.75} />
+      <g transform={`translate(540 ${1180 - 30 * f}) scale(0.95)`}><MaxBack t={t} light={{ side: 1, rim: RIM_COLD }} full /></g>
+      <Rain t={t} n={140} o={0.55} slant={0.3} /></Svg>)}
+    {vig}
+  </>);
+  const step = shot === 1 ? io(f) : 1, bite = shot === 3 ? clamp(f / 0.12) : 0, lunge = shot === 2 ? io(clamp((f - 0.3) / 0.7)) * 0.6 : shot === 3 ? 0.6 + 0.4 * bite : 0;
+  const flash = shot === 3 && f > 0.12 && f < 0.4 ? 0.6 * (1 - (f - 0.12) / 0.28) : 0;
+  return (<>
+    {tilt(<Svg>
+      <DarkRocks t={t} />
+      {/* щель под камнем, откуда бросается гадюка */}
+      <path d="M380 1320 C420 1270 500 1262 540 1320 Z" fill="#000" />
+      <g transform={`translate(${lerp(420, 520, lunge)} ${lerp(1300, 1010, lunge)}) rotate(${lerp(-30, -40, lunge)})`} opacity={shot >= 2 ? 1 : 0}>
+        <ViperBody d={`M-${120 + 60 * lunge} ${140 + 120 * lunge} C-${80 + 40 * lunge} ${120 + 60 * lunge} -60 40 -30 10`} w={34} />
+        <Tongue t={t} />
+        <ViperHead open={shot === 3 || lunge > 0.4 ? 1 : 0.2} s={0.95} />
+      </g>
+      <Leg ly={lerp(-90, 0, step)} bite={bite} />
+      <Rain t={t} n={80} o={0.45} slant={0.3} />
+    </Svg>)}
+    {vig}
+    <div style={{ position: "absolute", inset: 0, background: C.red, opacity: flash, pointerEvents: "none" }} />
+    {shot === 3 && <Svg grit={false}><Callout x={562} y={1010} tx={600} ty={720} text="ЩИКОЛОТКА" p={io(clamp((f - 0.3) / 0.4))} color={C.red} size={42} /></Svg>}
+  </>);
 };
-// 16. Вид сверху: Макс лежит, отёк и линии яда → ECU пальца над SOS
-export const S16: React.FC<SP> = ({ t }) => {
-  const B = t > 2.5;
-  const poison = seg(t, 0.2, 2.4);
+
+// 16. 1 000 000 ₽ или ЖИЗНЬ — 5 картинок: отёк → яд по лимфе (вид сверху) → лицо → рация в грязи → палец над SOS
+export const S16: React.FC<SP> = ({ t, len }) => {
+  const N = Math.max(4, Math.round(len)), shot = Math.min(N - 1, Math.floor((t / len) * N)), f = clamp((t / len) * N - shot);
+  const push = (cy: number, a = 0.05) => `translate(540 ${cy}) scale(${1 + a * f}) translate(-540 -${cy})`;
+  if (shot === 0) {
+    const sw = io(f);
+    return (<Svg><g transform={push(1000, 0.08)}>
+      <DarkRocks t={t} />
+      <path d={`M${520 - 30 * sw} 300 L${700 + 30 * sw} 300 L${700 + 50 * sw} 980 L${520 - 50 * sw} 980 Z`} fill={MAX.pants} {...KL} />
+      <path d={`M${510 - 60 * sw} 980 C${500 - 80 * sw} 1010 ${500 - 80 * sw} 1050 ${520 - 40 * sw} 1080 L${700 + 40 * sw} 1080 C${720 + 80 * sw} 1050 ${720 + 80 * sw} 1010 ${710 + 60 * sw} 980 Z`} fill={MAX.skin} {...K} />
+      <path d={`M${510 - 60 * sw} 980 C${500 - 80 * sw} 1010 ${500 - 80 * sw} 1050 ${520 - 40 * sw} 1080 L${700 + 40 * sw} 1080 C${720 + 80 * sw} 1050 ${720 + 80 * sw} 1010 ${710 + 60 * sw} 980 Z`} fill="#7A2A4A" opacity={0.15 + 0.3 * sw} />
+      <ellipse cx={570} cy={1030} rx={60 + 40 * sw} ry={30 + 12 * sw} fill="#5A1A3A" opacity={0.35 * sw} />
+      <path d={`M${520 - 50 * sw} 990 C${560} ${1000} ${640} ${1000} ${700 + 50 * sw} 990`} fill="none" stroke="rgba(255,255,255,0.25)" strokeWidth={6} />
+      <circle cx={560} cy={1020} r={7} fill="#4A0A10" /><circle cx={588} cy={1024} r={7} fill="#4A0A10" />
+      <path d="M520 1080 L704 1080 L716 1190 C760 1200 800 1210 800 1240 L800 1262 L470 1262 L470 1200 C480 1150 500 1110 520 1080 Z" fill={MAX.boot} {...KL} />
+      <Rain t={t} n={70} o={0.4} slant={0.3} />
+    </g>
+      <Callout x={660} y={1030} tx={720} ty={760} text="ОТЁК" p={io(clamp((f - 0.3) / 0.4))} color={C.red} size={44} />
+    </Svg>);
+  }
+  if (shot === 1) {
+    const poison = 0.3 + 0.7 * io(f);
+    return (<Svg><g transform={push(930)}>
+      <GroundTop t={t} seed={43} />
+      <rect x={0} y={0} width={1080} height={1920} fill="#060A14" opacity={0.5} />
+      <MaxCharacter t={t} x={560} y={930} s={0.47} rot={-24} legsFront={false} poison={poison} tremble={1} light={{ side: 1, rim: RIM_COLD }}
+        armL={{ e: [-330, -300], h: [-380, -60], hand: "flat" }} armR={{ e: [360, -300], h: [420, -40], hand: "flat" }}
+        legL={{ k: [-130, 380], a: [-170, 760] }} legR={{ k: [130, 380], a: [190, 760] }}
+        head={{ t, mouth: "grit", veins: 0.9, tired: 1, sweat: 1, lid: 0.3, brow: 0.9, look: [0.6, 0.3] }} />
+      <Rain t={t} n={70} o={0.45} slant={0.05} />
+    </g>
+      <Callout x={700} y={1120} tx={640} ty={480} text="ЯД ПО ЛИМФЕ" p={io(clamp((f - 0.2) / 0.4))} color={C.red} size={34} />
+    </Svg>);
+  }
+  if (shot === 2) return (<>
+    <div style={{ position: "absolute", inset: 0, filter: "blur(10px)", transform: "scale(1.06)" }}><svg viewBox="0 0 1080 1920" width={1080} height={1920}><DarkRocks t={t} /></svg></div>
+    <Svg><g transform={push(700, 0.06)}>
+      <g transform="translate(540 660) scale(3.3)"><MaxBust head={{ t, lid: 0.25, squint: 0.4, look: [0.5, 0.5], brow: 0.95, tired: 1, sweat: 1, veins: 0.9, mouth: "closed", lipTremble: 1, gaunt: 0.7 }} light={{ side: 1, top: true, rim: RIM_COLD }} /></g>
+      <Rain t={t} n={90} o={0.5} slant={0.2} />
+    </g></Svg>
+    <Vignette o={0.8} inner={45} />
+  </>);
+  if (shot === 3) return (<Svg><g transform={push(1000, 0.08)}>
+    <GroundTop t={t} seed={45} />
+    <rect x={0} y={0} width={1080} height={1920} fill="#060A14" opacity={0.55} />
+    <g transform="translate(560 980) rotate(-18)"><Radio t={t} s={2.4} /></g>
+    <FireGlow x={560} y={1110} r={300} t={t} o={0.35 + 0.25 * Math.sin(t * 6)} id="sos16" />
+    <Rain t={t} n={90} o={0.5} slant={0.1} />
+  </g></Svg>);
   const hov: [number, number] = [6 * noise(t * 3, 1), 4 * noise(t * 3, 5)];
-  return (
-    <>
-      <Svg>
-        {!B && (
-          <g>
-            <path d="M0 0 L1080 0 L1080 1920 L0 1920 Z" fill="#1C1B18" />
-            {Array.from({ length: 40 }, (_, i) => <path key={i} d={`M${rnd(i) * 1080} ${360 + rnd(i + 1) * 960} l${10 + rnd(i + 2) * 30} 0`} stroke="rgba(255,255,255,0.08)" strokeWidth={4} strokeLinecap="round" />)}
-            {Array.from({ length: 5 }, (_, i) => <path key={i} d={`M${150 + i * 200} ${500 + rnd(i) * 700} C${200 + i * 200} ${480 + rnd(i) * 700} ${260 + i * 200} ${520 + rnd(i) * 700} ${200 + i * 200} ${540 + rnd(i) * 700} Z`} fill="#2A3138" opacity={0.8} />)}
-            {Array.from({ length: 60 }, (_, i) => { const x = rnd(i + 30) * 1080, y = 360 + rnd(i + 31) * 960; return <path key={i} d={`M${x} ${y} l-6 -22 M${x + 6} ${y} l4 -26 M${x + 12} ${y} l10 -18`} stroke="#3E4A34" strokeWidth={4} strokeLinecap="round" />; })}
-            <ellipse cx={560} cy={880} rx={250} ry={470} transform="rotate(-24 560 880)" fill="rgba(0,0,0,0.35)" />
-            <MaxCharacter t={t} x={560} y={930} s={0.47} rot={-24} legsFront={false} poison={poison} tremble={1} light={{ side: 1, rim: RIM_COLD }}
-              armL={{ e: [-330, -300], h: [-380, -60], hand: "flat" }} armR={{ e: [360, -420], h: [560, -380], hand: "point", rot: -40 }}
-              legL={{ k: [-130, 380], a: [-170, 760] }} legR={{ k: [130, 380], a: [190, 760] }}
-              head={{ t, mouth: "grit", veins: 0.9, tired: 1, sweat: 1, lid: 0.3, brow: 0.9, look: [0.6, 0.3] }} />
-            <g transform="translate(860 700) rotate(-30)"><Radio t={t} s={0.85} /></g>
-            {Array.from({ length: 16 }, (_, i) => { const ph = (t * 1.5 + rnd(i)) % 1; return <ellipse key={i} cx={rnd(i + 4) * 1080} cy={380 + rnd(i + 6) * 900} rx={ph * 26} ry={ph * 10} fill="none" stroke="rgba(180,200,220,0.5)" strokeWidth={2} opacity={1 - ph} />; })}
-          </g>
-        )}
-        {B && (
-          <g>
-            <path d="M0 1100 C300 1080 700 1090 1080 1110 L1080 1500 L0 1500 Z" fill="#22201C" {...KL} />
-            <g transform="translate(560 1020) rotate(-6)"><Radio t={t} s={3.0} /></g>
-            <g transform={`translate(${hov[0]} ${hov[1]})`}>
-              <ArmIn from={[1020, 380]} to={[677, 990]} hand="point" s={1.6} dark={0.45} rim={RIM_COLD} />
-            </g>
-          </g>
-        )}
-        <Rain t={t} n={70} o={0.45} slant={B ? 0.3 : 0.05} />
-      </Svg>
-      <Foreground kind="rain" t={t} />
-    </>
-  );
+  return (<Svg><g transform={push(1000, 0.06)}>
+    <GroundTop t={t} seed={45} />
+    <rect x={0} y={0} width={1080} height={1920} fill="#060A14" opacity={0.55} />
+    <g transform="translate(560 960) rotate(-6)"><Radio t={t} s={3.0} /></g>
+    <g transform={`translate(${hov[0]} ${hov[1]})`}><ArmIn from={[1080, 1990]} to={[700, 1250]} hand="point" s={1.8} dark={0.45} rim={RIM_COLD} /></g>
+    <Rain t={t} n={70} o={0.45} slant={0.3} />
+  </g></Svg>);
+};
+
+// 17. Финал: затемнённые картинки под вопросом — SOS → миллион → лицо → укус → рассвет с лодкой → чёрный
+export const S17: React.FC<SP> = ({ t, len }) => {
+  const N = Math.max(5, Math.round(len)), shot = Math.min(N - 1, Math.floor((t / len) * N)), f = clamp((t / len) * N - shot);
+  const ids = ["sos", "money", "face", "bite", "dawn", "split", "black"];
+  const id = ids[Math.min(ids.length - 1, Math.floor((shot / N) * ids.length))];
+  const push = `translate(540 960) scale(${1 + 0.04 * f}) translate(-540 -960)`;
+  const dim = <rect x={0} y={0} width={1080} height={1920} fill="#000" opacity={0.62} />;
+  if (id === "black") return null;
+  return (<Svg grit={false}><g transform={push}>
+    {id === "sos" && <g><GroundTop t={t} seed={45} /><g transform="translate(540 1000) rotate(-6)"><Radio t={t} s={3.2} /></g><FireGlow x={540} y={1180} r={360} t={t} o={0.5} id="f17a" /></g>}
+    {id === "money" && <g><rect x={0} y={0} width={1080} height={1920} fill="#0B0908" /><g transform="translate(540 1300) scale(1.4) translate(-540 -1300)"><Money k={1} y={1300} /></g><Embers t={t} x={540} y={1500} w={800} n={30} /></g>}
+    {id === "face" && <g><rect x={0} y={0} width={1080} height={1920} fill="#05070A" /><g transform="translate(540 1200) scale(3.2)"><MaxBust head={{ t, lid: 0.2, squint: 0.4, look: [0, 0.2], brow: 0.95, tired: 1, sweat: 1, veins: 0.9, mouth: "closed", lipTremble: 1 }} light={{ side: 1, top: true, rim: RIM_COLD }} /></g></g>}
+    {id === "bite" && <g><DarkRocks t={t} /><Leg ly={0} bite={1} /></g>}
+    {id === "dawn" && <g><DawnBeach t={t} /><Boat x={780} y={760} s={0.5} t={t} /></g>}
+    {id === "split" && <g>
+      <rect x={0} y={0} width={540} height={1920} fill="#2A0A0A" /><rect x={540} y={0} width={540} height={1920} fill="#0A1420" />
+      <g transform="translate(270 1300) rotate(-6)"><Radio t={t} s={2} /></g>
+      <g transform="translate(810 1300)"><circle r={90} fill="#F7C27A" opacity={0.8} /><path d="M-200 60 L200 60" stroke="#F2B36A" strokeWidth={6} /></g>
+      <path d="M540 0 L540 1920" stroke="#F4EFE6" strokeWidth={6} />
+    </g>}
+    {dim}
+  </g></Svg>);
 };
