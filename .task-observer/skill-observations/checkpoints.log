@@ -90,3 +90,4 @@
 2026-12-05T04:55:03Z beat3 v2 (closed eyes on freeze; shock O-mouth + red vignette) — none logged; user correction = art direction, not skill observation
 2026-12-05T14:34:34Z beat4 v1 (9 images: bottle ECU, kidney, callouts, swallow schema, osmosis, dried cell, dehydration scale, kidney failure, Max holding flank) — none logged
 2026-12-05T14:47:52Z beats 5-7 v1 (7+8+8 images) — none logged
+2026-12-05T15:33:58Z beats 8-10: beat8 9 imgs; rat removed -> beats 9/10 raised bed (variant A), b09 re-voiced, b10 TTS blocked by edge-tts rate limit (retrying) — none logged; incident: edge-tts ConnectionClosedBeforeAudio, not a skill observation

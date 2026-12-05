@@ -1277,61 +1277,230 @@ export const S8: React.FC<SP> = ({ t }) => {
 const BlurForestFlat: React.FC = () => (
   <g opacity={0.35}><DeepRainforestBg y1={1100} t={0} seed={87} warmX={540} /></g>
 );
-// 9. Рука держит крысу за хвост над огнём → стоп-кадр
+// 9. ДЕНЬ 5: НОЧЛЕГ — падает спать на сырую землю у костра → стоп-кадр ❌
+const GroundTop: React.FC<{ t: number; seed: number; wet?: boolean }> = ({ t, seed, wet = true }) => (
+  <g>
+    <rect x={0} y={0} width={1080} height={1920} fill="#141B15" />
+    {Array.from({ length: 40 }, (_, i) => <ellipse key={i} cx={rnd(seed + i) * 1080} cy={rnd(seed + i + 50) * 1920} rx={60 + rnd(seed + i + 9) * 120} ry={40 + rnd(seed + i + 7) * 70} fill={i % 3 ? "#1B241C" : "#22301F"} opacity={0.8} />)}
+    {wet && Array.from({ length: 9 }, (_, i) => <g key={i}><ellipse cx={rnd(seed + i + 300) * 1080} cy={rnd(seed + i + 301) * 1920} rx={70 + rnd(i) * 60} ry={30 + rnd(i + 1) * 20} fill="#2B3A44" opacity={0.75} /><ellipse cx={rnd(seed + i + 300) * 1080 - 20} cy={rnd(seed + i + 301) * 1920 - 8} rx={30} ry={6} fill="#8FB3CC" opacity={0.25 + 0.1 * Math.sin(t * 2 + i)} /></g>)}
+    {Array.from({ length: 60 }, (_, i) => <Leaf key={i} x={rnd(seed + i + 100) * 1080} y={rnd(seed + i + 101) * 1920} len={40 + rnd(seed + i + 102) * 50} rot={rnd(seed + i + 103) * 360} c={i % 3 ? "#3A3220" : "#2E3A22"} />)}
+    {Array.from({ length: 30 }, (_, i) => <circle key={i} cx={rnd(seed + i + 400) * 1080} cy={rnd(seed + i + 401) * 1920} r={6 + rnd(i + 402) * 10} fill="#3A3834" stroke="#0B0D10" strokeWidth={2} />)}
+  </g>
+);
+const FireTop: React.FC<{ x: number; y: number; t: number; s?: number }> = ({ x, y, t, s = 1 }) => (
+  <g transform={`translate(${x} ${y}) scale(${s})`}>
+    {Array.from({ length: 10 }, (_, i) => { const a = (i / 10) * Math.PI * 2; return <ellipse key={i} cx={Math.cos(a) * 120} cy={Math.sin(a) * 120} rx={34} ry={26} fill={i % 2 ? "#4A4844" : "#3A3834"} stroke="#0B0D10" strokeWidth={3} />; })}
+    <circle cx={0} cy={0} r={92} fill="#1A1210" />
+    {[0, 1, 2].map((k) => { const r = [90, 64, 36][k], c = ["#E2622A", "#F59E0B", "#FFE08A"][k]; return <path key={k} d={Array.from({ length: 28 }, (_, i) => { const a = (i / 28) * Math.PI * 2 + t * (k + 1) * 0.6, rr = r * (0.78 + 0.22 * Math.sin(i * 2.7 + t * 7 + k)); return `${i ? "L" : "M"}${(Math.cos(a) * rr).toFixed(1)} ${(Math.sin(a) * rr).toFixed(1)}`; }).join(" ") + "Z"} fill={c} />; })}
+  </g>
+);
+const LyingMax: React.FC<{ t: number; x: number; y: number; s: number; head?: any; rot?: number }> = ({ t, x, y, s, head, rot = -90 }) => (
+  <MaxCharacter t={t} x={x} y={y} s={s} rot={rot} breathe={0.6} light={{ side: 1, top: true, rim: null }}
+    armL={{ e: [-280, -260], h: [-270, 60], hand: "flat", rot: -4 }} armR={{ e: [280, -260], h: [300, 40], hand: "flat", rot: 10 }}
+    legL={{ k: [-90, 300], a: [-110, 600] }} legR={{ k: [90, 300], a: [130, 590] }}
+    head={{ t, lid: 1, squint: 0, tired: 0.9, sweat: 0.4, cracked: true, look: [0, 0], ...(head ?? {}) }} />
+);
 export const S9: React.FC<SP> = ({ t, len }) => {
-  const fz = len * 0.66;
-  const tt = Math.min(t, fz);
-  const frozen = t >= fz;
-  const ff = seg(t, fz, fz + 0.2);
-  const sw = 5 * noise(tt * 0.8, 1);
-  const hand: [number, number] = [560, 470];
+  const N = Math.max(4, Math.round(len)), shot = Math.min(N - 1, Math.floor((t / len) * N)), f = clamp((t / len) * N - shot);
+  const push = (cy: number, a = 0.04) => `translate(540 ${cy}) scale(${1 + a * f}) translate(-540 -${cy})`;
+  if (shot === 0) return (<Svg><g transform={push(1150)}>
+    <DeepRainforestBg y1={1240} t={t} seed={91} warmX={300} />
+    <ForestFloorCamp y0={1180} warmX={300} seed={17} />
+    <rect x={0} y={0} width={1080} height={1920} fill="#0A0E1A" opacity={0.45} />
+    <FireGlow x={300} y={1300} r={700} t={t} o={0.55} id="b9a" />
+    <g transform="translate(300 1300)"><Flames x0={-90} x1={90} y={0} h={140} t={t} /></g>
+    <MaxCharacter t={t} x={660} y={1330} s={0.55} rot={-6 - 10 * io(f)} tremble={0.6} light={{ side: -1, top: true, rim: RIM_WARM }}
+      armL={{ e: [-260, -320], h: [-250, -110], hand: "flat", rot: -20 }} armR={{ e: [260, -310], h: [230, -110], hand: "flat", rot: 20 }}
+      legL={{ k: [-300, 10], a: [70, 50] }} legR={{ k: [300, 10], a: [-60, 70] }}
+      head={{ t, lid: 0.45 + 0.3 * f, squint: 0.2, tired: 1, sweat: 0.4, look: [-0.3, 0.4], brow: 0.3, noBlink: true }} />
+    <Label x={880} y={980} text="ДЕНЬ 5" size={34} color={C.red} o={seg(t, 0.2, 0.5)} />
+  </g></Svg>);
+  if (shot === 1) {
+    const fall = io(f);
+    return (<Svg><g transform={push(960)}>
+      <GroundTop t={t} seed={31} />
+      <FireTop x={260} y={560} t={t} />
+      <FireGlow x={260} y={560} r={800} t={t} o={0.45} id="b9b" />
+      <LyingMax t={t} x={640 + 40 * (1 - fall)} y={1060} s={0.5 * (1.1 - 0.1 * fall)} rot={-90 + 20 * (1 - fall)} />
+      <rect x={0} y={0} width={1080} height={1920} fill="#0A0E1A" opacity={0.35} />
+    </g></Svg>);
+  }
+  if (shot === 2) return (<Svg><g transform={push(900, 0.06)}>
+    <GroundTop t={t} seed={33} />
+    <g transform="translate(560 900) rotate(-78) scale(3.2)">
+      <MaxBust head={{ t, lid: 1, squint: 0, tired: 0.9, sweat: 0.6, cracked: true, look: [0, 0] }} light={{ side: 1, top: true, rim: null }} />
+    </g>
+    {/* грязь и вода на щеке, мокрая земля поджимает лицо */}
+    {Array.from({ length: 14 }, (_, i) => <ellipse key={i} cx={300 + rnd(i + 500) * 520} cy={1180 + rnd(i + 501) * 240} rx={20 + rnd(i + 502) * 30} ry={10 + rnd(i + 503) * 12} fill="#2A2218" opacity={0.85} />)}
+    <path d="M140 1260 C380 1200 700 1220 980 1280 L980 1920 L140 1920 Z" fill="#141B15" />
+    {Array.from({ length: 6 }, (_, i) => { const ph = (t * 0.6 + i / 6) % 1; return <circle key={i} cx={300 + i * 100} cy={1240 - ph * 30} r={6} fill="#8FB3CC" opacity={(1 - ph) * 0.7} />; })}
+    <rect x={0} y={0} width={1080} height={1920} fill="#0A0E1A" opacity={0.3} />
+    <FireGlow x={-100} y={500} r={900} t={t} o={0.35} id="b9c" />
+  </g></Svg>);
+  // 3–4: стоп-кадр сверху, красная рамка вокруг тела → ❌
+  const z = shot === 3 ? 1 + 0.06 * io(f) : 1.06;
+  return (<>
+    <div style={{ position: "absolute", inset: 0, filter: "grayscale(0.7) contrast(1.1)", transform: `scale(${z})` }}>
+      <Svg><GroundTop t={1.5} seed={31} /><FireTop x={260} y={560} t={1.5} /><FireGlow x={260} y={560} r={800} t={1.5} o={0.45} id="b9d" /><LyingMax t={1.5} x={640} y={1060} s={0.5} /><rect x={0} y={0} width={1080} height={1920} fill="#0A0E1A" opacity={0.35} /></Svg>
+    </div>
+    <Svg grit={false}>
+      <rect x={150} y={880} width={800} height={360} rx={30} fill="none" stroke={C.red} strokeWidth={12} strokeDasharray="34 20" opacity={shot === 3 ? seg(t, len * 0.62, len * 0.7) : 1} />
+      {shot >= 4 && <XMark x={540} y={1070} s={300} k={io(f * 3)} />}
+      {shot >= 4 && <Stamp x={540} y={640} text="НЕ НА ЗЕМЛЮ" k={io(f * 3 - 0.3)} size={50} />}
+    </Svg>
+  </>);
+};
+// 10. ЛЕЖАНКА: тепло уходит в землю → гипотермия → муравьи / скорпион / пиявка → рогатины → жерди → листья в ладонь → готово
+const Scorpion: React.FC<{ s?: number; t: number }> = ({ s = 1, t }) => {
+  const w = Math.sin(t * 6) * 4;
+  const tail = [[70, 0], [100, -14], [118, -40], [120, -70], [104, -96]];
   return (
-    <>
-      <div style={{ position: "absolute", inset: 0, filter: frozen ? "grayscale(0.45)" : undefined }}>
-        <Svg>
-          <path d="M0 1180 C300 1150 700 1150 1080 1180 L1080 1400 L0 1400 Z" fill="#2A241E" {...KL} />
-          <Fire x={540} y={1170} t={tt} s={1.25} />
-          <g transform={`rotate(${sw} ${hand[0]} ${hand[1]})`}>
-            <path d={`M${hand[0]} ${hand[1] + 40} C${hand[0] - 6} ${hand[1] + 90} ${hand[0] + 6} ${hand[1] + 130} ${hand[0]} 650`} fill="none" stroke={INKC} strokeWidth={17} strokeLinecap="round" />
-            <path d={`M${hand[0]} ${hand[1] + 40} C${hand[0] - 6} ${hand[1] + 90} ${hand[0] + 6} ${hand[1] + 130} ${hand[0]} 650`} fill="none" stroke="#C9A39C" strokeWidth={11} strokeLinecap="round" />
-            <g transform={`translate(${hand[0] + 12} 800) rotate(90) scale(1.1)`}><Rat noTail /></g>
-          </g>
-          <ArmIn from={[40, 160]} to={hand} hand="grip" s={1.5} dark={0.35} rim={RIM_WARM} item={<path d="M-6 -10 L6 -10 L6 110 L-6 110 Z" fill="#C9A39C" stroke={INKC} strokeWidth={2} />} />
-          {frozen && <rect x={360} y={760} width={400} height={300} rx={20} fill="none" stroke={C.red} strokeWidth={10} strokeDasharray="34 16" opacity={ff} />}
-        </Svg>
-      </div>
-      {frozen && <Svg grit={false}><Stamp x={540} y={1150} text="НЕ ЦЕЛИКОМ" k={ff} size={56} /></Svg>}
-      <Foreground kind="rocks" />
-    </>
+    <g transform={`scale(${s})`}>
+      {[-1, 1].map((sd) => [0, 1, 2, 3].map((i) => <path key={`${sd}${i}`} d={`M${-20 + i * 22} ${sd * 10} L${-30 + i * 26} ${sd * 34} L${-40 + i * 30 + (i % 2 ? w : -w)} ${sd * 52}`} fill="none" stroke="#2A1E14" strokeWidth={5} strokeLinecap="round" strokeLinejoin="round" />))}
+      {[-1, 1].map((sd) => <g key={sd}>
+        <path d={`M-50 ${sd * 8} L-86 ${sd * 30} L-116 ${sd * 26}`} fill="none" stroke="#2A1E14" strokeWidth={9} strokeLinecap="round" />
+        <path d={`M-114 ${sd * 26} C-140 ${sd * 10} -170 ${sd * 22} -160 ${sd * 40} C-150 ${sd * 52} -126 ${sd * 46} -114 ${sd * 34} Z`} fill="#4A3424" stroke={INKC} strokeWidth={2.5} />
+        <path d={`M-160 ${sd * 30} L-140 ${sd * 32}`} stroke={INKC} strokeWidth={2} />
+      </g>)}
+      {[0, 1, 2, 3, 4, 5].map((i) => <ellipse key={i} cx={-50 + i * 22} cy={0} rx={16} ry={20 - i * 1.4} fill="#4A3424" stroke={INKC} strokeWidth={2.5} />)}
+      {tail.map(([x, y], i) => <ellipse key={i} cx={x} cy={y} rx={13 - i} ry={10 - i * 0.8} fill="#5A3E2A" stroke={INKC} strokeWidth={2.5} />)}
+      <path d="M104 -96 C88 -116 70 -112 66 -98 C80 -96 92 -92 104 -96 Z" fill="#A85A48" stroke={INKC} strokeWidth={2.5} />
+      <circle cx={-60} cy={-4} r={3} fill="#E8DFC8" /><circle cx={-60} cy={4} r={3} fill="#E8DFC8" />
+    </g>
   );
 };
-// 10. Протокол разделки крысы + вертел и термометр
-export const S10: React.FC<SP> = ({ t }) => {
-  const cut = seg(t, 0.6, 1.8), up = seg(t, 4.4, 5.2), heat = seg(t, 5.4, 8.0);
+const Leech: React.FC<{ s?: number; t: number }> = ({ s = 1, t }) => {
+  const k = 1 + 0.1 * Math.sin(t * 4);
   return (
-    <Svg>
-      <g transform={`translate(${lerp(560, 560, up)} ${lerp(780, 560, up)}) scale(${lerp(1.45, 0.95, up)})`}>
-        <Rat cutP={cut} />
-        <g opacity={1 - up * 0.3}>
-          <Callout x={-40} y={-80} tx={-160} ty={-180} text="ШКУРА" p={seg(t, 1.6, 2.2)} size={34} />
-          <Callout x={0} y={40} tx={-120} ty={170} text="ЖКТ — ЛЕПТОСПИРОЗ" p={seg(t, 2.2, 2.8)} size={34} color={C.red} />
-          <Callout x={190} y={-20} tx={240} ty={-170} text="ХАНТАВИРУС" p={seg(t, 2.8, 3.4)} size={30} color={C.red} />
-        </g>
-        <XMark x={250} y={170} s={70} k={seg(t, 3.0, 3.4)} />
-      </g>
-      <g opacity={up}>
-        <g transform="translate(420 1050)">
-          <path d="M-260 -60 L260 -60" stroke="#6B4A2D" strokeWidth={12} strokeLinecap="round" />
-          <path d="M-150 -60 C-150 -110 -60 -130 20 -124 C100 -120 160 -96 170 -60 C160 -24 100 -6 20 -4 C-60 -6 -150 -20 -150 -60 Z" fill={`rgb(${Math.round(214 - 120 * heat)},${Math.round(160 - 110 * heat)},${Math.round(125 - 95 * heat)})`} {...K} />
-          <Hatch d="M-150 -60 C-150 -110 -60 -130 20 -124 C100 -120 160 -96 170 -60 C160 -24 100 -6 20 -4 C-60 -6 -150 -20 -150 -60 Z" step={9} angle={30} o={0.25 + 0.3 * heat} box={[-160, -130, 340, 130]} />
-          <path d="M-200 90 C-160 50 160 50 200 90 Z" fill="#3a2a20" {...K} />
-          {Array.from({ length: 11 }, (_, i) => <path key={i} d={`M${-180 + i * 36} 86 C${-186 + i * 36} 70 ${-166 + i * 36} 64 ${-162 + i * 36} 80 Z`} fill={i % 2 ? "#E2622A" : C.amber} stroke={INKC} strokeWidth={1.5} />)}
-          <Label x={0} y={150} text="до угольной корки" size={30} />
-        </g>
-        <g transform="translate(860 880) scale(0.9)"><Thermometer p={0.25 + 0.6 * heat} label=">75°C" /></g>
-      </g>
-      <VMark x={860} y={1200} s={70} k={seg(t, 7.8, 8.3)} />
-    </Svg>
+    <g transform={`scale(${s * k} ${s / k})`}>
+      <path d="M-90 0 C-90 -22 -40 -30 0 -28 C50 -26 92 -16 96 0 C92 16 50 26 0 28 C-40 30 -90 22 -90 0 Z" fill="#2E2A22" stroke={INKC} strokeWidth={3} />
+      {[-50, -20, 10, 40, 66].map((x, i) => <path key={i} d={`M${x} -24 C${x + 4} -8 ${x + 4} 8 ${x} 24`} fill="none" stroke="#4F4A36" strokeWidth={2.5} />)}
+      <path d="M-70 -6 C-20 -14 40 -12 80 -4" fill="none" stroke="#8A6A3A" strokeWidth={4} opacity={0.7} />
+      <ellipse cx={-88} cy={0} rx={8} ry={12} fill="#1A1612" />
+    </g>
+  );
+};
+const Ant: React.FC<{ x: number; y: number; r: number; t: number; s?: number }> = ({ x, y, r, t, s = 1 }) => (
+  <g transform={`translate(${x} ${y}) rotate(${r}) scale(${s})`}>
+    {[-1, 1].map((sd) => [-6, 0, 6].map((xx, i) => <path key={`${sd}${i}`} d={`M${xx} 0 L${xx + 4 * Math.sin(t * 20 + i)} ${sd * 10}`} stroke="#1A0E0A" strokeWidth={1.6} />))}
+    <ellipse cx={-10} cy={0} rx={5} ry={4} fill="#3A1A10" /><ellipse cx={0} cy={0} rx={4} ry={3} fill="#3A1A10" /><ellipse cx={11} cy={0} rx={7} ry={5} fill="#3A1A10" />
+  </g>
+);
+const RaisedBed: React.FC<{ k: number; ox?: number; oy?: number; s?: number }> = ({ k, ox = 0, oy = 0, s = 1 }) => {
+  const st = clamp(k), po = clamp(k - 1), le = clamp(k - 2);
+  const FL: [number, number] = [230, 1000], FR: [number, number] = [830, 1000], BL: [number, number] = [330, 860], BR: [number, number] = [930, 860];
+  const H = 190;
+  const stake = ([x, y]: [number, number], i: number) => (
+    <g key={i} opacity={clamp(st * 4 - i)}>
+      <path d={`M${x} ${y + H} L${x} ${y} M${x} ${y + 14} L${x - 26} ${y - 30} M${x} ${y + 14} L${x + 26} ${y - 30}`} fill="none" stroke={INKC} strokeWidth={20} strokeLinecap="round" />
+      <path d={`M${x} ${y + H} L${x} ${y} M${x} ${y + 14} L${x - 26} ${y - 30} M${x} ${y + 14} L${x + 26} ${y - 30}`} fill="none" stroke="#7A5634" strokeWidth={13} strokeLinecap="round" />
+      <path d={`M${x - 30} ${y + H + 4} C${x - 10} ${y + H - 8} ${x + 10} ${y + H - 8} ${x + 30} ${y + H + 4}`} fill="none" stroke={INKC} strokeWidth={3} />
+    </g>
+  );
+  return (
+    <g transform={`translate(${ox} ${oy}) scale(${s})`}>
+      <path d="M120 1200 L1000 1200 L1060 1070 L180 1070 Z" fill="#B7A27A" opacity={0.35} />
+      <Hatch d="M120 1200 L1000 1200 L1060 1070 L180 1070 Z" step={14} angle={20} o={0.25} box={[110, 1060, 960, 150]} />
+      {[BL, BR].map(stake)}
+      {po > 0 && <g>
+        <path d={`M${BL[0]} ${BL[1] - 6} L${BL[0] + (BR[0] - BL[0]) * clamp(po * 2)} ${BR[1] - 6}`} stroke="#6B4A2D" strokeWidth={18} strokeLinecap="round" />
+        {Array.from({ length: 9 }, (_, i) => { const u = i / 8; return <path key={i} d={`M${FL[0] + u * 600} ${FL[1] - 6} L${BL[0] + u * 600} ${BL[1] - 6}`} stroke="#7A5634" strokeWidth={14} strokeLinecap="round" opacity={clamp(po * 10 - 2 - i)} />; })}
+      </g>}
+      {le > 0 && Array.from({ length: 14 }, (_, i) => { const u = (i % 7) / 6, row = Math.floor(i / 7); return <g key={i} opacity={clamp(le * 14 - i)}>
+        <Leaf x={FL[0] + 40 + u * 540 + row * 50} y={FL[1] - 40 - row * 70} len={190} w={60} rot={-110 + row * 8} c={row ? "#3F6A34" : "#335A2C"} vein="#7FA35A" />
+      </g>; })}
+      {[FL, FR].map((p, i) => stake(p, i + 2))}
+      {po > 0 && <path d={`M${FL[0]} ${FL[1] - 6} L${FL[0] + (FR[0] - FL[0]) * clamp(po * 2)} ${FR[1] - 6}`} stroke="#6B4A2D" strokeWidth={18} strokeLinecap="round" />}
+    </g>
+  );
+};
+export const S10: React.FC<SP> = ({ t, len }) => {
+  const ids = ["heat", "hypo", "ants", "scorp", "leech", "stakes", "poles", "leaves", "done", "height"];
+  const N = Math.max(8, Math.min(ids.length, Math.round(len)));
+  const use = N >= 10 ? ids : ids.filter((x) => x !== "hypo" && (N >= 9 || x !== "height"));
+  const i = Math.min(use.length - 1, Math.floor((t / len) * use.length)), id = use[i], f = clamp((t / len) * use.length - i);
+  const at = (a: number, b: number) => io(clamp((f - a) / (b - a)));
+  const push = (cy: number, a = 0.04) => `translate(540 ${cy}) scale(${1 + a * f}) translate(-540 -${cy})`;
+  if (id === "heat") return (
+    <Paper f={f}>
+      <Label x={540} y={370} text="сырая земля · куда уходит тепло" size={30} o={0.6} />
+      <path d="M100 900 L980 900 L980 1260 L100 1260 Z" fill="#6E5A41" opacity={0.5} />
+      <Hatch d="M100 900 L980 900 L980 1260 L100 1260 Z" step={12} angle={30} o={0.35} box={[100, 900, 880, 360]} />
+      {Array.from({ length: 8 }, (_, k) => <Drop key={k} x={160 + k * 110} y={1000 + (k % 2) * 120} s={1.1} />)}
+      <path d="M200 830 C200 790 240 780 280 790 L800 790 C840 790 860 810 860 840 C860 870 840 890 800 890 L280 890 C240 890 200 870 200 830 Z" fill="#E8DFC8" stroke={INKC} strokeWidth={4} />
+      <circle cx={190} cy={820} r={56} fill="#E8DFC8" stroke={INKC} strokeWidth={4} />
+      {[300, 440, 580, 720].map((x, k) => <Draw key={k} d={`M${x} 880 L${x} 1130`} p={at(0.1 + k * 0.1, 0.6 + k * 0.1)} w={12} c={k % 2 ? "#E2622A" : C.red} len={260} />)}
+      {[300, 440, 580, 720].map((x, k) => <path key={k} d={`M${x - 18} 1110 L${x} 1140 L${x + 18} 1110`} fill="none" stroke={C.red} strokeWidth={10} strokeLinecap="round" opacity={at(0.5 + k * 0.1, 0.6 + k * 0.1)} />)}
+      <Label x={540} y={720} text="тепло → в землю" size={44} color={C.red} o={at(0.4, 0.7)} />
+    </Paper>
+  );
+  if (id === "hypo") return (
+    <Paper f={f}>
+      <Label x={540} y={370} text="за одну ночь" size={30} o={0.6} />
+      <g transform="translate(400 820)"><Thermometer p={0.75 - 0.3 * at(0.1, 0.8)} label={f > 0.6 ? "35°" : "36,6°"} /></g>
+      <Label x={720} y={760} text="36,6° → 35°" size={44} />
+      <Stamp x={560} y={1220} text="ГИПОТЕРМИЯ" k={at(0.6, 0.85)} size={44} />
+    </Paper>
+  );
+  if (id === "ants" || id === "scorp" || id === "leech") return (<Svg><g transform={push(1000, 0.06)}>
+    <GroundTop t={t} seed={id === "ants" ? 35 : id === "scorp" ? 37 : 39} />
+    <rect x={0} y={0} width={1080} height={1920} fill="#0A0E1A" opacity={0.45} />
+    <FireGlow x={-200} y={300} r={1000} t={t} o={0.35} id={`b10${id}`} />
+    {id === "ants" && <g>
+      <g transform="translate(700 760) rotate(-90) scale(1.6)"><MaxHand type="flat" dark={0.4} /></g>
+      <path d="M1100 760 L900 760 L860 760" stroke={MAX.jacket} strokeWidth={170} />
+      {Array.from({ length: 18 }, (_, k) => { const u = ((k / 18) + t * 0.1) % 1, x = lerp(120, 700, u) + Math.sin(u * 10) * 50, y = lerp(1750, 840, u) + Math.cos(u * 8) * 40; return <Ant key={k} x={x} y={y} r={-60 + Math.sin(u * 10) * 30} t={t} s={3.6} />; })}
+    </g>}
+    {id === "scorp" && <g>
+      <g transform="translate(470 620) rotate(-90) scale(2.6)"><MaxBust head={{ t, lid: 1, squint: 0, tired: 0.9, sweat: 0.5, look: [0, 0] }} light={{ side: 1, top: true, rim: null }} /></g>
+      <g transform={`translate(${760 - 140 * at(0, 1)} ${1330 - 170 * at(0, 1)}) rotate(-120) scale(3)`}><Scorpion t={t} /></g>
+    </g>}
+    {id === "leech" && <g>
+      <path d="M170 880 C400 850 640 840 800 830 L800 1010 C640 1010 400 1010 170 1000 Z" fill={MAX.skin} {...K} />
+      <path d="M220 960 C420 975 620 975 790 960" fill="none" stroke="rgba(120,60,40,0.3)" strokeWidth={14} />
+      <g transform="translate(176 940) rotate(90) scale(1.9)"><MaxHand type="flat" dark={0.2} /></g>
+      <path d="M780 800 L1120 780 L1120 1060 L780 1040 C800 960 800 880 780 800 Z" fill={MAX.jacket} {...K} />
+      <path d="M780 800 C800 880 800 960 780 1040" fill="none" stroke={MAX.jacketDk} strokeWidth={26} />
+      <g transform={`translate(${520 - 60 * at(0, 1)} 905) rotate(-3) scale(1.9)`}><Leech t={t} /></g>
+      <circle cx={630} cy={930} r={9} fill={C.red} opacity={at(0.5, 0.9)} />
+    </g>}
+    <Callout x={id === "ants" ? 400 : id === "scorp" ? 600 : 520} y={id === "ants" ? 1300 : id === "scorp" ? 1150 : 860} tx={id === "scorp" ? 700 : 600} ty={id === "leech" ? 600 : 1160} text={id === "ants" ? "МУРАВЬИ" : id === "scorp" ? "СКОРПИОН" : "ПИЯВКА"} p={at(0.15, 0.5)} color={C.red} size={44} />
+  </g></Svg>);
+  if (id === "stakes" || id === "poles" || id === "leaves") {
+    const k = id === "stakes" ? at(0, 0.8) : id === "poles" ? 1 + at(0, 0.8) : 2 + at(0, 0.8);
+    const title = id === "stakes" ? "шаг 1 · вбей 4 рогатины" : id === "poles" ? "шаг 2 · жерди поперёк" : "шаг 3 · листья в ладонь";
+    return (
+      <Paper f={f}>
+        <Label x={540} y={400} text={title} size={36} />
+        <g transform="translate(0 -40)"><RaisedBed k={k} /></g>
+        {id === "stakes" && <Callout x={330} y={820} tx={260} ty={600} text="РОГАТИНА" p={at(0.4, 0.8)} size={30} />}
+        {id === "leaves" && <g><Ruler x={980} y={800} len={140} label="≈ 10 СМ" vertical /><path d="M960 800 L960 940" stroke={C.red} strokeWidth={4} /></g>}
+        <Ruler x={140} y={970} len={200} label="40 СМ" vertical />
+      </Paper>
+    );
+  }
+  if (id === "done") return (<Svg><g transform={push(1000, 0.05)}>
+    <GroundTop t={t} seed={41} wet />
+    <FireTop x={230} y={520} t={t} />
+    <FireGlow x={230} y={520} r={900} t={t} o={0.5} id="b10d" />
+    {/* лежанка сверху: рамка из жердей + слой листьев */}
+    <rect x={250} y={830} width={640} height={420} rx={14} fill="#000" opacity={0.45} transform="translate(30 40)" />
+    {Array.from({ length: 11 }, (_, k) => <path key={k} d={`M${250 + k * 64} 820 L${250 + k * 64} 1260`} stroke="#7A5634" strokeWidth={22} strokeLinecap="round" />)}
+    <path d="M230 840 L910 840 M230 1240 L910 1240" stroke="#6B4A2D" strokeWidth={26} strokeLinecap="round" />
+    {Array.from({ length: 16 }, (_, k) => <Leaf key={k} x={300 + (k % 8) * 78} y={900 + Math.floor(k / 8) * 250} len={230} w={70} rot={80 + (k % 3) * 6} c={k % 2 ? "#3F6A34" : "#335A2C"} vein="#7FA35A" />)}
+    <LyingMax t={t} x={630} y={1050} s={0.38} head={{ lid: 1 }} />
+    {Array.from({ length: 16 }, (_, k) => { const u = ((k / 16) + t * 0.1) % 1; return <Ant key={k} x={lerp(60, 230, u)} y={1700 - u * 400} r={-70} t={t} s={1.6} />; })}
+    <rect x={0} y={0} width={1080} height={1920} fill="#0A0E1A" opacity={0.3} />
+  </g>
+    <VMark x={860} y={620} s={150} k={at(0.3, 0.6)} />
+  </Svg>);
+  return (
+    <Paper f={f}>
+      <Label x={540} y={400} text="готовая лежанка" size={36} />
+      <g transform="translate(0 -40)"><RaisedBed k={3} /></g>
+      <Ruler x={140} y={970} len={200} label="40 СМ" vertical />
+      <Stamp x={560} y={1260} text="40 СМ НАД ЗЕМЛЁЙ" ok k={at(0.2, 0.5)} size={40} />
+    </Paper>
   );
 };
 // 11. Гадюка на камнях: выпад, палка, шейк
