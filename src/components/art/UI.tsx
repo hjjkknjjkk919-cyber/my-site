@@ -1,8 +1,8 @@
 import React from "react";
 import { AbsoluteFill, spring, useVideoConfig } from "remotion";
-import { loadFont } from "@remotion/google-fonts/Oswald";
+import { loadFont } from "@remotion/google-fonts/Montserrat";
 import { P } from "./common";
-const { fontFamily } = loadFont();
+const { fontFamily } = loadFont("normal", { weights: ["700", "800", "900"], subsets: ["cyrillic", "latin"] });
 export const FONT = fontFamily;
 /** Плашка-тезис, y=240 (safe-зона). */
 export const TopBadge: React.FC<{ text: string; f: number; paper?: boolean }> = ({ text, f, paper }) => {
@@ -11,7 +11,7 @@ export const TopBadge: React.FC<{ text: string; f: number; paper?: boolean }> = 
   const k = spring({ frame: f, fps, config: { damping: 14, stiffness: 120 } });
   return (
     <div style={{ position: "absolute", left: 0, right: 0, top: 240, display: "flex", justifyContent: "center", transform: `scale(${1.4 - 0.4 * k})`, opacity: Math.min(1, k * 2) }}>
-      <div style={{ fontFamily, fontWeight: 700, fontSize: 40, color: paper ? P.ink : P.white, background: paper ? "#F4EFE6" : P.graphite, border: `3px solid ${P.ink}`, borderRadius: 12, padding: "10px 28px", letterSpacing: 1.5, textTransform: "uppercase", boxShadow: "0 5px 0 rgba(0,0,0,.35)" }}>{text}</div>
+      <div style={{ fontFamily, fontWeight: 800, fontSize: 36, color: paper ? P.ink : P.white, background: paper ? "#F4EFE6" : P.graphite, border: `3px solid ${P.ink}`, borderRadius: 12, padding: "10px 28px", letterSpacing: 1.5, textTransform: "uppercase", boxShadow: "0 5px 0 rgba(0,0,0,.35)" }}>{text}</div>
     </div>
   );
 };
@@ -40,13 +40,13 @@ export const makeChunks = (text: string, dur: number): Chunk[] => {
   return out.map((c) => { const a = (acc / total) * dur; acc += c.words.length + 3; return { ...c, a, b: (acc / total) * dur }; });
 };
 /** Ударные субтитры, y=1400, 60px, обводка 12px. */
-export const Subtitles: React.FC<{ chunks: Chunk[]; t: number; hotColor?: string }> = ({ chunks, t, hotColor = P.amber }) => {
+export const Subtitles: React.FC<{ chunks: Chunk[]; t: number; hotColor?: string }> = ({ chunks, t, hotColor = P.red }) => {
   const c = chunks.find((x) => t >= x.a && t < x.b) ?? (t >= chunks[chunks.length - 1]?.b ? chunks[chunks.length - 1] : undefined);
   if (!c) return null;
   const age = Math.min(1, (t - c.a) * 9);
   return (
     <AbsoluteFill>
-      <div style={{ position: "absolute", left: 90, right: 90, top: 1400, transform: `translateY(-50%) scale(${0.9 + 0.1 * age})`, textAlign: "center", fontFamily, fontWeight: 700, fontSize: 60, lineHeight: 1.1, color: c.hot ? hotColor : "#fff", WebkitTextStroke: "12px #000", paintOrder: "stroke fill", textTransform: "uppercase" }}>{c.words}</div>
+      <div style={{ position: "absolute", left: 40, right: 40, top: 1400, transform: `translateY(-50%) scale(${0.9 + 0.1 * age})`, textAlign: "center", fontFamily, fontWeight: 900, fontSize: 56, lineHeight: 1.1, color: c.hot ? hotColor : "#fff", WebkitTextStroke: "12px #000", paintOrder: "stroke fill", textTransform: "uppercase" }}>{c.words}</div>
     </AbsoluteFill>
   );
 };

@@ -280,7 +280,7 @@ export const MaxHead: React.FC<HeadProps> = ({ t, lid = 0.32, squint = 0.15, loo
         </g>
         <BuzzCut clipId={`s${id}`} gid={id} />
         <g clipPath={`url(#u${id})`}>
-          <g transform={`scale(${side} 1)`}><path d={shadowPath} fill={SHADOW} opacity={shade} /></g>
+          <g transform={`scale(${side} 1)`}><Shade o={shade} y0={-280} y1={320} /></g>
           {rim && (
             <g>
               <clipPath id={`r${id}`}><rect x={side === 1 ? 30 : -330} y={-260} width={300} height={520} /></clipPath>
@@ -327,14 +327,45 @@ export const MaxHand: React.FC<{ type?: "grip" | "point" | "flat"; item?: React.
       </g>
     );
   }
-  // grip: ладонь (сзади) → предмет → пальцы (спереди)
+  // grip: ладонь (сзади) → предмет → пальцы (спереди). Каждый палец растёт из своей костяшки, веером, зазор 4 > обводки.
+  const FING: [number, number, number][] = [[-27, -5, 38], [-9, -1.5, 44], [9, 1.5, 42], [27, 5, 34]];
   return (
     <g transform={`scale(${s})`}>
       <path d="M-36 -4 C-42 26 -40 50 -32 64 L32 64 C40 50 42 26 36 -4 Z" fill={MAX.skin} {...K} />
       {item}
-      <path d="M-30 30 h56 a8 8 0 0 1 0 16 h-56 a8 8 0 0 1 0 -16 Z M-30 50 h56 a8 8 0 0 1 0 16 h-56 a8 8 0 0 1 0 -16 Z M-28 70 h50 a8 8 0 0 1 0 16 h-50 a8 8 0 0 1 0 -16 Z M-24 90 h40 a7 7 0 0 1 0 14 h-40 a7 7 0 0 1 0 -14 Z" fill={MAX.skin} {...KS} />
-      <path d="M-36 10 C-52 18 -54 34 -44 40 L-24 40 C-20 34 -26 26 -30 22" fill={MAX.skin} {...KS} />
-      {shadeO > 0 && <path d="M-30 30 h56 v74 h-56 Z" fill={SHADOW} opacity={shadeO * 0.8} />}
+      {FING.map(([x, f, l], i) => {
+        const d = `M${x} 48 Q${x + f * 0.4} ${48 + l * 0.6} ${x + f} ${48 + l}`;
+        return (
+          <g key={i}>
+            <path d={d} fill="none" stroke={INKC} strokeWidth={14} strokeLinecap="round" />
+            <path d={d} fill="none" stroke={MAX.skin} strokeWidth={10} strokeLinecap="round" />
+            <path d={`M${x + f * 0.55 - 4} ${48 + l * 0.6} q4 2.5 8 0`} {...FOLD} />
+          </g>
+        );
+      })}
+      {/* тыльная сторона кисти и костяшки поверх оснований пальцев (нахлёст 6) */}
+      <path d="M-37 24 C-39 42 -36 54 -30 56 C-12 60 12 60 30 56 C36 54 39 42 37 24 Z" fill={MAX.skin} {...KS} />
+      <path d="M-33 54 q6 -5 12 0 M-15 56 q6 -5 12 0 M3 56 q6 -5 12 0 M21 54 q6 -5 12 0" {...FOLD} />
+      {/* большой палец сбоку ладони */}
+      <path d="M-36 8 C-52 16 -58 34 -50 46 C-45 52 -37 49 -35 41" fill={MAX.skin} {...KS} />
+      {shadeO > 0 && <path d="M-37 -4 C-42 26 -44 60 -32 96 L32 96 C44 60 42 26 37 -4 Z" fill={SHADOW} opacity={shadeO * 0.8} />}
+    </g>
+  );
+};
+
+/** Большая общая тень: персонаж целиком в тени (62% силы), плюс мягкий градиент к теневой стороне. Без жёсткой границы по лицу. */
+const Shade: React.FC<{ o: number; y0: number; y1: number }> = ({ o, y0, y1 }) => {
+  const id = useUid();
+  return (
+    <g>
+      <defs>
+        <linearGradient id={`sg${id}`} gradientUnits="userSpaceOnUse" x1={-50} y1={0} x2={140} y2={0}>
+          <stop offset="0" stopColor={SHADOW} stopOpacity={0} />
+          <stop offset="1" stopColor={SHADOW} stopOpacity={o * 0.5} />
+        </linearGradient>
+      </defs>
+      <rect x={-600} y={y0} width={1200} height={y1 - y0} fill={SHADOW} opacity={o * 0.62} />
+      <rect x={-600} y={y0} width={1200} height={y1 - y0} fill={`url(#sg${id})`} />
     </g>
   );
 };
@@ -396,7 +427,7 @@ export const MaxCharacter: React.FC<{
   const tx = 2.5 * tremble * n1, ty = 2.5 * tremble * n2;
   const shY = -300 * (br - 1) - 34 * shrug; // плечи поднимаются на вдохе и при напряжении
   const TORSO = "M-100 -600 C-150 -598 -212 -585 -228 -552 C-242 -480 -232 -300 -204 -120 L-196 10 L196 10 L204 -120 C232 -300 242 -480 228 -552 C212 -585 150 -598 100 -600 Z";
-  const darkL = side === -1 ? 1 : 0, darkR = side === 1 ? 1 : 0;
+  const darkL = side === -1 ? 1 : 0.62, darkR = side === 1 ? 1 : 0.62; // общая тень на обеих сторонах
   const legEl = (lg: Leg, hip: V, sd: 1 | -1, dk: number) => (
     <Limb a={hip} b={lg.k} c={lg.a} w={[150, 118, 96]} color={MAX.pants} dark={dk} endRot={lg.flex ?? 0}
       end={lg.boot === false ? <g><ellipse cx={0} cy={30} rx={46 + 16 * (lg.swollen ?? 0)} ry={60} fill={lg.swollen ? "#A8606A" : MAX.skin} {...K} /></g> : <Boot dark={dk} side={sd} />} />
@@ -437,7 +468,7 @@ export const MaxCharacter: React.FC<{
             <path d="M-170 -420 L-50 -420 L-54 -340 L-166 -340 Z M50 -420 L170 -420 L166 -340 L54 -340 Z" fill={MAX.jacketDk} {...KS} />
             <path d="M-200 -200 L200 -200" stroke="rgba(0,0,0,0.25)" strokeWidth={3} vectorEffect={NS} />
             <path d="M-120 -560 C-80 -540 -40 -536 -6 -536 M120 -560 C80 -540 40 -536 6 -536" {...FOLD} />
-            <g transform={`scale(${side} 1)`}><path d="M10 -700 C24 -400 30 -200 14 40 L320 40 L320 -700 Z" fill={SHADOW} opacity={light.shade ?? 0.68} /></g>
+            <g transform={`scale(${side} 1)`}><Shade o={light.shade ?? 0.68} y0={-720} y1={60} /></g>
           </g>
           {light.rim && (
             <g clipPath={`url(#t${id})`}>
@@ -487,7 +518,7 @@ export const MaxBack: React.FC<{ t: number; light?: Light }> = ({ t, light = {} 
         <path d="M-40 60 C-20 66 20 66 40 60" {...FOLD} />
       </g>
       <g clipPath={`url(#b${id})`}>
-        <g transform={`scale(${side} 1)`}><path d="M0 -320 C10 0 10 100 0 300 L340 300 L340 -320 Z" fill={SHADOW} opacity={light.shade ?? 0.68} /></g>
+        <g transform={`scale(${side} 1)`}><Shade o={light.shade ?? 0.68} y0={-320} y1={300} /></g>
         {light.rim && <g transform={`scale(${side} 1)`}><path d="M260 260 C250 120 200 70 110 52 C60 44 40 30 40 0" fill="none" stroke={light.rim} strokeWidth={8} vectorEffect={NS} /></g>}
       </g>
     </g>
@@ -508,12 +539,12 @@ export const MaxBust: React.FC<{ head: HeadProps; light?: Light }> = ({ head, li
       <g clipPath={`url(#m${id})`}>
         <path d="M0 230 L0 480" stroke={MAX.jacketDk} strokeWidth={5} vectorEffect={NS} />
         <path d="M-180 330 L-60 330 L-62 400 L-176 400 Z M60 330 L180 330 L176 400 L62 400 Z" fill={MAX.jacketDk} {...KS} />
-        <g transform={`scale(${side} 1)`}><path d="M10 160 C16 300 16 400 10 480 L320 480 L320 160 Z" fill={SHADOW} opacity={light.shade ?? 0.68} /></g>
+        <g transform={`scale(${side} 1)`}><Shade o={light.shade ?? 0.68} y0={160} y1={480} /></g>
         {light.rim && <g><clipPath id={`n${id}`}><rect x={side === 1 ? 80 : -380} y={160} width={300} height={320} /></clipPath><g clipPath={`url(#n${id})`}><path d={SH} fill="none" stroke={light.rim} strokeWidth={8} vectorEffect={NS} /></g></g>}
       </g>
       <path d={SH} fill="none" {...K} />
       <path d="M-74 168 L-86 240 Q0 270 86 240 L74 168 Q0 192 -74 168 Z" fill={MAX.jacket} {...K} />
-      <g transform={`scale(${side} 1)`}><path d="M6 180 L6 262 Q50 254 86 240 L74 168 Q40 184 6 186 Z" fill={SHADOW} opacity={(light.shade ?? 0.68) * 0.8} /></g>
+      <path d="M-74 168 L-86 240 Q0 270 86 240 L74 168 Q0 192 -74 168 Z" fill={SHADOW} opacity={(light.shade ?? 0.68) * 0.62} />
       <path d="M-26 186 L0 250 L26 186 Z" fill={MAX.sweater} {...KS} />
     </g>
   );

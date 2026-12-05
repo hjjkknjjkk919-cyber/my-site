@@ -43,7 +43,7 @@ const Beat: React.FC<{ i: number }> = ({ i }) => {
       {Scene && <Scene t={t} k={k} len={b.len} />}
       {n === 17 && <Finale t={t} />}
       {n !== 17 && <TopBadge text={b.badge} f={f} paper={paper} />}
-      {n !== 17 && <Subtitles chunks={chunks} t={t} hotColor={n === 3 ? P.red : P.amber} />}
+      {n !== 17 && <Subtitles chunks={chunks} t={t} hotColor={P.red} />}
       <Audio src={staticFile(`audio/survival2/b${pad(n)}.mp3`)} />
     </AbsoluteFill>
   );
