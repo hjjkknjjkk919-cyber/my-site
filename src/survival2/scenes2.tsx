@@ -135,42 +135,91 @@ const Money: React.FC<{ k: number; v?: string; y?: number; red?: boolean }> = ({
 // ===================== БИТЫ =====================
 // 1. Через плечо: лодка уплывает; затем Макс 3/4 провожает её, всплывает миллион
 export const S1: React.FC<SP> = ({ t }) => {
+  // 0–1.2 через плечо | 1.2–2.4 общий план острова: нет еды, нет воды | 2.4–5 крупный: неделя → миллион
+  const shot = t < 1.2 ? 0 : t < 2.4 ? 1 : 2;
   const boat = seg(t, 0, 5, 0, 1);
-  const shotB = t > 2.6;
-  return (
-    <>
+  const Sky = () => (<>
+    <path d="M0 0 L1080 0 L1080 900 L0 900 Z" fill="url(#sky1)" />
+    <defs><linearGradient id="sky1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#151A1F" /><stop offset="0.7" stopColor="#3A3A3A" /><stop offset="1" stopColor="#8A5A3A" /></linearGradient></defs>
+  </>);
+  const Boat = ({ x, y, s }: { x: number; y: number; s: number }) => (
+    <g transform={`translate(${x} ${y}) scale(${s})`}>
+      <path d="M-120 0 L120 0 C110 40 80 56 40 58 L-70 58 C-100 50 -118 30 -120 0 Z" fill={C.terra} {...K} />
+      <path d="M-60 0 L-60 -56 L40 -56 L50 0 Z" fill={C.white} {...K} />
+      <path d="M-46 -44 L-14 -44 L-14 -20 L-46 -20 Z M0 -44 L28 -44 L32 -20 L0 -20 Z" fill="#3B5B76" {...KS} />
+      <path d="M-56 -56 L-56 -110" stroke={INKC} strokeWidth={5} />
+      <path d="M-130 30 l-60 8 M-126 46 l-70 14" stroke="rgba(244,239,230,0.6)" strokeWidth={5} strokeLinecap="round" />
+    </g>
+  );
+  if (shot === 0) {
+    const push = 1 + 0.06 * clamp(t / 1.2);
+    return (<>
       <Svg>
-        <path d="M0 0 L1080 0 L1080 900 L0 900 Z" fill="url(#sky1)" />
-        <defs><linearGradient id="sky1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#151A1F" /><stop offset="0.7" stopColor="#3A3A3A" /><stop offset="1" stopColor="#8A5A3A" /></linearGradient></defs>
-        <circle cx={800} cy={880} r={70} fill="#E6A45A" opacity={0.9} />
-        <Sea t={t} y={880} />
-        <g transform={`translate(${720 + boat * 380} 960) scale(${1 - 0.35 * boat})`}>
-          <path d="M-120 0 L120 0 C110 40 80 56 40 58 L-70 58 C-100 50 -118 30 -120 0 Z" fill={C.terra} {...K} />
-          <path d="M-60 0 L-60 -56 L40 -56 L50 0 Z" fill={C.white} {...K} />
-          <path d="M-46 -44 L-14 -44 L-14 -20 L-46 -20 Z M0 -44 L28 -44 L32 -20 L0 -20 Z" fill="#3B5B76" {...KS} />
-          <path d="M-56 -56 L-56 -110" stroke={INKC} strokeWidth={5} />
-          <path d="M-130 30 l-60 8 M-126 46 l-70 14" stroke="rgba(244,239,230,0.6)" strokeWidth={5} strokeLinecap="round" />
+        <g transform={`translate(540 1100) scale(${push}) translate(-540 -1100)`}>
+          <Sky /><circle cx={800} cy={880} r={70} fill="#E6A45A" opacity={0.9} />
+          <Sea t={t} y={880} />
+          <Boat x={700 + boat * 380} y={960} s={1 - 0.35 * boat} />
+          <Rock x={160} y={1400} w={460} h={140} c="#2E2C29" light={RIM_WARM} />
+          <g transform="translate(360 1330) scale(1.75)"><MaxBack t={t} light={{ side: 1, rim: RIM_WARM }} /></g>
         </g>
-        {!shotB && (
-          <g>
-            <Rock x={160} y={1400} w={460} h={140} c="#2E2C29" light={RIM_WARM} />
-            <g transform="translate(330 1330) scale(1.75)"><MaxBack t={t} light={{ side: 1, rim: RIM_WARM }} /></g>
-            <ArmIn from={[760, 1720]} to={[690, 1270]} hand="grip" s={1.4} dark={0.6} rim={RIM_WARM} item={<g transform="translate(0 30) scale(0.9)"><Radio t={t} /></g>} />
-          </g>
-        )}
-        {shotB && (
-          <g>
-            <path d="M0 1260 C200 1210 500 1230 1080 1260 L1080 1400 L0 1400 Z" fill="#2E2A25" {...KL} />
-            <g transform="translate(480 860) scale(1.85)">
-              <MaxBust head={{ t, turn: 0.45, look: [0.9, 0.05], lid: 0.38, brow: 0.6 }} light={{ side: -1, rim: RIM_WARM }} />
-            </g>
-            <Money k={seg(t, 2.9, 3.3)} y={470} />
-          </g>
-        )}
       </Svg>
       <Foreground kind="rocks" />
-    </>
-  );
+    </>);
+  }
+  if (shot === 1) {
+    const k = (t - 1.2) / 1.2, zoom = 1.12 - 0.12 * io(k);
+    const tree = "M0 0 C-4 -60 6 -120 -2 -170 M-2 -110 C-30 -130 -50 -126 -66 -140 M0 -140 C22 -160 44 -158 58 -176 M-2 -170 C-14 -190 -10 -206 -22 -214";
+    return (<>
+      <Svg>
+        <g transform={`translate(540 1000) scale(${zoom}) translate(-540 -1000)`}>
+          <Sky /><circle cx={820} cy={800} r={46} fill="#E6A45A" opacity={0.85} />
+          <Sea t={t} y={800} />
+          <Boat x={930 + boat * 160} y={860} s={0.28} />
+          {/* остров: песок, тень на половину, камни, сухое дерево */}
+          <path d="M150 1150 C220 1060 380 1010 560 1012 C740 1014 880 1070 940 1150 C800 1190 300 1196 150 1150 Z" fill="#8C7A55" {...K} />
+          <path d="M560 1012 C740 1014 880 1070 940 1150 C850 1176 700 1188 560 1190 Z" fill="#0B0D10" opacity={0.55} />
+          <path d="M150 1150 C300 1196 800 1190 940 1150" fill="none" stroke="rgba(230,240,240,0.5)" strokeWidth={6} />
+          <Rock x={300} y={1100} w={150} h={70} c="#4A4640" light={RIM_WARM} />
+          <Rock x={760} y={1110} w={190} h={90} c="#3A3732" />
+          <g transform="translate(640 1060)"><path d={tree} fill="none" stroke="#2A2420" strokeWidth={9} strokeLinecap="round" /><path d={tree} fill="none" stroke="#6B5A44" strokeWidth={4} strokeLinecap="round" /></g>
+          <g transform="translate(470 1090) scale(0.3)"><MaxBack t={t} light={{ side: 1, rim: RIM_WARM }} /></g>
+          <path d="M380 1110 C430 1080 520 1080 570 1112 C520 1130 430 1130 380 1110 Z" fill="#6E5F42" {...KS} />
+          {Array.from({ length: 9 }, (_, i) => <path key={i} d={`M${392 + i * 20} 1112 q${4 - (i % 3) * 4} -26 ${8 - (i % 2) * 14} -40`} stroke="#3F4A2E" strokeWidth={5} fill="none" strokeLinecap="round" />)}
+        </g>
+        <XMark x={300} y={560} s={80} k={seg(t, 1.25, 1.42)} />
+        <Label x={300} y={680} text="ЕДА" size={54} color={C.white} o={clamp((t - 1.3) * 6)} />
+        <XMark x={780} y={560} s={80} k={seg(t, 1.75, 1.92)} />
+        <Label x={780} y={680} text="ВОДА" size={54} color={C.white} o={clamp((t - 1.8) * 6)} />
+      </Svg>
+      <Foreground kind="grass" />
+    </>);
+  }
+  const k = t - 2.4, push = 1 + 0.07 * clamp(k / 2.65);
+  const turn = seg(t, 3.7, 4.3, 0.45, 0.08), lookX = seg(t, 3.7, 4.3, 0.9, 0.05);
+  const days = Math.min(7, Math.floor(seg(t, 2.42, 3.0, 0, 7.99)));
+  const tallyO = 1 - seg(t, 3.5, 3.8);
+  return (<>
+    <Svg>
+      <g transform={`translate(540 900) scale(${push}) translate(-540 -900)`}>
+        <Sky /><circle cx={800} cy={880} r={70} fill="#E6A45A" opacity={0.9} />
+        <Sea t={t} y={880} />
+        <Boat x={1080 + boat * 200} y={960} s={0.4} />
+        <path d="M0 1260 C200 1210 500 1230 1080 1260 L1080 1400 L0 1400 Z" fill="#2E2A25" {...KL} />
+        <g transform="translate(480 860) scale(1.85)">
+          <MaxBust head={{ t, turn, look: [lookX, 0.05], lid: seg(t, 3.7, 4.3, 0.38, 0.5), brow: 0.6 }} light={{ side: -1, rim: RIM_WARM }} />
+        </g>
+      </g>
+      {/* неделя: 7 зарубок */}
+      <g opacity={tallyO}>
+        {Array.from({ length: days }, (_, i) => i < 4 || i > 4
+          ? <path key={i} d={`M${70 + (i > 4 ? i - 1 : i) * 30 + (i > 4 ? 36 : 0)} 390 l${(i % 2) * 6} 100`} stroke={C.white} strokeWidth={10} strokeLinecap="round" />
+          : <path key={i} d="M58 462 L176 414" stroke={C.white} strokeWidth={10} strokeLinecap="round" />)}
+        <Label x={160} y={560} text="7 ДНЕЙ" size={50} color={C.amber} o={clamp((t - 2.6) * 5)} />
+      </g>
+      <Money k={seg(t, 3.55, 3.9)} y={470} />
+    </Svg>
+    <Foreground kind="rocks" />
+  </>);
 };
 // 2. ECU: пересохшие губы, бутылка поднимается к губам (глаза открыты)
 export const S2: React.FC<SP & { frozen?: number }> = ({ t, frozen }) => {

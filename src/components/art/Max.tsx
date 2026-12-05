@@ -60,29 +60,23 @@ const BEARD = "M-90 -14 L-81 -14 C-80 18 -74 40 -60 58 C-50 70 -40 72 -30 70 C-2
 
 /** Шрам одной линией: от верха левой брови через внешний угол глаза до низа скулы. */
 export const FaceScar: React.FC = () => {
-  const A: V = [-41, -74], B: V = [-80, 46];
+  // тонкая полоска от верха брови до низа скулы, целиком внутри овала лица
+  const A: V = [-40, -70], B: V = [-60, 34];
   const L = Math.hypot(B[0] - A[0], B[1] - A[1]);
   const tx = (B[0] - A[0]) / L, ty = (B[1] - A[1]) / L, nx = -ty, ny = tx;
-  const N = 24;
+  const N = 20;
   const pt = (u: number, sgn: number): V => {
-    const bow = Math.sin(u * Math.PI) * 4; // лёгкий изгиб
-    const w = 1.2 + 3.6 * Math.sin(u * Math.PI) * (0.8 + 0.2 * Math.sin(u * 9));
+    const bow = Math.sin(u * Math.PI) * 2.5;
+    const w = 0.4 + 1.5 * Math.sin(u * Math.PI);
     return [A[0] + tx * L * u + nx * (bow + sgn * w), A[1] + ty * L * u + ny * (bow + sgn * w)];
   };
   const left = Array.from({ length: N + 1 }, (_, i) => pt(i / N, 1));
   const right = Array.from({ length: N + 1 }, (_, i) => pt(1 - i / N, -1));
   const d = "M" + [...left, ...right].map((p) => `${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(" L") + " Z";
-  const nicks = Array.from({ length: 11 }, (_, i) => {
-    const u = 0.07 + (i / 10) * 0.86;
-    const c = pt(u, 0);
-    return `M${(c[0] - nx * 6).toFixed(1)} ${(c[1] - ny * 6).toFixed(1)} l${(nx * 12).toFixed(1)} ${(ny * 12).toFixed(1)}`;
-  }).join(" ");
   return (
     <g>
-      <path d={d} fill="none" stroke={MAX.skin} strokeWidth={6} />
-      <path d={d} fill="#B87566" opacity={0.5} transform="translate(1 1)" />
-      <path d={d} fill={MAX.scar} stroke="#6E3D35" strokeWidth={1.2} />
-      <path d={nicks} stroke="#6E3D35" strokeWidth={1.8} strokeLinecap="round" />
+      <path d={d} fill="#B87566" opacity={0.45} transform="translate(1.2 0.8)" />
+      <path d={d} fill={MAX.scar} stroke="#6E3D35" strokeWidth={0.8} />
     </g>
   );
 };
@@ -129,15 +123,19 @@ const hairlineY = (x: number) => {
   return 40;
 };
 const HAIRZONE = "M-130 -230 L130 -230 L130 -8 " + HL.slice().reverse().map(([x, y]) => `L${x} ${y}`).join(" ") + " " + HL.slice(1).map(([x, y]) => `L${-x} ${y}`).join(" ") + " L-130 -8 Z";
-export const BuzzCut: React.FC<{ clipId: string; gid: string }> = ({ clipId, gid }) => {
+const napeY = (x: number) => 36 + 0.0032 * x * x; // линия роста на затылке
+const NAPEZONE = "M-130 -230 L130 -230 " + Array.from({ length: 27 }, (_, i) => { const x = 130 - i * 10; return `L${x} ${napeY(x).toFixed(1)}`; }).join(" ") + " Z";
+export const BuzzCut: React.FC<{ clipId: string; gid: string; nape?: boolean }> = ({ clipId, gid, nape }) => {
+  const edgeFn = nape ? napeY : hairlineY;
+  const yMax = nape ? 80 : 0;
   const [dark, light] = React.useMemo(() => {
     const d: string[] = [], l: string[] = [];
     let n = 0;
-    for (let y = -176; y < 0; y += 2.9) {
+    for (let y = -176; y < yMax; y += 2.9) {
       for (let x = -92; x < 92; x += 2.9) {
         n++;
         const jx = x + (rnd(n + 101) - 0.5) * 2.6, jy = y + (rnd(n + 103) - 0.5) * 2.6;
-        const edge = hairlineY(jx) + (rnd(n + 107) - 0.5) * 6; // неровная линия роста
+        const edge = edgeFn(jx) + (rnd(n + 107) - 0.5) * 6; // неровная линия роста
         if (jy > edge) continue;
         if (jy > edge - 5 && rnd(n + 109) < 0.5) continue; // редеет к краю
         const vx = jx, vy = jy + 150; // волос лежит от макушки наружу
@@ -148,7 +146,7 @@ export const BuzzCut: React.FC<{ clipId: string; gid: string }> = ({ clipId, gid
       }
     }
     return [d.join(" "), l.join(" ")];
-  }, []);
+  }, [nape]);
   return (
     <g clipPath={`url(#${clipId})`}>
       <defs>
@@ -158,7 +156,7 @@ export const BuzzCut: React.FC<{ clipId: string; gid: string }> = ({ clipId, gid
           <stop offset="1" stopColor={MAX.hair} />
         </radialGradient>
       </defs>
-      <path d={HAIRZONE} fill={`url(#hg${gid})`} opacity={0.82} filter={`url(#hb${gid})`} />
+      <path d={nape ? NAPEZONE : HAIRZONE} fill={`url(#hg${gid})`} opacity={0.82} filter={`url(#hb${gid})`} />
       <path d={dark} stroke="rgba(96,78,48,0.6)" strokeWidth={1.05} strokeLinecap="round" fill="none" />
       <path d={light} stroke="rgba(238,226,190,0.5)" strokeWidth={1.0} strokeLinecap="round" fill="none" />
     </g>
@@ -464,6 +462,7 @@ export const MaxCharacter: React.FC<{
 };
 
 /** Макс со спины (вид через плечо): затылок, уши, капюшон, плечи. */
+const SKULL_B = "M-82 -20 C-90 -90 -66 -160 0 -168 C66 -160 90 -90 82 -20 C80 20 60 60 40 70 L-40 70 C-60 60 -80 20 -82 -20 Z";
 export const MaxBack: React.FC<{ t: number; light?: Light }> = ({ t, light = {} }) => {
   const id = useUid();
   const side = light.side ?? 1;
@@ -481,8 +480,10 @@ export const MaxBack: React.FC<{ t: number; light?: Light }> = ({ t, light = {} 
         <path d="M-40 60 L-46 140 L46 140 L40 60 Z" fill={MAX.skin} {...K} />
         <path d={EAR_L} fill={MAX.skin} {...K} />
         <path d={EAR_R} fill={MAX.skin} {...K} />
-        <path d="M-82 -20 C-90 -90 -66 -160 0 -168 C66 -160 90 -90 82 -20 C80 20 60 60 40 70 L-40 70 C-60 60 -80 20 -82 -20 Z" fill={MAX.hair} {...K} />
-        {Array.from({ length: 30 }, (_, i) => { const x = -70 + (i % 10) * 15 + rnd(i) * 6, y = -140 + Math.floor(i / 10) * 60 + rnd(i + 3) * 20; return <path key={i} d={`M${x} ${y} l2 -7`} {...KS} />; })}
+        <clipPath id={`k${id}`}><path d={SKULL_B} /></clipPath>
+        <path d={SKULL_B} fill={MAX.skin} />
+        <BuzzCut clipId={`k${id}`} gid={`bk${id}`} nape />
+        <path d={SKULL_B} fill="none" {...K} />
         <path d="M-40 60 C-20 66 20 66 40 60" {...FOLD} />
       </g>
       <g clipPath={`url(#b${id})`}>
