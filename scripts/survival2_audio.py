@@ -1,20 +1,25 @@
 #!/usr/bin/env python3
-"""SURVIVAL2 narration: ElevenLabs, диктор Сергей Лебедев (XuEV9VY3VUASYgJVNBh0), eleven_v3.
+"""SURVIVAL2 narration: ElevenLabs, диктор Doc (fng3xojnahJ5tKVqrRQJ, низкий бас, библиотека), eleven_v3, теги нарастания нервов.
 Весь текст — ОДНИМ монологом (LESSONS.md «Звук»), затем режется на 17 битов по таймстемпам символов.
 Реплики берутся дословно из SURVIVAL2_STORYBOARD.md. После — python3 scripts/survival2_rebuild_beats.py."""
 import base64, json, os, re, subprocess, time, urllib.request
 OUT = "public/audio/survival2"
-VOICE = "XuEV9VY3VUASYgJVNBh0"  # Sergey Lebedev
+VOICE = "fng3xojnahJ5tKVqrRQJ"  # Doc — deep, mystical/horror narrator
+# нарастание нервов: спокойный низкий бас → напряжение → паника к укусу (теги eleven_v3 не произносятся)
+TAGS = ["[low voice, ominous]", "[low, serious]", "[sharp, commanding]", "[low, grave]", "[calm, low]", "[tense, low]",
+        "[low, disgusted]", "[serious, warning]", "[low, tired]", "[firm, low]", "[tense, low]", "[low, grave]",
+        "[low voice, calm, ominous]", "[tense]", "[nervous, breathing faster]", "[panicked, urgent]", "[nervous, intense]"]
 text = open("SURVIVAL2_STORYBOARD.md", encoding="utf-8").read()
 lines = [l.replace("[", "").replace("]", "") for l in re.findall(r"- Фраза: (.+)", text)]
 assert len(lines) == 17
-mono = " ".join(lines)
+parts = [f"{t} {l}" for t, l in zip(TAGS, lines)]
+mono = " ".join(parts)
 starts, p = [], 0
-for l in lines:
-    starts.append(p); p += len(l) + 1
+for t, l in zip(TAGS, parts):
+    starts.append(p + len(t) + 1); p += len(l) + 1  # позиция первого произносимого символа реплики
 
 def tts():
-    body = {"text": mono, "model_id": "eleven_v3", "voice_settings": {"stability": 0.5, "similarity_boost": 0.8}}
+    body = {"text": mono, "model_id": "eleven_v3", "voice_settings": {"stability": 0.0, "similarity_boost": 0.8}}
     for k in range(4):
         try:
             req = urllib.request.Request(f"https://api.elevenlabs.io/v1/text-to-speech/{VOICE}/with-timestamps?output_format=mp3_44100_128",
@@ -33,11 +38,11 @@ assert "".join(chars) == mono, "alignment text differs from input"
 total = float(subprocess.check_output(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", raw]))
 cuts = [0.0]
 for i in range(1, 17):
-    a = en[starts[i] - 2]  # последний символ предыдущей реплики
+    a = en[starts[i] - len(TAGS[i]) - 3]  # последний символ предыдущей реплики (перед пробелом и тегом)
     b = st[starts[i]]      # первый символ следующей
     cuts.append((a + b) / 2)
 cuts.append(total)
-af = "silenceremove=start_periods=1:start_threshold=-45dB,areverse,silenceremove=start_periods=1:start_threshold=-45dB,areverse,loudnorm=I=-16:TP=-1.5"
+af = "silenceremove=start_periods=1:start_threshold=-45dB,areverse,silenceremove=start_periods=1:start_threshold=-45dB,areverse,bass=g=3:f=110,loudnorm=I=-16:TP=-1.5"
 res = []
 for i in range(17):
     fin = f"{OUT}/b{i + 1:02d}.mp3"
