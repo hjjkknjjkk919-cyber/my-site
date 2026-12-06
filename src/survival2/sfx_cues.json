@@ -129,26 +129,10 @@
    "duck": true
   },
   {
-   "file": "sfx_pencil_draw.wav",
-   "start": 12.85,
-   "len": 4.0,
-   "vol": 0.6,
-   "loop": false,
-   "duck": true
-  },
-  {
    "file": "sfx_paper_flip.wav",
    "start": 16.28,
    "len": 0.795,
    "vol": 0.9,
-   "loop": false,
-   "duck": true
-  },
-  {
-   "file": "sfx_pencil_draw.wav",
-   "start": 16.63,
-   "len": 4.0,
-   "vol": 0.6,
    "loop": false,
    "duck": true
   },
@@ -161,26 +145,10 @@
    "duck": true
   },
   {
-   "file": "sfx_pencil_draw.wav",
-   "start": 20.41,
-   "len": 4.0,
-   "vol": 0.6,
-   "loop": false,
-   "duck": true
-  },
-  {
    "file": "sfx_paper_flip.wav",
    "start": 39.05,
    "len": 0.795,
    "vol": 0.9,
-   "loop": false,
-   "duck": true
-  },
-  {
-   "file": "sfx_pencil_draw.wav",
-   "start": 39.4,
-   "len": 4.0,
-   "vol": 0.6,
    "loop": false,
    "duck": true
   },
@@ -193,26 +161,10 @@
    "duck": true
   },
   {
-   "file": "sfx_pencil_draw.wav",
-   "start": 42.765,
-   "len": 4.0,
-   "vol": 0.6,
-   "loop": false,
-   "duck": true
-  },
-  {
    "file": "sfx_paper_flip.wav",
    "start": 50.03,
    "len": 0.795,
    "vol": 0.9,
-   "loop": false,
-   "duck": true
-  },
-  {
-   "file": "sfx_pencil_draw.wav",
-   "start": 50.38,
-   "len": 4.0,
-   "vol": 0.6,
    "loop": false,
    "duck": true
   },
@@ -225,14 +177,6 @@
    "duck": true
   },
   {
-   "file": "sfx_pencil_draw.wav",
-   "start": 54.36,
-   "len": 4.0,
-   "vol": 0.6,
-   "loop": false,
-   "duck": true
-  },
-  {
    "file": "sfx_paper_flip.wav",
    "start": 61.27,
    "len": 0.795,
@@ -241,26 +185,10 @@
    "duck": true
   },
   {
-   "file": "sfx_pencil_draw.wav",
-   "start": 61.62,
-   "len": 4.0,
-   "vol": 0.6,
-   "loop": false,
-   "duck": true
-  },
-  {
    "file": "sfx_paper_flip.wav",
    "start": 65.73,
    "len": 0.795,
    "vol": 0.9,
-   "loop": false,
-   "duck": true
-  },
-  {
-   "file": "sfx_pencil_draw.wav",
-   "start": 66.08,
-   "len": 4.0,
-   "vol": 0.6,
    "loop": false,
    "duck": true
   },

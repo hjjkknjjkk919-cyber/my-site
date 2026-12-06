@@ -189,12 +189,11 @@ def cues():
     add("sfx_bottle_gulp.wav", st(2, B[2]["dur"] - 1.6), None, 1.0)
     # бит 3: полная тишина + удар ровно на «СТОП»
     add("sfx_stop_impact.wav", st(3), None, 0.55, duck=False)
-    # тетрадь: перелист на каждый лист + карандаш, детали по темам
+    # тетрадь: перелист на каждый лист (карандаш убран по просьбе пользователя), детали по темам
     for n, k in [(4, 2), (5, 1), (8, 2), (10, 2), (12, 2)]:
         for j in range(k):
             t0 = st(n, j * B[n]["len"] / k)
             add("sfx_paper_flip.wav", t0, None, 0.9)
-            add("sfx_pencil_draw.wav", round(t0 + 0.35, 3), None, 0.6)
     add("sfx_water_drops.wav", st(5, 1.2), None, 0.8)
     add("sfx_sizzle_fire.wav", st(8, 0.8), None, 0.8)
     add("sfx_wood_stakes.wav", st(10, 1.0), None, 0.9)
