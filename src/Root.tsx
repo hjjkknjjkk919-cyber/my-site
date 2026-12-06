@@ -26,6 +26,7 @@ import { REMAKE_FRAMES, Remake90s } from "./compositions/Remake90s/Remake90s";
 import { NUANS2_FRAMES, NuansEp2 } from "./compositions/NuansEp2/NuansEp2";
 import { AVITO_DEFAULT_FRAMES, AvitoWardrobe, calcAvitoMetadata } from "./compositions/AvitoWardrobe/AvitoWardrobe";
 import { Choice3D, Pov3D, Station3D } from "./train/Pov3D";
+import { MS_FRAMES, Mindset01, Mindset06, Mindset10 } from "./mindset";
 
 // Серия 1 «Улыбка»: длина = сумма сцен (~2:20)
 export const Root = () => (
@@ -52,6 +53,9 @@ export const Root = () => (
     <Composition id="NuansEp3" component={NuansEp3} width={1080} height={1920} fps={30} durationInFrames={EP3_FRAMES} />
     <Composition id="MaxTest" component={MaxTest} width={1080} height={1920} fps={30} durationInFrames={30} defaultProps={{ v: 0 }} />
     <Composition id="SURVIVAL2" component={Survival2} width={1080} height={1920} fps={30} durationInFrames={S2_FRAMES} />
+    <Composition id="MINDSET-01" component={Mindset01} width={1080} height={1920} fps={30} durationInFrames={MS_FRAMES} />
+    <Composition id="MINDSET-06" component={Mindset06} width={1080} height={1920} fps={30} durationInFrames={MS_FRAMES} />
+    <Composition id="MINDSET-10" component={Mindset10} width={1080} height={1920} fps={30} durationInFrames={MS_FRAMES} />
     <Composition id="SURVIVAL2-EN" component={Survival2EN} width={1080} height={1920} fps={30} durationInFrames={S2_FRAMES_EN} />
     <Composition id="NuansEp4" component={NuansEp4} width={1080} height={1920} fps={30} durationInFrames={EP4_FRAMES} />
     <Composition id="Short30Ep1" component={Short30} width={1080} height={1920} fps={30} durationInFrames={SHORT30_FRAMES} />

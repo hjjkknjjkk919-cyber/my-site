@@ -1,0 +1,322 @@
+/** MINDSET kit: светящийся стикмен-риг (вложенные <g>, повороты ровно в суставах), позы, кинетический текст, фон дорожек.
+ * Стандарт — PRODUCTION_JOURNAL.md §8. Все надписи — английские (EN-аккаунт). */
+import React from "react";
+import { random } from "remotion";
+import { loadFont } from "@remotion/google-fonts/Oswald";
+
+export const { fontFamily: FONT } = loadFont("normal", { weights: ["500", "700"], subsets: ["latin"] });
+export const FPS = 30;
+export const s = (sec: number) => Math.round(sec * FPS);
+export const C = {
+  bg: "#040507", panelTop: "#121821", panelBot: "#07090c", white: "#F4F6F8", gold: "#F5A623", red: "#E53935",
+  steel: "#9FB4C7", line: "#C9B27A", dim: "#59626e", night: "#0b1630",
+};
+export const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
+export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+export const ease = (t: number) => { const u = clamp(t, 0, 1); return u * u * (3 - 2 * u); };
+/** 0→1 между кадрами a и b (сглажено). */
+export const prog = (f: number, a: number, b: number) => ease((f - a) / Math.max(1, b - a));
+
+/* ───────────── риг ───────────── */
+export const R = { TH: 50, SH: 50, TO: 74, UA: 42, FA: 40, NK: 8, HR: 22, SW: 10 };
+const SHY = R.TO - 8; // плечо ниже основания шеи
+/** [мах вперёд в градусах (0 = вниз, 90 = вперёд, 180 = вверх), сгиб сустава]. Локоть 0..115 только вперёд/вверх, колено 0..150 только назад. */
+export type Limb = [number, number];
+export type Pose = { lean: number; head: number; aF: Limb; aB: Limb; lF: Limb; lB: Limb };
+const L = (a: Limb, b: Limb, t: number): Limb => [lerp(a[0], b[0], t), lerp(a[1], b[1], t)];
+export const mix = (a: Pose, b: Pose, t: number): Pose => ({
+  lean: lerp(a.lean, b.lean, t), head: lerp(a.head, b.head, t), aF: L(a.aF, b.aF, t), aB: L(a.aB, b.aB, t), lF: L(a.lF, b.lF, t), lB: L(a.lB, b.lB, t),
+});
+/** Ключевые позы по кадрам: [[кадр, поза], ...]. */
+export const track = (f: number, keys: [number, Pose][]): Pose => {
+  if (f <= keys[0][0]) return keys[0][1];
+  for (let i = 0; i < keys.length - 1; i++) {
+    const [fa, pa] = keys[i], [fb, pb] = keys[i + 1];
+    if (f < fb) return mix(pa, pb, ease((f - fa) / (fb - fa)));
+  }
+  return keys[keys.length - 1][1];
+};
+/** Цикл из ключевых поз (шаг, бег) — без синусов на конечностях. */
+export const cycle = (f: number, poses: Pose[], period: number): Pose => {
+  const ph = (((f % period) + period) % period) / period * poses.length;
+  const i = Math.floor(ph);
+  return mix(poses[i], poses[(i + 1) % poses.length], ease(ph - i));
+};
+/** Число по ключам [[кадр, значение], ...] (сглажено). */
+export const keyv = (f: number, keys: [number, number][]): number => {
+  if (f <= keys[0][0]) return keys[0][1];
+  for (let i = 0; i < keys.length - 1; i++) {
+    const [fa, a] = keys[i], [fb, b] = keys[i + 1];
+    if (f < fb) return lerp(a, b, ease((f - fa) / (fb - fa)));
+  }
+  return keys[keys.length - 1][1];
+};
+/** Линейно по ключам (для перемещений с постоянной скоростью). */
+export const linv = (f: number, keys: [number, number][]): number => {
+  if (f <= keys[0][0]) return keys[0][1];
+  for (let i = 0; i < keys.length - 1; i++) {
+    const [fa, a] = keys[i], [fb, b] = keys[i + 1];
+    if (f < fb) return lerp(a, b, (f - fa) / (fb - fa));
+  }
+  return keys[keys.length - 1][1];
+};
+
+export const P = {
+  stand: { lean: 0, head: 0, aF: [6, 12], aB: [-6, 12], lF: [4, 2], lB: [-4, 2] },
+  lookUp: { lean: -3, head: -16, aF: [4, 10], aB: [-4, 10], lF: [5, 2], lB: [-5, 2] },
+  sit: { lean: -6, head: 0, aF: [30, 40], aB: [22, 40], lF: [88, 92], lB: [82, 88] },
+  sitPhone: { lean: -10, head: 16, aF: [42, 105], aB: [26, 100], lF: [88, 92], lB: [82, 88] },
+  sitSleep: { lean: -22, head: -28, aF: [14, 25], aB: [8, 20], lF: [86, 88], lB: [80, 86] },
+  sitWrite: { lean: 16, head: 20, aF: [58, 62], aB: [42, 55], lF: [88, 92], lB: [82, 88] },
+  sitWrite2: { lean: 16, head: 22, aF: [66, 52], aB: [42, 55], lF: [88, 92], lB: [82, 88] },
+  crumple: { lean: 10, head: 14, aF: [72, 110], aB: [66, 110], lF: [88, 92], lB: [82, 88] },
+  throwBack: { lean: -8, head: -6, aF: [150, 25], aB: [30, 40], lF: [88, 92], lB: [82, 88] },
+  type1: { lean: 14, head: 12, aF: [74, 58], aB: [66, 62], lF: [88, 92], lB: [82, 88] },
+  type2: { lean: 14, head: 12, aF: [80, 50], aB: [70, 56], lF: [88, 92], lB: [82, 88] },
+  sitSmug: { lean: -4, head: -12, aF: [152, 30], aB: [140, 30], lF: [88, 92], lB: [82, 88] },
+  sitNod: { lean: 24, head: 38, aF: [40, 30], aB: [30, 30], lF: [88, 92], lB: [82, 88] },
+  faceplant: { lean: 62, head: 26, aF: [96, 30], aB: [88, 30], lF: [88, 92], lB: [82, 88] },
+  bend: { lean: 52, head: 18, aF: [76, 8], aB: [66, 8], lF: [34, 56], lB: [-6, 44] },
+  carry: { lean: 4, head: 6, aF: [62, 95], aB: [50, 95], lF: [4, 4], lB: [-4, 4] },
+  stretch: { lean: -4, head: -16, aF: [170, 4], aB: [160, 4], lF: [3, 0], lB: [-3, 0] },
+  cheer: { lean: -3, head: -14, aF: [150, 22], aB: [142, 22], lF: [6, 4], lB: [-6, 4] },
+  press: { lean: 6, head: 8, aF: [84, 12], aB: [-4, 12], lF: [4, 2], lB: [-4, 2] },
+  lie: { lean: 0, head: 0, aF: [8, 10], aB: [-4, 10], lF: [2, 0], lB: [-2, 4] },
+  liePhone: { lean: 0, head: 10, aF: [92, 70], aB: [80, 60], lF: [2, 0], lB: [-2, 4] },
+  lieSlap: { lean: 0, head: -6, aF: [176, 6], aB: [-4, 10], lF: [2, 0], lB: [-2, 4] },
+  longSit: { lean: 4, head: 0, aF: [30, 20], aB: [24, 20], lF: [90, 0], lB: [88, 2] },
+  kneel: { lean: 26, head: 32, aF: [12, 12], aB: [4, 12], lF: [85, 95], lB: [-5, 85] },
+  hug: { lean: 26, head: 28, aF: [72, 62], aB: [66, 62], lF: [125, 110], lB: [120, 108] },
+  despair: { lean: 18, head: 34, aF: [-4, 6], aB: [-8, 6], lF: [3, 2], lB: [-3, 2] },
+} satisfies Record<string, Pose>;
+export const WALK: Pose[] = [
+  { lean: 3, head: 0, aF: [-18, 15], aB: [20, 15], lF: [24, 4], lB: [-20, 12] },
+  { lean: 3, head: 0, aF: [0, 12], aB: [0, 12], lF: [0, 6], lB: [18, 60] },
+  { lean: 3, head: 0, aF: [20, 15], aB: [-18, 15], lF: [-20, 12], lB: [24, 4] },
+  { lean: 3, head: 0, aF: [0, 12], aB: [0, 12], lF: [18, 60], lB: [0, 6] },
+];
+export const RUN: Pose[] = [
+  { lean: 14, head: -4, aF: [-40, 100], aB: [50, 100], lF: [45, 20], lB: [-30, 70] },
+  { lean: 14, head: -4, aF: [0, 95], aB: [10, 95], lF: [0, 20], lB: [30, 120] },
+  { lean: 14, head: -4, aF: [50, 100], aB: [-40, 100], lF: [-30, 70], lB: [45, 20] },
+  { lean: 14, head: -4, aF: [10, 95], aB: [0, 95], lF: [30, 120], lB: [0, 20] },
+];
+
+const rad = (d: number) => (d * Math.PI) / 180;
+const legPts = (l: Limb) => {
+  const a = rad(-l[0]), b = rad(-l[0] + clamp(l[1], 0, 150));
+  const kx = -R.TH * Math.sin(a), ky = R.TH * Math.cos(a);
+  return { kx, ky, fx: kx - R.SH * Math.sin(b), fy: ky + R.SH * Math.cos(b) };
+};
+/** y бедра, при котором самая низкая точка ног (стопа или колено) стоит на земле. */
+export const onGround = (p: Pose, ground: number, sc = 0.85) => {
+  const A = legPts(p.lF), B = legPts(p.lB);
+  return ground - (Math.max(A.ky, A.fy, B.ky, B.fy) + R.SW / 2) * sc;
+};
+export const HEAD_TOP = (R.TO + R.NK + 2 * R.HR) * 0.85; // от бедра до макушки в стойке (масштаб 0.85)
+
+type Hold = { node: React.ReactNode; level?: boolean };
+const Arm: React.FC<{ l: Limb; lean: number; color: string; hold?: Hold; op: number }> = ({ l, lean, color, hold, op }) => {
+  const bend = clamp(l[1], 0, 115);
+  const ey = -SHY + R.UA, hy = ey + R.FA;
+  const level = hold?.level ? l[0] + bend - lean : 0;
+  return (
+    <g opacity={op} transform={`rotate(${-l[0]} 0 ${-SHY})`}>
+      <line x1={0} y1={-SHY - 3} x2={0} y2={ey} stroke={color} strokeWidth={R.SW} strokeLinecap="round" />
+      <g transform={`rotate(${-bend} 0 ${ey})`}>
+        <line x1={0} y1={ey - 6} x2={0} y2={hy} stroke={color} strokeWidth={R.SW} strokeLinecap="round" />
+        <g transform={`translate(0 ${hy})`}>
+          <circle r={6.5} fill={color} />
+          {hold && <g transform={`rotate(${level})`}>{hold.node}</g>}
+          {hold && <path d="M -6 -3 Q 0 7 6 -3" fill="none" stroke={color} strokeWidth={5} strokeLinecap="round" />}
+        </g>
+      </g>
+    </g>
+  );
+};
+const Leg: React.FC<{ l: Limb; color: string; op: number }> = ({ l, color, op }) => (
+  <g opacity={op} transform={`rotate(${-l[0]})`}>
+    <line x1={0} y1={-3} x2={0} y2={R.TH} stroke={color} strokeWidth={R.SW} strokeLinecap="round" />
+    <g transform={`rotate(${clamp(l[1], 0, 150)} 0 ${R.TH})`}>
+      <line x1={0} y1={R.TH - 6} x2={0} y2={R.TH + R.SH} stroke={color} strokeWidth={R.SW} strokeLinecap="round" />
+      <line x1={0} y1={R.TH + R.SH} x2={11} y2={R.TH + R.SH} stroke={color} strokeWidth={R.SW} strokeLinecap="round" />
+    </g>
+  </g>
+);
+
+/** Стикмен. x,y — бедро; face 1 — смотрит вправо; rot — поворот всего тела вокруг бедра (лёжа: −90, голова влево). */
+export const Stick: React.FC<{
+  x: number; y: number; pose: Pose; face?: number; rot?: number; sc?: number; color?: string; glow?: number; opacity?: number;
+  holdF?: Hold; holdB?: Hold;
+}> = ({ x, y, pose, face = 1, rot = 0, sc = 0.85, color = C.white, glow = 1, opacity = 1, holdF, holdB }) => (
+  <g opacity={opacity} transform={`translate(${x} ${y}) rotate(${rot}) scale(${face * sc} ${sc})`}
+    style={{ filter: glow > 0 ? `drop-shadow(0 0 ${7 * glow}px ${color}aa)` : undefined }}>
+    <Leg l={pose.lB} color={color} op={0.72} />
+    <g transform={`rotate(${pose.lean})`}>
+      <Arm l={pose.aB} lean={pose.lean} color={color} hold={holdB} op={0.72} />
+      <line x1={0} y1={4} x2={0} y2={-R.TO} stroke={color} strokeWidth={R.SW + 1} strokeLinecap="round" />
+      <g transform={`rotate(${pose.head} 0 ${-R.TO})`}>
+        <line x1={0} y1={-R.TO + 6} x2={0} y2={-R.TO - R.NK} stroke={color} strokeWidth={R.SW} strokeLinecap="round" />
+        <circle cx={0} cy={-R.TO - R.NK - R.HR + 2} r={R.HR} fill={color} />
+      </g>
+      <Arm l={pose.aF} lean={pose.lean} color={color} hold={holdF} op={1} />
+    </g>
+    <Leg l={pose.lF} color={color} op={1} />
+  </g>
+);
+
+/* ───────────── текст ───────────── */
+type Word = { w: string; c: string };
+/** Разметка: *красный*, ^золото^ (можно на несколько слов). */
+export const parse = (text: string): Word[] => {
+  let mode: string | null = null;
+  return text.split(" ").map((raw) => {
+    let w = raw;
+    if (w[0] === "*" || w[0] === "^") { mode = w[0]; w = w.slice(1); }
+    const c = mode === "*" ? C.red : mode === "^" ? C.gold : C.white;
+    if (mode && w.endsWith(mode)) { w = w.slice(0, -1); mode = null; }
+    return { w, c };
+  });
+};
+const ww = (w: string, size: number) => [...w].reduce((a, ch) => a + (/[.,'!?:]/.test(ch) ? 0.24 : /[MW]/.test(ch) ? 0.68 : /[I1]/.test(ch) ? 0.3 : 0.54), 0) * size;
+/** Реплика у героя: слова выскакивают по одному (3 кадра), гаснет к b. Координаты — дорожки. */
+export const Say: React.FC<{ f: number; a: number; b: number; x: number; y: number; text: string; size?: number }> = ({ f, a, b, x, y, text, size = 42 }) => {
+  if (f < a || f > b) return null;
+  const words = parse(text), gap = size * 0.3;
+  const widths = words.map((q) => ww(q.w, size));
+  const total = widths.reduce((p, q) => p + q, 0) + gap * (words.length - 1);
+  let cx = clamp(x - total / 2, 28, 1052 - total);
+  const out = clamp((b - f) / 6, 0, 1);
+  return (
+    <g opacity={out}>
+      {words.map((q, i) => {
+        const lf = f - a - i * 3, wx = cx + widths[i] / 2;
+        cx += widths[i] + gap;
+        if (lf < 0) return null;
+        const k = 1 + 0.35 * (1 - clamp(lf / 5, 0, 1));
+        return (
+          <text key={i} x={0} y={0} transform={`translate(${wx} ${y}) scale(${k})`} textAnchor="middle" fontFamily={FONT} fontWeight={700}
+            fontSize={size} fill={q.c} opacity={clamp(lf / 3, 0, 1)} stroke="#000" strokeWidth={6} paintOrder="stroke" letterSpacing={0.5}
+            style={{ filter: q.c !== C.white ? `drop-shadow(0 0 8px ${q.c}88)` : undefined }}>{q.w}</text>
+        );
+      })}
+    </g>
+  );
+};
+/** HTML-строка с разметкой акцентов (заголовок, цитата, финальный вопрос). */
+export const Rich: React.FC<{ text: string; f?: number; a?: number; perWord?: number }> = ({ text, f = 9999, a = 0, perWord = 3 }) => (
+  <>
+    {parse(text).map((q, i) => {
+      if (q.w === "|") return <br key={i} />;
+      const lf = f - a - i * perWord;
+      const k = 1 + 0.3 * (1 - clamp(lf / 5, 0, 1));
+      return (
+        <span key={i} style={{ color: q.c, opacity: clamp(lf / 3, 0, 1), display: "inline-block", transform: `scale(${k})`, marginRight: "0.24em",
+          textShadow: q.c !== C.white ? `0 0 18px ${q.c}99` : "0 0 10px rgba(255,255,255,0.25)" }}>{q.w}</span>
+      );
+    })}
+  </>
+);
+
+/* ───────────── фон и эффекты ───────────── */
+export const LaneBg: React.FC<{ top?: string; bot?: string }> = ({ top = C.panelTop, bot = C.panelBot }) => (
+  <>
+    <defs>
+      <linearGradient id="lbg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#06080b" /><stop offset="0.72" stopColor={top} /><stop offset="1" stopColor={bot} /></linearGradient>
+    </defs>
+    <rect x={-400} y={-1600} width={1880} height={1980} fill="url(#lbg)" />
+    <Skyline />
+  </>
+);
+/** Далёкий город-силуэт для глубины (статичный). */
+export const Skyline: React.FC = () => (
+  <g>
+    {Array.from({ length: 34 }, (_, i) => {
+      const w = 40 + random(`sw${i}`) * 50, h = 50 + random(`sh${i}`) * 150, x = -400 + i * 56;
+      return (
+        <g key={i}>
+          <rect x={x} y={330 - h} width={w} height={h} fill="#0d1219" />
+          {Array.from({ length: 4 }, (_, k) => random(`sl${i}_${k}`) > 0.55 && (
+            <rect key={k} x={x + 8 + (k % 2) * (w / 2 - 6)} y={330 - h + 14 + Math.floor(k / 2) * 26} width={6} height={9} fill="#3a4658" opacity={0.7} />
+          ))}
+        </g>
+      );
+    })}
+  </g>
+);
+export const Floor: React.FC<{ y?: number; color?: string }> = ({ y = 330, color = "#2a313b" }) => (
+  <>
+    <rect x={-400} y={y} width={1880} height={120} fill="#05070a" />
+    <line x1={-400} y1={y} x2={1480} y2={y} stroke={color} strokeWidth={3} />
+  </>
+);
+/** Косой дождь (детерминированный). */
+export const Rain: React.FC<{ f: number; n?: number; op?: number; seed?: string }> = ({ f, n = 150, op = 0.16, seed = "r" }) => (
+  <g opacity={op} stroke="#b8c6d6" strokeWidth={2} strokeLinecap="round">
+    {Array.from({ length: n }, (_, i) => {
+      const x0 = random(`${seed}x${i}`) * 1480 - 200, sp = 26 + random(`${seed}s${i}`) * 18, len = 18 + random(`${seed}l${i}`) * 22;
+      const y = ((random(`${seed}y${i}`) * 1980 + f * sp) % 1980) - 1600;
+      const x = x0 - (y + 1600) * 0.18;
+      return <line key={i} x1={x} y1={y} x2={x - len * 0.18} y2={y + len} />;
+    })}
+  </g>
+);
+/** Пыль/искры в воздухе. */
+export const Dust: React.FC<{ f: number; n?: number; color?: string; seed?: string }> = ({ f, n = 30, color = "#ffffff", seed = "d" }) => (
+  <g fill={color}>
+    {Array.from({ length: n }, (_, i) => {
+      const x = (random(`${seed}x${i}`) * 1080 + f * (0.3 + random(`${seed}v${i}`) * 0.6)) % 1080;
+      const y = -900 + random(`${seed}y${i}`) * 1220 - ((f * 0.25 * random(`${seed}w${i}`)) % 200);
+      return <circle key={i} cx={x} cy={y} r={1 + random(`${seed}r${i}`) * 1.6} opacity={0.15 + 0.25 * random(`${seed}o${i}`)} />;
+    })}
+  </g>
+);
+/** Золотой взрыв-кульминация (t — кадры от момента победы). */
+export const Burst: React.FC<{ t: number; x: number; y: number }> = ({ t, x, y }) => {
+  if (t < 0) return null;
+  const k = clamp(t / 18, 0, 1);
+  return (
+    <g transform={`translate(${x} ${y})`}>
+      <defs>
+        <radialGradient id="bglow"><stop offset="0" stopColor="#fff3c4" stopOpacity={0.95} /><stop offset="0.35" stopColor={C.gold} stopOpacity={0.55} /><stop offset="1" stopColor={C.gold} stopOpacity={0} /></radialGradient>
+      </defs>
+      <circle r={160 + 40 * clamp(t / 40, 0, 1)} fill="url(#bglow)" opacity={0.55 + 0.45 * (1 - k)} />
+      <circle r={40 + 420 * k} fill="none" stroke="#ffe9a8" strokeWidth={10 * (1 - k)} opacity={1 - k} />
+      {Array.from({ length: 14 }, (_, i) => {
+        const a = (i / 14) * 360 + t * 0.6, r0 = 60 + 30 * k, r1 = 140 + 260 * k;
+        return <line key={i} x1={r0} y1={0} x2={r1} y2={0} transform={`rotate(${a})`} stroke="#ffd98a" strokeWidth={4} strokeLinecap="round" opacity={(1 - k) * 0.9 + 0.12} />;
+      })}
+      {Array.from({ length: 22 }, (_, i) => {
+        const a = random(`b${i}`) * Math.PI * 2, d = (60 + random(`bd${i}`) * 320) * k;
+        return <circle key={i} cx={Math.cos(a) * d} cy={Math.sin(a) * d - t * 0.8} r={2 + random(`br${i}`) * 3} fill="#ffe4a0" opacity={clamp(1.4 - t / 50, 0, 1)} />;
+      })}
+    </g>
+  );
+};
+/** «Z z z» над спящим. */
+export const Zzz: React.FC<{ f: number; a: number; x: number; y: number; b?: number }> = ({ f, a, x, y, b = 1e9 }) => {
+  if (f < a || f > b) return null;
+  return (
+    <g fontFamily={FONT} fontWeight={700} fill="#cfd8e3">
+      {[0, 1, 2].map((i) => {
+        const t = ((f - a + i * 20) % 60) / 60;
+        return <text key={i} x={x + 20 * t + i * 8} y={y - 60 * t} fontSize={22 + 12 * t} opacity={Math.sin(Math.PI * t) * 0.85}>Z</text>;
+      })}
+    </g>
+  );
+};
+
+/** Мировая точка кисти (для предметов, которые вылетают из руки). */
+export const handPos = (p: Pose, x: number, y: number, face = 1, sc = 0.85, front = true, rot = 0) => {
+  const l = front ? p.aF : p.aB;
+  const lean = rad(p.lean), t1 = rad(p.lean - l[0]), t2 = rad(p.lean - l[0] - clamp(l[1], 0, 115));
+  const sx = SHY * Math.sin(lean), sy = -SHY * Math.cos(lean);
+  const hx = sx - R.UA * Math.sin(t1) - R.FA * Math.sin(t2), hy = sy + R.UA * Math.cos(t1) + R.FA * Math.cos(t2);
+  const px = face * sc * hx, py = sc * hy, r = rad(rot);
+  return { x: x + px * Math.cos(r) - py * Math.sin(r), y: y + px * Math.sin(r) + py * Math.cos(r) };
+};
+/** Смешение цветов #rrggbb. */
+export const mixHex = (a: string, b: string, t: number) => {
+  const pa = [1, 3, 5].map((i) => parseInt(a.slice(i, i + 2), 16)), pb = [1, 3, 5].map((i) => parseInt(b.slice(i, i + 2), 16));
+  return "#" + pa.map((v, i) => Math.round(lerp(v, pb[i], clamp(t, 0, 1))).toString(16).padStart(2, "0")).join("");
+};
