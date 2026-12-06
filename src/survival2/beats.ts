@@ -11,15 +11,15 @@ export const S2_BEATS = [
  {
   "n": 2,
   "start": 7.85,
-  "len": 6.39,
-  "dur": 6.14,
+  "len": 5.08,
+  "dur": 4.83,
   "badge": "ДЕНЬ 2: БЕЗ ВОДЫ",
   "text": "На второй день во рту пересохло так, что ты подносишь к губам бутылку со своей [МОЧОЙ].",
   "dark": true
  },
  {
   "n": 3,
-  "start": 14.24,
+  "start": 12.93,
   "len": 2.37,
   "dur": 2.12,
   "badge": "❌ СТОП. НЕ ПЕЙ",
@@ -28,7 +28,7 @@ export const S2_BEATS = [
  },
  {
   "n": 4,
-  "start": 16.61,
+  "start": 15.3,
   "len": 10.67,
   "dur": 10.42,
   "badge": "СОЛЬ + МОЧЕВИНА = ОТКАЗ",
@@ -37,7 +37,7 @@ export const S2_BEATS = [
  },
  {
   "n": 5,
-  "start": 27.28,
+  "start": 25.97,
   "len": 9.6,
   "dur": 9.35,
   "badge": "СОЛНЕЧНЫЙ ДИСТИЛЛЯТОР",
@@ -46,7 +46,7 @@ export const S2_BEATS = [
  },
  {
   "n": 6,
-  "start": 36.88,
+  "start": 35.57,
   "len": 8.77,
   "dur": 8.52,
   "badge": "ДЕНЬ 4: ЖЕСТОКИЙ ГОЛОД",
@@ -55,7 +55,7 @@ export const S2_BEATS = [
  },
  {
   "n": 7,
-  "start": 45.65,
+  "start": 44.34,
   "len": 9.6,
   "dur": 9.35,
   "badge": "БЕЛОК: 40%",
@@ -64,7 +64,7 @@ export const S2_BEATS = [
  },
  {
   "n": 8,
-  "start": 55.25,
+  "start": 53.94,
   "len": 11.3,
   "dur": 11.05,
   "badge": "ДРЕВЕСИНА ✅ vs ПАДАЛЬ ❌",
@@ -73,7 +73,7 @@ export const S2_BEATS = [
  },
  {
   "n": 9,
-  "start": 66.55,
+  "start": 65.24,
   "len": 6.57,
   "dur": 6.32,
   "badge": "ДЕНЬ 5: НОЧЛЕГ",
@@ -82,7 +82,7 @@ export const S2_BEATS = [
  },
  {
   "n": 10,
-  "start": 73.12,
+  "start": 71.81,
   "len": 13.52,
   "dur": 13.27,
   "badge": "ЛЕЖАНКА: 40 СМ НАД ЗЕМЛЁЙ",
@@ -91,7 +91,7 @@ export const S2_BEATS = [
  },
  {
   "n": 11,
-  "start": 86.64,
+  "start": 85.33,
   "len": 5.42,
   "dur": 5.17,
   "badge": "ГАДЮКА",
@@ -100,7 +100,7 @@ export const S2_BEATS = [
  },
  {
   "n": 12,
-  "start": 92.06,
+  "start": 90.75,
   "len": 16.29,
   "dur": 16.04,
   "badge": "ЯД В ЖЕЛУДКЕ БЕЗОПАСЕН",
@@ -109,7 +109,7 @@ export const S2_BEATS = [
  },
  {
   "n": 13,
-  "start": 108.35,
+  "start": 107.04,
   "len": 5.55,
   "dur": 5.3,
   "badge": "ДЕНЬ 6: ПОЧТИ ФИНАЛ",
@@ -118,7 +118,7 @@ export const S2_BEATS = [
  },
  {
   "n": 14,
-  "start": 113.9,
+  "start": 112.59,
   "len": 5.74,
   "dur": 5.49,
   "badge": "ТРОПИЧЕСКИЙ ЛИВЕНЬ",
@@ -127,7 +127,7 @@ export const S2_BEATS = [
  },
  {
   "n": 15,
-  "start": 119.64,
+  "start": 118.33,
   "len": 5.81,
   "dur": 5.56,
   "badge": "❌ УКУС В ТЕМНОТЕ",
@@ -136,7 +136,7 @@ export const S2_BEATS = [
  },
  {
   "n": 16,
-  "start": 125.45,
+  "start": 124.14,
   "len": 7.02,
   "dur": 6.77,
   "badge": "1 000 000 ₽ или ЖИЗНЬ",
@@ -145,7 +145,7 @@ export const S2_BEATS = [
  },
  {
   "n": 17,
-  "start": 132.47,
+  "start": 131.16,
   "len": 8.47,
   "dur": 6.03,
   "badge": "",
@@ -153,5 +153,5 @@ export const S2_BEATS = [
   "dark": false
  }
 ] as const;
-export const S2_SECONDS = 140.94;
-export const S2_FRAMES = 4228;
+export const S2_SECONDS = 139.63;
+export const S2_FRAMES = 4189;

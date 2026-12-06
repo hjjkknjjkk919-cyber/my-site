@@ -10,7 +10,10 @@ TAGS = ["[low voice, ominous]", "[low, serious]", "[sharp, commanding]", "[low, 
         "[low, disgusted]", "[serious, warning]", "[low, tired]", "[firm, low]", "[tense, low]", "[low, grave]",
         "[low voice, calm, ominous]", "[tense]", "[nervous, breathing faster]", "[panicked, urgent]", "[nervous, intense]"]
 text = open("SURVIVAL2_STORYBOARD.md", encoding="utf-8").read()
+STRESS = {"МОЧОЙ": "мочо\u0301й"}  # ударения для TTS (субтитры не меняются): мочОй, а не мОчей
 lines = [l.replace("[", "").replace("]", "") for l in re.findall(r"- Фраза: (.+)", text)]
+for a, b in STRESS.items():
+    lines = [l.replace(a, b) for l in lines]
 assert len(lines) == 17
 parts = [f"{t} {l}" for t, l in zip(TAGS, lines)]
 mono = " ".join(parts)
