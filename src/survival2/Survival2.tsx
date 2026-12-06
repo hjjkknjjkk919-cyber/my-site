@@ -2,6 +2,8 @@ import React from "react";
 import { AbsoluteFill, Img, Sequence, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import { Audio } from "@remotion/media";
 import SFX from "./sfx_cues.json";
+import MARKS from "./word_marks.json";
+const M = MARKS as Record<string, number>; // секунды ключевых слов внутри бита (whisper): 15 — «впиваются»
 import { S2_BEATS, S2_FRAMES } from "./beats";
 import { DarkSpotlightBg, NotebookPaperBg } from "../components/art/Backgrounds";
 import { Subtitles, TopBadge, makeChunks, FONT } from "../components/art/UI";
@@ -20,7 +22,7 @@ const APPROVED_LEN = [5.05, 4.43, 2.07, 8.99, 7.04, 7.62, 8.1, 9.37, 5.31, 10.81
  *  Каждый лист проигрывает отрезок «времени сцены» [t0, t1] утверждённой схемы — элементы появляются поэтапно. */
 const SHEETS: Record<number, [number, number][]> = {
   4: [[3, 3.999], [7, 7.999]],                 // соль снова в крови → отказ почек
-  5: [[3, 4.999]],                             // солнечный дистиллятор (+200 МЛ)
+  5: [[0, 2.999], [3, 4.999]], // яма+водоросли+плёнка на берегу → схема (по ≈5 с)                             // солнечный дистиллятор (+200 МЛ)
   8: [[0, 0.999], [4, 5.999]],                 // древесные vs падаль → шаг 1–2
   10: [[0, 1.08], [5.405, 8.647]],             // тепло → в землю → рогатины, жерди, листья
   12: [[3.887, 4.857], [10.688, 11.657]],      // яд в желудке = белок → таймер 20 минут
@@ -35,8 +37,8 @@ const FACE: Record<number, (r: (sec: number) => number) => FaceDir> = {
   9: () => ({ expr: "exhaustion", mouthState: "exhausted" }),
   11: () => ({ expr: "determined", gaze: [0.2, 0.8] }),
   13: () => ({ expr: "exhaustion", mouthState: "exhausted", gaze: [0.1, 0.9] }),          // устало вниз на костёр
-  14: (r) => ({ expr: "panic", mouthState: "pain_clench", shiver: 1, shockAt: r(0.6), flinchAt: [r(0.6)] }), // гром
-  15: (r) => ({ expr: "shock", mouthState: "shock_gasp", shockAt: r(1.9), flinchAt: [r(1.9)] }),           // укус
+  14: (r) => ({ expr: "panic", mouthState: "pain_clench", shiver: 1, shockAt: r(M[14] - 2.8), flinchAt: [r(M[14] - 2.8)] }), // гром
+  15: (r) => ({ expr: "shock", mouthState: "shock_gasp", shockAt: r(M[15]), flinchAt: [r(M[15])] }),           // укус
   16: () => ({ expr: "panic", mouthState: "pain_clench", shiver: 1, dart: [[0.2, 1], [-0.5, 0.2]] }),       // рана ↔ SOS
 };
 const TONE: Record<number, "dawn" | "heat" | "fire" | "night" | "black"> = { 1: "dawn", 2: "heat", 3: "heat", 6: "heat", 7: "heat", 9: "fire", 11: "heat", 13: "fire", 14: "night", 15: "night", 16: "night", 17: "black" };
@@ -71,7 +73,7 @@ const Beat: React.FC<{ i: number }> = ({ i }) => {
       {n === 17 ? null : paper ? <NotebookPaperBg /> : <DarkSpotlightBg tone={TONE[n] ?? "heat"} t={t} />}
       {Scene && !sheets && <FaceDirection.Provider value={FACE[n] ? FACE[n]((sec) => (sec * sl) / b.len) : {}}><Scene t={st} k={k} len={sl} /></FaceDirection.Provider>}
       {Scene && sheets && <AbsoluteFill style={{ transform: `translateY(${(slide * slide * 40).toFixed(1)}px)`, opacity: 1 - 0.6 * slide * slide }}><Scene t={st} k={k} len={sl} /></AbsoluteFill>}
-      {n === 5 && <svg viewBox="0 0 1080 1920" width={1080} height={1920} style={{ position: "absolute", inset: 0 }}><Stamp x={540} y={1180} text="+200 МЛ" ok k={seg(sp, 0.72, 0.85)} size={54} rot={-5} /></svg>}
+      {n === 5 && si === 1 && <svg viewBox="0 0 1080 1920" width={1080} height={1920} style={{ position: "absolute", inset: 0 }}><Stamp x={540} y={1180} text="+200 МЛ" ok k={seg(sp, 0.72, 0.85)} size={54} rot={-5} /></svg>}
       {n === 17 && <Finale />}
       {n !== 17 && <TopBadge text={b.badge} f={f} paper={paper} />}
       {n !== 17 && <Subtitles chunks={chunks} t={t} hotColor={P.red} />}

@@ -1,42 +1,49 @@
 #!/usr/bin/env python3
-"""SURVIVAL2 narration, редакция 3 («живой голос с нервом»).
-Диктор — Doc (ElevenLabs, fng3xojnahJ5tKVqrRQJ), каждый из 17 битов — отдельный файл со своим режимом подачи:
-  hook / nerve / stop / instructor / final (см. MODES). Модель eleven_multilingual_v2 (stability/style/speed).
-Обработка: silenceremove (≤0.02 с по краям), acompressor, +3 dB на 2.8–4.0 кГц, loudnorm −14 LUFS, сдвиг тона по режиму.
-Бит 3: «СТОП!» + 0.40 с тишины + «Не пей.». Реплики дословно из SURVIVAL2_STORYBOARD.md.
-После — python3 scripts/survival2_rebuild_beats.py."""
+"""SURVIVAL2 narration, редакция 4 («нагнетание», хронометраж ≈ 2:30).
+Диктор — Doc (ElevenLabs, fng3xojnahJ5tKVqrRQJ), модель eleven_v3 с эмоциональными тегами по нарастающей:
+спокойная интрига → крик «СТОП» → ровный инструктор → шёпот шестой ночи → ливень/укус → паника → тихий низкий финал.
+Каждый бит — отдельный файл. Без ускорения: живые паузы сохраняются (длиннее 0.9 с → 0.7 с), темп SLOW (atempo < 1 — медленнее).
+Обработка: края ≤0.02 с, acompressor 3:1, +3 дБ на 2.8–4.0 кГц, loudnorm −14 LUFS, лимитер пика −3 dBFS.
+Субтитры — из SURVIVAL2_STORYBOARD.md («- Фраза:»); теги и ударения только в тексте для TTS (TAGGED), слова те же.
+После — python3 scripts/survival2_rebuild_beats.py, затем python3 scripts/build_sfx.py."""
 import json, os, re, subprocess, time, urllib.request
 OUT = "public/audio/survival2"
-TMP = os.environ.get("TMPDIR_VO", "/tmp/claude-0/s/927878773903/scratchpad/vo3")
+TMP = os.environ.get("TMPDIR_VO", "/tmp/claude-0/s/927878773903/scratchpad/vo4")
 VOICE = "fng3xojnahJ5tKVqrRQJ"  # Doc — низкий бас
-MODEL = "eleven_multilingual_v2"
-# режим: stability, style, speed (rate), тон в полутонах (≈ pitch Hz), усиление дБ (≈ volume)
-MODES = {
-    "hook":       dict(stability=0.40, style=0.50, speed=1.18, semi=-0.5, gain=0.5),
-    "nerve":      dict(stability=0.28, style=0.65, speed=1.20, semi=+0.3, gain=0.8),
-    "stop":       dict(stability=0.35, style=0.60, speed=1.08, semi=-0.8, gain=1.5),
-    "instructor": dict(stability=0.52, style=0.35, speed=1.19, semi=-0.3, gain=0.0),
-    "final":      dict(stability=0.45, style=0.50, speed=1.10, semi=-0.6, gain=0.5),
+MODEL = "eleven_v3"
+SLOW = float(os.environ.get("SLOW", "0.94"))  # общий темп (тон сохраняется); < 1 — медленнее
+INSTRUCTOR = {4, 5, 8, 10, 12}  # ровная подача: stability 0.5 (Natural), остальные 0.0 (Creative — максимум эмоций)
+A = "́"
+TAGGED = {
+    1: "[intrigued] Тебя высадили на пустой остров — [pause] без еды и без воды! [dramatic] Продержишься неделю — заберёшь миллион рублей.",
+    2: f"[tired] Второй день... [tense] Во рту пересохло наглухо! [nervous] Руки трясутся, и ты уже тянешь к губам бутылку... [pause] [disgusted] со своей мочо{A}й!",
+    3: "[shouting] СТОП! [pause] [firm] Не смей это пить!",
+    4: "[serious] Почки уже вывели с ней концентрированную соль и мочевину. [pause] Выпьешь обратно — организм вытянет воду из клеток, чтобы смыть яд заново, [grave] и почки откажут.",
+    5: "[calm] Вырой яму на берегу, брось туда водоросли, накрой плёнкой от рюкзака — [pause] и утром третьего дня соберёшь двести миллилитров чистой росы.",
+    6: "[tense] Четвёртый день! [strained] Желудок скрутило спазмом, в глазах темнеет... [pause] [nervous] Нажмёшь кнопку SOS — и миллион сгорит!",
+    7: "[tense] Ты сдираешь кору с гнилого ствола — [disgusted] а там кишат жирные белые личинки! Мерзко до тошноты... [pause] [matter-of-fact] но в них сорок процентов чистого белка.",
+    8: "[serious] Никогда не бери личинок с тухлого мяса — умрёшь от токсинов. [pause] Бери только древесных, оторви голову и обжарь на углях, чтобы убить паразитов.",
+    9: "[exhausted] Пятый день. Сил ноль — ты валишься спать прямо на сырую землю у костра... [pause] [shouting] Не вздумай!",
+    10: "[serious] Сырая земля за ночь вытянет всё тепло, а снизу приползут скорпионы и пиявки. [pause] Вбей четыре рогатины, уложи жерди и накрой пальмовыми листьями в ладонь толщиной.",
+    11: "[tense] Вечером на камнях ты натыкаешься на гадюку — [pause] [shouting] и сносишь ей голову палкой!",
+    12: "[serious] Змеиный яд смертелен только в крови — в желудке он переваривается как обычный белок. [pause] Отруби голову и закопай поглубже: [ominous] отрезанная пасть кусается рефлексом ещё двадцать минут.",
+    13: "[whispers] Шестая ночь. [pause] До катера и миллиона рублей осталось всего... двенадцать часов.",
+    14: "[urgent] Внезапно налетает тропический ливень — [shouting] и за секунды заливает твой костёр!",
+    15: "[tense] В полной темноте ты делаешь шаг... [pause] [shouting] и два острых зуба впиваются прямо в щиколотку!",
+    16: "[panicked] Нога мгновенно раздувается! [breathless] Яд ползёт вверх по лимфе, сердце колотится... [pause] [whispers] а рядом мигает красная кнопка SOS.",
+    17: "[serious] Нажать кнопку и потерять миллион... [pause] [whispers] или пережить укус гадюки до утра — без врачей?",
 }
-BEAT_MODE = {1: "hook", 13: "hook", 3: "stop", 17: "final",
-             **{b: "nerve" for b in (2, 6, 7, 9, 11, 14, 15, 16)}, **{b: "instructor" for b in (4, 5, 8, 10, 12)}}
-TEMPO = float(os.environ.get("TEMPO", "1.12"))  # общий темп поверх speed (тон не меняется) — под хронометраж 90–95 с
-STRESS = {"мочой": "мочо́й"}  # ударения для TTS (субтитры не меняются)
 
-text = open("SURVIVAL2_STORYBOARD.md", encoding="utf-8").read()
-phr = re.findall(r"- Фраза: (.+)", text)
+phr = re.findall(r"- Фраза: (.+)", open("SURVIVAL2_STORYBOARD.md", encoding="utf-8").read())
 assert len(phr) == 17
+plain = lambda s: re.sub(r"[^а-яё ]", "", re.sub(r"\[[a-z\- ,]+\]", "", s.lower().replace(A, ""))).split()
+for i, p in enumerate(phr, 1):  # слова озвучки = слова субтитров
+    assert plain(TAGGED[i]) == plain(p.replace("[", "").replace("]", "")), (i, plain(TAGGED[i]), plain(p))
 
-def speakable(s: str) -> str:
-    s = re.sub(r"\[([^\]]+)\]", lambda m: m.group(1) if "SOS" in m.group(1) else m.group(1).lower(), s)
-    for a, b in STRESS.items():
-        s = s.replace(a, b)
-    return s
-
-def tts(txt: str, m: dict, out: str):
+def tts(txt: str, stab: float, out: str):
     if os.path.exists(out) and not os.environ.get("FORCE"):
         return  # уже сгенерировано — только переобработка
-    body = {"text": txt, "model_id": MODEL, "voice_settings": {"stability": m["stability"], "similarity_boost": 0.8, "style": m["style"], "use_speaker_boost": True, "speed": m["speed"]}}
+    body = {"text": txt, "model_id": MODEL, "voice_settings": {"stability": stab, "similarity_boost": 0.8, "style": 0.6, "use_speaker_boost": True}}
     for k in range(5):
         try:
             req = urllib.request.Request(f"https://api.elevenlabs.io/v1/text-to-speech/{VOICE}?output_format=mp3_44100_128", data=json.dumps(body).encode(),
@@ -46,23 +53,16 @@ def tts(txt: str, m: dict, out: str):
             print("retry", k, e); time.sleep(8 * (k + 1))
     raise SystemExit("ElevenLabs unreachable")
 
-def chain(m: dict) -> str:
-    f = 2 ** (m["semi"] / 12)
-    return ",".join([
-        "silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.02",
-        "areverse,silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.02,areverse",
-        "silenceremove=stop_periods=-1:stop_duration=0.16:stop_threshold=-38dB:stop_silence=0.11",  # длинные паузы внутри фразы → 0.11 с
-        f"atempo={TEMPO:.3f}",
-        f"asetrate=44100*{f:.5f},aresample=44100,atempo={1 / f:.5f}",
-        "acompressor=threshold=-18dB:ratio=3:attack=5:release=90:makeup=2",
-        "equalizer=f=3400:t=h:w=1200:g=3",
-        "loudnorm=I=-14:TP=-1.5:LRA=9",
-        f"volume={m['gain']}dB",
-        "alimiter=limit=0.708:attack=2:release=60:level=disabled",  # пик голоса ≤ −3 dBFS, запас под SFX
-    ])
-
-def proc(src: str, dst: str, m: dict):
-    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", src, "-af", chain(m), "-ar", "44100", "-ac", "1", "-b:a", "192k", dst], check=True)
+CHAIN = ",".join([
+    "silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.02",
+    "areverse,silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.05,areverse",
+    "silenceremove=stop_periods=-1:stop_duration=0.9:stop_threshold=-40dB:stop_silence=0.7",  # паузы длиннее 0.9 с → 0.7 с
+    f"atempo={SLOW:.3f}",
+    "acompressor=threshold=-18dB:ratio=3:attack=5:release=90:makeup=2",
+    "equalizer=f=3400:t=h:w=1200:g=3",
+    "loudnorm=I=-14:TP=-1.5:LRA=11",
+    "alimiter=limit=0.708:attack=2:release=60:level=disabled",  # пик голоса ≤ −3 dBFS, запас под SFX
+])
 
 def dur(p: str) -> float:
     return float(subprocess.check_output(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", p]))
@@ -70,19 +70,11 @@ def dur(p: str) -> float:
 os.makedirs(TMP, exist_ok=True)
 only = [int(x) for x in os.environ.get("BEATS", "").split(",") if x]
 res = []
-for i, p in enumerate(phr, 1):
-    fin = f"{OUT}/b{i:02d}.mp3"
-    if only and i not in only:
-        res.append({"beat": i, "mode": BEAT_MODE[i], "dur": round(dur(fin), 2)}); continue
-    m = MODES[BEAT_MODE[i]]
-    if i == 3:  # «СТОП!» + 400 мс тишины + «Не пей.»
-        tts("Стоп!", m, f"{TMP}/r03a.mp3"); tts("Не пей.", m, f"{TMP}/r03b.mp3")
-        proc(f"{TMP}/r03a.mp3", f"{TMP}/p03a.wav", m); proc(f"{TMP}/r03b.mp3", f"{TMP}/p03b.wav", m)
-        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", f"{TMP}/p03a.wav", "-f", "lavfi", "-t", "0.40", "-i", "anullsrc=r=44100:cl=mono", "-i", f"{TMP}/p03b.wav",
-                        "-filter_complex", "[0:a][1:a][2:a]concat=n=3:v=0:a=1", "-b:a", "192k", fin], check=True)
-    else:
-        raw = f"{TMP}/r{i:02d}.mp3"
-        tts(speakable(p), m, raw); proc(raw, fin, m)
-    d = dur(fin); res.append({"beat": i, "mode": BEAT_MODE[i], "dur": round(d, 2)}); print(f"b{i:02d} {BEAT_MODE[i]:<10} {d:.2f}s")
+for i in range(1, 18):
+    fin, raw = f"{OUT}/b{i:02d}.mp3", f"{TMP}/r{i:02d}.mp3"
+    if not only or i in only:
+        tts(TAGGED[i], 0.5 if i in INSTRUCTOR else 0.0, raw)
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", raw, "-af", CHAIN, "-ar", "44100", "-ac", "1", "-b:a", "192k", fin], check=True)
+    d = dur(fin); res.append({"beat": i, "dur": round(d, 2)}); print(f"b{i:02d} {d:.2f}s")
 json.dump(res, open(f"{OUT}/durations.json", "w"), indent=1)
 print("total voice", round(sum(x["dur"] for x in res), 2))

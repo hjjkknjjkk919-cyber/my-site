@@ -129,6 +129,14 @@ def low_drone(seconds=7.0):
     x = x * (0.85 + 0.15 * np.sin(2 * np.pi * 0.23 * t)) + 0.15 * lp(rng.normal(0, 1, n), 200)
     return x * np.minimum(1, t / 1.2) * np.minimum(1, (seconds - t) / 1.5)
 
+def tension_rise(seconds):
+    """Нагнетание: гул 38→76 Гц и шумовая «волна» растут к концу (громкость ×4 к кнопке SOS)."""
+    n = int(SR * seconds); t = np.arange(n) / SR; k = t / seconds
+    f = 38 * 2 ** k
+    x = np.sin(2 * np.pi * np.cumsum(f) / SR) + 0.5 * np.sin(2 * np.pi * np.cumsum(f * 1.5) / SR) + 0.25 * np.sin(2 * np.pi * np.cumsum(f * 2.02) / SR)
+    x = x + 0.35 * (lp(rng.normal(0, 1, n), 300) * (1 - k) + lp(rng.normal(0, 1, n), 1600) * k)
+    return x * (0.25 + 0.75 * k ** 1.6) * np.minimum(1, t / 1.5) * np.minimum(1, (seconds - t) / 0.4)
+
 # ---------- сборка 20 файлов ----------
 def build():
     os.makedirs(OUT, exist_ok=True); os.makedirs(CACHE, exist_ok=True)
@@ -168,6 +176,8 @@ def build():
     # финал (бит 17): один глубокий удар сердца + низкий гул
     write("sfx_heartbeat_deep.wav", heartbeat_deep(), S - 2)
     write("amb_low_drone.wav", low_drone(), A)
+    B = {b["n"]: b for b in beats()}
+    write("amb_tension_rise.wav", tension_rise(B[16]["start"] + B[16]["len"] - B[13]["start"]), A)
 
 # ---------- план реплик ----------
 def beats():
@@ -176,6 +186,7 @@ def beats():
 
 def cues():
     B = {b["n"]: b for b in beats()}
+    MK = json.load(open("src/survival2/word_marks.json"))  # секунды ключевых слов внутри бита
     st = lambda n, d=0.0: round(B[n]["start"] + d, 3)
     end = lambda n: round(B[n]["start"] + B[n]["len"], 3)
     c = []
@@ -186,11 +197,11 @@ def cues():
     add("sfx_seagulls.wav", 0.2, None, 0.8)
     add("sfx_boat_away.wav", 0.0, None, 0.9)
     add("sfx_leaves_rustle.wav", st(2, 0.6), None, 0.7)
-    add("sfx_bottle_gulp.wav", st(2, B[2]["dur"] - 1.6), None, 1.0)
+    add("sfx_bottle_gulp.wav", st(2, MK["2"] - 1.0), None, 1.0)
     # бит 3: полная тишина + удар ровно на «СТОП»
     add("sfx_stop_impact.wav", st(3), None, 0.55, duck=False)
     # тетрадь: перелист на каждый лист (карандаш убран по просьбе пользователя), детали по темам
-    for n, k in [(4, 2), (5, 1), (8, 2), (10, 2), (12, 2)]:
+    for n, k in [(4, 2), (5, 2), (8, 2), (10, 2), (12, 2)]:
         for j in range(k):
             t0 = st(n, j * B[n]["len"] / k)
             add("sfx_paper_flip.wav", t0, None, 0.9)
@@ -198,7 +209,7 @@ def cues():
     add("sfx_sizzle_fire.wav", st(8, 0.8), None, 0.8)
     add("sfx_wood_stakes.wav", st(10, 1.0), None, 0.9)
     add("sfx_leaves_rustle.wav", st(10, 4.6), None, 0.6)
-    add("sfx_timer_tick.wav", st(12, 0.3), min(B[12]["len"] - 0.3, 9.0), 0.7)
+    add("sfx_timer_tick.wav", st(12, 0.3), B[12]["len"] - 0.3, 0.7, True)
     # ночь у костра: 6, 7, 9, 11, 13
     for n in (6, 7, 9, 11, 13):
         add("amb_jungle_night.wav", st(n), B[n]["len"], 1.0, True)
@@ -206,11 +217,12 @@ def cues():
     add("sfx_leaves_rustle.wav", st(6, 0.4), None, 0.6)
     add("sfx_bark_and_larvae.wav", st(7, 0.5), None, 1.0)
     add("sfx_leaves_rustle.wav", st(11, 0.1), None, 0.7)
-    add("sfx_snake_hiss_whack.wav", st(11, 0.3), None, 1.0)
+    add("sfx_snake_hiss_whack.wav", st(11, max(0.2, MK["11"] - 1.8)), None, 1.0)
     # 14 гроза, 15 укус, 16 паника
     add("amb_storm_rain.wav", st(14), end(16) - st(14), 1.0, True)
-    add("sfx_thunder_and_extinguish.wav", st(14, 0.6), None, 0.6, duck=False)
-    add("sfx_snake_bite.wav", st(15, 1.9), None, 0.6, duck=False)
+    add("sfx_thunder_and_extinguish.wav", st(14, MK["14"] - 2.8), None, 0.6, duck=False)
+    add("amb_tension_rise.wav", st(13), end(16) - st(13), 0.9)  # нагнетание: низкий гул нарастает от шестой ночи к кнопке SOS
+    add("sfx_snake_bite.wav", st(15, MK["15"] - 0.15), None, 0.6, duck=False)
     add("sfx_heartbeat_panic.wav", st(16), B[16]["len"], 0.9, True)
     # 17: срез в тишину, один глубокий удар и низкий гул
     add("sfx_heartbeat_deep.wav", st(17, 0.05), None, 0.6, duck=False)
