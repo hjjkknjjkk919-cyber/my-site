@@ -63,7 +63,7 @@ def tts(txt: str, stab: float, out: str):
 CHAIN = ",".join([
     "silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.02",
     "areverse,silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.05,areverse",
-    "silenceremove=stop_periods=-1:stop_duration=0.9:stop_threshold=-40dB:stop_silence=0.7",  # паузы длиннее 0.9 с → 0.7 с
+    f"silenceremove=stop_periods=-1:stop_duration=0.9:stop_threshold=-40dB:stop_silence={os.environ.get('PAUSE', '0.7')}",  # паузы длиннее 0.9 с → PAUSE (0.7 с; EN 0.45)
     f"atempo={SLOW:.3f}",
     "acompressor=threshold=-18dB:ratio=3:attack=5:release=90:makeup=2",
     "equalizer=f=3400:t=h:w=1200:g=3",

@@ -1,81 +1,81 @@
 {
  "duck": 0.63,
- "total": 149.9,
+ "total": 136.56,
  "voice": [
   [
    0.0,
-   8.2
+   7.5
   ],
   [
-   8.82,
-   17.73
+   8.06,
+   16.18
   ],
   [
-   18.35,
-   21.43
+   16.74,
+   19.56
   ],
   [
-   22.05,
-   32.08
+   20.12,
+   29.26
   ],
   [
-   32.7,
-   42.0
+   29.82,
+   38.31
   ],
   [
-   42.62,
-   50.69
+   38.87,
+   46.21
   ],
   [
-   51.31,
-   61.13
+   46.77,
+   55.7
   ],
   [
-   61.75,
-   70.81
+   56.26,
+   64.51
   ],
   [
-   71.43,
-   78.38
+   65.07,
+   71.39
   ],
   [
-   79.0,
-   91.02
+   71.95,
+   82.9
   ],
   [
-   91.64,
-   97.52
+   83.46,
+   88.82
   ],
   [
-   98.14,
-   110.31
+   89.38,
+   100.46
   ],
   [
-   110.93,
-   117.43
+   101.02,
+   106.95
   ],
   [
-   118.05,
-   122.52
+   107.51,
+   111.59
   ],
   [
-   123.14,
-   129.85
+   112.15,
+   118.29
   ],
   [
-   130.47,
-   139.17
+   118.85,
+   126.79
   ],
   [
-   139.79,
-   146.9
+   127.35,
+   133.83
   ]
  ],
  "cues": [
   {
    "file": "amb_ocean_day.wav",
    "start": 0,
-   "len": 18.35,
+   "len": 16.74,
    "vol": 1.0,
    "loop": true,
    "duck": true
@@ -98,7 +98,7 @@
   },
   {
    "file": "sfx_leaves_rustle.wav",
-   "start": 9.42,
+   "start": 8.66,
    "len": 2.915,
    "vol": 0.7,
    "loop": false,
@@ -106,7 +106,7 @@
   },
   {
    "file": "sfx_bottle_gulp.wav",
-   "start": 15.7,
+   "start": 14.22,
    "len": 2.5,
    "vol": 1.0,
    "loop": false,
@@ -114,7 +114,7 @@
   },
   {
    "file": "sfx_stop_impact.wav",
-   "start": 18.35,
+   "start": 16.74,
    "len": 2.2,
    "vol": 0.55,
    "loop": false,
@@ -122,7 +122,7 @@
   },
   {
    "file": "sfx_paper_flip.wav",
-   "start": 22.05,
+   "start": 20.12,
    "len": 0.795,
    "vol": 0.9,
    "loop": false,
@@ -130,7 +130,7 @@
   },
   {
    "file": "sfx_paper_flip.wav",
-   "start": 27.375,
+   "start": 24.97,
    "len": 0.795,
    "vol": 0.9,
    "loop": false,
@@ -138,7 +138,7 @@
   },
   {
    "file": "sfx_paper_flip.wav",
-   "start": 32.7,
+   "start": 29.82,
    "len": 0.795,
    "vol": 0.9,
    "loop": false,
@@ -146,7 +146,7 @@
   },
   {
    "file": "sfx_paper_flip.wav",
-   "start": 37.66,
+   "start": 34.345,
    "len": 0.795,
    "vol": 0.9,
    "loop": false,
@@ -154,7 +154,7 @@
   },
   {
    "file": "sfx_paper_flip.wav",
-   "start": 61.75,
+   "start": 56.26,
    "len": 0.795,
    "vol": 0.9,
    "loop": false,
@@ -162,7 +162,7 @@
   },
   {
    "file": "sfx_paper_flip.wav",
-   "start": 66.59,
+   "start": 60.665,
    "len": 0.795,
    "vol": 0.9,
    "loop": false,
@@ -170,7 +170,7 @@
   },
   {
    "file": "sfx_paper_flip.wav",
-   "start": 79.0,
+   "start": 71.95,
    "len": 0.795,
    "vol": 0.9,
    "loop": false,
@@ -178,7 +178,7 @@
   },
   {
    "file": "sfx_paper_flip.wav",
-   "start": 85.32,
+   "start": 77.705,
    "len": 0.795,
    "vol": 0.9,
    "loop": false,
@@ -186,7 +186,7 @@
   },
   {
    "file": "sfx_paper_flip.wav",
-   "start": 98.14,
+   "start": 89.38,
    "len": 0.795,
    "vol": 0.9,
    "loop": false,
@@ -194,7 +194,7 @@
   },
   {
    "file": "sfx_paper_flip.wav",
-   "start": 104.535,
+   "start": 95.2,
    "len": 0.795,
    "vol": 0.9,
    "loop": false,
@@ -202,7 +202,7 @@
   },
   {
    "file": "sfx_water_drops.wav",
-   "start": 33.9,
+   "start": 31.02,
    "len": 4.0,
    "vol": 0.8,
    "loop": false,
@@ -210,7 +210,7 @@
   },
   {
    "file": "sfx_sizzle_fire.wav",
-   "start": 62.55,
+   "start": 57.06,
    "len": 4.0,
    "vol": 0.8,
    "loop": false,
@@ -218,7 +218,7 @@
   },
   {
    "file": "sfx_wood_stakes.wav",
-   "start": 80.0,
+   "start": 72.95,
    "len": 3.48,
    "vol": 0.9,
    "loop": false,
@@ -226,7 +226,7 @@
   },
   {
    "file": "sfx_leaves_rustle.wav",
-   "start": 83.6,
+   "start": 76.55,
    "len": 2.915,
    "vol": 0.6,
    "loop": false,
@@ -234,95 +234,95 @@
   },
   {
    "file": "sfx_timer_tick.wav",
-   "start": 98.44,
-   "len": 12.49,
+   "start": 89.68,
+   "len": 11.34,
    "vol": 0.7,
    "loop": true,
    "duck": true
   },
   {
    "file": "amb_jungle_night.wav",
-   "start": 42.62,
-   "len": 8.69,
+   "start": 38.87,
+   "len": 7.9,
    "vol": 1.0,
    "loop": true,
    "duck": true
   },
   {
    "file": "amb_campfire.wav",
-   "start": 42.62,
-   "len": 8.69,
+   "start": 38.87,
+   "len": 7.9,
    "vol": 0.9,
    "loop": true,
    "duck": true
   },
   {
    "file": "amb_jungle_night.wav",
-   "start": 51.31,
-   "len": 10.44,
+   "start": 46.77,
+   "len": 9.49,
    "vol": 1.0,
    "loop": true,
    "duck": true
   },
   {
    "file": "amb_campfire.wav",
-   "start": 51.31,
-   "len": 10.44,
+   "start": 46.77,
+   "len": 9.49,
    "vol": 0.9,
    "loop": true,
    "duck": true
   },
   {
    "file": "amb_jungle_night.wav",
-   "start": 71.43,
-   "len": 7.57,
+   "start": 65.07,
+   "len": 6.88,
    "vol": 1.0,
    "loop": true,
    "duck": true
   },
   {
    "file": "amb_campfire.wav",
-   "start": 71.43,
-   "len": 7.57,
+   "start": 65.07,
+   "len": 6.88,
    "vol": 0.9,
    "loop": true,
    "duck": true
   },
   {
    "file": "amb_jungle_night.wav",
-   "start": 91.64,
-   "len": 6.5,
+   "start": 83.46,
+   "len": 5.92,
    "vol": 1.0,
    "loop": true,
    "duck": true
   },
   {
    "file": "amb_campfire.wav",
-   "start": 91.64,
-   "len": 6.5,
+   "start": 83.46,
+   "len": 5.92,
    "vol": 0.9,
    "loop": true,
    "duck": true
   },
   {
    "file": "amb_jungle_night.wav",
-   "start": 110.93,
-   "len": 7.12,
+   "start": 101.02,
+   "len": 6.49,
    "vol": 1.0,
    "loop": true,
    "duck": true
   },
   {
    "file": "amb_campfire.wav",
-   "start": 110.93,
-   "len": 7.12,
+   "start": 101.02,
+   "len": 6.49,
    "vol": 0.9,
    "loop": true,
    "duck": true
   },
   {
    "file": "sfx_leaves_rustle.wav",
-   "start": 43.02,
+   "start": 39.27,
    "len": 2.915,
    "vol": 0.6,
    "loop": false,
@@ -330,7 +330,7 @@
   },
   {
    "file": "sfx_bark_and_larvae.wav",
-   "start": 51.81,
+   "start": 47.27,
    "len": 3.48,
    "vol": 1.0,
    "loop": false,
@@ -338,7 +338,7 @@
   },
   {
    "file": "sfx_leaves_rustle.wav",
-   "start": 91.74,
+   "start": 83.56,
    "len": 2.915,
    "vol": 0.7,
    "loop": false,
@@ -346,7 +346,7 @@
   },
   {
    "file": "sfx_snake_hiss_whack.wav",
-   "start": 93.42,
+   "start": 84.92,
    "len": 3.0,
    "vol": 1.0,
    "loop": false,
@@ -354,15 +354,15 @@
   },
   {
    "file": "amb_storm_rain.wav",
-   "start": 118.05,
-   "len": 21.74,
+   "start": 107.51,
+   "len": 19.84,
    "vol": 1.0,
    "loop": true,
    "duck": true
   },
   {
    "file": "sfx_thunder_and_extinguish.wav",
-   "start": 118.39,
+   "start": 108.55,
    "len": 5.0,
    "vol": 0.6,
    "loop": false,
@@ -370,15 +370,15 @@
   },
   {
    "file": "amb_tension_rise.wav",
-   "start": 110.93,
-   "len": 28.86,
+   "start": 101.02,
+   "len": 26.33,
    "vol": 0.9,
    "loop": false,
    "duck": true
   },
   {
    "file": "sfx_snake_bite.wav",
-   "start": 127.89,
+   "start": 116.45,
    "len": 1.48,
    "vol": 0.6,
    "loop": false,
@@ -386,15 +386,15 @@
   },
   {
    "file": "sfx_heartbeat_panic.wav",
-   "start": 130.47,
-   "len": 9.32,
+   "start": 118.85,
+   "len": 8.5,
    "vol": 0.9,
    "loop": true,
    "duck": true
   },
   {
    "file": "sfx_heartbeat_deep.wav",
-   "start": 139.84,
+   "start": 127.4,
    "len": 2.4,
    "vol": 0.6,
    "loop": false,
@@ -402,8 +402,8 @@
   },
   {
    "file": "amb_low_drone.wav",
-   "start": 139.79,
-   "len": 10.11,
+   "start": 127.35,
+   "len": 9.21,
    "vol": 0.8,
    "loop": false,
    "duck": true
