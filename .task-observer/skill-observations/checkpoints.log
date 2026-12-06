@@ -106,3 +106,4 @@
 2026-12-06T02:42:51Z SURVIVAL2 master prompt (voice modes, build_sfx, facial rig, static finale, docs, grid): none logged; incident — smile-reading mouths in grid fixed before showing (in-task bug, not a skill observation); incident — parallel remotion still renders hung on webpack cache race (env flake, rendered sequentially)
 2026-12-06T02:53:59Z SURVIVAL2 final render v4 + selfcheck (0 issues) + content-agent research: none logged
 2026-12-06T03:08:45Z SURVIVAL2 ed.4 (v3 tagged voice 2:30, days, pencil removed): none logged; user correction — monotone voice from 1.25x tempo + pause squeeze (recorded in journal §7, project rule not skill observation); user correction — 'пэй' pronunciation (text swap)
+2026-12-06T03:16:48Z SURVIVAL2 final render v5 (2:30) + selfcheck (only planned 3s finale hold flagged): none logged
