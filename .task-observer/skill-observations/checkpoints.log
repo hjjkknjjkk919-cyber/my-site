@@ -113,3 +113,4 @@
 2026-12-06T03:45:17Z publishing rule recorded (jjhjhjhjh018 = EN only): none logged
 2026-12-06T03:48:53Z publishing rules: EN labels/dollars/EN description, metadata strip script, always public: none logged
 2026-12-06T04:02:56Z EN version (Adam) + 1.1x tempo both + RubUp scripts restored: none logged; incident — overwrote mirror Root.tsx with full my-site Root, restored same turn (one-off copy error, not a skill observation)
+2026-12-06T04:06:04Z RubUp banner received, tested with banner_break.sh (25% height), rule recorded: none logged
