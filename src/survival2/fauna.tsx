@@ -23,6 +23,12 @@ export const Hatch: React.FC<{ d: string; step?: number; angle?: number; o?: num
     </g>
   );
 };
+/** Кегль, при котором подпись не вылезает за край кадра (поля 24 px): ширина ≈ 0.68 em на знак (Montserrat Bold, капс). */
+const fit = (text: string, size: number, x: number, anchor: "start" | "middle" | "end") => {
+  const avail = anchor === "end" ? x - 24 : anchor === "start" ? 1056 - x : 2 * Math.min(x - 24, 1056 - x);
+  const w = text.length * size * 0.68;
+  return w > avail ? Math.max(14, (size * avail) / w) : size;
+};
 /** Выноска: точка на объекте → излом → подпись. */
 export const Callout: React.FC<{ x: number; y: number; tx: number; ty: number; text: string; color?: string; p?: number; size?: number; line?: string }> = ({ x, y, tx, ty, text, color = INKC, p = 1, size = 30, line = INKC }) => {
   const right = tx >= x;
@@ -31,12 +37,12 @@ export const Callout: React.FC<{ x: number; y: number; tx: number; ty: number; t
     <g opacity={clamp(p * 3)}>
       <circle cx={x} cy={y} r={6} fill={color} stroke={line === INKC ? INKC : "#fff"} strokeWidth={2} />
       <path d={`M${x} ${y} L${tx} ${ty} L${tx + (right ? 60 : -60)} ${ty}`} fill="none" stroke={line} strokeWidth={line === INKC ? 2.5 : 3.5} strokeDasharray={L} strokeDashoffset={L * (1 - clamp(p))} />
-      <text x={tx + (right ? 68 : -68)} y={ty + size * 0.35} textAnchor={right ? "start" : "end"} fontFamily={FONT} fontWeight={700} fontSize={size} fill={color} opacity={clamp(p * 2 - 0.6)}>{tr(text)}</text>
+      <text x={tx + (right ? 68 : -68)} y={ty + size * 0.35} textAnchor={right ? "start" : "end"} fontFamily={FONT} fontWeight={700} fontSize={fit(tr(text), size, tx + (right ? 68 : -68), right ? "start" : "end")} fill={color} opacity={clamp(p * 2 - 0.6)}>{tr(text)}</text>
     </g>
   );
 };
 export const Label: React.FC<{ x: number; y: number; text: string; size?: number; color?: string; anchor?: "start" | "middle" | "end"; o?: number }> = ({ x, y, text, size = 32, color = INKC, anchor = "middle", o = 1 }) => (
-  <text x={x} y={y} textAnchor={anchor} fontFamily={FONT} fontWeight={700} fontSize={size} fill={color} opacity={o} style={{ textTransform: "uppercase" }}>{tr(text)}</text>
+  <text x={x} y={y} textAnchor={anchor} fontFamily={FONT} fontWeight={700} fontSize={fit(tr(text), size, x, anchor)} fill={color} opacity={o} style={{ textTransform: "uppercase" }}>{tr(text)}</text>
 );
 export const XMark: React.FC<{ x: number; y: number; s?: number; k?: number }> = ({ x, y, s = 60, k = 1 }) => (
   <g transform={`translate(${x} ${y}) scale(${1.6 - 0.6 * clamp(k)}) rotate(-6)`} opacity={clamp(k * 3)}>
