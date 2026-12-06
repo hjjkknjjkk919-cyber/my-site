@@ -1,10 +1,20 @@
 import React from "react";
 import { AbsoluteFill, Img, Sequence, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import { Audio } from "@remotion/media";
-import SFX from "./sfx_cues.json";
-import MARKS from "./word_marks.json";
-const M = MARKS as Record<string, number>; // секунды ключевых слов внутри бита (whisper): 15 — «впиваются»
-import { S2_BEATS, S2_FRAMES } from "./beats";
+import SFX_RU from "./sfx_cues.json";
+import SFX_EN from "./sfx_cues_en.json";
+import MARKS_RU from "./word_marks.json";
+import MARKS_EN from "./word_marks_en.json";
+import { lang, setLang } from "./i18n";
+import { S2_BEATS as BEATS_RU, S2_FRAMES } from "./beats";
+import { S2_BEATS as BEATS_EN, S2_FRAMES as S2_FRAMES_EN } from "./beats_en";
+type BeatT = { n: number; start: number; len: number; dur: number; badge: string; text: string; dark?: boolean };
+type Cue = { file: string; start: number; len: number; vol: number; loop: boolean; duck: boolean };
+type SfxPlan = { duck: number; total: number; voice: number[][]; cues: Cue[] };
+/** Данные версии: рубли (ru) или доллары (en). */
+const BEATS = (): readonly BeatT[] => (lang() === "en" ? BEATS_EN : BEATS_RU);
+const SFXP = (): SfxPlan => (lang() === "en" ? SFX_EN : SFX_RU) as SfxPlan;
+const MK = (): Record<string, number> => (lang() === "en" ? MARKS_EN : MARKS_RU) as Record<string, number>;
 import { DarkSpotlightBg, NotebookPaperBg } from "../components/art/Backgrounds";
 import { Subtitles, TopBadge, makeChunks, FONT } from "../components/art/UI";
 import { P, seg } from "../components/art/common";
@@ -37,25 +47,25 @@ const FACE: Record<number, (r: (sec: number) => number) => FaceDir> = {
   9: () => ({ expr: "exhaustion", mouthState: "exhausted" }),
   11: () => ({ expr: "determined", gaze: [0.2, 0.8] }),
   13: () => ({ expr: "exhaustion", mouthState: "exhausted", gaze: [0.1, 0.9] }),          // устало вниз на костёр
-  14: (r) => ({ expr: "panic", mouthState: "pain_clench", shiver: 1, shockAt: r(M[14] - 2.8), flinchAt: [r(M[14] - 2.8)] }), // гром
-  15: (r) => ({ expr: "shock", mouthState: "shock_gasp", shockAt: r(M[15]), flinchAt: [r(M[15])] }),           // укус
+  14: (r) => ({ expr: "panic", mouthState: "pain_clench", shiver: 1, shockAt: r(MK()[14]), flinchAt: [r(MK()[14])] }), // гром
+  15: (r) => ({ expr: "shock", mouthState: "shock_gasp", shockAt: r(MK()[15]), flinchAt: [r(MK()[15])] }),           // укус
   16: () => ({ expr: "panic", mouthState: "pain_clench", shiver: 1, dart: [[0.2, 1], [-0.5, 0.2]] }),       // рана ↔ SOS
 };
 const TONE: Record<number, "dawn" | "heat" | "fire" | "night" | "black"> = { 1: "dawn", 2: "heat", 3: "heat", 6: "heat", 7: "heat", 9: "fire", 11: "heat", 13: "fire", 14: "night", 15: "night", 16: "night", 17: "black" };
-const Q_LINES = ["НАЖАТЬ КНОПКУ И", "ПОТЕРЯТЬ МИЛЛИОН", "ИЛИ ПЕРЕЖИТЬ УКУС ГАДЮКИ", "ДО УТРА БЕЗ ВРАЧЕЙ?"];
+const Q_LINES = { ru: ["НАЖАТЬ КНОПКУ И", "ПОТЕРЯТЬ МИЛЛИОН", "ИЛИ ПЕРЕЖИТЬ УКУС ГАДЮКИ", "ДО УТРА БЕЗ ВРАЧЕЙ?"], en: ["PRESS THE BUTTON AND", "LOSE THE MILLION", "OR SURVIVE A VIPER BITE", "TILL MORNING, NO DOCTORS?"] };
 /** Бит 17: глухой чёрный фон и СТАТИЧНЫЙ вопрос с первого кадра (без анимации по словам), плашка «ЧАСТЬ 2 — СКОРО». */
 const Finale: React.FC = () => (
   <AbsoluteFill style={{ background: "#080A0D" }}>
     <div style={{ position: "absolute", left: 60, right: 60, top: 758, height: 224, display: "flex", flexDirection: "column", justifyContent: "center", textAlign: "center", fontFamily: FONT, fontWeight: 800, fontSize: 52, letterSpacing: -1, lineHeight: 1.08, color: P.white, textTransform: "uppercase" }}>
-      {Q_LINES.map((l, i) => <div key={i} style={{ color: i === 1 ? P.red : P.white }}>{l}</div>)}
+      {Q_LINES[lang()].map((l, i) => <div key={i} style={{ color: i === 1 ? P.red : P.white }}>{l}</div>)}
     </div>
     <div style={{ position: "absolute", left: 0, right: 0, top: 1100, display: "flex", justifyContent: "center" }}>
-      <div style={{ fontFamily: FONT, fontWeight: 800, fontSize: 44, color: P.white, background: "#14171C", border: `4px solid ${P.red}`, borderRadius: 12, padding: "10px 30px", letterSpacing: 2 }}>ЧАСТЬ 2 — <span style={{ color: P.red }}>СКОРО</span></div>
+      <div style={{ fontFamily: FONT, fontWeight: 800, fontSize: 44, color: P.white, background: "#14171C", border: `4px solid ${P.red}`, borderRadius: 12, padding: "10px 30px", letterSpacing: 2 }}>{lang() === "en" ? "PART 2 — " : "ЧАСТЬ 2 — "}<span style={{ color: P.red }}>{lang() === "en" ? "COMING SOON" : "СКОРО"}</span></div>
     </div>
   </AbsoluteFill>
 );
 const Beat: React.FC<{ i: number }> = ({ i }) => {
-  const b = S2_BEATS[i];
+  const b = BEATS()[i];
   const f = useCurrentFrame();
   const { fps } = useVideoConfig();
   const t = f / fps, k = t / b.len;
@@ -77,7 +87,7 @@ const Beat: React.FC<{ i: number }> = ({ i }) => {
       {n === 17 && <Finale />}
       {n !== 17 && <TopBadge text={b.badge} f={f} paper={paper} />}
       {n !== 17 && <Subtitles chunks={chunks} t={t} hotColor={P.red} />}
-      <Audio src={staticFile(`audio/survival2/b${pad(n)}.mp3`)} />
+      <Audio src={staticFile(`audio/${lang() === "en" ? "survival2_en" : "survival2"}/b${pad(n)}.mp3`)} />
     </AbsoluteFill>
   );
 };
@@ -89,10 +99,11 @@ const Grain: React.FC = () => {
 /** Саунд-дизайн по плану scripts/build_sfx.py → sfx_cues.json: эмбиенты и SFX, −4 дБ (×0.63) пока звучит голос. */
 const voiceK = (t: number) => {
   let k = 0;
+  const SFX = SFXP();
   for (const [a, e] of SFX.voice) k = Math.max(k, Math.min(1, Math.max(0, (t - a + 0.08) / 0.08)) * Math.min(1, Math.max(0, (e + 0.08 - t) / 0.08)));
   return k;
 };
-const SfxLayer: React.FC = () => (
+const SfxLayer: React.FC = () => { const SFX = SFXP(); return (
   <>
     {SFX.cues.map((q, i) => {
       const from = Math.round(q.start * 30), dur = Math.max(1, Math.round(q.len * 30));
@@ -106,11 +117,11 @@ const SfxLayer: React.FC = () => (
       );
     })}
   </>
-);
-export const Survival2: React.FC = () => {
+); };
+const Body: React.FC = () => {
   return (
     <AbsoluteFill style={{ background: "#000" }}>
-      {S2_BEATS.map((b, i) => (
+      {BEATS().map((b, i) => (
         <Sequence key={b.n} from={Math.round(b.start * 30)} durationInFrames={Math.round(b.len * 30) + 1}>
           <Beat i={i} />
         </Sequence>
@@ -120,3 +131,6 @@ export const Survival2: React.FC = () => {
     </AbsoluteFill>
   );
 };
+export const Survival2: React.FC = () => { setLang("ru"); return <Body />; };
+export const Survival2EN: React.FC = () => { setLang("en"); return <Body />; };
+export { S2_FRAMES_EN };

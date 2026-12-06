@@ -1,6 +1,7 @@
 import React from "react";
 import { K, KS, KL, MAX } from "../components/art/Max";
 import { FONT } from "../components/art/UI";
+import { tr } from "./i18n";
 // Фауна и элементы «полевого справочника»: кривые Безье, штриховка, выноски, штампы. Без голых circle/rect.
 const INKC = "#1A1817";
 const NS = "non-scaling-stroke" as const;
@@ -30,12 +31,12 @@ export const Callout: React.FC<{ x: number; y: number; tx: number; ty: number; t
     <g opacity={clamp(p * 3)}>
       <circle cx={x} cy={y} r={6} fill={color} stroke={line === INKC ? INKC : "#fff"} strokeWidth={2} />
       <path d={`M${x} ${y} L${tx} ${ty} L${tx + (right ? 60 : -60)} ${ty}`} fill="none" stroke={line} strokeWidth={line === INKC ? 2.5 : 3.5} strokeDasharray={L} strokeDashoffset={L * (1 - clamp(p))} />
-      <text x={tx + (right ? 68 : -68)} y={ty + size * 0.35} textAnchor={right ? "start" : "end"} fontFamily={FONT} fontWeight={700} fontSize={size} fill={color} opacity={clamp(p * 2 - 0.6)}>{text}</text>
+      <text x={tx + (right ? 68 : -68)} y={ty + size * 0.35} textAnchor={right ? "start" : "end"} fontFamily={FONT} fontWeight={700} fontSize={size} fill={color} opacity={clamp(p * 2 - 0.6)}>{tr(text)}</text>
     </g>
   );
 };
 export const Label: React.FC<{ x: number; y: number; text: string; size?: number; color?: string; anchor?: "start" | "middle" | "end"; o?: number }> = ({ x, y, text, size = 32, color = INKC, anchor = "middle", o = 1 }) => (
-  <text x={x} y={y} textAnchor={anchor} fontFamily={FONT} fontWeight={700} fontSize={size} fill={color} opacity={o} style={{ textTransform: "uppercase" }}>{text}</text>
+  <text x={x} y={y} textAnchor={anchor} fontFamily={FONT} fontWeight={700} fontSize={size} fill={color} opacity={o} style={{ textTransform: "uppercase" }}>{tr(text)}</text>
 );
 export const XMark: React.FC<{ x: number; y: number; s?: number; k?: number }> = ({ x, y, s = 60, k = 1 }) => (
   <g transform={`translate(${x} ${y}) scale(${1.6 - 0.6 * clamp(k)}) rotate(-6)`} opacity={clamp(k * 3)}>
@@ -58,7 +59,7 @@ export const Stamp: React.FC<{ x: number; y: number; text: string; ok?: boolean;
       <rect x={-w / 2} y={-size * 0.95} width={w} height={size * 1.9} rx={10} fill="rgba(244,239,230,0.55)" stroke={col} strokeWidth={7} />
       <rect x={-w / 2 + 8} y={-size * 0.95 + 8} width={w - 16} height={size * 1.9 - 16} rx={6} fill="none" stroke={col} strokeWidth={2} />
       {ok ? <VMark x={-w / 2 + 50} y={0} s={size * 0.8} /> : <XMark x={-w / 2 + 50} y={0} s={size * 0.7} />}
-      <text x={-w / 2 + 92} y={size * 0.36} fontFamily={FONT} fontWeight={700} fontSize={size} fill={col} letterSpacing={2}>{text}</text>
+      <text x={-w / 2 + 92} y={size * 0.36} fontFamily={FONT} fontWeight={700} fontSize={size} fill={col} letterSpacing={2}>{tr(text)}</text>
     </g>
   );
 };
@@ -67,7 +68,7 @@ export const Ruler: React.FC<{ x: number; y: number; len: number; label: string;
   <g transform={`translate(${x} ${y}) ${vertical ? "rotate(90)" : ""}`}>
     <path d={`M0 0 L${len} 0`} stroke={INKC} strokeWidth={3} />
     {Array.from({ length: 11 }, (_, i) => <path key={i} d={`M${(len / 10) * i} 0 l0 ${i % 5 === 0 ? -16 : -8}`} stroke={INKC} strokeWidth={2.5} />)}
-    <text x={len / 2} y={34} textAnchor="middle" fontFamily={FONT} fontWeight={700} fontSize={26} fill={INKC} transform={vertical ? `rotate(-90 ${len / 2} 24)` : undefined}>{label}</text>
+    <text x={len / 2} y={34} textAnchor="middle" fontFamily={FONT} fontWeight={700} fontSize={26} fill={INKC} transform={vertical ? `rotate(-90 ${len / 2} 24)` : undefined}>{tr(label)}</text>
   </g>
 );
 /** Проявление линии через strokeDashoffset. */

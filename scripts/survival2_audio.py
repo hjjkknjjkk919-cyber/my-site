@@ -35,10 +35,17 @@ TAGGED = {
 }
 
 phr = re.findall(r"- Фраза: (.+)", open("SURVIVAL2_STORYBOARD.md", encoding="utf-8").read())
+S2_LANG = os.environ.get("S2_LANG", "ru")  # en — английская версия «под доллары» (src/survival2/en_text.json)
+if S2_LANG == "en":
+    EN = json.load(open("src/survival2/en_text.json", encoding="utf-8"))
+    OUT, TMP = "public/audio/survival2_en", TMP + "_en"
+    VOICE = os.environ.get("VOICE_EN", VOICE)
+    phr, TAGGED = EN["phrases"], {i + 1: t for i, t in enumerate(EN["tagged"])}
 assert len(phr) == 17
-plain = lambda s: re.sub(r"[^а-яё ]", "", re.sub(r"\[[a-z\- ,]+\]", "", s.lower().replace(A, ""))).split()
+os.makedirs(OUT, exist_ok=True)
+plain = lambda s: re.sub(r"[^а-яёa-z' ]", "", re.sub(r"\[[a-z\- ,]+\]", "", s.lower().replace(A, ""))).split()
 for i, p in enumerate(phr, 1):  # слова озвучки = слова субтитров
-    assert plain(TAGGED[i]) == plain(p.replace("[", "").replace("]", "")), (i, plain(TAGGED[i]), plain(p))
+    assert plain(TAGGED[i]) == plain(re.sub(r"\[([A-ZА-ЯЁ0-9 ',.!?$—-]+)\]", r"\1", p)), (i, plain(TAGGED[i]), plain(p))
 
 def tts(txt: str, stab: float, out: str):
     if os.path.exists(out) and not os.environ.get("FORCE"):

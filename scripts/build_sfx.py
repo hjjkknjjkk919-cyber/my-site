@@ -22,6 +22,8 @@ EAR = os.environ.get("EARSHOT", "/tmp/claude-0/s/927878773903/scratchpad/dl_ears
 CACHE = os.environ.get("SFX_CACHE", "/tmp/claude-0/s/927878773903/scratchpad/sfxgen")
 AMB_LUFS, SFX_LUFS = -23, -16
 DUCK = 0.63  # −4 дБ под голосом
+S2_LANG = os.environ.get("S2_LANG", "ru")  # en: тайминги beats_en.ts, голос survival2_en, план sfx_cues_en.json
+SUF = "_en" if S2_LANG == "en" else ""
 rng = np.random.default_rng(17)
 
 def ff(*a):
@@ -177,16 +179,16 @@ def build():
     write("sfx_heartbeat_deep.wav", heartbeat_deep(), S - 2)
     write("amb_low_drone.wav", low_drone(), A)
     B = {b["n"]: b for b in beats()}
-    write("amb_tension_rise.wav", tension_rise(B[16]["start"] + B[16]["len"] - B[13]["start"]), A)
+    write(f"amb_tension_rise{SUF}.wav", tension_rise(B[16]["start"] + B[16]["len"] - B[13]["start"]), A)
 
 # ---------- план реплик ----------
 def beats():
-    s = open("src/survival2/beats.ts", encoding="utf-8").read()
+    s = open(f"src/survival2/beats{SUF}.ts", encoding="utf-8").read()
     return json.loads(re.search(r"S2_BEATS = (\[.*?\n\]);?", s, re.S).group(1))
 
 def cues():
     B = {b["n"]: b for b in beats()}
-    MK = json.load(open("src/survival2/word_marks.json"))  # секунды ключевых слов внутри бита
+    MK = json.load(open(f"src/survival2/word_marks{SUF}.json"))  # секунды ключевых слов внутри бита
     st = lambda n, d=0.0: round(B[n]["start"] + d, 3)
     end = lambda n: round(B[n]["start"] + B[n]["len"], 3)
     c = []
@@ -220,8 +222,8 @@ def cues():
     add("sfx_snake_hiss_whack.wav", st(11, max(0.2, MK["11"] - 1.8)), None, 1.0)
     # 14 гроза, 15 укус, 16 паника
     add("amb_storm_rain.wav", st(14), end(16) - st(14), 1.0, True)
-    add("sfx_thunder_and_extinguish.wav", st(14, MK["14"] - 2.8), None, 0.6, duck=False)
-    add("amb_tension_rise.wav", st(13), end(16) - st(13), 0.9)  # нагнетание: низкий гул нарастает от шестой ночи к кнопке SOS
+    add("sfx_thunder_and_extinguish.wav", st(14, MK["14"]), None, 0.6, duck=False)
+    add(f"amb_tension_rise{SUF}.wav", st(13), end(16) - st(13), 0.9)  # нагнетание: низкий гул нарастает от шестой ночи к кнопке SOS
     add("sfx_snake_bite.wav", st(15, MK["15"] - 0.15), None, 0.6, duck=False)
     add("sfx_heartbeat_panic.wav", st(16), B[16]["len"], 0.9, True)
     # 17: срез в тишину, один глубокий удар и низкий гул
@@ -230,7 +232,7 @@ def cues():
     voice = [[round(b["start"], 3), round(b["start"] + b["dur"], 3)] for b in B.values()]
     total = round(sum(b["len"] for b in B.values()), 3)
     plan = dict(duck=DUCK, total=total, voice=voice, cues=c)
-    json.dump(plan, open("src/survival2/sfx_cues.json", "w", encoding="utf-8"), indent=1, ensure_ascii=False)
+    json.dump(plan, open(f"src/survival2/sfx_cues{SUF}.json", "w", encoding="utf-8"), indent=1, ensure_ascii=False)
     return plan, B
 
 # ---------- офлайн-сведение и volumedetect ----------
@@ -252,24 +254,27 @@ def mix(plan, B):
                   f"adelay={ms}|{ms},volume='{v}':eval=frame[s{i}]")
     n = len(plan["cues"])
     fl.append("".join(f"[s{i}]" for i in range(n)) + f"amix=inputs={n}:duration=longest:normalize=0,atrim=0:{plan['total']},apad=whole_dur={plan['total']}[sfx]")
-    ff(*ins, "-filter_complex", ";".join(fl), "-map", "[sfx]", "-ar", str(SR), "-ac", "2", "research_output/s2_sfx_only.wav")
+    ff(*ins, "-filter_complex", ";".join(fl), "-map", "[sfx]", "-ar", str(SR), "-ac", "2", f"research_output/s2{SUF}_sfx_only.wav")
     vins, vfl = [], []
     for j, (n_, b) in enumerate(sorted(B.items())):
-        vins += ["-i", f"public/audio/survival2/b{n_:02d}.mp3"]
+        vins += ["-i", f"public/audio/survival2{SUF}/b{n_:02d}.mp3"]
         ms = int(b["start"] * 1000)
         vfl.append(f"[{j + 1}:a]adelay={ms}|{ms}[v{j}]")
     k = len(B)
     vfl.append("".join(f"[v{j}]" for j in range(k)) + f"amix=inputs={k}:duration=longest:normalize=0,pan=stereo|c0=c0|c1=c0[vo]")
     vfl.append("[0:a][vo]amix=inputs=2:duration=first:normalize=0[out]")
-    ff("-i", "research_output/s2_sfx_only.wav", *vins, "-filter_complex", ";".join(vfl), "-map", "[out]", "research_output/s2_full_mix.wav")
-    for p in ("research_output/s2_sfx_only.wav", "research_output/s2_full_mix.wav"):
+    ff("-i", f"research_output/s2{SUF}_sfx_only.wav", *vins, "-filter_complex", ";".join(vfl), "-map", "[out]", f"research_output/s2{SUF}_full_mix.wav")
+    for p in (f"research_output/s2{SUF}_sfx_only.wav", f"research_output/s2{SUF}_full_mix.wav"):
         r = subprocess.run(["ffmpeg", "-hide_banner", "-i", p, "-af", "volumedetect,ebur128=framelog=quiet", "-f", "null", "-"], capture_output=True, text=True).stderr
         mv = re.search(r"mean_volume: (\S+) dB", r).group(1); xv = re.search(r"max_volume: (\S+) dB", r).group(1)
         il = re.findall(r"I:\s+(-?\d+\.\d) LUFS", r)[-1]
         print(f"{os.path.basename(p)}: mean {mv} dB, max {xv} dB, integrated {il} LUFS")
 
 if __name__ == "__main__":
-    if "--no-build" not in sys.argv:
+    if "--no-build" not in sys.argv and S2_LANG == "en":
+        B0 = {b["n"]: b for b in beats()}
+        write("amb_tension_rise_en.wav", tension_rise(B0[16]["start"] + B0[16]["len"] - B0[13]["start"]), AMB_LUFS)
+    elif "--no-build" not in sys.argv:
         build()
         print("built", len(os.listdir(OUT)), "files in", OUT)
     plan, B = cues()

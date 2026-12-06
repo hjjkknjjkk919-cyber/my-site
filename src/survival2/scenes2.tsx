@@ -1,6 +1,7 @@
 import React from "react";
 import { MaxBack, MaxBackWithRadio, CANOPY_LIGHT, RadioHand, MaxBust, MaxCharacter, MaxHand, Limb, MAX, K, KS, KL, RIM_COLD, RIM_WARM } from "../components/art/Max";
 import { FONT } from "../components/art/UI";
+import { tr, fmtMoney } from "./i18n";
 import { Palm, JungleWall, Pebbles, Shell, Coconut, Driftwood, Crab, Tent, Footprints, ForegroundLeaves, Leaf, Bushes, G, DeepRainforestBg, ForestFloorCamp, BigTrunk, Monstera, BananaLeaf, FernFrondNS, MossVine } from "./jungle";
 import { AnatomicalLegBoot, CrawlingViperAttack, ViperStage, LEG_ANKLE, STAGE_DY, swellPt } from "./closeups";
 import { C, Callout, Cell, Draw, Drop, Fly, Grub, Hatch, KidneySection, Label, Rat, RottenMeat, Ruler, Stamp, Thermometer, VMark, ViperBody, ViperHead, XMark } from "./fauna";
@@ -171,7 +172,7 @@ const Money: React.FC<{ k: number; v?: string; y?: number; red?: boolean }> = ({
   <g transform={`translate(540 ${y}) scale(${1.4 - 0.4 * clamp(k)})`} opacity={clamp(k * 3)}>
     <rect x={-230} y={-56} width={460} height={112} rx={12} fill="#1F2328" stroke={INKC} strokeWidth={4} />
     <rect x={-222} y={-48} width={444} height={96} rx={8} fill="none" stroke={C.red} strokeWidth={3} />
-    <text x={0} y={20} textAnchor="middle" fontFamily={FONT} fontWeight={700} fontSize={60} fill={C.red}>{v}</text>
+    <text x={0} y={20} textAnchor="middle" fontFamily={FONT} fontWeight={700} fontSize={60} fill={C.red}>{tr(v)}</text>
   </g>
 );
 
@@ -595,7 +596,7 @@ export const S3: React.FC<SP> = ({ t }) => {
           <g transform={`translate(470 1215) rotate(-7) scale(${1.4 - 0.6 * st})`} opacity={clamp(st * 3)}>
             <rect x={-250} y={-86} width={500} height={172} rx={14} fill="rgba(20,10,10,0.35)" stroke={INKC} strokeWidth={22} />
             <rect x={-250} y={-86} width={500} height={172} rx={14} fill="none" stroke={C.red} strokeWidth={13} />
-            <text x={0} y={46} textAnchor="middle" fontFamily={FONT} fontWeight={800} fontSize={136} fill={C.red} stroke={INKC} strokeWidth={6} paintOrder="stroke" letterSpacing={-1}>СТОП</text>
+            <text x={0} y={46} textAnchor="middle" fontFamily={FONT} fontWeight={800} fontSize={136} fill={C.red} stroke={INKC} strokeWidth={6} paintOrder="stroke" letterSpacing={-1}>{tr("СТОП")}</text>
           </g>
         </Svg>
       </>
@@ -1053,7 +1054,7 @@ export const S6: React.FC<SP> = ({ t }) => {
     <ellipse cx={540} cy={900} rx={560} ry={500} fill="url(#b6g)" />
     <Flames x0={160} x1={920} y={990} h={shot === 6 ? 200 + 260 * f : 220} t={t} o={shot === 6 ? 0.6 + 0.4 * f : 0.8} />
     <g>
-      <g transform="translate(540 860) scale(1.6) translate(-540 -860)"><Money k={1} y={860} v={`${money.toLocaleString("ru-RU").replace(/ /g, " ")} ₽`} red /></g>
+      <g transform="translate(540 860) scale(1.6) translate(-540 -860)"><Money k={1} y={860} v={fmtMoney(money)} red /></g>
       {shot === 7 && <path d="M172 860 L172 772 L230 790 L300 760 L380 795 L460 765 L540 800 L620 768 L700 798 L780 762 L860 790 L908 772 L908 860 Z" fill="#0B0D10" opacity={0.75} />}
     </g>
     <Flames x0={180} x1={900} y={985} h={50 + 20 * f} t={t + 1} o={0.9} />
@@ -1116,7 +1117,7 @@ export const S7: React.FC<SP> = ({ t }) => {
         <circle cx={cx} cy={cy} r={r} fill="#F4EFE6" stroke={INKC} strokeWidth={4} />
         {p > 0 && <path d={`M${cx} ${cy} L${cx + r * Math.cos(a1)} ${cy + r * Math.sin(a1)} A${r} ${r} 0 ${p * 0.4 > 0.5 ? 1 : 0} 1 ${cx + r * Math.cos(a2)} ${cy + r * Math.sin(a2)} Z`} fill={C.red} stroke={INKC} strokeWidth={3} />}
         <Hatch d={`M${cx - r} ${cy} A${r} ${r} 0 1 0 ${cx + r} ${cy} A${r} ${r} 0 1 0 ${cx - r} ${cy} Z`} step={12} angle={-35} o={0.15} box={[cx - r, cy - r, 2 * r, 2 * r]} />
-        <text x={cx} y={cy + r + 80} textAnchor="middle" fontFamily={FONT} fontWeight={800} fontSize={64} fill={C.red} letterSpacing={-1} opacity={p}>40% БЕЛОК</text>
+        <text x={cx} y={cy + r + 80} textAnchor="middle" fontFamily={FONT} fontWeight={800} fontSize={64} fill={C.red} letterSpacing={-1} opacity={p}>{tr("40% БЕЛОК")}</text>
         <Callout x={330} y={900} tx={360} ty={1150} text="ЖИР · ВОДА" p={seg(t, 6.4, 6.8)} size={26} />
         <Ruler x={240} y={1250} len={200} label="3 СМ" />
       </PaperCard>
@@ -1128,7 +1129,7 @@ export const S7: React.FC<SP> = ({ t }) => {
       <Label x={570} y={440} text="белок на 100 г" size={30} o={0.7} />
       {rows.map(([n, v, hot], i) => { const y = 560 + i * 170, k = seg(t, 7.05 + i * 0.1, 7.5 + i * 0.1), w = (v / 40) * 560 * k; return (
         <g key={n}>
-          <text x={250} y={y} fontFamily={FONT} fontWeight={800} fontSize={34} fill={hot ? C.red : INKC} letterSpacing={-1}>{n}</text>
+          <text x={250} y={y} fontFamily={FONT} fontWeight={800} fontSize={34} fill={hot ? C.red : INKC} letterSpacing={-1}>{tr(String(n))}</text>
           <rect x={250} y={y + 20} width={600} height={56} rx={10} fill="none" stroke={INKC} strokeWidth={3} />
           <rect x={256} y={y + 26} width={w} height={44} rx={8} fill={hot ? C.red : "#8E9A86"} />
           <Hatch d={`M256 ${y + 26} L${256 + w} ${y + 26} L${256 + w} ${y + 70} L256 ${y + 70} Z`} step={10} angle={40} o={0.2} box={[250, y + 20, 610, 60]} />
@@ -1706,7 +1707,7 @@ export const S12: React.FC<SP> = ({ t, len }) => {
         <path d={`M0 0 L0 -210 A210 210 0 ${(id === "warn" ? 1 : at(0, 1)) > 0.5 ? 1 : 0} 1 ${210 * Math.sin((id === "warn" ? 0.999 : Math.max(0.001, at(0, 1))) * 2 * Math.PI)} ${-210 * Math.cos((id === "warn" ? 0.999 : Math.max(0.001, at(0, 1))) * 2 * Math.PI)} Z`} fill={C.red} opacity={0.75} />
         {Array.from({ length: 12 }, (_, k) => { const an = (k / 12) * Math.PI * 2; return <path key={k} d={`M${Math.sin(an) * 196} ${-Math.cos(an) * 196} L${Math.sin(an) * 222} ${-Math.cos(an) * 222}`} stroke={INKC} strokeWidth={5} />; })}
         <circle r={230} fill="none" {...KL} />
-        <text x={0} y={330} textAnchor="middle" fontFamily={FONT} fontWeight={800} fontSize={72} fill={C.red} letterSpacing={-1}>20 МИНУТ</text>
+        <text x={0} y={330} textAnchor="middle" fontFamily={FONT} fontWeight={800} fontSize={72} fill={C.red} letterSpacing={-1}>{tr("20 МИНУТ")}</text>
         {id === "warn" && <Stamp x={0} y={-320} text="НЕ ТРОГАЙ ГОЛОВУ" k={at(0.1, 0.4)} size={38} />}
       </g>}
     </Paper>
@@ -1761,10 +1762,10 @@ export const S13: React.FC<SP> = ({ t, len }) => {
     <g transform="translate(540 820)">
       <rect x={-330} y={-60} width={660} height={120} rx={14} fill="#1F2328" stroke={INKC} strokeWidth={4} />
       <rect x={-322} y={-52} width={644} height={104} rx={10} fill="none" stroke={C.red} strokeWidth={3} />
-      <text x={0} y={22} textAnchor="middle" fontFamily={FONT} fontWeight={800} fontSize={58} fill={C.red} letterSpacing={-1}>ОСТАЛОСЬ 12 ЧАСОВ</text>
+      <text x={0} y={22} textAnchor="middle" fontFamily={FONT} fontWeight={800} fontSize={58} fill={C.red} letterSpacing={-1}>{tr("ОСТАЛОСЬ 12 ЧАСОВ")}</text>
       <rect x={-330} y={90} width={660} height={40} rx={20} fill="#15181C" stroke={INKC} strokeWidth={3} />
       <rect x={-324} y={96} width={648 * 0.93 * io(clamp(f * 1.5))} height={28} rx={14} fill="#4D9A5A" />
-      <text x={0} y={190} textAnchor="middle" fontFamily={FONT} fontWeight={800} fontSize={34} fill="#F4EFE6">ДЕНЬ 6 ИЗ 7 · {Math.round(93 * io(clamp(f * 1.5)))}%</text>
+      <text x={0} y={190} textAnchor="middle" fontFamily={FONT} fontWeight={800} fontSize={34} fill="#F4EFE6">{tr("ДЕНЬ 6 ИЗ 7")} · {Math.round(93 * io(clamp(f * 1.5)))}%</text>
     </g>
   </g></Svg>);
 };

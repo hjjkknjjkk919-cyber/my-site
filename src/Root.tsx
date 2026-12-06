@@ -18,7 +18,7 @@ import { ChannelBanner } from "./compositions/Banner/ChannelBanner";
 import { SHORT30_FRAMES, Short30 } from "./compositions/Short30/Short30";
 import { EP3_FRAMES, NuansEp3 } from "./compositions/NuansEp3/Ep3";
 import { EP4_FRAMES, NuansEp4 } from "./compositions/NuansEp4/Ep4";
-import { Survival2, S2_FRAMES } from "./survival2/Survival2";
+import { Survival2, Survival2EN, S2_FRAMES, S2_FRAMES_EN } from "./survival2/Survival2";
 import { MaxTest } from "./survival2/MaxTest";
 import { PRICE_FRAMES, PriceTag } from "./compositions/PriceTag/PriceTag";
 import { SCENES as HYPER_TL } from "./compositions/Hyper/engine";
@@ -52,6 +52,7 @@ export const Root = () => (
     <Composition id="NuansEp3" component={NuansEp3} width={1080} height={1920} fps={30} durationInFrames={EP3_FRAMES} />
     <Composition id="MaxTest" component={MaxTest} width={1080} height={1920} fps={30} durationInFrames={30} defaultProps={{ v: 0 }} />
     <Composition id="SURVIVAL2" component={Survival2} width={1080} height={1920} fps={30} durationInFrames={S2_FRAMES} />
+    <Composition id="SURVIVAL2-EN" component={Survival2EN} width={1080} height={1920} fps={30} durationInFrames={S2_FRAMES_EN} />
     <Composition id="NuansEp4" component={NuansEp4} width={1080} height={1920} fps={30} durationInFrames={EP4_FRAMES} />
     <Composition id="Short30Ep1" component={Short30} width={1080} height={1920} fps={30} durationInFrames={SHORT30_FRAMES} />
     <Still id="ChannelBanner" component={ChannelBanner} width={2560} height={1440} />
