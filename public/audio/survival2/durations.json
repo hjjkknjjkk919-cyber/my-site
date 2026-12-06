@@ -1,70 +1,87 @@
 [
  {
   "beat": 1,
-  "dur": 7.6
+  "mode": "hook",
+  "dur": 4.44
  },
  {
   "beat": 2,
-  "dur": 6.14
+  "mode": "nerve",
+  "dur": 5.9
  },
  {
   "beat": 3,
-  "dur": 2.12
+  "mode": "stop",
+  "dur": 1.41
  },
  {
   "beat": 4,
-  "dur": 10.42
+  "mode": "instructor",
+  "dur": 7.31
  },
  {
   "beat": 5,
-  "dur": 9.35
+  "mode": "instructor",
+  "dur": 5.75
  },
  {
   "beat": 6,
-  "dur": 8.52
+  "mode": "nerve",
+  "dur": 5.46
  },
  {
   "beat": 7,
-  "dur": 9.35
+  "mode": "nerve",
+  "dur": 7.03
  },
  {
   "beat": 8,
-  "dur": 11.05
+  "mode": "instructor",
+  "dur": 6.48
  },
  {
   "beat": 9,
-  "dur": 6.32
+  "mode": "nerve",
+  "dur": 4.0
  },
  {
   "beat": 10,
-  "dur": 13.27
+  "mode": "instructor",
+  "dur": 7.71
  },
  {
   "beat": 11,
-  "dur": 5.17
+  "mode": "nerve",
+  "dur": 3.03
  },
  {
   "beat": 12,
-  "dur": 16.04
+  "mode": "instructor",
+  "dur": 8.67
  },
  {
   "beat": 13,
-  "dur": 5.3
+  "mode": "hook",
+  "dur": 3.24
  },
  {
   "beat": 14,
-  "dur": 5.49
+  "mode": "nerve",
+  "dur": 3.24
  },
  {
   "beat": 15,
-  "dur": 5.56
+  "mode": "nerve",
+  "dur": 4.0
  },
  {
   "beat": 16,
-  "dur": 6.77
+  "mode": "nerve",
+  "dur": 5.3
  },
  {
   "beat": 17,
-  "dur": 6.03
+  "mode": "final",
+  "dur": 3.89
  }
 ]

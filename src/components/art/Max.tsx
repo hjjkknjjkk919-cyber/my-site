@@ -24,7 +24,7 @@ type V = [number, number];
 
 // ---------- глаз ----------
 /** Глаз в <clipPath> по белку: ширина 44, высота 20. lid — верхнее веко (0..1), lower — подъём нижнего века (прищур). */
-export const CharacterEyes: React.FC<{ cx: number; cy?: number; side: 1 | -1; lid: number; lower?: number; look: V; veins?: number; tired?: number; squash?: number }> = ({ cx, cy = 0, side, lid, lower = 0, look, veins = 0, tired = 0, squash = 1 }) => {
+export const CharacterEyes: React.FC<{ cx: number; cy?: number; side: 1 | -1; lid: number; lower?: number; look: V; veins?: number; tired?: number; squash?: number; crease?: number }> = ({ cx, cy = 0, side, lid, lower = 0, look, veins = 0, tired = 0, squash = 1, crease = 0 }) => {
   const id = useUid();
   const eye = "M-22 1 C-12 -10 10 -11 22 -1 C12 8 -10 9 -22 1 Z";
   const d = 21 * clamp(lid);
@@ -48,10 +48,35 @@ export const CharacterEyes: React.FC<{ cx: number; cy?: number; side: 1 | -1; li
       </g>
       <path d="M-22 1 C-12 -10 10 -11 22 -1" fill="none" {...KL} />
       <path d="M-22 1 C-10 9 12 8 22 -1" fill="none" {...KS} />
+      {crease > 0 && <path d="M-19 13 C-6 19 9 18 20 11 M-12 18 C-2 21 8 20 14 17" {...FOLD} strokeWidth={2.2} opacity={crease} />}
       {tired > 0 && <path d="M-20 11 C-6 20 10 19 21 9" fill="none" stroke="rgba(90,50,70,0.42)" strokeWidth={5} opacity={tired} strokeLinecap="round" />}
     </g>
   );
 };
+
+// ---------- лицевой риг <MaxFacialRig /> ----------
+/** Выражение лица (брови/лоб/нижнее веко) и состояние рта; задаются на бит через FaceDirection или пропсами MaxHead. */
+export type FaceExpr = "neutral" | "pain" | "panic" | "exhaustion" | "determined" | "anger" | "shock" | "disgust";
+export type MouthState = "thirsty" | "pain_clench" | "disgust" | "shock_gasp" | "exhausted";
+export type FaceDir = {
+  expr?: FaceExpr; mouthState?: MouthState;
+  gaze?: V;            // куда смотрят зрачки (±1 → ±4px X / ±3px Y)
+  dart?: [V, V];       // взгляд бегает между двумя объектами
+  shockAt?: number;    // время шока (сцена): подброс бровей за 4 кадра + двойное моргание
+  flinchAt?: number[]; // реактивный рывок головы 120–180 мс
+  shiver?: number;     // высокочастотный озноб ±2px
+};
+export const FaceDirection = React.createContext<FaceDir>({});
+/** Моргание каждые 95–120 кадров: 3 кадра закрытие, 5 кадров открытие; при шоке — двойной взмах. */
+const blinkShape = (dt: number) => (dt < 0 ? 0 : dt < 0.1 ? dt / 0.1 : dt < 0.267 ? 1 - (dt - 0.1) / 0.167 : 0);
+export const blinkAt = (t: number, shockAt?: number) => {
+  let st = 0.8, i = 0, cur = -9;
+  while (st <= t && i < 600) { cur = st; st += (95 + 25 * rnd(i + 11)) / 30; i++; }
+  let b = blinkShape(t - cur);
+  if (shockAt !== undefined) b = Math.max(b, blinkShape(t - shockAt - 0.03), blinkShape(t - shockAt - 0.33));
+  return b;
+};
+const pulse = (t: number, at: number, up: number, down: number) => { const d = t - at; return d < 0 ? 0 : d < up ? d / up : d < up + down ? 1 - (d - up) / down : 0; };
 
 // ---------- лицо ----------
 const HW = 1.12; // ширина головы (горизонтальный масштаб черепа)
@@ -170,14 +195,15 @@ export const BuzzCut: React.FC<{ clipId: string; gid: string; nape?: boolean }> 
 export type HeadProps = {
   t: number; lid?: number; squint?: number; look?: V; brow?: number; mouth?: "closed" | "open" | "grit" | "gasp"; mouthOpen?: number; lipTremble?: number;
   cracked?: boolean; veins?: number; tired?: number; gaunt?: number; sweat?: number; turn?: number; light?: Light; noBlink?: boolean;
-};
+} & FaceDir;
 /** Рот: открытие o (0..1) — губы, полость, верхние/нижние зубы, язык; grit — сжатые зубы. */
-const Mouth: React.FC<{ o: number; grit?: boolean; cracked?: boolean; trem: number }> = ({ o, grit, cracked, trem }) => {
+const Mouth: React.FC<{ o: number; grit?: boolean; cracked?: boolean; trem: number; down?: number }> = ({ o, grit, cracked, trem, down = 0 }) => {
+  const cy = 93 + down; // уголки рта: down > 0 — опущены (боль/жажда/усталость, не улыбка)
   const id = useUid();
   const cw = grit ? 34 : o > 0.7 ? 19 : 31 - 4 * o; // o > 0.7 — «О» шока
   const top = 92 - 2 * o - (grit ? 2 : 0);
   const bot = 94 + 28 * o + (grit ? 9 : 0) + trem;
-  const cav = `M${-cw} 93 C-14 ${top} 14 ${top} ${cw} 93 C16 ${bot + 6} -16 ${bot + 6} ${-cw} 93 Z`;
+  const cav = `M${-cw} ${cy} C-14 ${top} 14 ${top} ${cw} ${cy} C16 ${bot + 6} -16 ${bot + 6} ${-cw} ${cy} Z`;
   const open = o > 0.04 || grit;
   return (
     <g>
@@ -187,8 +213,8 @@ const Mouth: React.FC<{ o: number; grit?: boolean; cracked?: boolean; trem: numb
           <path d={cav} fill="#2A1412" />
           <g clipPath={`url(#c${id})`}>
             <ellipse cx={0} cy={bot + 2} rx={20} ry={4 + 10 * o} fill="#A9505A" stroke="#5E2028" strokeWidth={1.2} />
-            <path d={`M${-cw} ${top - 1} L${cw} ${top - 1} L${cw} ${top + 9} L${-cw} ${top + 9} Z`} fill="#EFE6D6" />
-            <path d={[-18, -9, 0, 9, 18].map((x) => `M${x} ${top} L${x} ${top + 9}`).join(" ")} stroke="rgba(26,24,23,0.45)" strokeWidth={1.2} />
+            {(o > 0.2 || grit) && <path d={`M${-cw} ${top - 1} L${cw} ${top - 1} L${cw} ${top + 9} L${-cw} ${top + 9} Z`} fill="#EFE6D6" />}
+            {(o > 0.2 || grit) && <path d={[-18, -9, 0, 9, 18].map((x) => `M${x} ${top} L${x} ${top + 9}`).join(" ")} stroke="rgba(26,24,23,0.45)" strokeWidth={1.2} />}
             {(o > 0.25 || grit) && <path d={`M${-cw} ${bot - 7} L${cw} ${bot - 7} L${cw} ${bot + 8} L${-cw} ${bot + 8} Z`} fill="#E4D9C6" />}
             {(o > 0.25 || grit) && <path d={[-14, -5, 4, 13].map((x) => `M${x} ${bot - 7} L${x} ${bot}`).join(" ")} stroke="rgba(26,24,23,0.45)" strokeWidth={1.2} />}
           </g>
@@ -196,34 +222,62 @@ const Mouth: React.FC<{ o: number; grit?: boolean; cracked?: boolean; trem: numb
         </g>
       )}
       {/* верхняя губа (лук Купидона) и нижняя губа */}
-      <path d={`M${-cw} 93 C-16 86 -6 90 0 88 C6 90 16 86 ${cw} 93 C14 ${top} -14 ${top} ${-cw} 93 Z`} fill={MAX.lip} />
-      <path d={`M${-cw + 3} ${95 + (open ? bot - 96 : 0) * 0.15} C-14 ${open ? bot + 4 : 99} 14 ${open ? bot + 4 : 99} ${cw - 3} ${95 + (open ? bot - 96 : 0) * 0.15} C14 ${(open ? bot : 95) + 13} -14 ${(open ? bot : 95) + 13} ${-cw + 3} ${95 + (open ? bot - 96 : 0) * 0.15} Z`} fill={MAX.lipLo} />
+      <path d={`M${-cw} ${cy} C-16 86 -6 90 0 88 C6 90 16 86 ${cw} ${cy} C14 ${top} -14 ${top} ${-cw} ${cy} Z`} fill={MAX.lip} />
+      <path d={`M${-cw + 3} ${cy + 2 + (open ? bot - 96 : 0) * 0.15} C-14 ${open ? bot + 4 : 99} 14 ${open ? bot + 4 : 99} ${cw - 3} ${cy + 2 + (open ? bot - 96 : 0) * 0.15} C14 ${(open ? bot : 95) + 13} -14 ${(open ? bot : 95) + 13} ${-cw + 3} ${cy + 2 + (open ? bot - 96 : 0) * 0.15} Z`} fill={MAX.lipLo} />
       <path d={`M-10 ${(open ? bot : 95) + 8} C-4 ${(open ? bot : 95) + 10} 4 ${(open ? bot : 95) + 10} 10 ${(open ? bot : 95) + 8}`} stroke="rgba(255,255,255,0.25)" strokeWidth={2} fill="none" />
-      {!open && <path d={`M${-cw - 2} 93 C-12 ${97 + trem} 12 ${97 + trem} ${cw + 2} 93`} fill="none" {...K} />}
-      <path d={`M${-cw - 4} 91 l4 3 M${cw + 4} 91 l-4 3`} {...FOLD} />
+      {!open && <path d={`M${-cw - 2} ${cy} C-12 ${97 + trem} 12 ${97 + trem} ${cw + 2} ${cy}`} fill="none" {...K} />}
+      <path d={down > 2 ? `M${-cw - 2} ${cy - 1} l-3 6 M${cw + 2} ${cy - 1} l3 6` : `M${-cw - 4} 91 l4 3 M${cw + 4} 91 l-4 3`} {...FOLD} />
       {cracked && <path d="M-18 90 l1 5 M-6 89 l-1 6 M8 89 l1 5 M19 91 l-1 5 M-12 99 l1 6 M10 99 l-1 6 M0 100 l0 5" stroke="#5E2E26" strokeWidth={1.3} strokeLinecap="round" />}
     </g>
   );
 };
-export const MaxHead: React.FC<HeadProps> = ({ t, lid = 0.32, squint = 0.15, look = [0, 0], brow = 0.3, mouth = "closed", mouthOpen, lipTremble = 0, cracked, veins = 0, tired = 0, gaunt = 0.3, sweat = 0, turn = 0, light = {}, noBlink }) => {
+export const MaxHead: React.FC<HeadProps> = (props) => {
+  const dirCtx = React.useContext(FaceDirection);
+  const { t, lid = 0.32, squint: squint0 = 0.15, brow: brow0 = 0.3, lipTremble = 0, veins = 0, tired = 0, gaunt = 0.3, sweat = 0, turn = 0, light = {}, noBlink } = props;
+  const expr = props.expr ?? dirCtx.expr ?? "neutral", ms = props.mouthState ?? dirCtx.mouthState;
+  const shockAt = props.shockAt ?? dirCtx.shockAt, flinchAt = props.flinchAt ?? dirCtx.flinchAt ?? [], shiver = props.shiver ?? dirCtx.shiver ?? 0;
+  const dart = props.dart ?? dirCtx.dart, gaze = props.gaze ?? dirCtx.gaze;
+  // взгляд: цель режиссуры → бегающий взгляд (саккады 120 мс) → проп look
+  const dk = dart ? (Math.floor(t / 0.7) % 2 === 0 ? 0 : 1) : 0, dsw = dart ? clamp(((t % 0.7) ) / 0.12) : 1;
+  const look: V = dart ? [dart[1 - dk][0] + (dart[dk][0] - dart[1 - dk][0]) * dsw, dart[1 - dk][1] + (dart[dk][1] - dart[1 - dk][1]) * dsw] : gaze ?? props.look ?? [0, 0];
+  const shockK = shockAt !== undefined ? clamp((t - shockAt) / 0.133) * (1 - clamp((t - shockAt - 0.9) / 1.2)) : expr === "shock" ? 1 : 0;
+  const painK = expr === "pain" || expr === "panic" ? 1 : expr === "exhaustion" ? 0.6 : 0;
+  const vK = expr === "determined" || expr === "anger" ? 1 : 0;
+  const lowAdd = expr === "pain" || expr === "panic" ? 0.45 : expr === "disgust" ? 0.55 : expr === "exhaustion" ? 0.35 : shiver > 0 ? 0.4 : 0;
+  const squint = Math.max(squint0, lowAdd);
+  const brow = brow0 + 0.8 * vK - 0.5 * painK;
+  const crease = Math.max(lowAdd > 0 ? 0.8 : 0, 0);
+  // рот
+  const mouth = ms === "pain_clench" ? "grit" : ms ? "open" : props.mouth ?? "closed";
+  const breathM = 0.5 + 0.5 * Math.sin((t * 2 * Math.PI) / 1.6);
+  const mouthOpen = ms === "thirsty" ? 0.14 : ms === "shock_gasp" ? 0.55 + 0.35 * (shockAt !== undefined ? clamp((t - shockAt) / 0.12) : 1) : ms === "exhausted" ? 0.18 + 0.16 * breathM : ms === "disgust" ? 0.12 : ms === "pain_clench" ? undefined : props.mouthOpen;
+  const cracked = props.cracked ?? ms === "thirsty";
+  const asym = ms === "pain_clench" ? { r: -4, dx: 3, dy: 0 } : ms === "disgust" ? { r: -7, dx: -4, dy: -4 } : { r: 0, dx: 0, dy: 0 };
+  const nasoK = ms === "pain_clench" || ms === "disgust" ? 1 : 0;
+  const swallow = ms === "thirsty" ? pulse(t % 2.4, 1.6, 0.18, 0.3) : 0;
+  // микродвижения головы: дыхание ±1.5°, рывок 150 мс, озноб ±2px
+  const breathR = 1.5 * Math.sin((t * 2 * Math.PI) / 3.4);
+  const fl = flinchAt.reduce((m, a) => Math.max(m, pulse(t, a, 0.15, 0.45)), 0);
+  const shx = shiver * 2 * Math.sin(t * 61), shy = shiver * 1.5 * Math.sin(t * 47 + 1);
+  const headT = `translate(${shx.toFixed(2)} ${(shy - 8 * fl).toFixed(2)}) rotate(${(breathR - 4 * fl).toFixed(2)} 0 200) scale(${(1 - 0.03 * fl).toFixed(4)})`;
   const id = useUid();
   const side = light.side ?? 1, shade = light.shade ?? 0.68, rim = light.rim === undefined ? null : light.rim;
-  const ph = (t + 1.3) % 3.6;
-  const blink = noBlink ? 0 : ph < 0.12 ? Math.sin((ph / 0.12) * Math.PI) : 0; // моргание 120 мс раз в 3.6 с
+  const blink = noBlink ? 0 : blinkAt(t, shockAt);
   const low = Math.max(squint, blink * 0.3);
   // радужка и блик видны всегда, кроме моргания: зазор век ≥ 7 ед.
   // lid ≥ 0.9 — глаза закрыты намеренно (зажмурился)
   const L = lid >= 0.9 ? 0.92 : blink > 0.5 ? Math.max(lid, blink * 0.92) : Math.min(Math.max(lid, blink * 0.92), (13 - 9 * low) / 21);
   const fx = turn * 14;
-  const bIn = brow * 7;
-  const browL = `M-66 -36 C-54 -49 -32 -49 -13 ${-38 + bIn} L-14 ${-29 + bIn} C-31 -38 -50 -39 -64 -27 Z`;
-  const browR = `M66 -36 C54 -49 32 -49 13 ${-38 + bIn} L14 ${-29 + bIn} C31 -38 50 -39 64 -27 Z`;
+  // брови: brow>0 — сведены вниз (V), painK — «домик страдания» (внутренние края вверх и внутрь), shockK — подброс на −6px
+  const bIn = brow * 7 - painK * 9, ix = painK * 3, oy = -6 * shockK + painK * 2, iy = bIn - 6 * shockK;
+  const browL = `M-66 ${-36 + oy} C-54 ${-49 + oy} -32 ${-49 + (oy + iy) / 2} ${-13 + ix} ${-38 + iy} L${-14 + ix} ${-29 + iy} C-31 ${-38 + (oy + iy) / 2} -50 ${-39 + oy} -64 ${-27 + oy} Z`;
+  const browR = `M66 ${-36 + oy} C54 ${-49 + oy} 32 ${-49 + (oy + iy) / 2} ${13 - ix} ${-38 + iy} L${14 - ix} ${-29 + iy} C31 ${-38 + (oy + iy) / 2} 50 ${-39 + oy} 64 ${-27 + oy} Z`;
   const o = mouthOpen ?? (mouth === "open" ? 0.45 : mouth === "gasp" ? 0.9 : 0);
   const trem = lipTremble * 1.6 * Math.sin(t * 31);
   const shadowPath = "M8 -240 C20 -60 26 40 6 260 L320 260 L320 -240 Z";
   const jaw = mouth === "grit" ? 1 : 0;
   return (
-    <g>
+    <g transform={headT}>
       <defs>
         <clipPath id={`f${id}`}><path d={FACE} transform={`scale(${HW} 1)`} /></clipPath>
         <clipPath id={`u${id}`}><path d={FACE} /><path d={HAIR} /><path d={EAR_L} /><path d={EAR_R} /><path d="M-50 100 L-56 240 L56 240 L50 100 Z" /></clipPath>
@@ -232,7 +286,7 @@ export const MaxHead: React.FC<HeadProps> = ({ t, lid = 0.32, squint = 0.15, loo
       <g transform={`scale(${HW} 1)`}>
         <path d="M-50 100 L-56 240 L56 240 L50 100 Z" fill={MAX.skin} {...K} />
         <path d="M-40 150 L-14 232 M40 150 L14 232" {...FOLD} />
-        <path d="M-8 176 Q0 186 8 176" {...FOLD} />
+        <path d="M-8 176 Q0 186 8 176" {...FOLD} transform={`translate(0 ${(-7 * swallow).toFixed(2)})`} />
         <path d="M-42 196 Q0 206 42 196 M-38 214 Q0 222 38 214" {...FOLD} opacity={0.5} />
         <path d="M-50 120 C-30 160 30 160 50 120 L50 100 L-50 100 Z" fill="rgba(0,0,0,0.3)" />
         <path d={EAR_L} fill={MAX.skin} {...K} />
@@ -250,21 +304,23 @@ export const MaxHead: React.FC<HeadProps> = ({ t, lid = 0.32, squint = 0.15, loo
         </g>
         <g transform={`translate(${fx} 0)`}>
           {/* морщины: лоб (сильнее, когда брови вверх), переносица (сильнее при хмурости), гусиные лапки, под глазами, носогубные, марионетки, шея */}
-          <path d="M-6 -32 l-3 15 M6 -32 l3 15 M-14 -30 l-2 9" {...FOLD} opacity={0.5 + 0.5 * Math.max(0, brow)} />
-          <path d="M-48 -90 C-34 -95 -18 -95 -4 -92 M6 -93 C20 -96 34 -95 48 -90 M-42 -78 C-24 -83 -8 -82 4 -80 M10 -80 C22 -83 34 -82 44 -78 M-30 -66 C-16 -70 -2 -69 8 -67 M14 -67 C22 -69 30 -68 36 -66" {...FOLD} opacity={0.4 + 0.5 * Math.max(0, -brow) + 0.1} />
+          <path d="M-6 -32 l-3 15 M6 -32 l3 15 M-14 -30 l-2 9" {...FOLD} opacity={Math.min(1, 0.5 + 0.5 * Math.max(0, brow, painK))} strokeWidth={2 + 1.2 * painK} />
+          <path d="M-48 -90 C-34 -95 -18 -95 -4 -92 M6 -93 C20 -96 34 -95 48 -90 M-42 -78 C-24 -83 -8 -82 4 -80 M10 -80 C22 -83 34 -82 44 -78 M-30 -66 C-16 -70 -2 -69 8 -67 M14 -67 C22 -69 30 -68 36 -66" {...FOLD} opacity={Math.min(1, 0.5 + 0.5 * Math.max(0, -brow0, painK, shockK))} />
           <path d="M-6 -18 q6 -3 12 0" {...FOLD} opacity={0.6} />
           <path d="M60 -6 l11 -6 M62 1 l13 -1 M60 8 l11 5 M-62 -4 l-9 -6 M-63 8 l-10 5" {...FOLD} />
           <path d="M-56 12 C-46 22 -32 22 -22 15 M56 12 C46 22 32 22 22 15" {...FOLD} opacity={0.55} />
           <path d="M-34 100 C-36 110 -38 118 -42 128 M34 100 C36 110 38 118 42 128" {...FOLD} opacity={0.5} />
           <path d="M-74 22 C-62 36 -50 42 -36 44 M74 22 C62 36 50 42 36 44" {...FOLD} />
+          {nasoK > 0 && <path d="M-22 50 C-34 64 -40 82 -36 98 M22 50 C34 64 40 82 36 98" {...FOLD} strokeWidth={3.4} opacity={0.85} />}
+          {ms === "disgust" && <path d="M-14 22 l-9 -5 M-12 30 l-10 -2 M14 22 l9 -5" {...FOLD} strokeWidth={2.4} />}
           <path d={`M-24 54 C-36 68 ${-40 - 3 * o} ${84 + 6 * o} ${-38 - 2 * o} ${100 + 8 * o} M24 54 C36 68 ${40 + 3 * o} ${84 + 6 * o} ${38 + 2 * o} ${100 + 8 * o}`} {...FOLD} />
           <path d="M-14 126 Q0 121 14 126" {...FOLD} />
         </g>
       </g>
       {/* глаза — без растяжения черепа */}
       <g transform={`translate(${fx * HW} 0)`}>
-        <CharacterEyes cx={-38 * HW} side={-1} lid={L} lower={low} look={look} veins={veins} tired={tired} squash={1 - Math.max(0, turn) * 0.22} />
-        <CharacterEyes cx={38 * HW} side={1} lid={L} lower={low} look={look} veins={veins} tired={tired} squash={1 + Math.min(0, turn) * 0.22} />
+        <CharacterEyes cx={-38 * HW} side={-1} lid={L} lower={low} look={look} veins={veins} tired={tired} squash={1 - Math.max(0, turn) * 0.22} crease={crease} />
+        <CharacterEyes cx={38 * HW} side={1} lid={L} lower={low} look={look} veins={veins} tired={tired} squash={1 + Math.min(0, turn) * 0.22} crease={crease} />
 
         {lid >= 0.9 && [-1, 1].map((sd) => <g key={sd} transform={`translate(${sd * 38 * HW} 0)`}>
           <path d="M-22 1 C-12 -10 10 -11 22 -1 C12 8 -10 9 -22 1 Z" fill={MAX.skin} />
@@ -292,7 +348,7 @@ export const MaxHead: React.FC<HeadProps> = ({ t, lid = 0.32, squint = 0.15, loo
           <path d="M-17 50 C-22 60 -13 68 -4 62 M4 62 C13 68 22 60 17 50" fill="none" {...KS} />
           <path d="M-8 64 Q0 69 8 64" fill="none" {...KS} />
           <path d="M-14 62 C-12 58 -6 60 -5 64 Z M14 62 C12 58 6 60 5 64 Z" fill="#3A221C" />
-          <Mouth o={o} grit={mouth === "grit"} cracked={cracked} trem={trem} />
+          <g transform={`translate(${asym.dx} ${asym.dy}) rotate(${asym.r} 0 94)`}><Mouth o={o} grit={mouth === "grit"} cracked={cracked} trem={trem} down={ms === "pain_clench" ? 8 : ms === "exhausted" ? 6 : ms === "thirsty" ? 5 : ms === "disgust" ? 4 : 0} /></g>
           {sweat > 0 && [[-52, -96], [40, -104], [70, -40]].map(([x, y], i) => {
             const yy = y + ((t * 12 + i * 17) % 30) * sweat;
             return <path key={i} d={`M${x} ${yy} q5 9 0 13 q-5 -4 0 -13 Z`} fill="#CFE3F0" stroke="#5B7C94" strokeWidth={1.4} opacity={sweat} />;
@@ -654,9 +710,11 @@ export const MaxBackWithRadio: React.FC<{ t: number; light?: Light; radio: React
 export const MaxBust: React.FC<{ head: HeadProps; light?: Light }> = ({ head, light = {} }) => {
   const id = useUid();
   const side = light.side ?? 1;
+  const dirCtx = React.useContext(FaceDirection);
+  const sh = head.shiver ?? dirCtx.shiver ?? 0; // озноб плеч вместе с головой
   const SH = "M-56 214 C-150 218 -236 244 -256 306 L-268 470 L268 470 L256 306 C236 244 150 218 56 214 Z";
   return (
-    <g>
+    <g transform={sh ? `translate(${(1.6 * sh * Math.sin(head.t * 59)).toFixed(2)} ${(1.2 * sh * Math.sin(head.t * 43)).toFixed(2)})` : undefined}>
       <path d="M-150 250 C-140 186 -96 168 0 166 C96 168 140 186 150 250 Z" fill={MAX.hood} {...K} />
       <MaxHead {...head} light={{ ...light, ...(head.light ?? {}) }} />
       <clipPath id={`m${id}`}><path d={SH} /></clipPath>

@@ -16,7 +16,7 @@ const noise = (t: number, s = 0) => Math.sin(t * 2.3 + s) * 0.5 + Math.sin(t * 3
 const mix = (a: [number, number], b: [number, number], k: number): [number, number] => [lerp(a[0], b[0], k), lerp(a[1], b[1], k)];
 
 // ---------- общий холст ----------
-const Svg: React.FC<{ children: React.ReactNode; style?: React.CSSProperties; grit?: boolean }> = ({ children, style, grit = true }) => (
+const Svg: React.FC<{ children: React.ReactNode; style?: React.CSSProperties; grit?: boolean }> = ({ children, style, grit = false }) => (
   <svg viewBox="0 0 1080 1920" width={1080} height={1920} style={{ position: "absolute", inset: 0, ...style }}>
     <defs>
       <filter id="gritty-ink" x="-5%" y="-5%" width="110%" height="110%">
