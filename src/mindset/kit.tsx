@@ -1,6 +1,6 @@
 /** MINDSET kit: светящийся стикмен-риг (вложенные <g>, повороты ровно в суставах), позы, кинетический текст, фон дорожек.
  * Стандарт — PRODUCTION_JOURNAL.md §8. Все надписи — английские (EN-аккаунт). */
-import React from "react";
+import React, { createContext, useContext } from "react";
 import { random } from "remotion";
 import { loadFont } from "@remotion/google-fonts/Oswald";
 
@@ -144,11 +144,30 @@ const Leg: React.FC<{ l: Limb; color: string; op: number }> = ({ l, color, op })
   </g>
 );
 
+/** Фирменная вещь героя дорожки: MOTIVATION — кепка, OBSESSION — повязка с хвостами, DISCIPLINE — капюшон. */
+export type Wear = "cap" | "band" | "hood" | null;
+export const WearCtx = createContext<Wear>(null);
+const HC = -R.TO - R.NK - R.HR + 2; // центр головы
+const Gear: React.FC<{ w: Wear; back: boolean }> = ({ w, back }) => {
+  if (w === "hood" && back) return <path d={`M 12 ${HC - 26} A 30 30 0 1 0 8 ${HC + 26} L 2 ${HC + 18} A 22 22 0 0 1 4 ${HC - 20} Z`} fill="#2c3a49" stroke={C.steel} strokeWidth={4} strokeLinejoin="round" />;
+  if (w === "band" && back) return <path d={`M -18 ${HC - 8} Q -40 ${HC - 6} -52 ${HC + 6} M -18 ${HC - 6} Q -36 ${HC + 4} -44 ${HC + 18}`} fill="none" stroke={C.red} strokeWidth={6} strokeLinecap="round" />;
+  if (w === "band" && !back) return <path d={`M -21 ${HC - 6} Q 0 ${HC - 13} 21 ${HC - 8}`} fill="none" stroke={C.red} strokeWidth={8} strokeLinecap="round" />;
+  if (w === "cap" && !back) return (
+    <g fill={C.gold} stroke="#7a4f0e" strokeWidth={2.5} strokeLinejoin="round">
+      <path d={`M -23 ${HC - 2} A 23 23 0 0 1 23 ${HC - 4} Z`} />
+      <path d={`M 16 ${HC - 5} L 44 ${HC - 1} L 42 ${HC + 3} L 16 ${HC + 1} Z`} />
+    </g>
+  );
+  return null;
+};
+
 /** Стикмен. x,y — бедро; face 1 — смотрит вправо; rot — поворот всего тела вокруг бедра (лёжа: −90, голова влево). */
 export const Stick: React.FC<{
   x: number; y: number; pose: Pose; face?: number; rot?: number; sc?: number; color?: string; glow?: number; opacity?: number;
   holdF?: Hold; holdB?: Hold;
-}> = ({ x, y, pose, face = 1, rot = 0, sc = 0.85, color = C.white, glow = 1, opacity = 1, holdF, holdB }) => (
+}> = ({ x, y, pose, face = 1, rot = 0, sc = 0.85, color = C.white, glow = 1, opacity = 1, holdF, holdB }) => {
+  const wear = useContext(WearCtx);
+  return (
   <g opacity={opacity} transform={`translate(${x} ${y}) rotate(${rot}) scale(${face * sc} ${sc})`}
     style={{ filter: glow > 0 ? `drop-shadow(0 0 ${7 * glow}px ${color}aa)` : undefined }}>
     <Leg l={pose.lB} color={color} op={0.72} />
@@ -157,13 +176,16 @@ export const Stick: React.FC<{
       <line x1={0} y1={4} x2={0} y2={-R.TO} stroke={color} strokeWidth={R.SW + 1} strokeLinecap="round" />
       <g transform={`rotate(${pose.head} 0 ${-R.TO})`}>
         <line x1={0} y1={-R.TO + 6} x2={0} y2={-R.TO - R.NK} stroke={color} strokeWidth={R.SW} strokeLinecap="round" />
-        <circle cx={0} cy={-R.TO - R.NK - R.HR + 2} r={R.HR} fill={color} />
+        <Gear w={wear} back />
+        <circle cx={0} cy={HC} r={R.HR} fill={color} />
+        <Gear w={wear} back={false} />
       </g>
       <Arm l={pose.aF} lean={pose.lean} color={color} hold={holdF} op={1} />
     </g>
     <Leg l={pose.lF} color={color} op={1} />
   </g>
-);
+  );
+};
 
 /* ───────────── текст ───────────── */
 type Word = { w: string; c: string };

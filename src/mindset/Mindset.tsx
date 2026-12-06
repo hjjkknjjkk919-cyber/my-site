@@ -2,7 +2,7 @@
  * раскрывается на весь экран + цитата + «WHICH ONE ARE YOU?». Без голоса: музыка + SFX + кинетический текст. */
 import React from "react";
 import { AbsoluteFill, Audio, Sequence, staticFile, useCurrentFrame } from "remotion";
-import { C, FONT, Rich, clamp, lerp, prog, s } from "./kit";
+import { C, FONT, Rich, WearCtx, clamp, lerp, prog, s } from "./kit";
 
 export type LaneProps = { f: number; ex: number };
 export type Episode = {
@@ -15,12 +15,16 @@ export type Episode = {
   quote: string;
   corner?: (lane: number, f: number) => string | null; // «DAY 12» / часы справа на дорожке
   overlay?: React.FC<{ f: number }>;
+  ep: string; // «EP 01»
+  progress: (lane: number, f: number) => number; // 0..1 — реальный результат, а не усилия
+  score: [number, number, number]; // счёт сезона после этой серии: motivation, obsession, discipline
   music: string;
   sfx: [string, number, number, number?][]; // файл, кадр, громкость, длительность в кадрах
 };
 export const MS_FRAMES = s(34);
 export const Q_AT = s(29.6);
 const LANES = [["MOTIVATION", C.gold], ["OBSESSION", C.red], ["DISCIPLINE", C.steel]] as const;
+const WEAR = ["cap", "band", "hood"] as const;
 const Y0 = 380, LH = 380, GAP = 14, FULL = 3 * LH + 2 * GAP;
 
 export const MindsetEp: React.FC<{ ep: Episode }> = ({ ep }) => {
@@ -41,17 +45,28 @@ export const MindsetEp: React.FC<{ ep: Episode }> = ({ ep }) => {
             opacity: win ? 1 : 1 - ex, filter: win ? undefined : `brightness(${1 - 0.55 * fall}) grayscale(${0.8 * fall})`,
             boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.07)" }}>
             <svg width={1080} height={H} viewBox={`${vbX} ${vbY} ${vbW} ${vbH}`} style={{ display: "block" }}>
-              <Lane f={f} ex={ex} />
+              <WearCtx.Provider value={WEAR[i]}><Lane f={f} ex={ex} /></WearCtx.Provider>
             </svg>
             <div style={{ position: "absolute", left: 26, top: 16, display: "flex", alignItems: "center", gap: 10, opacity: 1 - ex,
               fontWeight: 700, fontSize: 26, letterSpacing: 3, color: "#d5dce4" }}>
               <span style={{ width: 13, height: 13, borderRadius: 7, background: LANES[i][1], boxShadow: `0 0 10px ${LANES[i][1]}` }} />
-              {LANES[i][0]}
+              <span style={{ color: LANES[i][1] }}>{i + 1}</span>{LANES[i][0]}
             </div>
             {corner && (
-              <div style={{ position: "absolute", right: 26, top: 14, fontWeight: 700, fontSize: 28, letterSpacing: 2, opacity: 1 - ex,
-                color: corner.startsWith("!") ? C.red : "#aab6c3" }}>{corner.replace("!", "")}</div>
+              <div style={{ position: "absolute", left: 0, width: 1080, textAlign: "center", top: 16, fontWeight: 700, fontSize: 26, letterSpacing: 2, opacity: 1 - ex,
+                color: corner.startsWith("!") ? C.red : "#8d99a6" }}>{corner.replace("!", "")}</div>
             )}
+            {(() => {
+              const p = clamp(ep.progress(i, f), 0, 1);
+              return (
+                <div style={{ position: "absolute", right: 24, top: 18, display: "flex", alignItems: "center", gap: 10, opacity: 1 - ex }}>
+                  <div style={{ width: 150, height: 14, borderRadius: 7, background: "#1a2029", boxShadow: "inset 0 0 0 2px #2c3541", overflow: "hidden" }}>
+                    <div style={{ width: `${p * 100}%`, height: "100%", background: LANES[i][1], boxShadow: `0 0 12px ${LANES[i][1]}` }} />
+                  </div>
+                  <span style={{ width: 66, fontWeight: 700, fontSize: 26, color: p > 0 ? "#e7edf3" : "#5d6672", textAlign: "right" }}>{Math.round(p * 100)}%</span>
+                </div>
+              );
+            })()}
           </div>
         );
       })}
@@ -66,6 +81,22 @@ export const MindsetEp: React.FC<{ ep: Episode }> = ({ ep }) => {
           </div>
         );
       })}
+      {/* название серии */}
+      <div style={{ position: "absolute", top: 96, width: 1080, textAlign: "center", zIndex: 4, fontWeight: 700, fontSize: 26, letterSpacing: 8, color: "#8a7650" }}>
+        3 LANES · {ep.ep}
+      </div>
+      {/* счёт сезона — сквозной гэг «мотивация: 0 побед» */}
+      {f >= Q_AT + s(1) && (
+        <div style={{ position: "absolute", top: 690, width: 1080, textAlign: "center", zIndex: 4, fontWeight: 700, fontSize: 34, letterSpacing: 2,
+          opacity: clamp((f - Q_AT - s(1)) / 8, 0, 1), color: "#c9d2dc" }}>
+          <div style={{ fontSize: 24, letterSpacing: 8, color: "#8a7650", marginBottom: 8 }}>SEASON SCORE</div>
+          {LANES.map(([n, c], i) => (
+            <span key={n} style={{ margin: "0 16px", color: i === 0 && ep.score[0] === 0 ? C.red : "#dfe6ee" }}>
+              <span style={{ color: c }}>{i + 1}</span> {n} {ep.score[i]}
+            </span>
+          ))}
+        </div>
+      )}
       {/* заголовок-вопрос весь ролик (с 0-го кадра, без чёрного кадра) */}
       <div style={{ position: "absolute", top: 150, width: 1080, textAlign: "center", zIndex: 4, fontWeight: 700, letterSpacing: 1, whiteSpace: "nowrap",
         fontSize: Math.min(80, 1010 / (ep.title.replace(/[*^]/g, "").length * 0.5)),

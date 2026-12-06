@@ -137,6 +137,13 @@ export const EP10: Episode = {
   tWin: TWIN,
   focusX: 470,
   stamps: ["QUIT ON DAY 30", "BURNED OUT ON DAY 42", null],
+  ep: "EP 03",
+  progress: (i, f) => {
+    if (i === 0) return Math.min(29, Math.floor(walkTo(f) / TW + 0.6)) / 100;
+    if (i === 1) return (f < s(9.8) ? Math.min(29, Math.floor(walkTo(f) / TW + 0.6)) : Math.floor(clamp(lerp(29.4, 42.4, (f - s(9.8)) / s(6.4)), 29, 42) + 0.6)) / 100;
+    return dayOf(Math.floor(clamp(f < s(9.8) ? walkTo(f) / TW + 0.6 : lerp(30.9, GOLD, (f - s(10.5)) / s(12.9)) + 0.4, 22, GOLD))) / 100;
+  },
+  score: [0, 0, 3],
   quote: "MISS ONCE — ^ACCIDENT.^ | MISS TWICE — *NEW HABIT.*",
   corner: (i, f) => {
     if (f >= CRACK && f < s(9.8)) return "!DAY 30 · MISSED";

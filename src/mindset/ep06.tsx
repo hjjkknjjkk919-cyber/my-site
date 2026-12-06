@@ -88,7 +88,7 @@ const Discipline: React.FC<LaneProps> = ({ f }) => {
       <rect x={-400} y={-1600} width={1880} height={1930} fill="#000" opacity={0.35 * (1 - lampOn) * (1 - prog(f, s(17), s(22)))} />
       <Window x={800} m={m} id="d6" />
       <Nightstand x={60} /><Lamp x={60} y={G - 66} on={lampOn} />
-      <Clock x={300} y={G - 186} m={m} ring={f >= s(10) && f < s(10.4)} f={f} note={f >= s(10.4) && f < s(11.6) ? "OFF" : undefined} />
+      <Clock x={330} y={G - 104} m={m} ring={f >= s(10) && f < s(10.4)} f={f} note={f >= s(10.4) && f < s(11.6) ? "OFF" : undefined} />
       <Bed x={BED} />
       <Stick x={x} y={y} rot={rot} pose={pose} face={face} color={mixHex(C.white, "#fff1cf", sun)} />
       {f >= s(2.8) && f < s(10.5) && <Blanket x={BED} />}
@@ -111,6 +111,9 @@ export const EP06: Episode = {
   tWin: TWIN,
   focusX: 760,
   stamps: ["SNOOZED 3×", "CRASHED AT 7 AM", null],
+  ep: "EP 02",
+  progress: (i, f) => (i === 0 ? 0 : i === 1 ? 0.4 * prog(f, s(0.5), s(19.5)) : prog(f, s(10.4), TWIN)),
+  score: [0, 0, 2],
   quote: "^5 AM^ STARTS AT ^10 PM.^",
   music: "ep06.mp3",
   sfx: [
