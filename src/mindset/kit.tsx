@@ -1,7 +1,7 @@
 /** MINDSET kit: светящийся стикмен-риг (вложенные <g>, повороты ровно в суставах), позы, кинетический текст, фон дорожек.
  * Стандарт — PRODUCTION_JOURNAL.md §8. Все надписи — английские (EN-аккаунт). */
 import React, { createContext, useContext } from "react";
-import { random, spring } from "remotion";
+import { random, spring, useCurrentFrame } from "remotion";
 import { loadFont } from "@remotion/google-fonts/Oswald";
 
 export const { fontFamily: FONT } = loadFont("normal", { weights: ["500", "700"], subsets: ["latin"] });
@@ -27,29 +27,57 @@ const L = (a: Limb, b: Limb, t: number): Limb => [lerp(a[0], b[0], t), lerp(a[1]
 export const mix = (a: Pose, b: Pose, t: number): Pose => ({
   lean: lerp(a.lean, b.lean, t), head: lerp(a.head, b.head, t), aF: L(a.aF, b.aF, t), aB: L(a.aB, b.aB, t), lF: L(a.lF, b.lF, t), lB: L(a.lB, b.lB, t),
 });
-/** Ключевые позы по кадрам: [[кадр, поза], ...]. */
-export const track = (f: number, keys: [number, Pose][]): Pose => {
-  if (f <= keys[0][0]) return keys[0][1];
-  for (let i = 0; i < keys.length - 1; i++) {
-    const [fa, pa] = keys[i], [fb, pb] = keys[i + 1];
-    if (f < fb) return mix(pa, pb, ease((f - fa) / (fb - fa)));
-  }
-  return keys[keys.length - 1][1];
+/* ── плавность: сплайн через ключи (движение проходит ключ без остановки), мягкий вход только в удержания и разворот ── */
+const toA = (p: Pose) => [p.lean, p.head, p.aF[0], p.aF[1], p.aB[0], p.aB[1], p.lF[0], p.lF[1], p.lB[0], p.lB[1]];
+const toP = (a: number[]): Pose => ({ lean: a[0], head: a[1], aF: [a[2], a[3]], aB: [a[4], a[5]], lF: [a[6], a[7]], lB: [a[8], a[9]] });
+const TENS = 0.9;
+const herm = (p0: number, p1: number, m0: number, m1: number, t: number) => {
+  const t2 = t * t, t3 = t2 * t;
+  return (2 * t3 - 3 * t2 + 1) * p0 + (t3 - 2 * t2 + t) * m0 + (-2 * t3 + 3 * t2) * p1 + (t3 - t2) * m1;
 };
-/** Цикл из ключевых поз (шаг, бег) — без синусов на конечностях. */
+export const splineK = (ts: number[], vs: number[][], t: number): number[] => {
+  const n = ts.length;
+  if (t <= ts[0]) return vs[0];
+  if (t >= ts[n - 1]) return vs[n - 1];
+  let i = 0;
+  while (i < n - 2 && t >= ts[i + 1]) i++;
+  const h = ts[i + 1] - ts[i], u = (t - ts[i]) / h;
+  const slope = (k: number, c: number) => {
+    if (k <= 0 || k >= n - 1) return 0;
+    const a = vs[k - 1][c], v = vs[k][c], b = vs[k + 1][c];
+    if (Math.abs(v - a) < 1e-6 || Math.abs(b - v) < 1e-6 || (v - a) * (b - v) < 0) return 0;
+    return (TENS * (b - a)) / (ts[k + 1] - ts[k - 1]);
+  };
+  return vs[i].map((p0, c) => herm(p0, vs[i + 1][c], slope(i, c) * h, slope(i + 1, c) * h, u));
+};
+/** Ключевые позы по времени: [[кадр, поза], ...] — сплайн. */
+export const track = (f: number, keys: [number, Pose][]): Pose => toP(splineK(keys.map((k) => k[0]), keys.map((k) => toA(k[1])), f));
+/** Цикл из ключевых поз (шаг, бег) — замкнутый сплайн Catmull-Rom, без остановок в ключах. */
 export const cycle = (f: number, poses: Pose[], period: number): Pose => {
-  const ph = (((f % period) + period) % period) / period * poses.length;
-  const i = Math.floor(ph);
-  return mix(poses[i], poses[(i + 1) % poses.length], ease(ph - i));
+  const n = poses.length, ph = ((((f % period) + period) % period) / period) * n, i = Math.floor(ph), u = ph - i;
+  const A = (k: number) => toA(poses[((k % n) + n) % n]);
+  const p0 = A(i - 1), p1 = A(i), p2 = A(i + 1), p3 = A(i + 2);
+  return toP(p1.map((v, c) => herm(v, p2[c], (TENS * (p2[c] - p0[c])) / 2, (TENS * (p3[c] - v)) / 2, u)));
 };
-/** Число по ключам [[кадр, значение], ...] (сглажено). */
-export const keyv = (f: number, keys: [number, number][]): number => {
-  if (f <= keys[0][0]) return keys[0][1];
-  for (let i = 0; i < keys.length - 1; i++) {
-    const [fa, a] = keys[i], [fb, b] = keys[i + 1];
-    if (f < fb) return lerp(a, b, ease((f - fa) / (fb - fa)));
-  }
-  return keys[keys.length - 1][1];
+/** Число по ключам (сплайн). */
+export const keyv = (f: number, keys: [number, number][]): number => splineK(keys.map((k) => k[0]), keys.map((k) => [k[1]]), f)[0];
+/** Инерция: плечо отстаёт на 1.5 кадра, предплечье и голова — на 3 (follow-through). k — масштаб задержки. */
+export const drag = (at: (f: number) => Pose, f: number, k = 1): Pose => {
+  const p0 = at(f), p1 = at(f - 1.5 * k), p2 = at(f - 3 * k);
+  return { lean: p0.lean, head: p2.head, aF: [p1.aF[0], p2.aF[1]], aB: [p1.aB[0], p2.aB[1]], lF: p0.lF, lB: p0.lB };
+};
+const vnoise = (seed: string, t: number) => {
+  const i = Math.floor(t), fr = t - i, u = fr * fr * (3 - 2 * fr);
+  const a = random(`${seed}${i}`) * 2 - 1, b = random(`${seed}${i + 1}`) * 2 - 1;
+  return a + (b - a) * u;
+};
+/** Живое микродвижение (дыхание, покачивание, «нервы» при speed > 1) — сглаженный шум, ноги не трогает. */
+export const alive = (p: Pose, f: number, seed: string, amt = 1, speed = 1): Pose => {
+  const n = (k: string, sp = 1) => vnoise(seed + k, (f / 42) * speed * sp);
+  return {
+    ...p, lean: p.lean + 1.3 * amt * n("l"), head: p.head + 3.5 * amt * n("h", 1.4),
+    aF: [p.aF[0] + 3 * amt * n("af", 1.1), p.aF[1] + 4 * amt * n("afb", 1.3)], aB: [p.aB[0] + 3 * amt * n("ab"), p.aB[1] + 4 * amt * n("abb", 1.2)],
+  };
 };
 /** Линейно по ключам (для перемещений с постоянной скоростью). */
 export const linv = (f: number, keys: [number, number][]): number => {
@@ -116,30 +144,31 @@ export const onGround = (p: Pose, ground: number, sc = 0.85) => {
 export const HEAD_TOP = (R.TO + R.NK + 2 * R.HR) * 0.85; // от бедра до макушки в стойке (масштаб 0.85)
 
 type Hold = { node: React.ReactNode; level?: boolean };
-const Arm: React.FC<{ l: Limb; lean: number; color: string; hold?: Hold; op: number }> = ({ l, lean, color, hold, op }) => {
+type Pass = { color: string; sw: number; op: number; main: boolean };
+const Arm: React.FC<{ l: Limb; lean: number; ps: Pass; hold?: Hold; op: number }> = ({ l, lean, ps, hold, op }) => {
   const bend = clamp(l[1], 0, 115);
   const ey = -SHY + R.UA, hy = ey + R.FA;
   const level = hold?.level ? l[0] + bend - lean : 0;
   return (
     <g opacity={op} transform={`rotate(${-l[0]} 0 ${-SHY})`}>
-      <line x1={0} y1={-SHY - 3} x2={0} y2={ey} stroke={color} strokeWidth={R.SW} strokeLinecap="round" />
+      <line x1={0} y1={-SHY - 3} x2={0} y2={ey} stroke={ps.color} strokeWidth={ps.sw} strokeLinecap="round" />
       <g transform={`rotate(${-bend} 0 ${ey})`}>
-        <line x1={0} y1={ey - 6} x2={0} y2={hy} stroke={color} strokeWidth={R.SW} strokeLinecap="round" />
+        <line x1={0} y1={ey - 6} x2={0} y2={hy} stroke={ps.color} strokeWidth={ps.sw} strokeLinecap="round" />
         <g transform={`translate(0 ${hy})`}>
-          <circle r={6.5} fill={color} />
-          {hold && <g transform={`rotate(${level})`}>{hold.node}</g>}
-          {hold && <path d="M -6 -3 Q 0 7 6 -3" fill="none" stroke={color} strokeWidth={5} strokeLinecap="round" />}
+          <circle r={6.5 + (ps.sw - R.SW) / 2} fill={ps.color} />
+          {ps.main && hold && <g transform={`rotate(${level})`}>{hold.node}</g>}
+          {ps.main && hold && <path d="M -6 -3 Q 0 7 6 -3" fill="none" stroke={ps.color} strokeWidth={5} strokeLinecap="round" />}
         </g>
       </g>
     </g>
   );
 };
-const Leg: React.FC<{ l: Limb; color: string; op: number }> = ({ l, color, op }) => (
+const Leg: React.FC<{ l: Limb; ps: Pass; op: number }> = ({ l, ps, op }) => (
   <g opacity={op} transform={`rotate(${-l[0]})`}>
-    <line x1={0} y1={-3} x2={0} y2={R.TH} stroke={color} strokeWidth={R.SW} strokeLinecap="round" />
+    <line x1={0} y1={-3} x2={0} y2={R.TH} stroke={ps.color} strokeWidth={ps.sw} strokeLinecap="round" />
     <g transform={`rotate(${clamp(l[1], 0, 150)} 0 ${R.TH})`}>
-      <line x1={0} y1={R.TH - 6} x2={0} y2={R.TH + R.SH} stroke={color} strokeWidth={R.SW} strokeLinecap="round" />
-      <line x1={0} y1={R.TH + R.SH} x2={11} y2={R.TH + R.SH} stroke={color} strokeWidth={R.SW} strokeLinecap="round" />
+      <line x1={0} y1={R.TH - 6} x2={0} y2={R.TH + R.SH} stroke={ps.color} strokeWidth={ps.sw} strokeLinecap="round" />
+      <line x1={0} y1={R.TH + R.SH} x2={11} y2={R.TH + R.SH} stroke={ps.color} strokeWidth={ps.sw} strokeLinecap="round" />
     </g>
   </g>
 );
@@ -160,30 +189,42 @@ const Gear: React.FC<{ w: Wear; back: boolean }> = ({ w, back }) => {
   );
   return null;
 };
+/** Скелет одного прохода (свечение / контровой / основной). */
+const Bones: React.FC<{ pose: Pose; ps: Pass; wear: Wear; holdF?: Hold; holdB?: Hold }> = ({ pose, ps, wear, holdF, holdB }) => (
+  <g opacity={ps.op}>
+    <Leg l={pose.lB} ps={ps} op={0.72} />
+    <g transform={`rotate(${pose.lean})`}>
+      <Arm l={pose.aB} lean={pose.lean} ps={ps} hold={holdB} op={0.72} />
+      <line x1={0} y1={4} x2={0} y2={-R.TO} stroke={ps.color} strokeWidth={ps.sw + 1} strokeLinecap="round" />
+      <g transform={`rotate(${pose.head} 0 ${-R.TO})`}>
+        <line x1={0} y1={-R.TO + 6} x2={0} y2={-R.TO - R.NK} stroke={ps.color} strokeWidth={ps.sw} strokeLinecap="round" />
+        {ps.main && <Gear w={wear} back />}
+        <circle cx={0} cy={HC} r={R.HR + (ps.sw - R.SW) / 2} fill={ps.color} />
+        {ps.main && <Gear w={wear} back={false} />}
+      </g>
+      <Arm l={pose.aF} lean={pose.lean} ps={ps} hold={holdF} op={1} />
+    </g>
+    <Leg l={pose.lF} ps={ps} op={1} />
+  </g>
+);
 
-/** Стикмен. x,y — бедро; face 1 — смотрит вправо; rot — поворот всего тела вокруг бедра (лёжа: −90, голова влево). */
+/** Стикмен. x,y — бедро; face 1 — смотрит вправо; rot — поворот всего тела вокруг бедра (лёжа: −90, голова влево).
+ * Свечение и контровой свет — подложкой из толстых полупрозрачных линий, БЕЗ фильтров: CSS/SVG-фильтр на подвижной группе
+ * в покадровом рендере Chrome теряет части тела (на стоп-кадре всё на месте, в видео — пропадают голова и руки). */
 export const Stick: React.FC<{
   x: number; y: number; pose: Pose; face?: number; rot?: number; sc?: number; color?: string; glow?: number; opacity?: number;
-  holdF?: Hold; holdB?: Hold; rim?: string; rimDir?: number;
-}> = ({ x, y, pose, face = 1, rot = 0, sc = 0.85, color = C.white, glow = 1, opacity = 1, holdF, holdB, rim, rimDir = 1 }) => {
-  const wear = useContext(WearCtx);
+  holdF?: Hold; holdB?: Hold; rim?: string; rimDir?: number; live?: number; liveSpeed?: number;
+}> = ({ x, y, pose: base, face = 1, rot = 0, sc = 0.85, color = C.white, glow = 1, opacity = 1, holdF, holdB, rim, rimDir = 1, live = 1, liveSpeed = 1 }) => {
+  const wear = useContext(WearCtx), fr = useCurrentFrame();
+  const pose = live > 0 ? alive(base, fr, `${wear ?? "x"}`, live, liveSpeed) : base;
+  const gc = rim ?? color;
   return (
-  <g opacity={opacity} transform={`translate(${x} ${y}) rotate(${rot}) scale(${face * sc} ${sc})`}
-    style={{ filter: [rim ? `drop-shadow(${1.5 * rimDir}px -1px 0 ${rim})` : "", glow > 0 ? `drop-shadow(0 0 ${7 * glow}px ${rim ?? color}88)` : ""].join(" ").trim() || undefined }}>
-    <Leg l={pose.lB} color={color} op={0.72} />
-    <g transform={`rotate(${pose.lean})`}>
-      <Arm l={pose.aB} lean={pose.lean} color={color} hold={holdB} op={0.72} />
-      <line x1={0} y1={4} x2={0} y2={-R.TO} stroke={color} strokeWidth={R.SW + 1} strokeLinecap="round" />
-      <g transform={`rotate(${pose.head} 0 ${-R.TO})`}>
-        <line x1={0} y1={-R.TO + 6} x2={0} y2={-R.TO - R.NK} stroke={color} strokeWidth={R.SW} strokeLinecap="round" />
-        <Gear w={wear} back />
-        <circle cx={0} cy={HC} r={R.HR} fill={color} />
-        <Gear w={wear} back={false} />
-      </g>
-      <Arm l={pose.aF} lean={pose.lean} color={color} hold={holdF} op={1} />
+    <g opacity={opacity} transform={`translate(${x} ${y}) rotate(${rot}) scale(${face * sc} ${sc})`}>
+      {glow > 0 && <Bones pose={pose} wear={wear} ps={{ color: gc, sw: R.SW + 16 * glow, op: 0.07, main: false }} />}
+      {glow > 0 && <Bones pose={pose} wear={wear} ps={{ color: gc, sw: R.SW + 7 * glow, op: 0.16, main: false }} />}
+      {rim && <g transform={`translate(${2 * rimDir} -1.5)`}><Bones pose={pose} wear={wear} ps={{ color: rim, sw: R.SW, op: 0.95, main: false }} /></g>}
+      <Bones pose={pose} wear={wear} holdF={holdF} holdB={holdB} ps={{ color, sw: R.SW, op: 1, main: true }} />
     </g>
-    <Leg l={pose.lF} color={color} op={1} />
-  </g>
   );
 };
 
@@ -219,7 +260,7 @@ export const Say: React.FC<{ f: number; a: number; b: number; x: number; y: numb
         return (
           <text key={i} x={0} y={0} transform={`translate(${wx} ${y}) scale(${k})`} textAnchor="middle" fontFamily={FONT} fontWeight={700}
             fontSize={size} fill={q.c} opacity={clamp(lf / 3, 0, 1)} stroke="#000" strokeWidth={6} paintOrder="stroke" letterSpacing={0.5}
-            style={{ filter: q.c !== C.white ? `drop-shadow(0 0 8px ${q.c}88)` : undefined }}>{q.w}</text>
+            >{q.w}</text>
         );
       })}
     </g>

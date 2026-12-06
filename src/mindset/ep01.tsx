@@ -4,23 +4,15 @@
  * OBSESSION: 49 циклов «рисует → рвёт лист → комкает → кидает за спину», куча растёт по одному шарику.
  * MOTIVATION: кресло, телефон (свет #60A5FA), DAY 25 телефон выскальзывает, DAY 26–30 спит. */
 import React from "react";
-import { Easing, random, spring } from "remotion";
-import { Burst, C, Dust, FONT, FPS, Floor, LaneBg, P, Pose, Say, Stick, WALK, Zzz, clamp, cycle, handPos, lerp, mix, mixHex, onGround, prog, s, track } from "./kit";
+import { random, spring } from "remotion";
+import { Burst, C, Dust, FONT, FPS, Floor, LaneBg, P, Pose, Say, Stick, WALK, Zzz, clamp, cycle, drag, handPos, lerp, mixHex, onGround, prog, s, track } from "./kit";
 import { Couch, G, Paper } from "./props";
 import { Episode, LaneProps } from "./Mindset";
 
 /* ───────── общее ───────── */
-type K = [number, Pose, ((t: number) => number)?];
-const ez = (t: number) => { const u = clamp(t, 0, 1); return u * u * (3 - 2 * u); };
-const WHIP = Easing.bezier(0.22, 1, 0.36, 1);
-const seg = (u: number, keys: K[]): Pose => {
-  if (u <= keys[0][0]) return keys[0][1];
-  for (let i = 0; i < keys.length - 1; i++) {
-    const [a, pa] = keys[i], [b, pb, e] = keys[i + 1];
-    if (u < b) return mix(pa, pb, (e ?? ez)(clamp((u - a) / (b - a), 0, 1)));
-  }
-  return keys[keys.length - 1][1];
-};
+type K = [number, Pose];
+/** Фаза цикла → поза по сплайну; хлёст броска — за счёт короткого отрезка COCK → RELEASE. */
+const seg = (u: number, keys: K[]): Pose => track(u, keys);
 /** Расписание циклов: nA по 0.85 с, nB по 0.5 с, nC с интервалом c0 → c1. */
 const sched = (t0: number, nA: number, nB: number, nC: number, c0: number, c1: number) => {
   const st: number[] = [], per: number[] = [];
@@ -82,7 +74,7 @@ const COCK: Pose = { lean: -12, head: -14, aF: [205, 72], aB: [70, 30], lF: [22,
 const RELEASE: Pose = { lean: 14, head: -6, aF: [128, 8], aB: [-34, 24], lF: [26, 10], lB: [-26, 22] };
 const FOLLOW: Pose = { lean: 20, head: 4, aF: [78, 22], aB: [-24, 24], lF: [22, 14], lB: [-20, 20] };
 const ONEUP: Pose = { lean: -2, head: -12, aF: [168, 10], aB: [8, 14], lF: [5, 2], lB: [-5, 2] };
-const THROW: K[] = [[0, READY], [0.12, PICK], [0.25, COCK], [0.4, RELEASE, WHIP], [0.62, FOLLOW], [1, READY]];
+const THROW: K[] = [[0, READY], [0.12, PICK], [0.25, COCK], [0.4, RELEASE], [0.62, FOLLOW], [1, READY]];
 const RH = handPos(RELEASE, HXD, onGround(RELEASE, G));
 
 const BrickR: React.FC<{ sl: Slot; sx?: number; sy?: number; rim: string }> = ({ sl, sx = 1, sy = 1, rim }) => {
@@ -113,12 +105,23 @@ const Sparks: React.FC<{ k: number; x: number; y: number; age: number }> = ({ k,
   </g>
 );
 
+const END_D = BR.st[NB - 1] + BR.per[NB - 1];
+const disAt = (f: number): Pose => {
+  const i = idxAt(BR.st, f);
+  if (i < 0) return track(f, [[0, P.lookUp], [s(0.4), P.lookUp], [BR.st[0], READY]]);
+  if (f < END_D) return seg((f - BR.st[i]) / BR.per[i], THROW);
+  return track(f, [[END_D, READY], [TWIN, P.lookUp], [TWIN + s(0.5), ONEUP]]);
+};
 const Discipline: React.FC<LaneProps> = ({ f }) => {
-  const i = idxAt(BR.st, f), end = BR.st[NB - 1] + BR.per[NB - 1];
-  let pose: Pose, inHand = false;
-  if (i < 0) pose = track(f, [[0, P.lookUp], [s(0.4), P.lookUp], [BR.st[0], READY]]);
-  else if (f < end) { const u = (f - BR.st[i]) / BR.per[i]; pose = seg(u, THROW); inHand = u >= 0.12 && u < 0.4; }
-  else pose = track(f, [[end, READY], [TWIN, P.lookUp], [TWIN + s(0.5), ONEUP]]);
+  const i = idxAt(BR.st, f), end = END_D;
+  const u = i >= 0 && f < end ? (f - BR.st[i]) / BR.per[i] : -1;
+  const inHand = u >= 0.12 && u < 0.4;
+  const pose = drag(disAt, f, i >= 0 && f < end ? clamp(BR.per[i] / 22, 0.3, 1) : 1);
+  // шлейф кисти на хлёсте (smear)
+  const smear = u >= 0.27 && u < 0.52 ? Array.from({ length: 6 }, (_, j) => {
+    const uj = Math.max(0.25, u - j * 0.035), pj = seg(uj, THROW);
+    return handPos(pj, HXD, onGround(pj, G));
+  }) : null;
   const placed = LAND.filter((l) => f >= l).length, p = placed / NB;
   const warm = mixHex("#F59E0B", "#FDE68A", p), lit = prog(f, TWIN - 2, TWIN + 8);
   // тряска от последних посадок
@@ -163,6 +166,9 @@ const Discipline: React.FC<LaneProps> = ({ f }) => {
           const t = ((f - TWIN + k * 11) % 66) / 66;
           return f - TWIN + k * 11 >= 0 ? <circle key={k} cx={HX0 + 219 + 10 * t + 6 * Math.sin(t * 6 + k)} cy={G - BH * 10 - 8 - 120 * t} r={8 + 22 * t} fill="#c9c2b6" opacity={0.32 * (1 - t)} /> : null;
         })}
+        {smear && smear.slice(1).map((q, j) => (
+          <line key={j} x1={smear[j].x} y1={smear[j].y} x2={q.x} y2={q.y} stroke="#fff3d6" strokeWidth={9 - j * 1.4} strokeLinecap="round" opacity={0.42 - j * 0.07} />
+        ))}
         <Stick x={HXD} y={onGround(pose, G)} pose={pose} color={mixHex(C.white, "#fff6dd", p)} rim={warm} rimDir={1}
           holdF={inHand ? { node: <rect x={-22} y={-12} width={44} height={BH} rx={2} fill="#3a2116" stroke="#e39a62" strokeWidth={2.5} />, level: true } : undefined} />
         {SLOTS.map((sl, k) => {
@@ -183,7 +189,8 @@ const Discipline: React.FC<LaneProps> = ({ f }) => {
           const cx = sl.x + sl.w / 2, by = sl.y + BH;
           return (
             <g key={k}>
-              {age < 2 && <ellipse cx={cx} cy={by - 2} rx={sl.w * 0.75} ry={7} fill="#FFFBEB" opacity={age < 1 ? 1 : 0.55} style={{ filter: "drop-shadow(0 0 10px #FDE68A)" }} />}
+              {age < 2 && <ellipse cx={cx} cy={by - 2} rx={sl.w * 1.3} ry={16} fill="#FDE68A" opacity={age < 1 ? 0.45 : 0.2} />}
+              {age < 2 && <ellipse cx={cx} cy={by - 2} rx={sl.w * 0.75} ry={7} fill="#FFFBEB" opacity={age < 1 ? 1 : 0.55} />}
               <Sparks k={k} x={cx} y={by - 4} age={age} />
             </g>
           );
@@ -217,17 +224,24 @@ const heap = (k: number) => {
 };
 const SCRIB = ["M -26 -30 L 20 -26", "M -28 -14 Q -4 -22 24 -12", "M -24 2 L 10 6 L 26 -2", "M -20 18 Q 2 10 22 20", "M -10 -40 L 12 30"];
 
+const END_O = OB.st[NO - 1] + OB.per[NO - 1];
+const obsAt = (f: number): Pose => {
+  const i = idxAt(OB.st, f);
+  if (i < 0) return track(f, [[0, P.lookUp], [s(0.5), P.lookUp], [OB.st[0], DRAW1]]);
+  if (f >= END_O) return cycle(f, [DRAW1, DRAW2], 5);
+  const u = (f - OB.st[i]) / OB.per[i];
+  return u < 0.55 ? cycle(f, [DRAW1, DRAW2], 6) : seg(u, [[0.55, DRAW1], [0.62, RIP], [0.74, CRUMPLE], [0.86, TOSS], [1, DRAW1]]);
+};
 const Obsession: React.FC<LaneProps> = ({ f }) => {
-  const i = idxAt(OB.st, f), end = OB.st[NO - 1] + OB.per[NO - 1];
-  let pose: Pose = P.stand, hold: React.ReactNode = null, u = 0;
-  if (i < 0) pose = track(f, [[0, P.lookUp], [s(0.5), P.lookUp], [OB.st[0], DRAW1]]);
-  else if (f < end) {
+  const i = idxAt(OB.st, f), end = END_O;
+  const pose = drag(obsAt, f, i >= 0 && f < end ? clamp(OB.per[i] / 22, 0.3, 1) : 1);
+  let hold: React.ReactNode = null, u = 0;
+  if (i >= 0 && f < end) {
     u = (f - OB.st[i]) / OB.per[i];
-    if (u < 0.55) { pose = cycle(f, [DRAW1, DRAW2], 6); hold = <line x1={0} y1={0} x2={9} y2={-22} stroke="#F5C542" strokeWidth={4} strokeLinecap="round" />; }
-    else pose = seg(u, [[0.55, DRAW1], [0.62, RIP], [0.74, CRUMPLE], [0.86, TOSS, WHIP], [1, DRAW1]]);
+    if (u < 0.55) hold = <line x1={0} y1={0} x2={9} y2={-22} stroke="#F5C542" strokeWidth={4} strokeLinecap="round" />;
     if (u >= 0.62 && u < 0.74) hold = <rect x={-14} y={-4} width={28} height={34} fill="#ece6d8" stroke="#8d877a" strokeWidth={1.5} transform={`rotate(${-20 + 60 * (u - 0.62) / 0.12})`} />;
     if (u >= 0.74 && u < 0.86) hold = <g transform={`scale(${lerp(1.3, 0.9, (u - 0.74) / 0.12)})`}><Paper x={0} y={4} r={10} /></g>;
-  } else pose = cycle(f, [DRAW1, DRAW2], 5);
+  }
   const drafts = clamp(OB.st.filter((t, k) => f >= t + 0.62 * OB.per[k]).length + 1, 1, NO);
   const landed = OLAND.filter((l) => f >= l).length;
   const lamp = mixHex("#FBBF24", "#F87171", prog(f, tDay(10), tDay(25)));
@@ -259,7 +273,7 @@ const Obsession: React.FC<LaneProps> = ({ f }) => {
       <g transform={`translate(${EX + 8} 150)`}>
         <polygon points="-16,0 16,0 9,-16 -9,-16" fill={lamp} stroke={C.line} strokeWidth={3} style={{ filter: `drop-shadow(0 0 14px ${lamp})` }} />
       </g>
-      <Stick x={OX} y={onGround(pose, G)} pose={pose} color={tint} rim={lamp} rimDir={1} holdF={hold ? { node: hold, level: true } : undefined} />
+      <Stick x={OX} y={onGround(pose, G)} pose={pose} color={tint} rim={lamp} rimDir={1} liveSpeed={1 + 2.5 * prog(f, tDay(8), tDay(26))} holdF={hold ? { node: hold, level: true } : undefined} />
       {OREL.map((r, k) => {
         if (f < r || f >= OLAND[k]) return null;
         const t = (f - r) / OFLY[k], q = heap(k);
@@ -280,18 +294,22 @@ const SLEEP2: Pose = { ...P.sitSleep, lean: -18, head: -24 };
 const Phone2: React.FC<{ on: number; f: number }> = ({ on, f }) => (
   <g>
     <rect x={-10} y={-38} width={20} height={34} rx={4} fill="#0f1622" stroke="#9fb4c7" strokeWidth={2} />
-    <rect x={-7} y={-35} width={14} height={28} rx={2} fill="#60A5FA" opacity={0.15 + 0.85 * on} style={{ filter: on > 0.1 ? `drop-shadow(0 0 ${12 * on}px #60A5FA)` : undefined }} />
+    <rect x={-7} y={-35} width={14} height={28} rx={2} fill="#60A5FA" opacity={0.15 + 0.85 * on} />
     {on > 0.1 && [0, 1, 2, 3].map((k) => <rect key={k} x={-5} y={-10 - ((k * 7 + f * 1.6) % 24)} width={10} height={3} rx={1} fill="#eaf3ff" opacity={0.85 * on} />)}
   </g>
 );
+const motAt = (f: number): Pose => {
+  if (f < T_WALK) return track(f, [[0, P.lookUp], [s(1.3), P.lookUp], [T_WALK, P.stand]]);
+  if (f < T_SIT) return cycle(f, WALK, 16);
+  if (f < T_PH) return track(f, [[T_SIT, P.stand], [T_SIT + s(0.4), P.sit], [T_PH, P.sitPhone]]);
+  if (f < T_DROP) return cycle(f, [P.sitPhone, { ...P.sitPhone, aF: [42, 97], head: 18 }, P.sitPhone, { ...P.sitPhone, aF: [44, 99], head: 13 }], 22);
+  if (f < T_SLEEP) return track(f, [[T_DROP, P.sitPhone], [T_DROP + 6, { ...P.sitPhone, aF: [30, 60] }], [T_SLEEP, P.sitSleep]]);
+  return cycle(f, [P.sitSleep, SLEEP2], 50);
+};
 const Motivation: React.FC<LaneProps> = ({ f }) => {
-  let x = 470, face = 1, pose: Pose;
-  if (f < T_WALK) pose = track(f, [[0, P.lookUp], [s(1.3), P.lookUp], [T_WALK, P.stand]]);
-  else if (f < T_SIT) { face = -1; x = lerp(470, 240, (f - T_WALK) / (T_SIT - T_WALK)); pose = cycle(f, WALK, 16); }
-  else if (f < T_PH) { x = 240; pose = track(f, [[T_SIT, P.stand], [T_SIT + s(0.4), P.sit], [T_PH, P.sitPhone]]); }
-  else if (f < T_DROP) { x = 240; pose = cycle(f, [P.sitPhone, { ...P.sitPhone, aF: [42, 97], head: 18 }], 10); }
-  else if (f < T_SLEEP) { x = 240; pose = track(f, [[T_DROP, P.sitPhone], [T_SLEEP, P.sitSleep]]); }
-  else { x = 240; pose = cycle(f, [P.sitSleep, SLEEP2], 50); }
+  const face = f >= T_WALK && f < T_SIT ? -1 : 1;
+  const x = f < T_WALK ? 470 : f < T_SIT ? lerp(470, 240, (f - T_WALK) / (T_SIT - T_WALK)) : 240;
+  const pose = drag(motAt, f);
   const y = onGround(pose, G);
   const inHand = f >= T_PH - 4 && f < T_DROP + 6;
   const on = f < T_DROP ? 1 : 1 - prog(f, T_DROP + 4, T_DROP + 14);
