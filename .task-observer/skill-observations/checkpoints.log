@@ -116,3 +116,4 @@
 2026-12-06T04:06:04Z RubUp banner received, tested with banner_break.sh (25% height), rule recorded: none logged
 2026-12-06T04:28:59Z final render v6 RU (+RubUp x2) and EN; selfcheck: EN callout clipped at left edge -> auto-fit in Callout/Label, EN needs re-render: none logged
 2026-12-06T04:38:23Z EN re-render v7 + selfcheck (only planned finale hold): none logged
+2026-12-06T04:43:16Z EN publish attempt: litterbox host allowed, upload rejected ('Invalid uploader'), retest denied by permission check — stopped; none logged
