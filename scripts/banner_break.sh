@@ -5,8 +5,8 @@
 set -euo pipefail
 IN="$1"; OUT="$2"; T="$3"; B="$4"
 BD=$(ffprobe -v error -show_entries format=duration -of default=nw=1:nk=1 "$B")
-# размер (пользователь): 1080×650 — на всю ширину экрана, поднят выше центра; BY можно задать env
-BW=1080; BH=650; BX=0; BY=${BY:-560}
+# размер (пользователь): 1080×650 — на всю ширину экрана, ровно по центру экрана (y=635)
+BW=1080; BH=650; BX=0; BY=${BY:-635}  # ровно по центру экрана: (1920-650)/2
 ffmpeg -loglevel error -y -i "$IN" -i "$B" -filter_complex "
 [0:v]trim=0:$T,setpts=PTS-STARTPTS[va];
 [0:v]trim=start=$T,setpts=PTS-STARTPTS[vc];
