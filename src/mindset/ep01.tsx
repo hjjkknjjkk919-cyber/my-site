@@ -7,7 +7,7 @@ import React from "react";
 import { random, spring } from "remotion";
 import { Burst, C, Dust, Emo, FPS, Floor, LaneBg, P, Pose, Say, Stick, WALK, Zzz, clamp, cycle, drag, handPos, lerp, mixHex, onGround, prog, s, track } from "./kit";
 import { Couch, G } from "./props";
-import { Episode, LaneProps } from "./Mindset";
+import { Episode, LaneProps, MS_FRAMES } from "./Mindset";
 
 /* ───────── общее ───────── */
 type K = [number, Pose];
@@ -473,22 +473,19 @@ const Motivation: React.FC<LaneProps> = ({ f }) => {
 };
 
 /* ───────── звук: только фоли ───────── */
-const PITCH = [2, 0, 3, 1, 4, 2, 1, 3, 0, 4];
-const WPS = BR.st[WIPE_I] + BR.per[WIPE_I], HPS = BR.st[HANDS_I] + BR.per[HANDS_I];
-const SFX: [string, number, number, number?][] = [
-  ...REL.map((r): [string, number, number, number] => ["sfx_brick_whoosh.wav", r - 3, 0.22, 8]),
-  ...LAND.map((l, k): [string, number, number, number] => [`sfx_brick_pickaxe_hit_v${PITCH[k % PITCH.length]}.wav`, l, 0.45, 24]),
-  ...OLAND.map((l, k): [string, number, number, number] => [`sfx_brick_pickaxe_hit_v${k % 2 ? 4 : 3}.wav`, l, 0.2, 20]),
-  ["sfx_tower_collapse.wav", T_COL + 3, 0.5, s(3.5)],
-  ["sfx_tired_breath.wav", WPS, 0.3, s(2)],
-  ["sfx_tired_breath.wav", HPS + 4, 0.22, s(2)],
-  ["sfx_sigh.wav", G0 + s(1.3), 0.32, s(2)],
-  ...Array.from({ length: Math.floor((tDay(24) - tDay(3)) / s(2.2)) }, (_, k) => tDay(3) + k * s(2.2))
-    .filter((t) => t < G0 - s(1) || t > G1).map((t): [string, number, number, number] => ["sfx_phone_chime.wav", t, 0.17, s(2.2)]),
-  ["sfx_phone_drop_snore.wav", T_DROP + 6, 0.24, s(9)],
-  ["sfx_house_ignite.wav", TWIN - 1, 0.42, s(3)],
-  ...[1, 2, 3, 4].map((k): [string, number, number, number] => ["sfx_house_ignite.wav", TWIN - 1 + k * s(2.8), 0.2, s(3)]),
-  ["sfx_stamp_slam.wav", TWIN + 8, 0.45, s(1)],
+/** v5: только реалистичные фоли и мало — ночной фон, кладка кирпича, обвал, вибрация/падение телефона, щелчок света, штамп.
+ * Без свистов, «кирки», вздохов и сопения. В каскаде DAY 21–30 звучит каждый 3-й кирпич, у одержимости — тихо и редко. */
+type Cue = [string, number, number, number];
+const BRS = (k: number) => `real_brick_set_${[0, 2, 3, 1][k % 4]}.wav`;
+const SFX: Cue[] = [
+  ["real_amb_night.wav", 0, 0.6, MS_FRAMES],
+  ...LAND.map((l, k): Cue | null => (k < 20 || (k - 20) % 3 === 0 || k === NB - 1 ? [BRS(k), l, k === NB - 1 ? 0.8 : k < 20 ? 0.65 : 0.45, 20] : null)).filter((c): c is Cue => !!c),
+  ...OLAND.map((l, k): Cue | null => (k % 3 === 1 ? [BRS(k + 1), l, 0.18, 18] : null)).filter((c): c is Cue => !!c),
+  ["real_tower_collapse.wav", T_COL + 3, 0.75, s(3.2)],
+  ...[tDay(4), tDay(9), G1 + s(0.2)].map((t): Cue => ["real_phone_buzz.wav", t, 0.16, s(0.8)]),
+  ["real_phone_drop.wav", T_DROP + 13, 0.5, s(1)],
+  ["real_light_on.wav", TWIN - 1, 0.5, s(0.7)],
+  ["real_stamp.wav", TWIN + 8, 0.7, s(1)],
 ];
 
 export const EP01: Episode = {

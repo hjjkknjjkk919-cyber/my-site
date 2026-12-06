@@ -145,3 +145,40 @@ def foley() -> None:
 
 if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "foley":
     foley()
+
+# ───────── EP 01 v5: реалистичные фоли, мало и по делу (пользователь: «дёшево, много, не тот характер») ─────────
+# Никаких «кирок», свистов, вздохов и сопения. Ровный ночной фон + несколько реальных звуков на ключевых событиях.
+REAL = {
+    "amb_night": ("quiet night city ambience heard from inside a dark room, distant traffic hum, faint far away wind, very soft, no voices, no music", 20.0),
+    "brick_set_0": ("realistic foley: a single heavy clay brick set down firmly on top of another brick, short solid knock with a little gritty scrape, close mic, dry", 0.7),
+    "brick_set_1": ("realistic foley recording of one red clay brick placed on a brick wall, dull solid clack and a short sandy scrape, dry room", 0.7),
+    "brick_set_2": ("one clay brick laid onto mortar on a brick wall, soft heavy thud with a slight wet mortar squish, realistic foley, dry", 0.7),
+    "brick_set_3": ("realistic close recording of a brick knocked onto a stack of bricks, single dense ceramic knock, dry, short", 0.7),
+    "tower_collapse": ("realistic recording of a tall stack of about thirty clay bricks toppling and crashing onto a concrete floor, heavy clattering bricks tumbling, then dust settling, no music", 3.0),
+    "phone_buzz": ("isolated sound of a smartphone notification vibration: two very short separate buzz pulses with silence between them, realistic, quiet", 0.8),
+    "phone_drop": ("a smartphone slipping from a hand and falling onto a wooden floor, one dull plastic clack and a tiny slide, realistic foley", 0.9),
+    "light_on": ("isolated single click of a plastic wall light switch being flipped on, one short sharp click and then complete silence, no hum, no room noise", 0.5),
+    "stamp": ("a heavy rubber stamp pressed hard onto paper on a wooden desk, single solid thump, realistic foley, dry", 0.7),
+}
+
+def foley2() -> None:
+    os.makedirs(OUTF, exist_ok=True)
+    for n, (text, d) in REAL.items():
+        raw = f"{RAW}/r_{n}.mp3"
+        post("/sound-generation?output_format=mp3_44100_128", {"text": text, "duration_seconds": d, "prompt_influence": 0.75}, raw)
+        if n == "phone_buzz":  # «бзз-бзз»: два коротких импульса вибрации с паузой
+            peak_norm(raw, f"{OUTF}/real_{n}.wav", "atrim=0:0.17,afade=t=in:d=0.01,afade=t=out:st=0.12:d=0.05,apad=pad_dur=0.12,aloop=loop=1:size=12789,lowpass=f=3000")
+        elif n == "amb_night":
+            # петля на 35 с: две копии с перекрёстным затуханием, мягкий срез верха, тише к краям
+            peak_norm(raw, f"{OUTF}/real_{n}.wav", "highpass=f=60,lowpass=f=6000,aloop=loop=1:size=882000,atrim=0:35,afade=t=in:d=1.2,afade=t=out:st=33.8:d=1.2", -6.0)
+        else:
+            # тишину в начале — прочь (точная синхронизация с кадром), короткие фейды без щелчков
+            tail = f"atrim=0:{d + 0.4},afade=t=in:d=0.004,areverse,afade=t=in:d=0.06,areverse"
+            try:
+                peak_norm(raw, f"{OUTF}/real_{n}.wav", "silenceremove=start_periods=1:start_threshold=-50dB," + tail)
+            except IndexError:  # тихий звук целиком ниже порога — без обрезки тишины
+                peak_norm(raw, f"{OUTF}/real_{n}.wav", tail)
+        print(n, "ok")
+
+if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "foley2":
+    foley2()
