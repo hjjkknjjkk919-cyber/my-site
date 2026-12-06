@@ -399,7 +399,7 @@ const Obsession: React.FC<LaneProps> = ({ f }) => {
       <Say f={f} a={s(4.6)} b={s(6.4)} x={OX - 30} y={112} text="NO SLEEP. *NO BREAKS.*" />
       <Say f={f} a={s(8.4)} b={s(10)} x={OX - 30} y={112} text="*FASTER!*" />
       <Say f={f} a={OB.st[NO - 1] - 4} b={T_COL - 2} x={OX - 30} y={112} text="ONE *MORE…*" />
-      <Say f={f} a={T_COL + s(2.2)} b={T_COL + s(4.6)} x={OX + 40} y={112} text="WHY DO I FEEL SO *EMPTY?*" />
+      <Say f={f} a={T_COL + s(2.2)} b={T_COL + s(4.6)} x={OX + 40} y={112} text="WHY DO I FEEL SO  *EMPTY?*" />
       <Say f={f} a={R0 + s(1.4)} b={R0 + s(3.6)} x={OX + 20} y={112} text="JUST ONE… *MORE.*" />
     </>
   );
