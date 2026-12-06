@@ -5,8 +5,8 @@
 set -euo pipefail
 IN="$1"; OUT="$2"; T="$3"; B="$4"
 BD=$(ffprobe -v error -show_entries format=duration -of default=nw=1:nk=1 "$B")
-# размер: на всю ширину экрана (1080, высота по пропорции баннера 1920×1008 → 566), поднят выше центра; BY можно задать env
-BW=1080; BH=$(python3 -c "print(int(round($BW*1008/1920/2))*2)"); BX=0; BY=${BY:-560}
+# размер (пользователь): 1080×650 — на всю ширину экрана, поднят выше центра; BY можно задать env
+BW=1080; BH=650; BX=0; BY=${BY:-560}
 ffmpeg -loglevel error -y -i "$IN" -i "$B" -filter_complex "
 [0:v]trim=0:$T,setpts=PTS-STARTPTS[va];
 [0:v]trim=start=$T,setpts=PTS-STARTPTS[vc];
