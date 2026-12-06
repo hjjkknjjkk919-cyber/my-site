@@ -200,7 +200,7 @@ export const parse = (text: string): Word[] => {
     return { w, c };
   });
 };
-const ww = (w: string, size: number) => [...w].reduce((a, ch) => a + (/[.,'!?:]/.test(ch) ? 0.24 : /[MW]/.test(ch) ? 0.68 : /[I1]/.test(ch) ? 0.3 : 0.54), 0) * size;
+const ww = (w: string, size: number) => [...w].reduce((a, ch) => a + (/[.,'!?:]/.test(ch) ? 0.26 : /[MW]/.test(ch) ? 0.74 : /[I1J]/.test(ch) ? 0.32 : /[GOQDCU]/.test(ch) ? 0.62 : 0.56), 0) * size;
 /** Реплика у героя: слова выскакивают по одному (3 кадра), гаснет к b. Координаты — дорожки. */
 export const Say: React.FC<{ f: number; a: number; b: number; x: number; y: number; text: string; size?: number }> = ({ f, a, b, x, y, text, size = 42 }) => {
   if (f < a || f > b) return null;
