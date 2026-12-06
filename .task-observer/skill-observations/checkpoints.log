@@ -104,3 +104,4 @@
 2026-12-06 01:35:10 task: final render SURVIVAL2 with Doc narration + stress fix (run 47592752098, user command), selfcheck 0 issues — observations listing: 4 open (ids 1-4, unchanged), none logged; user correction: stress мОчей→мочОй (fixed with U+0301 in TTS text, pinned in script; project fix, not a skill observation)
 2026-12-06 02:23 loaded task-observer — 0 open observations
 2026-12-06T02:42:51Z SURVIVAL2 master prompt (voice modes, build_sfx, facial rig, static finale, docs, grid): none logged; incident — smile-reading mouths in grid fixed before showing (in-task bug, not a skill observation); incident — parallel remotion still renders hung on webpack cache race (env flake, rendered sequentially)
+2026-12-06T02:53:59Z SURVIVAL2 final render v4 + selfcheck (0 issues) + content-agent research: none logged
