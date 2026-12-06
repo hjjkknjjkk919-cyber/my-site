@@ -13,6 +13,7 @@ export type Episode = {
   focusX: number; // куда наводится камера при раскрытии
   stamps: (string | null)[];
   quote: string;
+  motto?: [string, string, string]; // философия героя дорожки — подпись под названием
   corner?: (lane: number, f: number) => string | null; // «DAY 12» / часы справа на дорожке
   overlay?: React.FC<{ f: number }>;
   ep: string; // «EP 01»
@@ -56,6 +57,11 @@ export const MindsetEp: React.FC<{ ep: Episode }> = ({ ep }) => {
               <span style={{ width: 13, height: 13, borderRadius: 7, background: LANES[i][1], boxShadow: `0 0 10px ${LANES[i][1]}` }} />
               <span style={{ color: LANES[i][1] }}>{i + 1}</span>{LANES[i][0]}
             </div>
+            {ep.motto && (
+              <div style={{ position: "absolute", left: 49, top: 50, opacity: 0.85 * (1 - ex), fontWeight: 500, fontSize: 19, letterSpacing: 2.5, color: LANES[i][1] }}>
+                “{ep.motto[i]}”
+              </div>
+            )}
             {corner && (
               <div style={{ position: "absolute", left: 0, width: 1080, textAlign: "center", top: 16, fontWeight: 700, fontSize: 26, letterSpacing: 2, opacity: 1 - ex,
                 color: corner.startsWith("!") ? C.red : "#8d99a6" }}>{corner.replace("!", "")}</div>

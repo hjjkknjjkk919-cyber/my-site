@@ -1,6 +1,6 @@
 /** MINDSET kit: светящийся стикмен-риг (вложенные <g>, повороты ровно в суставах), позы, кинетический текст, фон дорожек.
  * Стандарт — PRODUCTION_JOURNAL.md §8. Все надписи — английские (EN-аккаунт). */
-import React, { createContext, useContext } from "react";
+import React, { createContext, useContext, useId } from "react";
 import { random, spring, useCurrentFrame } from "remotion";
 import { loadFont } from "@remotion/google-fonts/Oswald";
 
@@ -145,19 +145,28 @@ export const HEAD_TOP = (R.TO + R.NK + 2 * R.HR) * 0.85; // от бедра до
 
 type Hold = { node: React.ReactNode; level?: boolean };
 type Pass = { color: string; sw: number; op: number; main: boolean };
-const Arm: React.FC<{ l: Limb; lean: number; ps: Pass; hold?: Hold; op: number }> = ({ l, lean, ps, hold, op }) => {
+const BLOOD = "#B3121B";
+const Arm: React.FC<{ l: Limb; lean: number; ps: Pass; hold?: Hold; op: number; blood?: number; fr?: number }> = ({ l, lean, ps, hold, op, blood = 0, fr = 0 }) => {
   const bend = clamp(l[1], 0, 115);
   const ey = -SHY + R.UA, hy = ey + R.FA;
   const level = hold?.level ? l[0] + bend - lean : 0;
+  const bl = ps.main ? blood : 0, dc = ((fr + (op < 1 ? 17 : 0)) % 34) / 34; // капля набухает и срывается
+  const hand = <circle r={6.5 + (ps.sw - R.SW) / 2} fill={bl > 0 ? mixHex(ps.color, BLOOD, 0.35 + 0.6 * bl) : ps.color} />;
   return (
     <g opacity={op} transform={`rotate(${-l[0]} 0 ${-SHY})`}>
       <line x1={0} y1={-SHY - 3} x2={0} y2={ey} stroke={ps.color} strokeWidth={ps.sw} strokeLinecap="round" />
       <g transform={`rotate(${-bend} 0 ${ey})`}>
         <line x1={0} y1={ey - 6} x2={0} y2={hy} stroke={ps.color} strokeWidth={ps.sw} strokeLinecap="round" />
+        {bl > 0 && <line x1={0} y1={hy - 14 * bl} x2={0} y2={hy} stroke={BLOOD} strokeWidth={ps.sw * 0.75} strokeLinecap="round" opacity={0.85} />}
         <g transform={`translate(0 ${hy})`}>
-          <circle r={6.5 + (ps.sw - R.SW) / 2} fill={ps.color} />
+          {hand}
           {ps.main && hold && <g transform={`rotate(${level})`}>{hold.node}</g>}
-          {ps.main && hold && <path d="M -6 -3 Q 0 7 6 -3" fill="none" stroke={ps.color} strokeWidth={5} strokeLinecap="round" />}
+          {ps.main && hold && <path d="M -6 -3 Q 0 7 6 -3" fill="none" stroke={bl > 0 ? BLOOD : ps.color} strokeWidth={5} strokeLinecap="round" />}
+          {bl > 0.25 && (
+            <g transform={`rotate(${l[0] + bend - lean})`}>
+              <path d={`M -2.2 ${6 + 9 * dc} Q 0 ${2 + 6 * dc} 2.2 ${6 + 9 * dc} A 2.3 2.3 0 1 1 -2.2 ${6 + 9 * dc} Z`} fill={BLOOD} opacity={dc < 0.85 ? 1 : (1 - dc) / 0.15} />
+            </g>
+          )}
         </g>
       </g>
     </g>
@@ -189,20 +198,58 @@ const Gear: React.FC<{ w: Wear; back: boolean }> = ({ w, back }) => {
   );
   return null;
 };
+/** Психологический портрет: lid — веко 0..1, brow −1 грусть/вина … +1 напор, mouth −1 уголки вниз … +1 улыбка, open — рот приоткрыт (одышка),
+ * wide — распахнутые глаза (мания), bags — круги под глазами, red — покрасневшие веки, tear — слеза, sweat — пот, blood — кровь на кистях,
+ * tremble — дрожь, look — взгляд (−1 вниз … +1 вверх). Глаза — внутри <clipPath> по контуру глаза, веко — прямая линия. */
+export type Emo = { lid?: number; brow?: number; mouth?: number; open?: number; wide?: number; bags?: number; red?: number; tear?: number; sweat?: number; blood?: number; tremble?: number; look?: number };
+const INK = "#0d1117";
+const Face: React.FC<{ e: Emo; skin: string; wear: Wear; uid: string; fr: number }> = ({ e, skin, wear, uid, fr }) => {
+  const ey = (wear === "cap" ? HC + 4 : HC) + 1.5 * (e.look ?? 0) * -1, lid = clamp(e.lid ?? 0.08, 0, 1), b = clamp(e.brow ?? 0, -1, 1), m = clamp(e.mouth ?? 0, -1, 1);
+  const rx = 3 * (1 + 0.18 * (e.wide ?? 0)), ry = 4.3 * (1 + 0.3 * (e.wide ?? 0)), my = ey + 11.5;
+  const eyes = [4, 13.5];
+  return (
+    <g>
+      <defs>{eyes.map((x, k) => <clipPath key={k} id={`${uid}e${k}`}><ellipse cx={x} cy={ey} rx={rx} ry={ry} /></clipPath>)}</defs>
+      {(e.bags ?? 0) > 0 && eyes.map((x, k) => <path key={`b${k}`} d={`M ${x - 3.6} ${ey + ry + 1.2} Q ${x} ${ey + ry + 4.2} ${x + 3.6} ${ey + ry + 1.2}`} fill="none" stroke="#6d3a52" strokeWidth={2} strokeLinecap="round" opacity={e.bags} />)}
+      {(e.red ?? 0) > 0 && eyes.map((x, k) => <ellipse key={`r${k}`} cx={x} cy={ey} rx={rx + 1.4} ry={ry + 1.2} fill="#d2404d" opacity={0.55 * (e.red ?? 0)} />)}
+      {eyes.map((x, k) => (
+        <g key={k} clipPath={`url(#${uid}e${k})`}>
+          <ellipse cx={x} cy={ey} rx={rx} ry={ry} fill={INK} />
+          {(e.wide ?? 0) > 0.3 && <circle cx={x + 1} cy={ey - 1.4} r={0.9} fill="#fff" />}
+          <rect x={x - rx - 1} y={ey - ry - 1} width={2 * rx + 2} height={1 + 2 * ry * lid} fill={skin} />
+          {lid > 0.06 && <line x1={x - rx - 1} y1={ey - ry + 2 * ry * lid} x2={x + rx + 1} y2={ey - ry + 2 * ry * lid} stroke={INK} strokeWidth={1.8} />}
+        </g>
+      ))}
+      {eyes.map((x, k) => {
+        const inner = k === 0 ? x + 3.5 : x - 3.5, outer = k === 0 ? x - 3.5 : x + 3.5, by = ey - ry - 2.6;
+        return <line key={`w${k}`} x1={outer} y1={by - 1.6 * b + 0.6} x2={inner} y2={by + 2.6 * b} stroke={INK} strokeWidth={2} strokeLinecap="round" />;
+      })}
+      {(e.open ?? 0) > 0.05
+        ? <ellipse cx={10.5} cy={my + 1} rx={3.2} ry={1 + 3 * (e.open ?? 0)} fill={INK} />
+        : <path d={`M 5.5 ${my} Q 10.5 ${my + 5 * m} 15.5 ${my}`} fill="none" stroke={INK} strokeWidth={2} strokeLinecap="round" />}
+      {(e.tear ?? 0) > 0 && (() => { const t = (fr % 40) / 40; return <path d={`M 15 ${ey + 4 + 10 * t} q 1.6 2.6 0 4 q -1.6 -1.4 0 -4 Z`} fill="#8fc8ff" opacity={(e.tear ?? 0) * (1 - t * 0.6)} />; })()}
+      {(e.sweat ?? 0) > 0 && [0, 1].map((k) => {
+        const t = ((fr + k * 23) % 46) / 46, x = k ? 19 : -15, y0 = k ? HC - 12 : HC - 6;
+        return <path key={`s${k}`} d={`M ${x} ${y0 + 12 * t} q 1.8 3 0 4.6 q -1.8 -1.6 0 -4.6 Z`} fill="#9fd3ff" opacity={(e.sweat ?? 0) * (1 - t)} />;
+      })}
+    </g>
+  );
+};
 /** Скелет одного прохода (свечение / контровой / основной). */
-const Bones: React.FC<{ pose: Pose; ps: Pass; wear: Wear; holdF?: Hold; holdB?: Hold }> = ({ pose, ps, wear, holdF, holdB }) => (
+const Bones: React.FC<{ pose: Pose; ps: Pass; wear: Wear; holdF?: Hold; holdB?: Hold; emo?: Emo; uid?: string; fr?: number }> = ({ pose, ps, wear, holdF, holdB, emo, uid = "x", fr = 0 }) => (
   <g opacity={ps.op}>
     <Leg l={pose.lB} ps={ps} op={0.72} />
     <g transform={`rotate(${pose.lean})`}>
-      <Arm l={pose.aB} lean={pose.lean} ps={ps} hold={holdB} op={0.72} />
+      <Arm l={pose.aB} lean={pose.lean} ps={ps} hold={holdB} op={0.72} blood={emo?.blood} fr={fr} />
       <line x1={0} y1={4} x2={0} y2={-R.TO} stroke={ps.color} strokeWidth={ps.sw + 1} strokeLinecap="round" />
       <g transform={`rotate(${pose.head} 0 ${-R.TO})`}>
         <line x1={0} y1={-R.TO + 6} x2={0} y2={-R.TO - R.NK} stroke={ps.color} strokeWidth={ps.sw} strokeLinecap="round" />
         {ps.main && <Gear w={wear} back />}
         <circle cx={0} cy={HC} r={R.HR + (ps.sw - R.SW) / 2} fill={ps.color} />
         {ps.main && <Gear w={wear} back={false} />}
+        {ps.main && emo && <Face e={emo} skin={ps.color} wear={wear} uid={uid} fr={fr} />}
       </g>
-      <Arm l={pose.aF} lean={pose.lean} ps={ps} hold={holdF} op={1} />
+      <Arm l={pose.aF} lean={pose.lean} ps={ps} hold={holdF} op={1} blood={emo?.blood} fr={fr} />
     </g>
     <Leg l={pose.lF} ps={ps} op={1} />
   </g>
@@ -213,17 +260,22 @@ const Bones: React.FC<{ pose: Pose; ps: Pass; wear: Wear; holdF?: Hold; holdB?: 
  * в покадровом рендере Chrome теряет части тела (на стоп-кадре всё на месте, в видео — пропадают голова и руки). */
 export const Stick: React.FC<{
   x: number; y: number; pose: Pose; face?: number; rot?: number; sc?: number; color?: string; glow?: number; opacity?: number;
-  holdF?: Hold; holdB?: Hold; rim?: string; rimDir?: number; live?: number; liveSpeed?: number;
-}> = ({ x, y, pose: base, face = 1, rot = 0, sc = 0.85, color = C.white, glow = 1, opacity = 1, holdF, holdB, rim, rimDir = 1, live = 1, liveSpeed = 1 }) => {
-  const wear = useContext(WearCtx), fr = useCurrentFrame();
-  const pose = live > 0 ? alive(base, fr, `${wear ?? "x"}`, live, liveSpeed) : base;
+  holdF?: Hold; holdB?: Hold; rim?: string; rimDir?: number; live?: number; liveSpeed?: number; emo?: Emo;
+}> = ({ x, y, pose: base, face = 1, rot = 0, sc = 0.85, color = C.white, glow = 1, opacity = 1, holdF, holdB, rim, rimDir = 1, live = 1, liveSpeed = 1, emo }) => {
+  const wear = useContext(WearCtx), fr = useCurrentFrame(), uid = `fc${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
+  let pose = live > 0 ? alive(base, fr, `${wear ?? "x"}`, live, liveSpeed) : base;
+  const tr = emo?.tremble ?? 0;
+  if (tr > 0) {
+    const j = (k: string) => (random(`${wear}${k}${fr}`) - 0.5) * 2 * tr;
+    pose = { ...pose, head: pose.head + 1.5 * j("h"), aF: [pose.aF[0] + 2.2 * j("a"), pose.aF[1] + 2.5 * j("b")], aB: [pose.aB[0] + 2 * j("c"), pose.aB[1] + 2 * j("d")] };
+  }
   const gc = rim ?? color;
   return (
     <g opacity={opacity} transform={`translate(${x} ${y}) rotate(${rot}) scale(${face * sc} ${sc})`}>
       {glow > 0 && <Bones pose={pose} wear={wear} ps={{ color: gc, sw: R.SW + 16 * glow, op: 0.07, main: false }} />}
       {glow > 0 && <Bones pose={pose} wear={wear} ps={{ color: gc, sw: R.SW + 7 * glow, op: 0.16, main: false }} />}
       {rim && <g transform={`translate(${2 * rimDir} -1.5)`}><Bones pose={pose} wear={wear} ps={{ color: rim, sw: R.SW, op: 0.95, main: false }} /></g>}
-      <Bones pose={pose} wear={wear} holdF={holdF} holdB={holdB} ps={{ color, sw: R.SW, op: 1, main: true }} />
+      <Bones pose={pose} wear={wear} holdF={holdF} holdB={holdB} emo={emo} uid={uid} fr={fr} ps={{ color, sw: R.SW, op: 1, main: true }} />
     </g>
   );
 };

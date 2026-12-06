@@ -101,6 +101,10 @@ FOLEY = {
     "sfx_paper_rip_crumple": ("a sheet of paper ripped off a pad, quickly crumpled into a ball, tossed with a light whoosh and a soft bounce on the floor", 1.6),
     "sfx_stamp_slam": ("heavy rubber stamp slammed hard on a wooden desk, deep punchy thud", 0.8),
     "sfx_house_ignite": ("warm soft whoosh of a hearth fire igniting with gentle crackle and a warm low hum", 3.0),
+    # v4: портреты героев
+    "sfx_tower_collapse": ("a tall unstable stack of bricks toppling and crashing onto concrete, heavy rumble, bricks tumbling and scattering, dust", 3.0),
+    "sfx_tired_breath": ("an exhausted man catching his breath after hard physical work, three heavy panting breaths, close and dry", 2.0),
+    "sfx_sigh": ("a single long sad tired sigh of a young man, slow exhale through the mouth, close and dry", 1.6),
 }
 OUTF = "public/sfx/mindset"
 
@@ -118,7 +122,7 @@ def foley() -> None:
     for n, (text, d) in FOLEY.items():
         raw[n] = f"{RAW}/f_{n}.mp3"
         post("/sound-generation?output_format=mp3_44100_128", {"text": text, "duration_seconds": d, "prompt_influence": 0.6}, raw[n])
-    for n in ("sfx_phone_chime", "sfx_pencil_scratch", "sfx_paper_rip_crumple", "sfx_stamp_slam", "sfx_house_ignite"):
+    for n in ("sfx_phone_chime", "sfx_pencil_scratch", "sfx_paper_rip_crumple", "sfx_stamp_slam", "sfx_house_ignite", "sfx_tower_collapse", "sfx_tired_breath", "sfx_sigh"):
         peak_norm(raw[n], f"{OUTF}/{n}.wav")
     # свист броска 160–200 мс
     peak_norm(raw["sfx_brick_whoosh"], f"{OUTF}/sfx_brick_whoosh.wav", "silenceremove=start_periods=1:start_threshold=-40dB,atrim=0:0.19,afade=t=out:st=0.12:d=0.07")
