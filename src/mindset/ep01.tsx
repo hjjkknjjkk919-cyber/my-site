@@ -24,6 +24,8 @@ const sched = (t0: number, nA: number, nB: number, nC: number, c0: number, c1: n
   return { st, per };
 };
 const BLOOD = "#B3121B";
+/** Обычный красный кирпич: тело, тёмная кромка, светлая грань сверху; крыша — темнее. */
+const BRK = { body: "#B5532F", edge: "#6E2C18", lite: "#D9825A", roof: "#8C3A22", roofEdge: "#57210F", print: "#5c0b10" };
 /** Плавный переход между состояниями лица. */
 const mixEmo = (a: Emo, b: Emo, k: number): Emo => {
   const out: Emo = {};
@@ -104,15 +106,16 @@ const BrickR: React.FC<{ sl: Slot; sx?: number; sy?: number; rim: string; print?
   const cx = sl.x + sl.w / 2, by = sl.y + BH;
   return (
     <g transform={`translate(${cx} ${by}) scale(${sx} ${sy}) translate(${-cx} ${-by})`}>
-      <rect x={sl.x + 1} y={sl.y + 1} width={sl.w - 2} height={BH - 2} rx={2} fill={sl.roof ? "#2e1810" : "#3a2116"} stroke={sl.roof ? "#c46a3a" : "#d48a55"} strokeWidth={2.5} />
-      <line x1={sl.x + 4} y1={sl.y + 3.5} x2={sl.x + sl.w - 4} y2={sl.y + 3.5} stroke={rim} strokeWidth={1.5} opacity={0.6} />
-      {print && <path d={`M ${cx - 7} ${sl.y + 8} q 5 -3 9 1 q 3 4 -2 6 q -6 1 -7 -7 Z`} fill={BLOOD} opacity={0.75} />}
+      <rect x={sl.x + 1} y={sl.y + 1} width={sl.w - 2} height={BH - 2} rx={2} fill={sl.roof ? BRK.roof : BRK.body} stroke={sl.roof ? BRK.roofEdge : BRK.edge} strokeWidth={2.2} />
+      <line x1={sl.x + 4} y1={sl.y + 3.8} x2={sl.x + sl.w - 4} y2={sl.y + 3.8} stroke={BRK.lite} strokeWidth={1.6} opacity={0.75} />
+      {print && <path d={`M ${cx - 7} ${sl.y + 8} q 5 -3 9 1 q 3 4 -2 6 q -6 1 -7 -7 Z`} fill={BRK.print} opacity={0.8} />}
     </g>
   );
 };
 const FlyBrick: React.FC<{ x: number; y: number; w: number; a: number; op?: number }> = ({ x, y, w, a, op = 1 }) => (
   <g transform={`translate(${x} ${y}) rotate(${a})`} opacity={op}>
-    <rect x={-w / 2} y={-BH / 2} width={w} height={BH} rx={2} fill="#3a2116" stroke="#e39a62" strokeWidth={2.5} />
+    <rect x={-w / 2} y={-BH / 2} width={w} height={BH} rx={2} fill={BRK.body} stroke={BRK.edge} strokeWidth={2.2} />
+    <line x1={-w / 2 + 3} y1={-BH / 2 + 2.8} x2={w / 2 - 3} y2={-BH / 2 + 2.8} stroke={BRK.lite} strokeWidth={1.6} opacity={0.75} />
   </g>
 );
 /** Искры и пыль раствора от удара (age — кадры после посадки). */
@@ -123,8 +126,8 @@ const Sparks: React.FC<{ k: number; x: number; y: number; age: number }> = ({ k,
       const px = (t: number) => x + Math.cos(a) * v * t, py = (t: number) => y + Math.sin(a) * v * t + 0.5 * g * t * t;
       const dust = i >= 7;
       return dust
-        ? <circle key={i} cx={px(age * 0.6)} cy={py(age * 0.6)} r={2.2} fill="#9a8a78" opacity={0.6 * (1 - age / 14)} />
-        : <line key={i} x1={px(age)} y1={py(age)} x2={px(Math.max(0, age - 1.3))} y2={py(Math.max(0, age - 1.3))} stroke="#FCD34D" strokeWidth={2.4} strokeLinecap="round" opacity={1 - age / 14} />;
+        ? <circle key={i} cx={px(age * 0.6)} cy={py(age * 0.6)} r={2.2} fill="#b3a692" opacity={0.7 * (1 - age / 14)} />
+        : <line key={i} x1={px(age)} y1={py(age)} x2={px(Math.max(0, age - 1.3))} y2={py(Math.max(0, age - 1.3))} stroke={BRK.body} strokeWidth={3} strokeLinecap="round" opacity={1 - age / 14} />;
     })}
   </g>
 );
@@ -181,22 +184,25 @@ const Discipline: React.FC<LaneProps> = ({ f }) => {
     <>
       <LaneBg /><ShadowDefs />
       <defs>
-        <radialGradient id="hglow"><stop offset="0" stopColor={warm} stopOpacity={0.9} /><stop offset="1" stopColor={warm} stopOpacity={0} /></radialGradient>
+        <radialGradient id="hglow"><stop offset="0" stopColor="#FDE68A" stopOpacity={0.9} /><stop offset="1" stopColor="#FDE68A" stopOpacity={0} /></radialGradient>
         <linearGradient id="ray" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#FEF08A" stopOpacity={0.55} /><stop offset="1" stopColor="#FEF08A" stopOpacity={0} /></linearGradient>
       </defs>
       <g transform={`translate(${dx} ${dy})`}>
         <Dust f={f} seed="d1d" color={p > 0.5 ? "#ffe2a0" : "#ffffff"} />
-        <circle cx={wx} cy={230} r={330} fill="url(#hglow)" opacity={0.05 + 0.3 * p + 0.25 * lit} />
+        <circle cx={wx} cy={230} r={330} fill="url(#hglow)" opacity={0.35 * lit} />
         <Floor />
         <CShadow x={HX0 + 132} w={340} op={0.2 + 0.25 * p} />
         <CShadow x={266} w={110} />
         <CShadow x={HXD} w={80} />
         {f >= LAND[WIN_K] && (
-          <rect x={HX0 + 88} y={G - BH * 4} width={88} height={BH * 2} fill={lit > 0 ? "#FEF08A" : "#0b0e13"} stroke="#d48a55" strokeWidth={3}
-            style={{ filter: lit > 0 ? `drop-shadow(0 0 ${30 * lit}px #FDE68A)` : undefined }} />
+          <>
+            {lit > 0 && <ellipse cx={HX0 + 132} cy={G - BH * 3} rx={70 * lit} ry={40 * lit} fill="#FDE68A" opacity={0.5} />}
+            <rect x={HX0 + 88} y={G - BH * 4} width={88} height={BH * 2} fill={lit > 0 ? "#FEF08A" : "#2a3440"} stroke={BRK.edge} strokeWidth={3} />
+            <line x1={HX0 + 132} y1={G - BH * 4} x2={HX0 + 132} y2={G - BH * 2} stroke={BRK.edge} strokeWidth={3} />
+          </>
         )}
         {lit > 0 && (
-          <g style={{ mixBlendMode: "screen" }} opacity={lit * (0.75 + 0.25 * Math.sin(f / 9))}>
+          <g opacity={0.45 * lit * (0.75 + 0.25 * Math.sin(f / 9))}>
             {[-176, -152, -128, -104, -76, -52, -28, -4].map((a, k) => (
               <polygon key={k} points={`0,-14 0,14 ${560},${70 + k * 6} ${560},${-70 - k * 6}`} fill="url(#ray)" transform={`translate(${wx} ${wy}) rotate(${a + 4 * Math.sin((f + k * 13) / 23)})`} />
             ))}
@@ -212,10 +218,10 @@ const Discipline: React.FC<LaneProps> = ({ f }) => {
         <BrickR sl={{ x: 244, y: G - 2 * BH, w: 44, roof: false }} rim={warm} />
         {lit > 0 && Array.from({ length: 6 }, (_, k) => {
           const t = ((f - TWIN + k * 11) % 66) / 66;
-          return f - TWIN + k * 11 >= 0 ? <circle key={k} cx={HX0 + 219 + 10 * t + 6 * Math.sin(t * 6 + k)} cy={G - BH * 10 - 8 - 120 * t} r={8 + 22 * t} fill="#c9c2b6" opacity={0.32 * (1 - t)} /> : null;
+          return f - TWIN + k * 11 >= 0 ? <circle key={k} cx={HX0 + 219 + 10 * t + 6 * Math.sin(t * 6 + k)} cy={G - BH * 10 - 8 - 120 * t} r={8 + 22 * t} fill="#9aa3ab" opacity={0.4 * (1 - t)} /> : null;
         })}
         {smear && smear.slice(1).map((q, j) => (
-          <line key={j} x1={smear[j].x} y1={smear[j].y} x2={q.x} y2={q.y} stroke="#fff3d6" strokeWidth={9 - j * 1.4} strokeLinecap="round" opacity={0.42 - j * 0.07} />
+          <line key={j} x1={smear[j].x} y1={smear[j].y} x2={q.x} y2={q.y} stroke="#15181d" strokeWidth={9 - j * 1.4} strokeLinecap="round" opacity={0.22 - j * 0.035} />
         ))}
         {DROPS.map((t0, k) => {
           const a = f - t0;
@@ -224,9 +230,9 @@ const Discipline: React.FC<LaneProps> = ({ f }) => {
           return y < G ? <circle key={k} cx={h.x} cy={y} r={2.2} fill={BLOOD} />
             : <ellipse key={k} cx={h.x} cy={G + 1.5} rx={3 + random(`dr${k}`) * 2} ry={1.5} fill={BLOOD} opacity={0.8} />;
         })}
-        <Stick x={HXD} y={onGround(pose, G)} pose={pose} color={mixHex(C.white, "#fff6dd", p)} rim={warm} rimDir={1} emo={disEmo(f)} liveSpeed={1 + 0.6 * fatAt(f)}
-          holdF={inHand ? { node: <g><rect x={-22} y={-12} width={44} height={BH} rx={2} fill="#3a2116" stroke="#e39a62" strokeWidth={2.5} />
-            {BLOOD_D(f) > 0.3 && <path d="M -6 -10 q 6 -2 10 2 q 2 5 -4 6 Z" fill={BLOOD} opacity={0.8} />}</g>, level: true } : undefined} />
+        <Stick x={HXD} y={onGround(pose, G)} pose={pose} emo={disEmo(f)} liveSpeed={1 + 0.6 * fatAt(f)}
+          holdF={inHand ? { node: <g><rect x={-22} y={-12} width={44} height={BH} rx={2} fill={BRK.body} stroke={BRK.edge} strokeWidth={2.2} />
+            {BLOOD_D(f) > 0.3 && <path d="M -6 -10 q 6 -2 10 2 q 2 5 -4 6 Z" fill={BRK.print} opacity={0.85} />}</g>, level: true } : undefined} />
         {SLOTS.map((sl, k) => {
           if (f < REL[k] || f >= LAND[k]) return null;
           const ex = sl.x + sl.w / 2, ey = sl.y + BH / 2, h = 60 + 0.12 * Math.abs(ex - RH.x);
@@ -245,8 +251,6 @@ const Discipline: React.FC<LaneProps> = ({ f }) => {
           const cx = sl.x + sl.w / 2, by = sl.y + BH;
           return (
             <g key={k}>
-              {age < 2 && <ellipse cx={cx} cy={by - 2} rx={sl.w * 1.3} ry={16} fill="#FDE68A" opacity={age < 1 ? 0.45 : 0.2} />}
-              {age < 2 && <ellipse cx={cx} cy={by - 2} rx={sl.w * 0.75} ry={7} fill="#FFFBEB" opacity={age < 1 ? 1 : 0.55} />}
               <Sparks k={k} x={cx} y={by - 4} age={age} />
             </g>
           );
@@ -337,16 +341,10 @@ const Obsession: React.FC<LaneProps> = ({ f }) => {
   const i = idxAt(OB.st, f), building = i >= 0 && f < END_O;
   const u = building ? (f - OB.st[i]) / OB.per[i] : -1;
   const pose = drag(obsAt, f, building ? clamp(OB.per[i] / 22, 0.3, 1) : 1);
-  const brickNode = <rect x={-22} y={-12} width={44} height={BH} rx={2} fill="#3a2116" stroke="#e39a62" strokeWidth={2.5} />;
+  const brickNode = <rect x={-22} y={-12} width={44} height={BH} rx={2} fill={BRK.body} stroke={BRK.edge} strokeWidth={2.2} />;
   const inHand = (building && u >= 0.12 && u < 0.4) || (f >= R0 + s(1.3) && f < T_PLACE + 4);
   const k = prog(f, s(2), s(11)), fallen = prog(f, T_COL, T_COL + s(1.5));
-  const tint = mixHex(mixHex(C.white, "#ff9a9a", k), "#a3a9b3", fallen);
-  const lampC = mixHex("#FBBF24", "#F87171", prog(f, s(3), s(11)));
-  // лампа на шнуре: после обвала раскачивается и мигает
-  const ta = f - T_COL, swing = ta > 0 ? 22 * Math.exp(-ta / 45) * Math.sin(ta / 6) : 1.5 * Math.sin(f / 23);
-  const flick = ta > 0 && ta < s(2.5) && random(`fl${Math.floor(f / 2)}`) < 0.35 ? 0.25 : 1;
-  const lampOn = (1 - 0.55 * prog(f, T_COL + s(2), T_COL + s(3.5))) * flick;
-  const BX = 470, BY = 24, cord = 62, la = (swing * Math.PI) / 180, lx = BX + cord * Math.sin(la), ly = BY + cord * Math.cos(la);
+  const tint = mixHex(mixHex("#15181d", "#6e1212", k), "#4b5563", fallen); // мания краснит, после обвала — серый
   // тряска: каждый кирпич слегка, обвал — сильно
   let amp = 0;
   OLAND.forEach((l) => { const a = f - l; if (f < T_COL && a >= 0 && a < 5) amp = Math.max(amp, 2.5 * (1 - a / 5)); });
@@ -357,21 +355,20 @@ const Obsession: React.FC<LaneProps> = ({ f }) => {
   return (
     <>
       <LaneBg /><ShadowDefs /><Dust f={f} seed="o1d" />
-      <polygon points={`${lx - 12},${ly + 8} ${lx + 12},${ly + 8} ${lx + 260 + 2 * swing},${G} ${lx - 260 + 2 * swing},${G}`} fill={lampC} opacity={0.16 * lampOn} />
       <g transform={`translate(${dx} ${dy})`}>
         <Floor />
         <CShadow x={TX + (f > T_COL ? 110 : 10)} w={f > T_COL ? 300 : 120} op={0.35} />
         <CShadow x={OX} w={80} /><CShadow x={236} w={110} />
-        <BrickR sl={{ x: 192, y: G - BH, w: 44, roof: false }} rim={lampC} /><BrickR sl={{ x: 236, y: G - BH, w: 44, roof: false }} rim={lampC} />
-        <BrickR sl={{ x: 214, y: G - 2 * BH, w: 44, roof: false }} rim={lampC} />
+        <BrickR sl={{ x: 192, y: G - BH, w: 44, roof: false }} rim="" /><BrickR sl={{ x: 236, y: G - BH, w: 44, roof: false }} rim="" />
+        <BrickR sl={{ x: 214, y: G - 2 * BH, w: 44, roof: false }} rim="" />
         {OSL.map((b, q) => {
           if (f < OLAND[q]) return null;
           const p = obPos(q, f), age = f - OLAND[q];
           const sp = spring({ frame: age, fps: FPS, config: { damping: 12, stiffness: 300 } }), sq = f < T_COL && age < 8;
           return (
             <g key={q} transform={`translate(${p.x} ${p.y}) rotate(${p.r}) scale(${sq ? lerp(1.14, 1, sp) : 1} ${sq ? lerp(0.8, 1, sp) : 1})`}>
-              <rect x={-21} y={-BH / 2 + 1} width={42} height={BH - 2} rx={2} fill="#3a2116" stroke="#d48a55" strokeWidth={2.5} />
-              <line x1={-17} y1={-BH / 2 + 3.5} x2={17} y2={-BH / 2 + 3.5} stroke={lampC} strokeWidth={1.5} opacity={0.6 * lampOn} />
+              <rect x={-21} y={-BH / 2 + 1} width={42} height={BH - 2} rx={2} fill={BRK.body} stroke={BRK.edge} strokeWidth={2.2} />
+              <line x1={-17} y1={-BH / 2 + 3.8} x2={17} y2={-BH / 2 + 3.8} stroke={BRK.lite} strokeWidth={1.6} opacity={0.75} />
             </g>
           );
         })}
@@ -382,7 +379,7 @@ const Obsession: React.FC<LaneProps> = ({ f }) => {
           return <circle key={q} cx={TX + 10 + q * 20 + 30 * a * (random(`dd${q}`) - 0.3)} cy={G - 10 - 60 * a * random(`dy${q}`)} r={12 + 40 * a} fill="#8f8577" opacity={0.4 * (1 - a)} />;
         })}
         {placed && <g transform={`translate(${PB.x} ${G - BH / 2})`}>{brickNode}</g>}
-        <Stick x={OX} y={onGround(pose, G)} pose={pose} color={tint} rim={lampOn > 0.5 ? lampC : undefined} rimDir={1} emo={obsEmo(f)}
+        <Stick x={OX} y={onGround(pose, G)} pose={pose} color={tint} emo={obsEmo(f)}
           liveSpeed={1 + 2.5 * k} holdF={inHand ? { node: brickNode, level: true } : undefined} />
         {OSL.map((b, q) => {
           if (f < OREL[q] || f >= OLAND[q]) return null;
@@ -391,10 +388,6 @@ const Obsession: React.FC<LaneProps> = ({ f }) => {
           return <FlyBrick key={q} x={x} y={y} w={44} a={200 * t} />;
         })}
       </g>
-      {/* лампочка */}
-      <line x1={BX} y1={-10} x2={lx} y2={ly} stroke="#4a5260" strokeWidth={2} />
-      <circle cx={lx} cy={ly + 6} r={18} fill={lampC} opacity={0.25 * lampOn} />
-      <circle cx={lx} cy={ly + 6} r={8} fill={lampOn > 0.5 ? "#FFF3C4" : "#5b4a2a"} stroke={C.line} strokeWidth={2} />
       <Say f={f} a={s(0.3)} b={s(2.3)} x={OX - 30} y={112} text="*MORE.* I CAN'T STOP." />
       <Say f={f} a={s(4.6)} b={s(6.4)} x={OX - 30} y={112} text="NO SLEEP. *NO BREAKS.*" />
       <Say f={f} a={s(8.4)} b={s(10)} x={OX - 30} y={112} text="*FASTER!*" />
@@ -451,17 +444,15 @@ const Motivation: React.FC<LaneProps> = ({ f }) => {
   return (
     <>
       <LaneBg /><ShadowDefs /><Dust f={f} seed="m1d" />
-      <defs><radialGradient id="ph1"><stop offset="0" stopColor="#60A5FA" stopOpacity={0.8} /><stop offset="1" stopColor="#60A5FA" stopOpacity={0} /></radialGradient></defs>
       <Floor />
       <CShadow x={236} w={150} /><CShadow x={x} w={70} op={0.3} />
       <Couch x={180} />
-      {f >= T_PH - 4 && on > 0 && <circle cx={inHand ? hp.x : h0.x} cy={(inHand ? hp.y : h0.y) - 20} r={120} fill="url(#ph1)" opacity={0.42 * on} style={{ mixBlendMode: "screen" }} />}
       <Stick x={x} y={y} pose={pose} face={face} rim={f >= T_PH && on > 0.2 ? "#60A5FA" : undefined} rimDir={1} emo={motEmo(f)}
         holdF={inHand && f < T_DROP + 6 ? { node: <Phone2 on={on} f={f} />, level: true } : undefined} />
       {f >= T_DROP + 6 && (
         <g transform={`translate(${lerp(h0.x, 300, fall)} ${lerp(h0.y - 20, G - 4, fall * fall)}) rotate(${100 * fall})`}><Phone2 on={0} f={f} /></g>
       )}
-      <rect x={-400} y={-1600} width={1880} height={2100} fill="#000" opacity={0.32 * prog(f, T_DROP + 6, T_DROP + 20)} />
+      <rect x={-400} y={-1600} width={1880} height={2100} fill="#1e293b" opacity={0.14 * prog(f, T_DROP + 6, T_DROP + 20)} />
       <Zzz f={f} a={tDay(26)} x={262} y={150} />
       <Say f={f} a={s(0.3)} b={s(1.9)} x={470} y={112} text="I'LL START WHEN I *FEEL* IT." />
       <Say f={f} a={s(5)} b={s(7.2)} x={250} y={142} text="*TOMORROW.*" />
@@ -499,6 +490,7 @@ export const EP01: Episode = {
   motto: ["WAITS TO FEEL READY", "CAN'T STOP · NEEDS MORE", "TIRED · SHOWS UP ANYWAY"],
   corner: (_i, f) => `DAY ${clamp(Math.floor(dayF(f)), 1, 30)}`,
   ep: "EP 01",
+  theme: "day",
   progress: (i, f) => (i === 0 ? 0 : i === 1 ? (f < T_COL + TP ? OLAND.filter((l) => f >= l).length : f >= T_PLACE ? 1 : 0) / NB : LAND.filter((l) => f >= l).length / NB),
   score: [0, 0, 1],
   sfx: SFX,

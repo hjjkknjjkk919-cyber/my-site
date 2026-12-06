@@ -11,6 +11,12 @@ export const C = {
   bg: "#040507", panelTop: "#121821", panelBot: "#07090c", white: "#F4F6F8", gold: "#F5A623", red: "#E53935",
   steel: "#9FB4C7", line: "#C9B27A", dim: "#59626e", night: "#0b1630",
 };
+/** Тема серии: night — ночь, светящийся белый стикмен; day — светлый день, чёрный стикмен, кирпич кирпичного цвета. */
+export type Theme = "night" | "day";
+export const ThemeCtx = createContext<Theme>("night");
+export const useTheme = () => useContext(ThemeCtx);
+export const DAY = { ink: "#15181d", sky0: "#86bde6", sky1: "#c4e2f5", sky2: "#eef3ee", far: "#c2cfda", farWin: "#e4ecf3", near: "#a7b7c5", nearWin: "#d6e1ea",
+  ground: "#d8cebd", groundLine: "#8c806e", text: "#1c2430", sub: "#475569", gold: "#C2560C" };
 export const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 export const ease = (t: number) => { const u = clamp(t, 0, 1); return u * u * (3 - 2 * u); };
@@ -203,40 +209,49 @@ const Gear: React.FC<{ w: Wear; back: boolean }> = ({ w, back }) => {
  * tremble — дрожь, look — взгляд (−1 вниз … +1 вверх). Глаза — внутри <clipPath> по контуру глаза, веко — прямая линия. */
 export type Emo = { lid?: number; brow?: number; mouth?: number; open?: number; wide?: number; bags?: number; red?: number; tear?: number; sweat?: number; blood?: number; tremble?: number; look?: number };
 const INK = "#0d1117";
-const Face: React.FC<{ e: Emo; skin: string; wear: Wear; uid: string; fr: number }> = ({ e, skin, wear, uid, fr }) => {
+const Face: React.FC<{ e: Emo; skin: string; wear: Wear; uid: string; fr: number; day?: boolean }> = ({ e, skin, wear, uid, fr, day }) => {
   const ey = (wear === "cap" ? HC + 4 : HC) + 1.5 * (e.look ?? 0) * -1, lid = clamp(e.lid ?? 0.08, 0, 1), b = clamp(e.brow ?? 0, -1, 1), m = clamp(e.mouth ?? 0, -1, 1);
-  const rx = 3 * (1 + 0.18 * (e.wide ?? 0)), ry = 4.3 * (1 + 0.3 * (e.wide ?? 0)), my = ey + 11.5;
-  const eyes = [4, 13.5];
+  const wide = e.wide ?? 0, rx = (day ? 3.6 : 3) * (1 + 0.18 * wide), ry = (day ? 4.6 : 4.3) * (1 + 0.3 * wide), my = ey + 11.5;
+  const eyes = [4, 13.5], feat = day ? "#eef1f4" : INK; // на чёрной голове черты лица светлые
   return (
     <g>
       <defs>{eyes.map((x, k) => <clipPath key={k} id={`${uid}e${k}`}><ellipse cx={x} cy={ey} rx={rx} ry={ry} /></clipPath>)}</defs>
-      {(e.bags ?? 0) > 0 && eyes.map((x, k) => <path key={`b${k}`} d={`M ${x - 3.6} ${ey + ry + 1.2} Q ${x} ${ey + ry + 4.2} ${x + 3.6} ${ey + ry + 1.2}`} fill="none" stroke="#6d3a52" strokeWidth={2} strokeLinecap="round" opacity={e.bags} />)}
-      {(e.red ?? 0) > 0 && eyes.map((x, k) => <ellipse key={`r${k}`} cx={x} cy={ey} rx={rx + 1.4} ry={ry + 1.2} fill="#d2404d" opacity={0.55 * (e.red ?? 0)} />)}
+      {(e.bags ?? 0) > 0 && eyes.map((x, k) => <path key={`b${k}`} d={`M ${x - 3.6} ${ey + ry + 1.2} Q ${x} ${ey + ry + 4.2} ${x + 3.6} ${ey + ry + 1.2}`} fill="none" stroke={day ? "#8b6a7a" : "#6d3a52"} strokeWidth={2} strokeLinecap="round" opacity={e.bags} />)}
+      {(e.red ?? 0) > 0 && eyes.map((x, k) => <ellipse key={`r${k}`} cx={x} cy={ey} rx={rx + 1.4} ry={ry + 1.2} fill="#d2404d" opacity={(day ? 0.8 : 0.55) * (e.red ?? 0)} />)}
       {eyes.map((x, k) => (
         <g key={k} clipPath={`url(#${uid}e${k})`}>
-          <ellipse cx={x} cy={ey} rx={rx} ry={ry} fill={INK} />
-          {(e.wide ?? 0) > 0.3 && <circle cx={x + 1} cy={ey - 1.4} r={0.9} fill="#fff" />}
+          {day ? (
+            <>
+              <ellipse cx={x} cy={ey} rx={rx} ry={ry} fill={(e.red ?? 0) > 0.5 ? "#f6dede" : "#f7f8fa"} />
+              <circle cx={x + 0.9} cy={ey + 0.6 - 1.4 * (e.look ?? 0)} r={rx * (0.62 - 0.2 * wide)} fill={INK} />
+            </>
+          ) : (
+            <>
+              <ellipse cx={x} cy={ey} rx={rx} ry={ry} fill={INK} />
+              {wide > 0.3 && <circle cx={x + 1} cy={ey - 1.4} r={0.9} fill="#fff" />}
+            </>
+          )}
           <rect x={x - rx - 1} y={ey - ry - 1} width={2 * rx + 2} height={1 + 2 * ry * lid} fill={skin} />
-          {lid > 0.06 && <line x1={x - rx - 1} y1={ey - ry + 2 * ry * lid} x2={x + rx + 1} y2={ey - ry + 2 * ry * lid} stroke={INK} strokeWidth={1.8} />}
+          {lid > 0.06 && !day && <line x1={x - rx - 1} y1={ey - ry + 2 * ry * lid} x2={x + rx + 1} y2={ey - ry + 2 * ry * lid} stroke={INK} strokeWidth={1.8} />}
         </g>
       ))}
       {eyes.map((x, k) => {
         const inner = k === 0 ? x + 3.5 : x - 3.5, outer = k === 0 ? x - 3.5 : x + 3.5, by = ey - ry - 2.6;
-        return <line key={`w${k}`} x1={outer} y1={by - 1.6 * b + 0.6} x2={inner} y2={by + 2.6 * b} stroke={INK} strokeWidth={2} strokeLinecap="round" />;
+        return <line key={`w${k}`} x1={outer} y1={by - 1.6 * b + 0.6} x2={inner} y2={by + 2.6 * b} stroke={feat} strokeWidth={2} strokeLinecap="round" />;
       })}
       {(e.open ?? 0) > 0.05
-        ? <ellipse cx={10.5} cy={my + 1} rx={3.2} ry={1 + 3 * (e.open ?? 0)} fill={INK} />
-        : <path d={`M 5.5 ${my} Q 10.5 ${my + 5 * m} 15.5 ${my}`} fill="none" stroke={INK} strokeWidth={2} strokeLinecap="round" />}
+        ? <ellipse cx={10.5} cy={my + 1} rx={3.2} ry={1 + 3 * (e.open ?? 0)} fill={day ? "#6b1d22" : INK} stroke={day ? feat : "none"} strokeWidth={1.2} />
+        : <path d={`M 5.5 ${my} Q 10.5 ${my + 5 * m} 15.5 ${my}`} fill="none" stroke={feat} strokeWidth={2} strokeLinecap="round" />}
       {(e.tear ?? 0) > 0 && (() => { const t = (fr % 40) / 40; return <path d={`M 15 ${ey + 4 + 10 * t} q 1.6 2.6 0 4 q -1.6 -1.4 0 -4 Z`} fill="#8fc8ff" opacity={(e.tear ?? 0) * (1 - t * 0.6)} />; })()}
       {(e.sweat ?? 0) > 0 && [0, 1].map((k) => {
         const t = ((fr + k * 23) % 46) / 46, x = k ? 19 : -15, y0 = k ? HC - 12 : HC - 6;
-        return <path key={`s${k}`} d={`M ${x} ${y0 + 12 * t} q 1.8 3 0 4.6 q -1.8 -1.6 0 -4.6 Z`} fill="#9fd3ff" opacity={(e.sweat ?? 0) * (1 - t)} />;
+        return <path key={`s${k}`} d={`M ${x} ${y0 + 12 * t} q 1.8 3 0 4.6 q -1.8 -1.6 0 -4.6 Z`} fill={day ? "#5aa9e6" : "#9fd3ff"} opacity={(e.sweat ?? 0) * (1 - t)} />;
       })}
     </g>
   );
 };
 /** Скелет одного прохода (свечение / контровой / основной). */
-const Bones: React.FC<{ pose: Pose; ps: Pass; wear: Wear; holdF?: Hold; holdB?: Hold; emo?: Emo; uid?: string; fr?: number }> = ({ pose, ps, wear, holdF, holdB, emo, uid = "x", fr = 0 }) => (
+const Bones: React.FC<{ pose: Pose; ps: Pass; wear: Wear; holdF?: Hold; holdB?: Hold; emo?: Emo; uid?: string; fr?: number; day?: boolean }> = ({ pose, ps, wear, holdF, holdB, emo, uid = "x", fr = 0, day }) => (
   <g opacity={ps.op}>
     <Leg l={pose.lB} ps={ps} op={0.72} />
     <g transform={`rotate(${pose.lean})`}>
@@ -247,7 +262,7 @@ const Bones: React.FC<{ pose: Pose; ps: Pass; wear: Wear; holdF?: Hold; holdB?: 
         {ps.main && <Gear w={wear} back />}
         <circle cx={0} cy={HC} r={R.HR + (ps.sw - R.SW) / 2} fill={ps.color} />
         {ps.main && <Gear w={wear} back={false} />}
-        {ps.main && emo && <Face e={emo} skin={ps.color} wear={wear} uid={uid} fr={fr} />}
+        {ps.main && emo && <Face e={emo} skin={ps.color} wear={wear} uid={uid} fr={fr} day={day} />}
       </g>
       <Arm l={pose.aF} lean={pose.lean} ps={ps} hold={holdF} op={1} blood={emo?.blood} fr={fr} />
     </g>
@@ -261,8 +276,10 @@ const Bones: React.FC<{ pose: Pose; ps: Pass; wear: Wear; holdF?: Hold; holdB?: 
 export const Stick: React.FC<{
   x: number; y: number; pose: Pose; face?: number; rot?: number; sc?: number; color?: string; glow?: number; opacity?: number;
   holdF?: Hold; holdB?: Hold; rim?: string; rimDir?: number; live?: number; liveSpeed?: number; emo?: Emo;
-}> = ({ x, y, pose: base, face = 1, rot = 0, sc = 0.85, color = C.white, glow = 1, opacity = 1, holdF, holdB, rim, rimDir = 1, live = 1, liveSpeed = 1, emo }) => {
+}> = ({ x, y, pose: base, face = 1, rot = 0, sc = 0.85, color: colorIn, glow: glowIn = 1, opacity = 1, holdF, holdB, rim: rimIn, rimDir = 1, live = 1, liveSpeed = 1, emo }) => {
   const wear = useContext(WearCtx), fr = useCurrentFrame(), uid = `fc${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
+  const day = useTheme() === "day"; // днём: чёрный стикмен без свечения и контрового
+  const color = colorIn ?? (day ? DAY.ink : C.white), glow = day ? 0 : glowIn, rim = day ? undefined : rimIn;
   let pose = live > 0 ? alive(base, fr, `${wear ?? "x"}`, live, liveSpeed) : base;
   const tr = emo?.tremble ?? 0;
   if (tr > 0) {
@@ -275,7 +292,7 @@ export const Stick: React.FC<{
       {glow > 0 && <Bones pose={pose} wear={wear} ps={{ color: gc, sw: R.SW + 16 * glow, op: 0.07, main: false }} />}
       {glow > 0 && <Bones pose={pose} wear={wear} ps={{ color: gc, sw: R.SW + 7 * glow, op: 0.16, main: false }} />}
       {rim && <g transform={`translate(${2 * rimDir} -1.5)`}><Bones pose={pose} wear={wear} ps={{ color: rim, sw: R.SW, op: 0.95, main: false }} /></g>}
-      <Bones pose={pose} wear={wear} holdF={holdF} holdB={holdB} emo={emo} uid={uid} fr={fr} ps={{ color, sw: R.SW, op: 1, main: true }} />
+      <Bones pose={pose} wear={wear} holdF={holdF} holdB={holdB} emo={emo} uid={uid} fr={fr} day={day} ps={{ color, sw: R.SW, op: 1, main: true }} />
     </g>
   );
 };
@@ -296,6 +313,7 @@ export const parse = (text: string): Word[] => {
 const ww = (w: string, size: number) => [...w].reduce((a, ch) => a + (/[.,'!?:]/.test(ch) ? 0.26 : /[MW]/.test(ch) ? 0.74 : /[I1J]/.test(ch) ? 0.32 : /[GOQDCU]/.test(ch) ? 0.62 : 0.56), 0) * size;
 /** Реплика у героя: слова выскакивают по одному (3 кадра), гаснет к b. Координаты — дорожки. */
 export const Say: React.FC<{ f: number; a: number; b: number; x: number; y: number; text: string; size?: number }> = ({ f, a, b, x, y, text, size = 42 }) => {
+  const day = useTheme() === "day"; // днём — тёмный текст с белой обводкой
   if (f < a || f > b) return null;
   const words = parse(text), gap = size * 0.3;
   const widths = words.map((q) => ww(q.w, size));
@@ -311,7 +329,8 @@ export const Say: React.FC<{ f: number; a: number; b: number; x: number; y: numb
         const k = 1.35 - 0.35 * spring({ frame: lf, fps: 30, config: { damping: 9, stiffness: 240 } });
         return (
           <text key={i} x={0} y={0} transform={`translate(${wx} ${y}) scale(${k})`} textAnchor="middle" fontFamily={FONT} fontWeight={700}
-            fontSize={size} fill={q.c} opacity={clamp(lf / 3, 0, 1)} stroke="#000" strokeWidth={6} paintOrder="stroke" letterSpacing={0.5}
+            fontSize={size} fill={day ? (q.c === C.white ? DAY.text : q.c === C.gold ? DAY.gold : q.c) : q.c} opacity={clamp(lf / 3, 0, 1)}
+            stroke={day ? "#ffffff" : "#000"} strokeWidth={day ? 7 : 6} strokeLinejoin="round" paintOrder="stroke" letterSpacing={0.5}
             >{q.w}</text>
         );
       })}
@@ -319,63 +338,90 @@ export const Say: React.FC<{ f: number; a: number; b: number; x: number; y: numb
   );
 };
 /** HTML-строка с разметкой акцентов (заголовок, цитата, финальный вопрос). */
-export const Rich: React.FC<{ text: string; f?: number; a?: number; perWord?: number }> = ({ text, f = 9999, a = 0, perWord = 3 }) => (
+export const Rich: React.FC<{ text: string; f?: number; a?: number; perWord?: number; day?: boolean }> = ({ text, f = 9999, a = 0, perWord = 3, day }) => (
   <>
     {parse(text).map((q, i) => {
       if (q.w === "|") return <br key={i} />;
       const lf = f - a - i * perWord;
       const k = 1 + 0.3 * (1 - clamp(lf / 5, 0, 1));
+      const c = day ? (q.c === C.white ? DAY.text : q.c === C.gold ? DAY.gold : q.c) : q.c;
       return (
-        <span key={i} style={{ color: q.c, opacity: clamp(lf / 3, 0, 1), display: "inline-block", transform: `scale(${k})`, marginRight: "0.24em",
-          textShadow: q.c !== C.white ? `0 0 18px ${q.c}99` : "0 0 10px rgba(255,255,255,0.25)" }}>{q.w}</span>
+        <span key={i} style={{ color: c, opacity: clamp(lf / 3, 0, 1), display: "inline-block", transform: `scale(${k})`, marginRight: "0.24em",
+          textShadow: day ? "0 2px 0 rgba(255,255,255,0.6)" : q.c !== C.white ? `0 0 18px ${q.c}99` : "0 0 10px rgba(255,255,255,0.25)" }}>{q.w}</span>
       );
     })}
   </>
 );
 
 /* ───────────── фон и эффекты ───────────── */
-export const LaneBg: React.FC<{ top?: string; bot?: string }> = ({ top = C.panelTop, bot = C.panelBot }) => (
-  <>
-    <defs>
-      <linearGradient id="lbg" x1="0" y1="-1600" x2="0" y2="330" gradientUnits="userSpaceOnUse"><stop offset="0" stopColor="#05070c" /><stop offset="0.8" stopColor="#090D16" /><stop offset="1" stopColor="#131C2E" /></linearGradient>
-    </defs>
-    <rect x={-400} y={-1600} width={1880} height={1980} fill="url(#lbg)" />
-    <Skyline />
-  </>
-);
-/** Далёкий город-силуэт для глубины (статичный). */
-export const Skyline: React.FC = () => (
-  <g>
-    {Array.from({ length: 44 }, (_, i) => {
-      const w = 26 + random(`fw${i}`) * 34, h = 70 + random(`fh${i}`) * 190, x = -400 + i * 44;
+export const LaneBg: React.FC<{ top?: string; bot?: string }> = () => {
+  const day = useTheme() === "day";
+  return (
+    <>
+      <defs>
+        {day
+          ? <linearGradient id="lbg" x1="0" y1="-1600" x2="0" y2="330" gradientUnits="userSpaceOnUse"><stop offset="0" stopColor={DAY.sky0} /><stop offset="0.82" stopColor={DAY.sky1} /><stop offset="1" stopColor={DAY.sky2} /></linearGradient>
+          : <linearGradient id="lbg" x1="0" y1="-1600" x2="0" y2="330" gradientUnits="userSpaceOnUse"><stop offset="0" stopColor="#05070c" /><stop offset="0.8" stopColor="#090D16" /><stop offset="1" stopColor="#131C2E" /></linearGradient>}
+      </defs>
+      <rect x={-400} y={-1600} width={1880} height={1980} fill="url(#lbg)" />
+      {day && <Clouds />}
+      <Skyline />
+    </>
+  );
+};
+/** Дневные облака (статичные, мягкие). */
+const Clouds: React.FC = () => (
+  <g fill="#ffffff">
+    {Array.from({ length: 7 }, (_, i) => {
+      const x = -200 + i * 230 + random(`cx${i}`) * 90, y = -60 + random(`cy${i}`) * 150, w = 70 + random(`cw${i}`) * 60;
       return (
-        <g key={`f${i}`}>
-          <rect x={x} y={330 - h} width={w} height={h} fill="#111a2a" opacity={0.85} />
-          {Array.from({ length: 6 }, (_, k) => random(`fl${i}_${k}`) > 0.78 && (
-            <rect key={k} x={x + 5 + (k % 2) * (w / 2 - 2)} y={330 - h + 10 + Math.floor(k / 2) * 22} width={4} height={6} fill="#fbbf24" opacity={0.35} />
-          ))}
-        </g>
-      );
-    })}
-    {Array.from({ length: 34 }, (_, i) => {
-      const w = 40 + random(`sw${i}`) * 50, h = 50 + random(`sh${i}`) * 150, x = -400 + i * 56;
-      return (
-        <g key={i}>
-          <rect x={x} y={330 - h} width={w} height={h} fill="#0a0f18" />
-          {Array.from({ length: 4 }, (_, k) => random(`sl${i}_${k}`) > 0.55 && (
-            <rect key={k} x={x + 8 + (k % 2) * (w / 2 - 6)} y={330 - h + 14 + Math.floor(k / 2) * 26} width={6} height={9} fill={random(`sc${i}_${k}`) > 0.6 ? "#f5b94a" : "#3a4658"} opacity={0.55} />
-          ))}
+        <g key={i} opacity={0.55 + 0.3 * random(`co${i}`)}>
+          <ellipse cx={x} cy={y} rx={w} ry={w * 0.28} /><ellipse cx={x - w * 0.35} cy={y - w * 0.12} rx={w * 0.45} ry={w * 0.3} /><ellipse cx={x + w * 0.25} cy={y - w * 0.2} rx={w * 0.5} ry={w * 0.36} />
         </g>
       );
     })}
   </g>
 );
-export const Floor: React.FC<{ y?: number; color?: string }> = ({ y = 330, color = "#2a313b" }) => (
-  <>
-    <rect x={-400} y={y} width={1880} height={120} fill="#05070a" />
-    <line x1={-400} y1={y} x2={1480} y2={y} stroke={color} strokeWidth={3} />
-  </>
-);
+/** Далёкий город-силуэт для глубины (статичный). */
+export const Skyline: React.FC = () => {
+  const day = useTheme() === "day";
+  return (
+    <g>
+      {Array.from({ length: 44 }, (_, i) => {
+        const w = 26 + random(`fw${i}`) * 34, h = 70 + random(`fh${i}`) * 190, x = -400 + i * 44;
+        return (
+          <g key={`f${i}`}>
+            <rect x={x} y={330 - h} width={w} height={h} fill={day ? DAY.far : "#111a2a"} opacity={0.85} />
+            {Array.from({ length: 6 }, (_, k) => random(`fl${i}_${k}`) > 0.78 && (
+              <rect key={k} x={x + 5 + (k % 2) * (w / 2 - 2)} y={330 - h + 10 + Math.floor(k / 2) * 22} width={4} height={6} fill={day ? DAY.farWin : "#fbbf24"} opacity={day ? 0.9 : 0.35} />
+            ))}
+          </g>
+        );
+      })}
+      {Array.from({ length: 34 }, (_, i) => {
+        const w = 40 + random(`sw${i}`) * 50, h = 50 + random(`sh${i}`) * 150, x = -400 + i * 56;
+        return (
+          <g key={i}>
+            <rect x={x} y={330 - h} width={w} height={h} fill={day ? DAY.near : "#0a0f18"} />
+            {Array.from({ length: 4 }, (_, k) => random(`sl${i}_${k}`) > 0.55 && (
+              <rect key={k} x={x + 8 + (k % 2) * (w / 2 - 6)} y={330 - h + 14 + Math.floor(k / 2) * 26} width={6} height={9}
+                fill={day ? DAY.nearWin : random(`sc${i}_${k}`) > 0.6 ? "#f5b94a" : "#3a4658"} opacity={day ? 0.9 : 0.55} />
+            ))}
+          </g>
+        );
+      })}
+    </g>
+  );
+};
+export const Floor: React.FC<{ y?: number; color?: string }> = ({ y = 330, color = "#2a313b" }) => {
+  const day = useTheme() === "day";
+  return (
+    <>
+      <rect x={-400} y={y} width={1880} height={120} fill={day ? DAY.ground : "#05070a"} />
+      <line x1={-400} y1={y} x2={1480} y2={y} stroke={day ? DAY.groundLine : color} strokeWidth={3} />
+    </>
+  );
+};
 /** Косой дождь (детерминированный). */
 export const Rain: React.FC<{ f: number; n?: number; op?: number; seed?: string }> = ({ f, n = 150, op = 0.16, seed = "r" }) => (
   <g opacity={op} stroke="#b8c6d6" strokeWidth={2} strokeLinecap="round">
@@ -389,7 +435,7 @@ export const Rain: React.FC<{ f: number; n?: number; op?: number; seed?: string 
 );
 /** Пыль/искры в воздухе. */
 export const Dust: React.FC<{ f: number; n?: number; color?: string; seed?: string }> = ({ f, n = 30, color = "#ffffff", seed = "d" }) => (
-  <g fill={color}>
+  <g fill={useTheme() === "day" ? "#9c927f" : color}>
     {Array.from({ length: n }, (_, i) => {
       const x = (random(`${seed}x${i}`) * 1080 + f * (0.3 + random(`${seed}v${i}`) * 0.6)) % 1080;
       const y = -900 + random(`${seed}y${i}`) * 1220 - ((f * 0.25 * random(`${seed}w${i}`)) % 200);
@@ -421,9 +467,10 @@ export const Burst: React.FC<{ t: number; x: number; y: number }> = ({ t, x, y }
 };
 /** «Z z z» над спящим. */
 export const Zzz: React.FC<{ f: number; a: number; x: number; y: number; b?: number }> = ({ f, a, x, y, b = 1e9 }) => {
+  const day = useTheme() === "day";
   if (f < a || f > b) return null;
   return (
-    <g fontFamily={FONT} fontWeight={700} fill="#cfd8e3">
+    <g fontFamily={FONT} fontWeight={700} fill={day ? "#3b4654" : "#cfd8e3"}>
       {[0, 1, 2].map((i) => {
         const t = ((f - a + i * 20) % 60) / 60;
         return <text key={i} x={x + 20 * t + i * 8} y={y - 60 * t} fontSize={22 + 12 * t} opacity={Math.sin(Math.PI * t) * 0.85}>Z</text>;

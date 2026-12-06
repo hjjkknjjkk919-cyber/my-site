@@ -129,3 +129,4 @@
 2026-12-06T18:25:49Z MINDSET-01 vanishing limbs + wooden anim: none logged; user correction «перс пропадает» = render race at concurrency>1 (project rendering issue, recorded in LESSONS.md, not a skill gap); «деревянные» = animation quality, project-level
 2026-12-06T18:43:55Z MINDSET-01 v4 (philosophies, portraits, obsession=addiction, blood/fatigue): none logged; user correction «обсессия — зависимость» = content concept of series, journal update pending user approval «записать?»
 2026-12-06T19:49:52Z MINDSET-01 v5 sound (realistic sparse foley): none logged; user correction «звуки дешёвые/много/не тот характер» = project sound taste, applied in ep01 + mindset_audio.py foley2
+2026-12-06T20:29:58Z MINDSET-01 v6 daylight theme (brick-red bricks, light day bg, black stickman): none logged; user design request, not a skill gap

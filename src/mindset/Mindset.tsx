@@ -2,7 +2,7 @@
  * раскрывается на весь экран + цитата + «WHICH ONE ARE YOU?». Без голоса: музыка + SFX + кинетический текст. */
 import React from "react";
 import { AbsoluteFill, Audio, Easing, Sequence, spring, staticFile, useCurrentFrame } from "remotion";
-import { C, FONT, Rich, WearCtx, clamp, lerp, prog, s } from "./kit";
+import { C, DAY, FONT, Rich, Theme, ThemeCtx, WearCtx, clamp, lerp, prog, s } from "./kit";
 
 export type LaneProps = { f: number; ex: number };
 export type Episode = {
@@ -14,6 +14,7 @@ export type Episode = {
   stamps: (string | null)[];
   quote: string;
   motto?: [string, string, string]; // философия героя дорожки — подпись под названием
+  theme?: Theme; // day — светлый день, чёрные стикмены
   corner?: (lane: number, f: number) => string | null; // «DAY 12» / часы справа на дорожке
   overlay?: React.FC<{ f: number }>;
   ep: string; // «EP 01»
@@ -35,9 +36,11 @@ export const MindsetEp: React.FC<{ ep: Episode }> = ({ ep }) => {
   const sAge = f - ep.tWin - 8, sAmp = sAge >= 0 && sAge < 6 ? 7 * (1 - sAge / 6) : 0; // удар камеры от штампа
   const shx = sAmp * (f % 2 ? 1 : -1), shy = sAmp * 0.6 * (f % 2 ? -1 : 1);
   const fall = prog(f, ep.tWin, ep.tWin + 10);
-  const O = ep.overlay;
+  const O = ep.overlay, day = ep.theme === "day";
+  const laneC = (i: number) => (day ? ["#B45309", "#B91C1C", "#334155"][i] : LANES[i][1]);
   return (
-    <AbsoluteFill style={{ background: C.bg, fontFamily: FONT }}>
+    <ThemeCtx.Provider value={ep.theme ?? "night"}>
+    <AbsoluteFill style={{ background: day ? "#e8edf1" : C.bg, fontFamily: FONT }}>
       <AbsoluteFill style={{ transform: `translate(${shx}px, ${shy}px)` }}>
       {ep.lanes.map((Lane, i) => {
         const win = i === ep.winner, top0 = Y0 + i * (LH + GAP);
@@ -48,32 +51,32 @@ export const MindsetEp: React.FC<{ ep: Episode }> = ({ ep }) => {
         return (
           <div key={i} style={{ position: "absolute", left: 0, top, width: 1080, height: H, overflow: "hidden", zIndex: win ? 2 : 1,
             opacity: win ? 1 : 1 - ex, filter: win ? undefined : `brightness(${1 - 0.55 * fall}) grayscale(${0.8 * fall})`,
-            boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.07)" }}>
+            boxShadow: day ? "inset 0 0 0 1px rgba(0,0,0,0.1)" : "inset 0 0 0 1px rgba(255,255,255,0.07)" }}>
             <svg width={1080} height={H} viewBox={`${vbX} ${vbY} ${vbW} ${vbH}`} style={{ display: "block" }}>
               <WearCtx.Provider value={WEAR[i]}><Lane f={f} ex={ex} /></WearCtx.Provider>
             </svg>
             <div style={{ position: "absolute", left: 26, top: 16, display: "flex", alignItems: "center", gap: 10, opacity: 1 - ex,
-              fontWeight: 700, fontSize: 26, letterSpacing: 3, color: "#d5dce4" }}>
-              <span style={{ width: 13, height: 13, borderRadius: 7, background: LANES[i][1], boxShadow: `0 0 10px ${LANES[i][1]}` }} />
-              <span style={{ color: LANES[i][1] }}>{i + 1}</span>{LANES[i][0]}
+              fontWeight: 700, fontSize: 26, letterSpacing: 3, color: day ? DAY.text : "#d5dce4" }}>
+              <span style={{ width: 13, height: 13, borderRadius: 7, background: laneC(i), boxShadow: day ? undefined : `0 0 10px ${LANES[i][1]}` }} />
+              <span style={{ color: laneC(i) }}>{i + 1}</span>{LANES[i][0]}
             </div>
             {ep.motto && (
-              <div style={{ position: "absolute", left: 49, top: 50, opacity: 0.85 * (1 - ex), fontWeight: 500, fontSize: 19, letterSpacing: 2.5, color: LANES[i][1] }}>
+              <div style={{ position: "absolute", left: 49, top: 50, opacity: 0.85 * (1 - ex), fontWeight: 500, fontSize: 19, letterSpacing: 2.5, color: laneC(i) }}>
                 “{ep.motto[i]}”
               </div>
             )}
             {corner && (
               <div style={{ position: "absolute", left: 0, width: 1080, textAlign: "center", top: 16, fontWeight: 700, fontSize: 26, letterSpacing: 2, opacity: 1 - ex,
-                color: corner.startsWith("!") ? C.red : "#8d99a6" }}>{corner.replace("!", "")}</div>
+                color: corner.startsWith("!") ? C.red : day ? DAY.sub : "#8d99a6" }}>{corner.replace("!", "")}</div>
             )}
             {(() => {
               const p = clamp(ep.progress(i, f), 0, 1);
               return (
                 <div style={{ position: "absolute", right: 24, top: 18, display: "flex", alignItems: "center", gap: 10, opacity: 1 - ex }}>
-                  <div style={{ width: 150, height: 14, borderRadius: 7, background: "#1a2029", boxShadow: "inset 0 0 0 2px #2c3541", overflow: "hidden" }}>
-                    <div style={{ width: `${p * 100}%`, height: "100%", background: LANES[i][1], boxShadow: `0 0 12px ${LANES[i][1]}` }} />
+                  <div style={{ width: 150, height: 14, borderRadius: 7, background: day ? "rgba(255,255,255,0.7)" : "#1a2029", boxShadow: day ? "inset 0 0 0 2px #94a3b8" : "inset 0 0 0 2px #2c3541", overflow: "hidden" }}>
+                    <div style={{ width: `${p * 100}%`, height: "100%", background: laneC(i), boxShadow: day ? undefined : `0 0 12px ${LANES[i][1]}` }} />
                   </div>
-                  <span style={{ width: 66, fontWeight: 700, fontSize: 26, color: p > 0 ? "#e7edf3" : "#5d6672", textAlign: "right" }}>{Math.round(p * 100)}%</span>
+                  <span style={{ width: 66, fontWeight: 700, fontSize: 26, color: p > 0 ? (day ? DAY.text : "#e7edf3") : day ? "#64748b" : "#5d6672", textAlign: "right" }}>{Math.round(p * 100)}%</span>
                 </div>
               );
             })()}
@@ -87,22 +90,22 @@ export const MindsetEp: React.FC<{ ep: Episode }> = ({ ep }) => {
           <div key={i} style={{ position: "absolute", left: 0, width: 1080, top: Y0 + i * (LH + GAP) + LH / 2 - 52, zIndex: 3,
             display: "flex", justifyContent: "center", opacity: clamp(lf / 4, 0, 1) * clamp(1 - ex * 2.5, 0, 1) }}>
             <div style={{ transform: `rotate(-7deg) scale(${k})`, border: `7px solid ${C.red}`, color: C.red, fontWeight: 700, fontSize: 58,
-              letterSpacing: 3, padding: "4px 26px", background: "rgba(10,0,0,0.55)", boxShadow: `0 0 24px ${C.red}66` }}>{t}</div>
+              letterSpacing: 3, padding: "4px 26px", background: day ? "rgba(255,255,255,0.82)" : "rgba(10,0,0,0.55)", boxShadow: day ? undefined : `0 0 24px ${C.red}66` }}>{t}</div>
           </div>
         );
       })}
       {/* название серии */}
-      <div style={{ position: "absolute", top: 96, width: 1080, textAlign: "center", zIndex: 4, fontWeight: 700, fontSize: 26, letterSpacing: 8, color: "#8a7650" }}>
+      <div style={{ position: "absolute", top: 96, width: 1080, textAlign: "center", zIndex: 4, fontWeight: 700, fontSize: 26, letterSpacing: 8, color: day ? "#7c6a48" : "#8a7650" }}>
         3 LANES · {ep.ep}
       </div>
       {/* счёт сезона — сквозной гэг «мотивация: 0 побед» */}
       {f >= Q_AT + s(1) && (
         <div style={{ position: "absolute", top: 690, width: 1080, textAlign: "center", zIndex: 4, fontWeight: 700, fontSize: 34, letterSpacing: 2,
-          opacity: clamp((f - Q_AT - s(1)) / 8, 0, 1), color: "#c9d2dc" }}>
+          opacity: clamp((f - Q_AT - s(1)) / 8, 0, 1), color: day ? DAY.text : "#c9d2dc" }}>
           <div style={{ fontSize: 24, letterSpacing: 8, color: "#8a7650", marginBottom: 8 }}>SEASON SCORE</div>
           {LANES.map(([n, c], i) => (
-            <span key={n} style={{ margin: "0 16px", color: i === 0 && ep.score[0] === 0 ? C.red : "#dfe6ee" }}>
-              <span style={{ color: c }}>{i + 1}</span> {n} {ep.score[i]}
+            <span key={n} style={{ margin: "0 16px", color: i === 0 && ep.score[0] === 0 ? C.red : day ? DAY.text : "#dfe6ee" }}>
+              <span style={{ color: day ? laneC(i) : c }}>{i + 1}</span> {n} {ep.score[i]}
             </span>
           ))}
         </div>
@@ -110,23 +113,23 @@ export const MindsetEp: React.FC<{ ep: Episode }> = ({ ep }) => {
       {/* заголовок-вопрос весь ролик (с 0-го кадра, без чёрного кадра) */}
       <div style={{ position: "absolute", top: 150, width: 1080, textAlign: "center", zIndex: 4, fontWeight: 700, letterSpacing: 1, whiteSpace: "nowrap",
         fontSize: Math.min(80, 1010 / (ep.title.replace(/[*^]/g, "").length * 0.5)),
-        color: C.white, lineHeight: 1 }}>
-        <Rich text={ep.title} f={f} a={-3} perWord={2} />
+        color: day ? DAY.text : C.white, lineHeight: 1 }}>
+        <Rich text={ep.title} f={f} a={-3} perWord={2} day={day} />
       </div>
       {f >= Q_AT && (
         <div style={{ position: "absolute", top: 256, width: 1080, textAlign: "center", zIndex: 4, fontWeight: 700, fontSize: 72, letterSpacing: 1, lineHeight: 1 }}>
-          <Rich text="WHICH ONE ARE *YOU?*" f={f} a={Q_AT} perWord={5} />
+          <Rich text="WHICH ONE ARE *YOU?*" f={f} a={Q_AT} perWord={5} day={day} />
         </div>
       )}
       {f >= ep.tWin + s(3) && (
         <div style={{ position: "absolute", top: 470, left: 70, width: 940, textAlign: "center", zIndex: 4, fontWeight: 700, fontSize: 64,
           lineHeight: 1.12, letterSpacing: 0.5, opacity: 1 - prog(f, MS_FRAMES - 4, MS_FRAMES) }}>
-          <Rich text={ep.quote} f={f} a={ep.tWin + s(3)} perWord={4} />
+          <Rich text={ep.quote} f={f} a={ep.tWin + s(3)} perWord={4} day={day} />
         </div>
       )}
       </AbsoluteFill>
       {O && <O f={f} />}
-      <AbsoluteFill style={{ zIndex: 5, pointerEvents: "none", background: "radial-gradient(ellipse at 50% 55%, transparent 55%, rgba(0,0,0,0.55) 100%)" }} />
+      <AbsoluteFill style={{ zIndex: 5, pointerEvents: "none", background: `radial-gradient(ellipse at 50% 55%, transparent 55%, rgba(0,0,0,${day ? 0.16 : 0.55}) 100%)` }} />
       {ep.music && <Audio src={staticFile(`audio/mindset/${ep.music}`)} volume={0.9} />}
       {ep.sfx.map(([file, at, vol, dur], i) => (
         <Sequence key={i} from={Math.round(at)} durationInFrames={Math.max(1, Math.round(dur ?? s(4)))}>
@@ -134,5 +137,6 @@ export const MindsetEp: React.FC<{ ep: Episode }> = ({ ep }) => {
         </Sequence>
       ))}
     </AbsoluteFill>
+    </ThemeCtx.Provider>
   );
 };
