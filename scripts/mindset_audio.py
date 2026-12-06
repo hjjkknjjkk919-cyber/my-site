@@ -87,5 +87,57 @@ if __name__ == "__main__":
     args = sys.argv[2:]
     if what in ("music", "all"):
         music(args if what == "music" and args else list(MUSIC))
-    if what in ("sfx", "all"):
+    if what in ("sfx", "all") and what != "foley":
         sfx(args if what == "sfx" and args else list(SFX))
+
+# ───────── EP 01 v2: ZERO MUSIC — только фоли (wav 44100 stereo, пик −1 dBFS; баланс громкостей — в ep01.tsx) ─────────
+FOLEY = {
+    "sfx_brick_whoosh": ("short dense whoosh of a heavy brick thrown fast through the air", 0.5),
+    "hit_raw": ("heavy pickaxe striking hard stone, punchy deep impact with a sharp ceramic click and a little crumbling debris", 1.0),
+    "sfx_phone_chime": ("quiet smartphone notification chime followed by soft finger swipes on a touchscreen", 2.5),
+    "drop_raw": ("a smartphone slipping from a hand and dropping onto a soft armchair cushion, dull thud", 1.0),
+    "snore_raw": ("calm quiet even snoring and slow breathing of a sleeping person", 7.0),
+    "sfx_pencil_scratch": ("fast nervous pencil scratching and scribbling on paper", 3.0),
+    "sfx_paper_rip_crumple": ("a sheet of paper ripped off a pad, quickly crumpled into a ball, tossed with a light whoosh and a soft bounce on the floor", 1.6),
+    "sfx_stamp_slam": ("heavy rubber stamp slammed hard on a wooden desk, deep punchy thud", 0.8),
+    "sfx_house_ignite": ("warm soft whoosh of a hearth fire igniting with gentle crackle and a warm low hum", 3.0),
+}
+OUTF = "public/sfx/mindset"
+
+def peak_norm(src: str, dst: str, af: str = "anull", target: float = -1.0, extra: list[str] | None = None) -> None:
+    tmp = dst + ".tmp.wav"
+    subprocess.run(["ffmpeg", "-v", "error", "-y", *(extra or []), "-i", src, "-af", af, "-ar", "44100", "-ac", "2", tmp], check=True)
+    out = subprocess.run(["ffmpeg", "-hide_banner", "-i", tmp, "-af", "volumedetect", "-f", "null", "-"], capture_output=True, text=True).stderr
+    mx = float(out.split("max_volume:")[1].split("dB")[0])
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", tmp, "-af", f"volume={target - mx:.2f}dB", "-ar", "44100", "-ac", "2", "-c:a", "pcm_s16le", dst], check=True)
+    os.remove(tmp)
+
+def foley() -> None:
+    os.makedirs(OUTF, exist_ok=True)
+    raw = {}
+    for n, (text, d) in FOLEY.items():
+        raw[n] = f"{RAW}/f_{n}.mp3"
+        post("/sound-generation?output_format=mp3_44100_128", {"text": text, "duration_seconds": d, "prompt_influence": 0.6}, raw[n])
+    for n in ("sfx_phone_chime", "sfx_pencil_scratch", "sfx_paper_rip_crumple", "sfx_stamp_slam", "sfx_house_ignite"):
+        peak_norm(raw[n], f"{OUTF}/{n}.wav")
+    # свист броска 160–200 мс
+    peak_norm(raw["sfx_brick_whoosh"], f"{OUTF}/sfx_brick_whoosh.wav", "silenceremove=start_periods=1:start_threshold=-40dB,atrim=0:0.19,afade=t=out:st=0.12:d=0.07")
+    # удар «как киркой»: саб-панч 55–90 Гц + каменный щелчок 2.8–5 кГц + осыпание; 5 вариантов высоты ±4 %
+    sub = f"{RAW}/sub.wav"
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "aevalsrc='0.95*sin(2*PI*(55+35*exp(-t*22))*t)*exp(-t*14)':s=44100:d=0.45", sub], check=True)
+    hit = f"{RAW}/hit_mix.wav"
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", raw["hit_raw"], "-i", sub, "-filter_complex",
+                    "[0:a]silenceremove=start_periods=1:start_threshold=-40dB,atrim=0:0.75,highpass=f=110,equalizer=f=3800:t=q:w=1.1:g=5,aformat=channel_layouts=stereo[h];"
+                    "[1:a]aformat=channel_layouts=stereo,volume=0.9[s];[h][s]amix=inputs=2:normalize=0,afade=t=out:st=0.6:d=0.15[o]", "-map", "[o]", "-ar", "44100", hit], check=True)
+    for k, r in enumerate([0.96, 0.98, 1.0, 1.02, 1.04]):
+        peak_norm(hit, f"{OUTF}/sfx_brick_pickaxe_hit_v{k}.wav", f"asetrate={int(44100 * r)},aresample=44100")
+    # падение телефона + сопение
+    ds = f"{RAW}/dropsnore.wav"
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", raw["drop_raw"], "-i", raw["snore_raw"], "-filter_complex",
+                    "[0:a]atrim=0:0.9,aformat=channel_layouts=stereo[d];[1:a]volume=0.55,adelay=800|800,aformat=channel_layouts=stereo[z];[d][z]amix=inputs=2:normalize=0:duration=longest[o]",
+                    "-map", "[o]", "-ar", "44100", ds], check=True)
+    peak_norm(ds, f"{OUTF}/sfx_phone_drop_snore.wav")
+    print("foley ok:", sorted(x for x in os.listdir(OUTF) if x.startswith("sfx_")))
+
+if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "foley":
+    foley()

@@ -1,7 +1,7 @@
 /** MINDSET kit: светящийся стикмен-риг (вложенные <g>, повороты ровно в суставах), позы, кинетический текст, фон дорожек.
  * Стандарт — PRODUCTION_JOURNAL.md §8. Все надписи — английские (EN-аккаунт). */
 import React, { createContext, useContext } from "react";
-import { random } from "remotion";
+import { random, spring } from "remotion";
 import { loadFont } from "@remotion/google-fonts/Oswald";
 
 export const { fontFamily: FONT } = loadFont("normal", { weights: ["500", "700"], subsets: ["latin"] });
@@ -164,12 +164,12 @@ const Gear: React.FC<{ w: Wear; back: boolean }> = ({ w, back }) => {
 /** Стикмен. x,y — бедро; face 1 — смотрит вправо; rot — поворот всего тела вокруг бедра (лёжа: −90, голова влево). */
 export const Stick: React.FC<{
   x: number; y: number; pose: Pose; face?: number; rot?: number; sc?: number; color?: string; glow?: number; opacity?: number;
-  holdF?: Hold; holdB?: Hold;
-}> = ({ x, y, pose, face = 1, rot = 0, sc = 0.85, color = C.white, glow = 1, opacity = 1, holdF, holdB }) => {
+  holdF?: Hold; holdB?: Hold; rim?: string; rimDir?: number;
+}> = ({ x, y, pose, face = 1, rot = 0, sc = 0.85, color = C.white, glow = 1, opacity = 1, holdF, holdB, rim, rimDir = 1 }) => {
   const wear = useContext(WearCtx);
   return (
   <g opacity={opacity} transform={`translate(${x} ${y}) rotate(${rot}) scale(${face * sc} ${sc})`}
-    style={{ filter: glow > 0 ? `drop-shadow(0 0 ${7 * glow}px ${color}aa)` : undefined }}>
+    style={{ filter: [rim ? `drop-shadow(${1.5 * rimDir}px -1px 0 ${rim})` : "", glow > 0 ? `drop-shadow(0 0 ${7 * glow}px ${rim ?? color}88)` : ""].join(" ").trim() || undefined }}>
     <Leg l={pose.lB} color={color} op={0.72} />
     <g transform={`rotate(${pose.lean})`}>
       <Arm l={pose.aB} lean={pose.lean} color={color} hold={holdB} op={0.72} />
@@ -215,7 +215,7 @@ export const Say: React.FC<{ f: number; a: number; b: number; x: number; y: numb
         const lf = f - a - i * 3, wx = cx + widths[i] / 2;
         cx += widths[i] + gap;
         if (lf < 0) return null;
-        const k = 1 + 0.35 * (1 - clamp(lf / 5, 0, 1));
+        const k = 1.35 - 0.35 * spring({ frame: lf, fps: 30, config: { damping: 9, stiffness: 240 } });
         return (
           <text key={i} x={0} y={0} transform={`translate(${wx} ${y}) scale(${k})`} textAnchor="middle" fontFamily={FONT} fontWeight={700}
             fontSize={size} fill={q.c} opacity={clamp(lf / 3, 0, 1)} stroke="#000" strokeWidth={6} paintOrder="stroke" letterSpacing={0.5}
@@ -244,7 +244,7 @@ export const Rich: React.FC<{ text: string; f?: number; a?: number; perWord?: nu
 export const LaneBg: React.FC<{ top?: string; bot?: string }> = ({ top = C.panelTop, bot = C.panelBot }) => (
   <>
     <defs>
-      <linearGradient id="lbg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#06080b" /><stop offset="0.72" stopColor={top} /><stop offset="1" stopColor={bot} /></linearGradient>
+      <linearGradient id="lbg" x1="0" y1="-1600" x2="0" y2="330" gradientUnits="userSpaceOnUse"><stop offset="0" stopColor="#05070c" /><stop offset="0.8" stopColor="#090D16" /><stop offset="1" stopColor="#131C2E" /></linearGradient>
     </defs>
     <rect x={-400} y={-1600} width={1880} height={1980} fill="url(#lbg)" />
     <Skyline />
@@ -253,13 +253,24 @@ export const LaneBg: React.FC<{ top?: string; bot?: string }> = ({ top = C.panel
 /** Далёкий город-силуэт для глубины (статичный). */
 export const Skyline: React.FC = () => (
   <g>
+    {Array.from({ length: 44 }, (_, i) => {
+      const w = 26 + random(`fw${i}`) * 34, h = 70 + random(`fh${i}`) * 190, x = -400 + i * 44;
+      return (
+        <g key={`f${i}`}>
+          <rect x={x} y={330 - h} width={w} height={h} fill="#111a2a" opacity={0.85} />
+          {Array.from({ length: 6 }, (_, k) => random(`fl${i}_${k}`) > 0.78 && (
+            <rect key={k} x={x + 5 + (k % 2) * (w / 2 - 2)} y={330 - h + 10 + Math.floor(k / 2) * 22} width={4} height={6} fill="#fbbf24" opacity={0.35} />
+          ))}
+        </g>
+      );
+    })}
     {Array.from({ length: 34 }, (_, i) => {
       const w = 40 + random(`sw${i}`) * 50, h = 50 + random(`sh${i}`) * 150, x = -400 + i * 56;
       return (
         <g key={i}>
-          <rect x={x} y={330 - h} width={w} height={h} fill="#0d1219" />
+          <rect x={x} y={330 - h} width={w} height={h} fill="#0a0f18" />
           {Array.from({ length: 4 }, (_, k) => random(`sl${i}_${k}`) > 0.55 && (
-            <rect key={k} x={x + 8 + (k % 2) * (w / 2 - 6)} y={330 - h + 14 + Math.floor(k / 2) * 26} width={6} height={9} fill="#3a4658" opacity={0.7} />
+            <rect key={k} x={x + 8 + (k % 2) * (w / 2 - 6)} y={330 - h + 14 + Math.floor(k / 2) * 26} width={6} height={9} fill={random(`sc${i}_${k}`) > 0.6 ? "#f5b94a" : "#3a4658"} opacity={0.55} />
           ))}
         </g>
       );
@@ -289,7 +300,7 @@ export const Dust: React.FC<{ f: number; n?: number; color?: string; seed?: stri
     {Array.from({ length: n }, (_, i) => {
       const x = (random(`${seed}x${i}`) * 1080 + f * (0.3 + random(`${seed}v${i}`) * 0.6)) % 1080;
       const y = -900 + random(`${seed}y${i}`) * 1220 - ((f * 0.25 * random(`${seed}w${i}`)) % 200);
-      return <circle key={i} cx={x} cy={y} r={1 + random(`${seed}r${i}`) * 1.6} opacity={0.15 + 0.25 * random(`${seed}o${i}`)} />;
+      return <circle key={i} cx={x} cy={y} r={1 + random(`${seed}r${i}`) * 1.6} opacity={0.08 + 0.12 * random(`${seed}o${i}`)} />;
     })}
   </g>
 );

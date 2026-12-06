@@ -1,7 +1,7 @@
 /** MINDSET «3 ДОРОЖКИ»: кадр делится на MOTIVATION / OBSESSION / DISCIPLINE, в финале дорожка победителя
  * раскрывается на весь экран + цитата + «WHICH ONE ARE YOU?». Без голоса: музыка + SFX + кинетический текст. */
 import React from "react";
-import { AbsoluteFill, Audio, Sequence, staticFile, useCurrentFrame } from "remotion";
+import { AbsoluteFill, Audio, Easing, Sequence, spring, staticFile, useCurrentFrame } from "remotion";
 import { C, FONT, Rich, WearCtx, clamp, lerp, prog, s } from "./kit";
 
 export type LaneProps = { f: number; ex: number };
@@ -18,7 +18,7 @@ export type Episode = {
   ep: string; // «EP 01»
   progress: (lane: number, f: number) => number; // 0..1 — реальный результат, а не усилия
   score: [number, number, number]; // счёт сезона после этой серии: motivation, obsession, discipline
-  music: string;
+  music?: string;
   sfx: [string, number, number, number?][]; // файл, кадр, громкость, длительность в кадрах
 };
 export const MS_FRAMES = s(34);
@@ -29,15 +29,19 @@ const Y0 = 380, LH = 380, GAP = 14, FULL = 3 * LH + 2 * GAP;
 
 export const MindsetEp: React.FC<{ ep: Episode }> = ({ ep }) => {
   const f = useCurrentFrame();
-  const ex = prog(f, ep.tWin + s(1.3), ep.tWin + s(2.5));
+  const ex = prog(f, ep.tWin + s(0.7), ep.tWin + s(1.5));
+  const push = Easing.inOut(Easing.cubic)(clamp((f - s(25)) / s(9), 0, 1)); // финальный наезд 0:25–0:34, 1.0 → 1.28
+  const sAge = f - ep.tWin - 8, sAmp = sAge >= 0 && sAge < 6 ? 7 * (1 - sAge / 6) : 0; // удар камеры от штампа
+  const shx = sAmp * (f % 2 ? 1 : -1), shy = sAmp * 0.6 * (f % 2 ? -1 : 1);
   const fall = prog(f, ep.tWin, ep.tWin + 10);
   const O = ep.overlay;
   return (
     <AbsoluteFill style={{ background: C.bg, fontFamily: FONT }}>
+      <AbsoluteFill style={{ transform: `translate(${shx}px, ${shy}px)` }}>
       {ep.lanes.map((Lane, i) => {
         const win = i === ep.winner, top0 = Y0 + i * (LH + GAP);
         const top = win ? lerp(top0, Y0, ex) : top0, H = win ? lerp(LH, FULL, ex) : LH;
-        const z = win ? 1 + 0.22 * ex : 1, fx = win ? lerp(540, ep.focusX, ex) : 540;
+        const z = win ? 1 + 0.28 * push : 1, fx = win ? lerp(540, ep.focusX, Math.max(ex, push)) : 540;
         const vbW = 1080 / z, vbH = H / z, vbX = clamp(fx - vbW / 2, 0, 1080 - vbW), vbY = 380 - vbH;
         const corner = ep.corner?.(i, f);
         return (
@@ -72,7 +76,7 @@ export const MindsetEp: React.FC<{ ep: Episode }> = ({ ep }) => {
       })}
       {ep.stamps.map((t, i) => {
         if (!t || f < ep.tWin + 8) return null;
-        const lf = f - ep.tWin - 8, k = 1 + 0.8 * (1 - clamp(lf / 6, 0, 1));
+        const lf = f - ep.tWin - 8, k = 1.35 - 0.35 * spring({ frame: lf, fps: 30, config: { damping: 12, stiffness: 300 } });
         return (
           <div key={i} style={{ position: "absolute", left: 0, width: 1080, top: Y0 + i * (LH + GAP) + LH / 2 - 52, zIndex: 3,
             display: "flex", justifyContent: "center", opacity: clamp(lf / 4, 0, 1) * clamp(1 - ex * 2.5, 0, 1) }}>
@@ -114,12 +118,13 @@ export const MindsetEp: React.FC<{ ep: Episode }> = ({ ep }) => {
           <Rich text={ep.quote} f={f} a={ep.tWin + s(3)} perWord={4} />
         </div>
       )}
+      </AbsoluteFill>
       {O && <O f={f} />}
       <AbsoluteFill style={{ zIndex: 5, pointerEvents: "none", background: "radial-gradient(ellipse at 50% 55%, transparent 55%, rgba(0,0,0,0.55) 100%)" }} />
-      <Audio src={staticFile(`audio/mindset/${ep.music}`)} volume={0.9} />
+      {ep.music && <Audio src={staticFile(`audio/mindset/${ep.music}`)} volume={0.9} />}
       {ep.sfx.map(([file, at, vol, dur], i) => (
-        <Sequence key={i} from={at} durationInFrames={dur ?? s(4)}>
-          <Audio src={staticFile(`sfx/mindset/${file}.mp3`)} volume={vol} />
+        <Sequence key={i} from={Math.round(at)} durationInFrames={Math.max(1, Math.round(dur ?? s(4)))}>
+          <Audio src={staticFile(`sfx/mindset/${file.includes(".") ? file : `${file}.mp3`}`)} volume={vol} />
         </Sequence>
       ))}
     </AbsoluteFill>
