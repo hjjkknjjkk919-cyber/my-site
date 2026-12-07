@@ -289,6 +289,12 @@ export const Stick: React.FC<{
   const gc = rim ?? color;
   return (
     <g opacity={opacity} transform={`translate(${x} ${y}) rotate(${rot}) scale(${face * sc} ${sc})`}>
+      {glow > 0 && ( /* небольшое белое мягкое свечение вокруг всего стикмена */
+        <>
+          <defs><filter id={`${uid}w`} x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation={7} /></filter></defs>
+          <g filter={`url(#${uid}w)`}><Bones pose={pose} wear={wear} ps={{ color: "#ffffff", sw: R.SW + 10, op: 0.42 * Math.min(glow, 1), main: false }} /></g>
+        </>
+      )}
       {glow > 0 && <Bones pose={pose} wear={wear} ps={{ color: gc, sw: R.SW + 16 * glow, op: 0.07, main: false }} />}
       {glow > 0 && <Bones pose={pose} wear={wear} ps={{ color: gc, sw: R.SW + 7 * glow, op: 0.16, main: false }} />}
       {rim && <g transform={`translate(${2 * rimDir} -1.5)`}><Bones pose={pose} wear={wear} ps={{ color: rim, sw: R.SW, op: 0.95, main: false }} /></g>}
