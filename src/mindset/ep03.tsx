@@ -75,7 +75,7 @@ const Mine: React.FC<{ f: number; dig: number; gx: number; glowX: number; glowC:
       </defs>
       {/* поверхность: ночной город и звёзды — видны, когда дорожка победителя раскрывается на весь экран */}
       {Array.from({ length: 40 }, (_, i) => <circle key={i} cx={random(`${seed}sx${i}`) * 1080} cy={-800 + random(`${seed}sy${i}`) * 760} r={1 + random(`${seed}sr${i}`) * 1.4} fill="#cfd8e6" opacity={0.25 + 0.4 * random(`${seed}so${i}`)} />)}
-      <circle cx={860} cy={-560} r={46} fill="#d9dfe8" opacity={0.18} />
+      <circle cx={930} cy={-150} r={34} fill="#d9dfe8" opacity={0.16} />
       <g transform={`translate(0 ${SY - 330})`}><Skyline /></g>
       <rect x={-400} y={SY} width={1880} height={420} fill={`url(#soil${seed})`} />
       {[SY + 16, TC - 10, G + 22].map((y, i) => <path key={i} d={`M -400 ${y} Q 200 ${y - 8} 540 ${y + 4} T 1480 ${y}`} fill="none" stroke="#45301f" strokeWidth={3} opacity={0.6} />)}

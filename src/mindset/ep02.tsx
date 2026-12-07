@@ -44,7 +44,7 @@ const World: React.FC<{ f: number; seed: string; glowX: number; glowC: string; g
       </defs>
       {/* звёзды и луна — видны, когда дорожка победителя раскрывается на весь экран */}
       {Array.from({ length: 40 }, (_, i) => <circle key={i} cx={random(`${seed}sx${i}`) * 1080} cy={-800 + random(`${seed}sy${i}`) * 900} r={1 + random(`${seed}sr${i}`) * 1.4} fill="#cfd8e6" opacity={0.25 + 0.4 * random(`${seed}so${i}`)} />)}
-      <circle cx={900} cy={-640} r={40} fill="#d9dfe8" opacity={0.16} />
+      <circle cx={930} cy={-150} r={34} fill="#d9dfe8" opacity={0.16} />
       <polygon points={`-400,330 ${Array.from({ length: 23 }, (_, i) => `${-400 + i * 85},${262 + 26 * random(`ridge${i}`)}`).join(" ")} 1480,330`} fill="#0a0e16" />
       <rect x={EDGE - 40} y={G - 2} width={fx - EDGE + 80} height={440 - G} fill={`url(#chasm${seed})`} />
       <ellipse cx={(EDGE + fx) / 2} cy={420} rx={(fx - EDGE) * 0.8} ry={40} fill="#9fb3c8" opacity={0.07} />
