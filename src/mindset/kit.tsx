@@ -189,7 +189,7 @@ const Leg: React.FC<{ l: Limb; ps: Pass; op: number }> = ({ l, ps, op }) => (
 );
 
 /** Фирменная вещь героя дорожки: MOTIVATION — кепка, OBSESSION — повязка с хвостами, DISCIPLINE — капюшон. */
-export type Wear = "cap" | "band" | "hood" | "glasses" | "spikes" | null;
+export type Wear = "cap" | "capb" | "band" | "hood" | "glasses" | "spikes" | null;
 export const WearCtx = createContext<Wear>(null);
 const HC = -R.TO - R.NK - R.HR + 2; // центр головы
 const Gear: React.FC<{ w: Wear; back: boolean }> = ({ w, back }) => {
@@ -206,6 +206,12 @@ const Gear: React.FC<{ w: Wear; back: boolean }> = ({ w, back }) => {
     <path d={`M -21 ${HC - 6} L -36 ${HC - 22} L -16 ${HC - 15} L -22 ${HC - 36} L -4 ${HC - 21} L 0 ${HC - 40} L 8 ${HC - 21} L 18 ${HC - 33} L 17 ${HC - 15} Z`}
       fill="#4ADE80" stroke="#14532d" strokeWidth={2.5} strokeLinejoin="round" />
   );
+  if (w === "capb" && !back) return ( // кепка задом наперёд: купол спереди, козырёк назад
+    <path d={`M -23 ${HC - 2} A 23 23 0 0 1 23 ${HC - 4} Z`} fill={C.gold} stroke="#7a4f0e" strokeWidth={2.5} strokeLinejoin="round" />
+  );
+  if (w === "capb" && back) return (
+    <path d={`M -14 ${HC - 6} L -40 ${HC - 13} L -41 ${HC - 8} L -15 ${HC - 1} Z`} fill={C.gold} stroke="#7a4f0e" strokeWidth={2.5} strokeLinejoin="round" />
+  );
   if (w === "cap" && !back) return (
     <g fill={C.gold} stroke="#7a4f0e" strokeWidth={2.5} strokeLinejoin="round">
       <path d={`M -23 ${HC - 2} A 23 23 0 0 1 23 ${HC - 4} Z`} />
@@ -220,7 +226,7 @@ const Gear: React.FC<{ w: Wear; back: boolean }> = ({ w, back }) => {
 export type Emo = { lid?: number; brow?: number; mouth?: number; open?: number; wide?: number; bags?: number; red?: number; tear?: number; sweat?: number; blood?: number; tremble?: number; look?: number };
 const INK = "#0d1117";
 const Face: React.FC<{ e: Emo; skin: string; wear: Wear; uid: string; fr: number; day?: boolean }> = ({ e, skin, wear, uid, fr, day }) => {
-  const ey = (wear === "cap" ? HC + 4 : HC) + 1.5 * (e.look ?? 0) * -1, lid = clamp(e.lid ?? 0.08, 0, 1), b = clamp(e.brow ?? 0, -1, 1), m = clamp(e.mouth ?? 0, -1, 1);
+  const ey = (wear === "cap" || wear === "capb" ? HC + 4 : HC) + 1.5 * (e.look ?? 0) * -1, lid = clamp(e.lid ?? 0.08, 0, 1), b = clamp(e.brow ?? 0, -1, 1), m = clamp(e.mouth ?? 0, -1, 1);
   const wide = e.wide ?? 0, rx = (day ? 3.6 : 3) * (1 + 0.18 * wide), ry = (day ? 4.6 : 4.3) * (1 + 0.3 * wide), my = ey + 11.5;
   const eyes = [4, 13.5], feat = day ? "#eef1f4" : INK; // на чёрной голове черты лица светлые
   return (
