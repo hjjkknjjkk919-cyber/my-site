@@ -1,11 +1,11 @@
-/** MINDSET-01 v4 «WHO NEVER STARTS?» — ZERO MUSIC, только фоли. У каждого своя философия и психологический портрет:
- * MOTIVATION ждёт настроения: восторг → лента (дофамин) → вина («что со мной не так?», вздох) → снова в телефон → сон.
+/** MINDSET-01 v7 «WHO ACTUALLY FINISHES?» — ZERO MUSIC, только реалистичные фоли. У каждого своя философия и психологический портрет:
+ * MOTIVATION живёт на эмоциях: стартует с огнём → скучно, бросает → «заряжается» роликами → снова рывок → «завтра» → вина → лента → сон.
  * OBSESSION — зависимость: начинает сразу и не может остановиться, без сна; кривая башня без фундамента растёт быстрее всех,
  *   на «ещё одном» кирпиче рушится → пустота, слёзы → срыв: дрожащими руками снова «ещё один».
  * DISCIPLINE тоже устаёт: пот, одышка, вытирает лоб, кровь на кистях — смотрит на ладони и продолжает; дом по одному кирпичу. */
 import React from "react";
 import { random, spring } from "remotion";
-import { Burst, C, Dust, Emo, FPS, Floor, LaneBg, P, Pose, Say, Stick, WALK, Zzz, clamp, cycle, drag, handPos, lerp, mixHex, onGround, prog, s, track } from "./kit";
+import { Burst, C, Dust, Emo, FPS, Floor, LaneBg, P, Pose, RUN, Say, Stick, WALK, Zzz, clamp, cycle, drag, handPos, lerp, mixHex, onGround, prog, s, track } from "./kit";
 import { Couch, G } from "./props";
 import { Episode, LaneProps, MS_FRAMES } from "./Mindset";
 
@@ -26,6 +26,7 @@ const sched = (t0: number, nA: number, nB: number, nC: number, c0: number, c1: n
 const BLOOD = "#B3121B";
 /** Обычный красный кирпич: тело, тёмная кромка, светлая грань сверху; крыша — темнее. */
 const BRK = { body: "#B5532F", edge: "#6E2C18", lite: "#D9825A", roof: "#8C3A22", roofEdge: "#57210F", print: "#5c0b10" };
+const BRICK_HELD = <rect x={-22} y={-12} width={44} height={20} rx={2} fill={BRK.body} stroke={BRK.edge} strokeWidth={2.2} />;
 /** Плавный переход между состояниями лица. */
 const mixEmo = (a: Emo, b: Emo, k: number): Emo => {
   const out: Emo = {};
@@ -398,67 +399,135 @@ const Obsession: React.FC<LaneProps> = ({ f }) => {
   );
 };
 
-/* ───────── MOTIVATION: кресло и телефон ───────── */
-const T_WALK = s(1.7), T_SIT = Math.max(tDay(2.6), s(2.6)), T_PH = T_SIT + s(0.6), T_DROP = tDay(25), T_SLEEP = tDay(25.6);
-const G0 = Math.round(tDay(15)), G1 = G0 + s(2.6); // укол вины: опускает телефон, смотрит в пустоту, вздыхает — и снова в ленту
+/* ───────── MOTIVATION: живёт на эмоциях — стартует с огнём, выдыхается, «подзаряжается» роликами и бросает снова ───────── */
+const MX = 330, CX = 100, COUCH_X = 40; // рабочее место, где сидит, кресло
+const MSL: Slot[] = [
+  ...Array.from({ length: 6 }, (_, k) => ({ x: 560 + k * 44, y: G - BH, w: 44, roof: false })),
+  ...Array.from({ length: 5 }, (_, k) => ({ x: 582 + k * 44, y: G - 2 * BH, w: 44, roof: false })),
+];
+const MB = (() => {
+  const st: number[] = [], per: number[] = [];
+  const add = (t0: number, n: number, iv: number) => { let t = t0; for (let i = 0; i < n; i++) { st.push(t); per.push(iv * FPS); t += iv * FPS; } return t; };
+  const q1 = add(add(s(0.6), 5, 0.38), 2, 0.8); // заряд 1: 5 с огнём, 2 вяло
+  const spike = s(8.6), run1 = spike + s(1.2);
+  const q2 = add(add(run1, 3, 0.38), 1, 0.9); // заряд 2: 3 с огнём, 1 вяло
+  return { st, per, q1, spike, run1, q2 };
+})();
+const Q1 = MB.q1, W1A = Q1 + s(0.7), W1B = W1A + s(1.0), PH1 = W1B + s(0.5);
+const SPIKE = MB.spike, RUN0 = SPIKE + s(0.6), RUN1 = MB.run1;
+const Q2 = MB.q2, W2A = Q2 + s(0.7), W2B = W2A + s(1.0), PH2 = W2B + s(0.5);
+const G0 = PH2 + s(0.8), G1 = G0 + s(2.6); // укол вины на кресле
+const T_DROP = tDay(25), T_SLEEP = tDay(25.6);
+const FAST = (i: number) => MB.per[i] < 0.5 * FPS;
+const MREL = MB.st.map((t, i) => t + (FAST(i) ? 0.4 : 0.45) * MB.per[i]);
+const MFLY = MB.per.map((p) => Math.max(6, 0.3 * p));
+const MLAND = MREL.map((r, i) => r + MFLY[i]);
+const READY_M: Pose = { lean: -2, head: -8, aF: [22, 34], aB: [-12, 26], lF: [10, 10], lB: [-10, 8] }; // заведён
+const READY_S: Pose = { lean: 12, head: 16, aF: [4, 8], aB: [-4, 8], lF: [5, 2], lB: [-5, 2] }; // скучно
+const THROW_M: K[] = [[0, READY_M], [0.12, PICK], [0.25, COCK], [0.4, RELEASE], [0.62, FOLLOW], [1, READY_M]];
+const THROW_S: K[] = [[0, READY_S], [0.14, PICK], [0.3, { ...COCK, aF: [165, 60], lean: -4 }], [0.45, { ...RELEASE, aF: [100, 12], lean: 8 }], [0.68, READY_S], [1, READY_S]];
+const BORED: Pose = { lean: 8, head: 22, aF: [-4, 6], aB: [-8, 6], lF: [4, 2], lB: [-4, 2] };
 const SLEEP2: Pose = { ...P.sitSleep, lean: -18, head: -24 };
 const GUILT: Pose = { ...P.sit, lean: -8, head: -6, aF: [34, 70], aB: [22, 40] };
 const SIGH: Pose = { ...P.sit, lean: -17, head: 14, aF: [28, 58], aB: [20, 36] };
+const PHONE_CYC: Pose[] = [P.sitPhone, { ...P.sitPhone, aF: [42, 97], head: 18 }, P.sitPhone, { ...P.sitPhone, aF: [44, 99], head: 13 }];
+const MRH = handPos(RELEASE, MX, onGround(RELEASE, G));
+/** Телефон: мотивационные ролики — «огонёк» и бегущая лента. */
 const Phone2: React.FC<{ on: number; f: number }> = ({ on, f }) => (
   <g>
-    <rect x={-10} y={-38} width={20} height={34} rx={4} fill="#0f1622" stroke="#9fb4c7" strokeWidth={2} />
-    <rect x={-7} y={-35} width={14} height={28} rx={2} fill="#60A5FA" opacity={0.15 + 0.85 * on} />
-    {on > 0.1 && [0, 1, 2, 3].map((k) => <rect key={k} x={-5} y={-10 - ((k * 7 + f * 1.6) % 24)} width={10} height={3} rx={1} fill="#eaf3ff" opacity={0.85 * on} />)}
+    <rect x={-10} y={-38} width={20} height={34} rx={4} fill="#0f1622" stroke="#64748b" strokeWidth={2} />
+    <rect x={-7} y={-35} width={14} height={28} rx={2} fill="#1d4ed8" opacity={0.2 + 0.8 * on} />
+    {on > 0.1 && <path d="M 0 -31 q 5 6 2 10 q 3 -1 3 -4 q 4 5 -1 9 q -7 2 -8 -5 q 0 -5 4 -10 Z" fill="#F97316" opacity={on} />}
+    {on > 0.1 && [0, 1].map((k) => <rect key={k} x={-5} y={-12 + k * 4 - ((f * 1.2) % 4)} width={10} height={2} rx={1} fill="#eaf3ff" opacity={0.8 * on} />)}
   </g>
 );
+const couch = (f: number, sit: number) =>
+  f < sit + s(0.5) ? track(f, [[sit, P.stand], [sit + 10, P.sit], [sit + s(0.5), P.sitPhone]]) : cycle(f, PHONE_CYC, 22);
 const motAt = (f: number): Pose => {
-  if (f < T_WALK) return track(f, [[0, P.lookUp], [s(1.3), P.lookUp], [T_WALK, P.stand]]);
-  if (f < T_SIT) return cycle(f, WALK, 16);
-  if (f < T_PH) return track(f, [[T_SIT, P.stand], [T_SIT + s(0.4), P.sit], [T_PH, P.sitPhone]]);
+  const i = idxAt(MB.st, f);
+  if (i < 0) return READY_M;
+  if (f < MB.st[i] + MB.per[i]) return seg((f - MB.st[i]) / MB.per[i], FAST(i) ? THROW_M : THROW_S);
+  if (f < W1A) return track(f, [[Q1, READY_S], [Q1 + 8, BORED]]);
+  if (f < W1B) return cycle(f, WALK, 16);
+  if (f < SPIKE) return couch(f, W1B);
+  if (f < RUN0) return track(f, [[SPIKE, P.sitPhone], [SPIKE + 6, P.stand], [SPIKE + 11, P.cheer], [RUN0, P.cheer]]);
+  if (f < RUN1) return cycle(f, RUN, 12);
+  if (f < W2A) return track(f, [[Q2, READY_S], [Q2 + 8, BORED]]);
+  if (f < W2B) return cycle(f, WALK, 18);
   if (f >= G0 && f < G1) return track(f, [[G0, P.sitPhone], [G0 + s(0.5), GUILT], [G0 + s(1.1), GUILT], [G0 + s(1.7), SIGH], [G1 - s(0.3), SIGH], [G1, P.sitPhone]]);
-  if (f < T_DROP) return cycle(f, [P.sitPhone, { ...P.sitPhone, aF: [42, 97], head: 18 }, P.sitPhone, { ...P.sitPhone, aF: [44, 99], head: 13 }], 22);
+  if (f < T_DROP) return couch(f, W2B);
   if (f < T_SLEEP) return track(f, [[T_DROP, P.sitPhone], [T_DROP + 6, { ...P.sitPhone, aF: [30, 60] }], [T_SLEEP, P.sitSleep]]);
   return cycle(f, [P.sitSleep, SLEEP2], 50);
 };
-const motEmo = (f: number): Emo => {
-  const k = prog(f, T_PH, tDay(14));
-  return emoAt(f, [
-    [0, { wide: 0.5, brow: 0.45, mouth: 0.8, lid: 0 }], // «начну, когда почувствую» — восторг
-    [T_PH, { lid: 0.25 + 0.25 * k, mouth: lerp(0.45, -0.1, k), brow: lerp(0.2, -0.3, k), look: -1 }], // лента: дофамин гаснет
-    [G0 + s(0.4), { lid: 0.2, brow: -0.9, mouth: -0.6, look: 0.4, bags: 0.3 }], // вина
-    [G0 + s(1.6), { lid: 0.55, brow: -0.8, mouth: -0.7, open: 0.4, bags: 0.4 }], // вздох
-    [G1, { lid: 0.5, brow: -0.5, mouth: -0.3, look: -1, bags: 0.45 }], // бегство в ленту
-    [T_DROP + 6, { lid: 1, brow: -0.4, mouth: -0.35, bags: 0.45 }],
-  ], 8);
+const motX = (f: number) => {
+  if (f >= W1A && f < W1B) return { x: lerp(MX, CX, (f - W1A) / (W1B - W1A)), face: -1 };
+  if (f >= W1B && f < RUN0) return { x: CX, face: 1 };
+  if (f >= RUN0 && f < RUN1) return { x: lerp(CX, MX, (f - RUN0) / (RUN1 - RUN0)), face: 1 };
+  if (f >= W2A && f < W2B) return { x: lerp(MX, CX, (f - W2A) / (W2B - W2A)), face: -1 };
+  if (f >= W2B) return { x: CX, face: 1 };
+  return { x: MX, face: 1 };
 };
+const motEmo = (f: number): Emo => emoAt(f, [
+  [0, { wide: 0.6, brow: 0.5, mouth: 0.85, lid: 0 }], // «чувствую — летим!»
+  [MB.st[5], { lid: 0.35, brow: -0.1, mouth: -0.25 }], // ряд надоел
+  [Q1 + 4, { lid: 0.45, brow: -0.3, mouth: -0.45 }], // «скучно»
+  [PH1, { lid: 0.25, brow: 0.1, mouth: 0.35, look: -1 }], // ролики: дофамин
+  [SPIKE + 4, { wide: 0.7, brow: 0.6, mouth: 0.8, lid: 0 }], // новый заряд
+  [MB.st[10], { lid: 0.35, brow: -0.2, mouth: -0.3 }],
+  [Q2 + 4, { lid: 0.45, brow: -0.45, mouth: -0.5 }],
+  [PH2, { lid: 0.35, brow: -0.1, mouth: 0.1, look: -1, bags: 0.25 }],
+  [G0 + s(0.4), { lid: 0.2, brow: -0.9, mouth: -0.6, look: 0.4, bags: 0.3 }], // вина
+  [G0 + s(1.6), { lid: 0.55, brow: -0.8, mouth: -0.7, open: 0.4, bags: 0.4 }], // вздох
+  [G1, { lid: 0.5, brow: -0.5, mouth: -0.3, look: -1, bags: 0.45 }], // снова в ленту
+  [T_DROP + 6, { lid: 1, brow: -0.4, mouth: -0.35, bags: 0.45 }],
+], 8);
 const Motivation: React.FC<LaneProps> = ({ f }) => {
-  const face = f >= T_WALK && f < T_SIT ? -1 : 1;
-  const x = f < T_WALK ? 470 : f < T_SIT ? lerp(470, 240, (f - T_WALK) / (T_SIT - T_WALK)) : 240;
+  const { x, face } = motX(f);
   const pose = drag(motAt, f);
   const y = onGround(pose, G);
-  const inHand = f >= T_PH - 4 && f < T_DROP + 6;
+  const i = idxAt(MB.st, f), inThrow = i >= 0 && f < MB.st[i] + MB.per[i];
+  const u = inThrow ? (f - MB.st[i]) / MB.per[i] : -1;
+  const brickIn = inThrow && u >= (FAST(i) ? 0.12 : 0.14) && u < (FAST(i) ? 0.4 : 0.45);
+  const phoneIn = (f >= PH1 - 4 && f < SPIKE + 4) || (f >= PH2 - 4 && f < T_DROP + 6);
   const on = f < T_DROP ? 1 : 1 - prog(f, T_DROP + 4, T_DROP + 14);
-  const hp = handPos(pose, x, y, face);
   const fall = prog(f, T_DROP + 6, T_DROP + 14);
-  const h0 = handPos(P.sitPhone, 240, onGround(P.sitPhone, G));
+  const h0 = handPos(P.sitPhone, CX, onGround(P.sitPhone, G));
   return (
     <>
       <LaneBg /><ShadowDefs /><Dust f={f} seed="m1d" />
       <Floor />
-      <CShadow x={236} w={150} /><CShadow x={x} w={70} op={0.3} />
-      <Couch x={180} />
-      <Stick x={x} y={y} pose={pose} face={face} rim={f >= T_PH && on > 0.2 ? "#60A5FA" : undefined} rimDir={1} emo={motEmo(f)}
-        holdF={inHand && f < T_DROP + 6 ? { node: <Phone2 on={on} f={f} />, level: true } : undefined} />
+      <CShadow x={COUCH_X + 56} w={150} /><CShadow x={x} w={70} op={0.3} /><CShadow x={680} w={300} op={0.25} />
+      <Couch x={COUCH_X} />
+      <BrickR sl={{ x: 192, y: G - BH, w: 44, roof: false }} rim="" /><BrickR sl={{ x: 236, y: G - BH, w: 44, roof: false }} rim="" />
+      <BrickR sl={{ x: 214, y: G - 2 * BH, w: 44, roof: false }} rim="" />
+      {MSL.map((sl, k) => {
+        if (f < MLAND[k]) return null;
+        const age = f - MLAND[k], sp = spring({ frame: age, fps: FPS, config: { damping: 14, stiffness: 260 } });
+        return <BrickR key={k} sl={sl} rim="" sx={age < 8 ? lerp(1.12, 1, sp) : 1} sy={age < 8 ? lerp(0.82, 1, sp) : 1} />;
+      })}
+      {MSL.map((sl, k) => {
+        const age = f - MLAND[k];
+        return age >= 0 && age < 14 ? <Sparks key={k} k={k + 200} x={sl.x + sl.w / 2} y={sl.y + BH - 4} age={age} /> : null;
+      })}
+      <Stick x={x} y={y} pose={pose} face={face} emo={motEmo(f)}
+        holdF={brickIn ? { node: BRICK_HELD, level: true } : phoneIn ? { node: <Phone2 on={on} f={f} />, level: true } : undefined} />
+      {MSL.map((sl, k) => {
+        if (f < MREL[k] || f >= MLAND[k]) return null;
+        const ex = sl.x + sl.w / 2, ey = sl.y + BH / 2, h = 60 + 0.12 * Math.abs(ex - MRH.x), t = (f - MREL[k]) / MFLY[k];
+        return <FlyBrick key={k} x={lerp(MRH.x, ex, t)} y={lerp(MRH.y, ey, t) - 4 * h * t * (1 - t)} w={44} a={180 * t} />;
+      })}
       {f >= T_DROP + 6 && (
-        <g transform={`translate(${lerp(h0.x, 300, fall)} ${lerp(h0.y - 20, G - 4, fall * fall)}) rotate(${100 * fall})`}><Phone2 on={0} f={f} /></g>
+        <g transform={`translate(${lerp(h0.x, CX + 60, fall)} ${lerp(h0.y - 20, G - 4, fall * fall)}) rotate(${100 * fall})`}><Phone2 on={0} f={f} /></g>
       )}
       <rect x={-400} y={-1600} width={1880} height={2100} fill="#1e293b" opacity={0.14 * prog(f, T_DROP + 6, T_DROP + 20)} />
-      <Zzz f={f} a={tDay(26)} x={262} y={150} />
-      <Say f={f} a={s(0.3)} b={s(1.9)} x={470} y={112} text="I'LL START WHEN I *FEEL* IT." />
-      <Say f={f} a={s(5)} b={s(7.2)} x={250} y={142} text="*TOMORROW.*" />
-      <Say f={f} a={s(9.5)} b={s(11.8)} x={250} y={142} text="I NEED MORE *MOTIVATION.*" />
-      <Say f={f} a={G0 + s(0.5)} b={G0 + s(2.3)} x={270} y={142} text="WHAT'S WRONG WITH *ME?*" />
-      <Say f={f} a={G1 + s(0.3)} b={G1 + s(2.4)} x={250} y={142} text="JUST ONE MORE *VIDEO.*" />
+      <Zzz f={f} a={tDay(26)} x={CX + 22} y={150} />
+      <Say f={f} a={s(0.2)} b={s(2.2)} x={MX + 40} y={112} text="I FEEL IT! *LET'S GO!*" />
+      <Say f={f} a={Q1 - 4} b={Q1 + s(1.6)} x={MX} y={112} text="UGH. *BORING.*" />
+      <Say f={f} a={PH1 + s(0.4)} b={SPIKE - 4} x={CX + 200} y={142} text="I NEED MORE *MOTIVATION.*" />
+      <Say f={f} a={SPIKE} b={RUN1 + s(0.6)} x={MX} y={112} text="OKAY! *FOR REAL THIS TIME!*" />
+      <Say f={f} a={Q2 - 4} b={Q2 + s(1.8)} x={MX} y={112} text="...*TOMORROW.*" />
+      <Say f={f} a={G0 + s(0.5)} b={G0 + s(2.3)} x={CX + 200} y={142} text="WHAT'S WRONG WITH *ME?*" />
+      <Say f={f} a={G1 + s(0.2)} b={T_DROP - 4} x={CX + 200} y={142} text="JUST ONE MORE *VIDEO.*" />
     </>
   );
 };
@@ -472,26 +541,27 @@ const SFX: Cue[] = [
   ["real_amb_night.wav", 0, 0.6, MS_FRAMES],
   ...LAND.map((l, k): Cue | null => (k < 20 || (k - 20) % 3 === 0 || k === NB - 1 ? [BRS(k), l, k === NB - 1 ? 0.8 : k < 20 ? 0.65 : 0.45, 20] : null)).filter((c): c is Cue => !!c),
   ...OLAND.map((l, k): Cue | null => (k % 3 === 1 ? [BRS(k + 1), l, 0.18, 18] : null)).filter((c): c is Cue => !!c),
+  ...MLAND.map((l, k): Cue => [BRS(k + 2), l, FAST(k) ? 0.3 : 0.22, 18]),
   ["real_tower_collapse.wav", T_COL + 3, 0.75, s(3.2)],
-  ...[tDay(4), tDay(9), G1 + s(0.2)].map((t): Cue => ["real_phone_buzz.wav", t, 0.16, s(0.8)]),
+  ...[PH1 + s(0.3), PH2 + s(0.3), G1 + s(0.2)].map((t): Cue => ["real_phone_buzz.wav", t, 0.16, s(0.8)]),
   ["real_phone_drop.wav", T_DROP + 13, 0.5, s(1)],
   ["real_light_on.wav", TWIN - 1, 0.5, s(0.7)],
   ["real_stamp.wav", TWIN + 8, 0.7, s(1)],
 ];
 
 export const EP01: Episode = {
-  title: "WHO NEVER ^STARTS?^",
+  title: "WHO ACTUALLY ^FINISHES?^",
   lanes: [Motivation, Obsession, Discipline],
   winner: 2,
   tWin: TWIN,
   focusX: 640,
-  stamps: ["NEVER STARTED", `BURNED OUT ON DAY ${Math.floor(dayF(T_COL))}`, null],
-  quote: "MOTIVATION *WAITS.* | OBSESSION *BURNS OUT.* | DISCIPLINE ^BUILDS.^",
-  motto: ["WAITS TO FEEL READY", "CAN'T STOP · NEEDS MORE", "TIRED · SHOWS UP ANYWAY"],
+  stamps: [`QUIT ON DAY ${Math.floor(dayF(Q2))}`, `BURNED OUT ON DAY ${Math.floor(dayF(T_COL))}`, null],
+  quote: "MOTIVATION *FADES.* | OBSESSION *BURNS OUT.* | DISCIPLINE ^BUILDS.^",
+  motto: ["RUNS ON FEELINGS", "CAN'T STOP · NEEDS MORE", "TIRED · SHOWS UP ANYWAY"],
   corner: (_i, f) => `DAY ${clamp(Math.floor(dayF(f)), 1, 30)}`,
   ep: "EP 01",
   theme: "day",
-  progress: (i, f) => (i === 0 ? 0 : i === 1 ? (f < T_COL + TP ? OLAND.filter((l) => f >= l).length : f >= T_PLACE ? 1 : 0) / NB : LAND.filter((l) => f >= l).length / NB),
+  progress: (i, f) => (i === 0 ? MLAND.filter((l) => f >= l).length / NB : i === 1 ? (f < T_COL + TP ? OLAND.filter((l) => f >= l).length : f >= T_PLACE ? 1 : 0) / NB : LAND.filter((l) => f >= l).length / NB),
   score: [0, 0, 1],
   sfx: SFX,
 };
