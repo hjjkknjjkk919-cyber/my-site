@@ -4,7 +4,7 @@
  * Дни 5–7 — гринд, счётчик $ растёт; 23:59 — $1,010. Папа роняет кружку. Цитата + вопрос.
  * 60 fps; сюжетное время в секундах (ts) через варп слоумо; мир — в своих координатах, камера = translate·rotate·scale. */
 import React from "react";
-import { AbsoluteFill, random, spring, useCurrentFrame } from "remotion";
+import { AbsoluteFill, Audio, Sequence, random, spring, staticFile, useCurrentFrame } from "remotion";
 import { C, Emo, FONT, P, Pose, R, RUN, Stick, WALK, Wear, clamp, cycle, handPos, lerp, mix, mixHex, onGround, parse, track } from "../mindset/kit";
 import { CAST, NameTag, VT, ekeys, lkeys, makeWarp, sm } from "./core";
 
@@ -587,6 +587,44 @@ const Overlay: React.FC<{ ts: number; heroHead: { x: number; y: number }; dadHea
   );
 };
 
+/* ───────── звук ───────── */
+// [сюжетная секунда, файл (mindset/… или minds/…), громкость, длительность в сюжетных секундах]
+const SFX: [number, string, number, number][] = [
+  [0.0, "minds/dad_laugh.mp3", 0.75, 2.2], [2.18, "minds/impact.mp3", 0.9, 1.5], [2.95, "minds/door_slam.mp3", 0.75, 1.0],
+  [3.15, "mindset/real_run_steps.wav", 0.55, 0.65], [3.98, "minds/jump_chair.mp3", 0.7, 0.8], [4.18, "mindset/crack.mp3", 0.6, 0.5],
+  [4.45, "minds/typing_fast.mp3", 0.55, 3.25], [8.3, "minds/typing_fast.mp3", 0.35, 0.8], [9.15, "mindset/sfx_phone_chime.wav", 0.6, 1.0],
+  [10.85, "minds/desk_slam.mp3", 1.0, 1.2], [12.6, "minds/rain_window.mp3", 0.3, 9.9], [12.6, "minds/typing_fast.mp3", 0.6, 2.0],
+  [12.85, "minds/error_beep.mp3", 0.5, 0.6], [13.2, "minds/error_beep.mp3", 0.5, 0.6], [13.55, "minds/error_beep.mp3", 0.55, 0.6],
+  [13.9, "minds/error_beep.mp3", 0.55, 0.6], [14.15, "minds/error_beep.mp3", 0.6, 0.6], [14.35, "minds/error_beep.mp3", 0.65, 0.6],
+  [15.15, "minds/whoosh.mp3", 0.8, 0.6], [15.5, "minds/kb_smash.mp3", 1.0, 1.8], [16.7, "mindset/real_phone_buzz.wav", 0.7, 1.0],
+  [19.03, "mindset/real_land.wav", 0.25, 0.5], [19.6, "minds/body_slide.mp3", 0.7, 1.6], [20.45, "mindset/real_phone_drop.wav", 0.45, 0.8],
+  [20.95, "mindset/sfx_sigh.wav", 0.6, 1.6], [22.15, "mindset/real_phone_buzz.wav", 0.6, 1.0], [24.45, "minds/whoosh.mp3", 0.3, 0.6],
+  [25.0, "minds/impact.mp3", 0.8, 1.5], [25.45, "minds/impact.mp3", 1.0, 1.5], [25.45, "minds/typing_fast.mp3", 0.55, 1.75],
+  [28.0, "minds/kaching.mp3", 0.8, 1.0], [28.4, "mindset/real_land.wav", 0.45, 0.5], [28.85, "minds/can_gulp.mp3", 0.8, 1.5],
+  [29.35, "minds/typing_fast.mp3", 0.55, 3.25], [29.45, "minds/kaching.mp3", 0.7, 1.0], [29.95, "minds/kaching.mp3", 0.7, 1.0],
+  [30.5, "minds/kaching.mp3", 0.7, 1.0], [31.6, "minds/kaching.mp3", 0.7, 1.0], [32.2, "minds/kaching.mp3", 0.75, 1.0],
+  [32.6, "minds/clock_tick.mp3", 0.6, 0.82], [33.42, "minds/kaching.mp3", 1.0, 1.0], [33.42, "minds/impact.mp3", 0.8, 1.5],
+  [33.86, "minds/chair_fall.mp3", 0.8, 1.2], [34.25, "mindset/real_land.wav", 0.45, 0.5], [34.75, "mindset/real_land.wav", 0.4, 0.5],
+  [34.95, "minds/door_creak.mp3", 0.7, 1.0], [36.1, "minds/mug_shatter.mp3", 0.9, 1.2],
+  ...DAYS.map(([t]) => [t, "minds/whoosh.mp3", 0.45, 0.6] as [number, string, number, number]),
+  [37.0, "minds/impact.mp3", 0.45, 1.5], [37.9, "minds/impact.mp3", 0.45, 1.5], [39.3, "minds/impact.mp3", 0.5, 1.5],
+];
+const rf = (s: number) => Math.round(W.real(T(s)) * VT);
+/** Музыка: громкость по реальному кадру — приглушение на «COME ON…» перед последним платежом. */
+const musicVol = (f: number) => {
+  const a = rf(32.6), b = rf(33.42);
+  return 0.5 * (f > a && f < b ? lerp(1, 0.35, clamp((f - a) / 20, 0, 1)) : 1);
+};
+const Sound: React.FC = () => (
+  <>
+    <Audio src={staticFile("audio/minds/ep01_music.wav")} volume={musicVol} />
+    {SFX.map(([t, file, vol, dur], i) => {
+      const a = rf(t), d = Math.max(1, rf(t + dur) - a);
+      return <Sequence key={i} from={a} durationInFrames={d}><Audio src={staticFile(`sfx/${file}`)} volume={vol} /></Sequence>;
+    })}
+  </>
+);
+
 /* ───────── кадр ───────── */
 export const Minds01: React.FC = () => {
   const frame = useCurrentFrame();
@@ -643,6 +681,7 @@ export const Minds01: React.FC = () => {
         {gflash > 0 && <rect x={0} y={0} width={1080} height={1920} fill={C.gold} opacity={gflash} />}
         <Overlay ts={ts} heroHead={pj(hHead)} dadHead={pj(dHead)} />
       </svg>
+      <Sound />
     </AbsoluteFill>
   );
 };
