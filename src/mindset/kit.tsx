@@ -189,13 +189,23 @@ const Leg: React.FC<{ l: Limb; ps: Pass; op: number }> = ({ l, ps, op }) => (
 );
 
 /** Фирменная вещь героя дорожки: MOTIVATION — кепка, OBSESSION — повязка с хвостами, DISCIPLINE — капюшон. */
-export type Wear = "cap" | "band" | "hood" | null;
+export type Wear = "cap" | "band" | "hood" | "glasses" | "spikes" | null;
 export const WearCtx = createContext<Wear>(null);
 const HC = -R.TO - R.NK - R.HR + 2; // центр головы
 const Gear: React.FC<{ w: Wear; back: boolean }> = ({ w, back }) => {
   if (w === "hood" && back) return <path d={`M 12 ${HC - 26} A 30 30 0 1 0 8 ${HC + 26} L 2 ${HC + 18} A 22 22 0 0 1 4 ${HC - 20} Z`} fill="#2c3a49" stroke={C.steel} strokeWidth={4} strokeLinejoin="round" />;
   if (w === "band" && back) return <path d={`M -18 ${HC - 8} Q -40 ${HC - 6} -52 ${HC + 6} M -18 ${HC - 6} Q -36 ${HC + 4} -44 ${HC + 18}`} fill="none" stroke={C.red} strokeWidth={6} strokeLinecap="round" />;
   if (w === "band" && !back) return <path d={`M -21 ${HC - 6} Q 0 ${HC - 13} 21 ${HC - 8}`} fill="none" stroke={C.red} strokeWidth={8} strokeLinecap="round" />;
+  if (w === "glasses" && !back) return ( // OVERTHINKER: круглые очки
+    <g fill="rgba(200,190,255,0.16)" stroke="#A78BFA" strokeWidth={2.4}>
+      <circle cx={3.6} cy={HC} r={5.6} /><circle cx={14.6} cy={HC} r={5.6} />
+      <path d={`M 9.2 ${HC - 0.6} L 9 ${HC - 0.6} M -2 ${HC - 1} L -19 ${HC - 4}`} fill="none" strokeLinecap="round" />
+    </g>
+  );
+  if (w === "spikes" && back) return ( // SPITE: колючие волосы назад-вверх
+    <path d={`M -21 ${HC - 6} L -36 ${HC - 22} L -16 ${HC - 15} L -22 ${HC - 36} L -4 ${HC - 21} L 0 ${HC - 40} L 8 ${HC - 21} L 18 ${HC - 33} L 17 ${HC - 15} Z`}
+      fill="#4ADE80" stroke="#14532d" strokeWidth={2.5} strokeLinejoin="round" />
+  );
   if (w === "cap" && !back) return (
     <g fill={C.gold} stroke="#7a4f0e" strokeWidth={2.5} strokeLinejoin="round">
       <path d={`M -23 ${HC - 2} A 23 23 0 0 1 23 ${HC - 4} Z`} />
@@ -275,9 +285,9 @@ const Bones: React.FC<{ pose: Pose; ps: Pass; wear: Wear; holdF?: Hold; holdB?: 
  * в покадровом рендере Chrome теряет части тела (на стоп-кадре всё на месте, в видео — пропадают голова и руки). */
 export const Stick: React.FC<{
   x: number; y: number; pose: Pose; face?: number; rot?: number; sc?: number; color?: string; glow?: number; opacity?: number;
-  holdF?: Hold; holdB?: Hold; rim?: string; rimDir?: number; live?: number; liveSpeed?: number; emo?: Emo;
-}> = ({ x, y, pose: base, face = 1, rot = 0, sc = 0.85, color: colorIn, glow: glowIn = 1, opacity = 1, holdF, holdB, rim: rimIn, rimDir = 1, live = 1, liveSpeed = 1, emo }) => {
-  const wear = useContext(WearCtx), fr = useCurrentFrame(), uid = `fc${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
+  holdF?: Hold; holdB?: Hold; rim?: string; rimDir?: number; live?: number; liveSpeed?: number; emo?: Emo; t?: number; wear?: Wear;
+}> = ({ x, y, pose: base, face = 1, rot = 0, sc = 0.85, color: colorIn, glow: glowIn = 1, opacity = 1, holdF, holdB, rim: rimIn, rimDir = 1, live = 1, liveSpeed = 1, emo, t, wear: wearIn }) => {
+  const wearCtx = useContext(WearCtx), cf = useCurrentFrame(), fr = t ?? cf, wear = wearIn ?? wearCtx, uid = `fc${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   const day = useTheme() === "day"; // днём: чёрный стикмен без свечения и контрового
   const color = colorIn ?? (day ? DAY.ink : C.white), glow = day ? 0 : glowIn, rim = day ? undefined : rimIn;
   let pose = live > 0 ? alive(base, fr, `${wear ?? "x"}`, live, liveSpeed) : base;
@@ -289,12 +299,8 @@ export const Stick: React.FC<{
   const gc = rim ?? color;
   return (
     <g opacity={opacity} transform={`translate(${x} ${y}) rotate(${rot}) scale(${face * sc} ${sc})`}>
-      {glow > 0 && ( /* небольшое белое мягкое свечение вокруг всего стикмена */
-        <>
-          <defs><filter id={`${uid}w`} x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation={7} /></filter></defs>
-          <g filter={`url(#${uid}w)`}><Bones pose={pose} wear={wear} ps={{ color: "#ffffff", sw: R.SW + 10, op: 0.42 * Math.min(glow, 1), main: false }} /></g>
-        </>
-      )}
+      {glow > 0 && <Bones pose={pose} wear={wear} ps={{ color: "#ffffff", sw: R.SW + 24, op: 0.035 * Math.min(glow, 1), main: false }} />}
+      {glow > 0 && <Bones pose={pose} wear={wear} ps={{ color: "#ffffff", sw: R.SW + 12, op: 0.07 * Math.min(glow, 1), main: false }} />}
       {glow > 0 && <Bones pose={pose} wear={wear} ps={{ color: gc, sw: R.SW + 16 * glow, op: 0.07, main: false }} />}
       {glow > 0 && <Bones pose={pose} wear={wear} ps={{ color: gc, sw: R.SW + 7 * glow, op: 0.16, main: false }} />}
       {rim && <g transform={`translate(${2 * rimDir} -1.5)`}><Bones pose={pose} wear={wear} ps={{ color: rim, sw: R.SW, op: 0.95, main: false }} /></g>}

@@ -1,4 +1,5 @@
 import { Composition, Still } from "remotion";
+import { MINDS01_FRAMES, Minds01 } from "./minds/ep01";
 import { Main, TOTAL_FRAMES } from "./Main";
 import { Survival, SURVIVAL_FRAMES } from "./survival/Survival";
 import { ForestTest, FOREST_FRAMES } from "./forest/ForestTest";
@@ -56,6 +57,7 @@ export const Root = () => (
     <Composition id="MINDSET-01" component={Mindset01} width={1080} height={1920} fps={30} durationInFrames={MS_FRAMES} />
     <Composition id="MINDSET-02" component={Mindset02} width={1080} height={1920} fps={30} durationInFrames={MS_FRAMES} />
     <Composition id="MINDSET-03" component={Mindset03} width={1080} height={1920} fps={30} durationInFrames={MS_FRAMES} />
+    <Composition id="MINDS-01" component={Minds01} width={1080} height={1920} fps={60} durationInFrames={MINDS01_FRAMES} />
     <Composition id="MINDSET-06" component={Mindset06} width={1080} height={1920} fps={30} durationInFrames={MS_FRAMES} />
     <Composition id="MINDSET-10" component={Mindset10} width={1080} height={1920} fps={30} durationInFrames={MS_FRAMES} />
     <Composition id="SURVIVAL2-EN" component={Survival2EN} width={1080} height={1920} fps={30} durationInFrames={S2_FRAMES_EN} />
