@@ -267,7 +267,7 @@ const Face: React.FC<{ e: Emo; skin: string; wear: Wear; uid: string; fr: number
   );
 };
 /** Скелет одного прохода (свечение / контровой / основной). */
-const Bones: React.FC<{ pose: Pose; ps: Pass; wear: Wear; holdF?: Hold; holdB?: Hold; emo?: Emo; uid?: string; fr?: number; day?: boolean }> = ({ pose, ps, wear, holdF, holdB, emo, uid = "x", fr = 0, day }) => (
+const Bones: React.FC<{ pose: Pose; ps: Pass; wear: Wear; holdF?: Hold; holdB?: Hold; emo?: Emo; uid?: string; fr?: number; day?: boolean; faceless?: boolean; gr?: number }> = ({ pose, ps, wear, holdF, holdB, emo, uid = "x", fr = 0, day, faceless, gr = 0 }) => (
   <g opacity={ps.op}>
     <Leg l={pose.lB} ps={ps} op={0.72} />
     <g transform={`rotate(${pose.lean})`}>
@@ -275,10 +275,10 @@ const Bones: React.FC<{ pose: Pose; ps: Pass; wear: Wear; holdF?: Hold; holdB?: 
       <line x1={0} y1={4} x2={0} y2={-R.TO} stroke={ps.color} strokeWidth={ps.sw + 1} strokeLinecap="round" />
       <g transform={`rotate(${pose.head} 0 ${-R.TO})`}>
         <line x1={0} y1={-R.TO + 6} x2={0} y2={-R.TO - R.NK} stroke={ps.color} strokeWidth={ps.sw} strokeLinecap="round" />
-        {ps.main && <Gear w={wear} back />}
+        {ps.main && <g transform={gr ? `rotate(${gr} 0 ${HC})` : undefined}><Gear w={wear} back /></g>}
         <circle cx={0} cy={HC} r={R.HR + (ps.sw - R.SW) / 2} fill={ps.color} />
-        {ps.main && <Gear w={wear} back={false} />}
-        {ps.main && emo && <Face e={emo} skin={ps.color} wear={wear} uid={uid} fr={fr} day={day} />}
+        {ps.main && <g transform={gr ? `rotate(${gr} 0 ${HC})` : undefined}><Gear w={wear} back={false} /></g>}
+        {ps.main && emo && !faceless && <Face e={emo} skin={ps.color} wear={wear} uid={uid} fr={fr} day={day} />}
       </g>
       <Arm l={pose.aF} lean={pose.lean} ps={ps} hold={holdF} op={1} blood={emo?.blood} fr={fr} />
     </g>
@@ -292,7 +292,8 @@ const Bones: React.FC<{ pose: Pose; ps: Pass; wear: Wear; holdF?: Hold; holdB?: 
 export const Stick: React.FC<{
   x: number; y: number; pose: Pose; face?: number; rot?: number; sc?: number; color?: string; glow?: number; opacity?: number;
   holdF?: Hold; holdB?: Hold; rim?: string; rimDir?: number; live?: number; liveSpeed?: number; emo?: Emo; t?: number; wear?: Wear;
-}> = ({ x, y, pose: base, face = 1, rot = 0, sc = 0.85, color: colorIn, glow: glowIn = 1, opacity = 1, holdF, holdB, rim: rimIn, rimDir = 1, live = 1, liveSpeed = 1, emo, t, wear: wearIn }) => {
+  faceless?: boolean; gearRot?: number; // безликий силуэт (5 MINDS): эмоция только телом; gearRot — сдвиг кепки при рывке
+}> = ({ x, y, pose: base, face = 1, rot = 0, sc = 0.85, color: colorIn, glow: glowIn = 1, opacity = 1, holdF, holdB, rim: rimIn, rimDir = 1, live = 1, liveSpeed = 1, emo, t, wear: wearIn, faceless, gearRot }) => {
   const wearCtx = useContext(WearCtx), cf = useCurrentFrame(), fr = t ?? cf, wear = wearIn ?? wearCtx, uid = `fc${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   const day = useTheme() === "day"; // днём: чёрный стикмен без свечения и контрового
   const color = colorIn ?? (day ? DAY.ink : C.white), glow = day ? 0 : glowIn, rim = day ? undefined : rimIn;
@@ -310,7 +311,7 @@ export const Stick: React.FC<{
       {glow > 0 && <Bones pose={pose} wear={wear} ps={{ color: gc, sw: R.SW + 16 * glow, op: 0.07, main: false }} />}
       {glow > 0 && <Bones pose={pose} wear={wear} ps={{ color: gc, sw: R.SW + 7 * glow, op: 0.16, main: false }} />}
       {rim && <g transform={`translate(${2 * rimDir} -1.5)`}><Bones pose={pose} wear={wear} ps={{ color: rim, sw: R.SW, op: 0.95, main: false }} /></g>}
-      <Bones pose={pose} wear={wear} holdF={holdF} holdB={holdB} emo={emo} uid={uid} fr={fr} day={day} ps={{ color, sw: R.SW, op: 1, main: true }} />
+      <Bones pose={pose} wear={wear} holdF={holdF} holdB={holdB} emo={emo} uid={uid} fr={fr} day={day} faceless={faceless} gr={gearRot} ps={{ color, sw: R.SW, op: 1, main: true }} />
     </g>
   );
 };
