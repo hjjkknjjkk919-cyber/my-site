@@ -18,7 +18,7 @@ const RECOIL: Pose = { lean: 12, head: 4, aF: [70, 40], aB: [58, 44], lF: [16, 1
 const RAISE: Pose = { lean: -10, head: -8, aF: [200, 40], aB: [186, 50], lF: [18, 8], lB: [-18, 14] };
 const STRIKE: Pose = { lean: 24, head: 10, aF: [100, 6], aB: [88, 16], lF: [24, 18], lB: [-20, 16] };
 const SWING: K[] = [[0, RECOIL], [0.38, RAISE], [IMPACT, STRIKE], [0.72, RECOIL], [1, RECOIL]];
-const RCH = handPos(STRIKE, 0, 0, 1, SC).x + 50 * SC; // от бедра до острия кирки в момент удара
+const RCH = handPos(STRIKE, 0, 0, 1, SC).x + 60 * SC; // от бедра до острия кирки в момент удара
 
 type Run = { n: number; iv: number; step: number } | { pause: number; tag: string };
 type Plan = { st: number[]; per: number[]; step: number[]; hit: number[]; pauses: { a: number; b: number; tag: string; after: number }[]; end: number };
@@ -54,11 +54,17 @@ const dayOf = (f: number) => clamp(1 + (29 * (f - s(0.5))) / (TWIN - s(0.5)), 1,
 const tDay = (d: number) => s(0.5) + ((d - 1) / 29) * (TWIN - s(0.5));
 
 /* ── мир: разрез земли, туннель, крепь, шахта, жила ── */
+/** Кирка: деревянная рукоять (от кисти по предплечью) + железный клюв поперёк на конце, острия загнуты к рукояти, проушина. */
+const PICK_K = 1.2; // кирка крупнее — читается на телефоне
 const Pick: React.FC<{ blood?: number }> = ({ blood = 0 }) => (
-  <g>
-    <line x1={0} y1={-10} x2={0} y2={56} stroke="#8a5a33" strokeWidth={6} strokeLinecap="round" />
-    <path d="M -26 48 Q 0 42 26 60" fill="none" stroke="#a7b3bf" strokeWidth={7} strokeLinecap="round" />
-    {blood > 0.2 && <path d="M -3.5 0 h 7 v 16 h -7 Z" fill={BLOOD} opacity={0.85 * blood} />}
+  <g transform={`scale(${PICK_K})`}>
+    <line x1={0} y1={-12} x2={0} y2={66} stroke="#3d2614" strokeWidth={10} strokeLinecap="round" />
+    <line x1={0} y1={-12} x2={0} y2={66} stroke="#9a6a3c" strokeWidth={6.5} strokeLinecap="round" />
+    <line x1={-1.4} y1={-8} x2={-1.4} y2={44} stroke="#c08a52" strokeWidth={1.6} strokeLinecap="round" opacity={0.7} />
+    <path d="M -34 47 Q -14 60 0 61 Q 14 60 34 47 Q 14 53 0 52 Q -14 53 -34 47 Z" fill="#7f8b97" stroke="#2c333b" strokeWidth={2.2} strokeLinejoin="round" />
+    <path d="M -27 50 Q -12 56 0 56.5 Q 12 56 27 50" fill="none" stroke="#c9d3dc" strokeWidth={1.6} strokeLinecap="round" opacity={0.8} />
+    <rect x={-6.5} y={48} width={13} height={15} rx={2.5} fill="#5d6873" stroke="#2c333b" strokeWidth={2} />
+    {blood > 0.2 && <path d="M -3.2 0 h 6.4 v 18 h -6.4 Z" fill={BLOOD} opacity={0.85 * blood} />}
   </g>
 );
 const Nugget: React.FC<{ x: number; y: number; r: number; k: number; op?: number }> = ({ x, y, r, k, op = 1 }) => (
