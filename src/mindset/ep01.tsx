@@ -8,11 +8,9 @@ import { random, spring } from "remotion";
 import { Burst, C, Dust, Emo, FPS, Floor, LaneBg, P, Pose, RUN, Say, Stick, WALK, Zzz, clamp, cycle, drag, handPos, lerp, mixHex, onGround, prog, s, track } from "./kit";
 import { Couch, G } from "./props";
 import { Episode, LaneProps, MS_FRAMES } from "./Mindset";
+import { BLOOD, CShadow, K, ShadowDefs, emoAt, idxAt, mixEmo, seg } from "./common";
 
 /* ───────── общее ───────── */
-type K = [number, Pose];
-/** Фаза цикла → поза по сплайну; хлёст броска — за счёт короткого отрезка COCK → RELEASE. */
-const seg = (u: number, keys: K[]): Pose => track(u, keys);
 /** Расписание циклов: nA по 0.85 с, nB по 0.5 с, nC с интервалом c0 → c1; gaps — пауза (с) после цикла i. */
 const sched = (t0: number, nA: number, nB: number, nC: number, c0: number, c1: number, gaps: Record<number, number> = {}) => {
   const st: number[] = [], per: number[] = [];
@@ -23,31 +21,9 @@ const sched = (t0: number, nA: number, nB: number, nC: number, c0: number, c1: n
   }
   return { st, per };
 };
-const BLOOD = "#B3121B";
 /** Обычный красный кирпич: тело, тёмная кромка, светлая грань сверху; крыша — темнее. */
 const BRK = { body: "#A64A2B", edge: "#5E2614", lite: "#D9825A", roof: "#7E341F", roofEdge: "#4C1C0C", print: "#5c0b10" }; // кирпичный цвет (ночь — чуть глуше)
 const BRICK_HELD = <rect x={-22} y={-12} width={44} height={20} rx={2} fill={BRK.body} stroke={BRK.edge} strokeWidth={2.2} />;
-/** Плавный переход между состояниями лица. */
-const mixEmo = (a: Emo, b: Emo, k: number): Emo => {
-  const out: Emo = {};
-  const keys = new Set([...Object.keys(a), ...Object.keys(b)]) as Set<keyof Emo>;
-  keys.forEach((q) => { out[q] = lerp(a[q] ?? (q === "lid" ? 0.08 : 0), b[q] ?? (q === "lid" ? 0.08 : 0), clamp(k, 0, 1)); });
-  return out;
-};
-/** Состояния по времени: [кадр, лицо] — между соседними плавно за fade кадров. */
-const emoAt = (f: number, keys: [number, Emo][], fade = 6): Emo => {
-  let k = 0;
-  for (let i = 0; i < keys.length; i++) if (f >= keys[i][0]) k = i;
-  if (k === 0 || f - keys[k][0] >= fade) return keys[k][1];
-  return mixEmo(keys[k - 1][1], keys[k][1], (f - keys[k][0]) / fade);
-};
-const idxAt = (st: number[], f: number) => { for (let k = st.length - 1; k >= 0; k--) if (f >= st[k]) return k; return -1; };
-const CShadow: React.FC<{ x: number; w: number; op?: number; y?: number }> = ({ x, w, op = 0.45, y = G }) => (
-  <ellipse cx={x} cy={y + 2} rx={w / 2} ry={Math.max(4, w * 0.08)} fill="url(#csh)" opacity={op} />
-);
-const ShadowDefs: React.FC = () => (
-  <defs><radialGradient id="csh"><stop offset="0" stopColor="#000" stopOpacity={1} /><stop offset="1" stopColor="#000" stopOpacity={0} /></radialGradient></defs>
-);
 
 /* ───────── DISCIPLINE: дом по одному кирпичу ───────── */
 const HX0 = 590, BH = 20, HXD = 360;

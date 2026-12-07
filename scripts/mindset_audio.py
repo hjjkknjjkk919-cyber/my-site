@@ -47,7 +47,7 @@ SFX = {
 }
 
 def post(path: str, body: dict, out: str) -> None:
-    if os.path.exists(out) and not os.environ.get("FORCE"):
+    if os.path.exists(out) and os.path.getsize(out) > 0 and not os.environ.get("FORCE"):
         return
     for k in range(4):
         try:
@@ -182,3 +182,61 @@ def foley2() -> None:
 
 if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "foley2":
     foley2()
+
+# ───────── EP 03 «WHO HITS GOLD FIRST?»: шахта, реальные фоли ─────────
+REAL3 = {
+    "amb_mine": ("quiet underground mine tunnel ambience at night, low distant rumble, slow water drips echoing, faint air draft, no voices, no music", 20.0),
+    "pick_dirt_0": ("realistic foley: one steel pickaxe strike into hard packed dirt and small stones, dull crunchy thud with a few falling pebbles, dry, close", 0.7),
+    "pick_dirt_1": ("single pickaxe hit into a clay and gravel wall in a tunnel, heavy crunch and crumbling soil, realistic, short", 0.7),
+    "pick_dirt_2": ("one iron pick chopping into rocky earth, solid thunk and trickling dirt, realistic foley recording, dry", 0.7),
+    "gold_break": ("a pickaxe breaks through rock into a hollow pocket, rocks crumble and small heavy metal nuggets tumble and clink onto stone, realistic, no music, no chimes", 2.5),
+    "pick_drop": ("a heavy pickaxe dropped onto a dirt floor in a tunnel, wooden handle knocks, dull thud, realistic foley", 1.0),
+}
+
+def foley3() -> None:
+    os.makedirs(OUTF, exist_ok=True)
+    for n, (text, d) in REAL3.items():
+        raw = f"{RAW}/r_{n}.mp3"
+        post("/sound-generation?output_format=mp3_44100_128", {"text": text, "duration_seconds": d, "prompt_influence": 0.75}, raw)
+        if n.startswith("amb_"):
+            peak_norm(raw, f"{OUTF}/real_{n}.wav", "highpass=f=40,lowpass=f=7000,aloop=loop=1:size=882000,atrim=0:35,afade=t=in:d=1.2,afade=t=out:st=33.8:d=1.2", -6.0)
+        else:
+            tail = f"atrim=0:{d + 0.4},afade=t=in:d=0.004,areverse,afade=t=in:d=0.06,areverse"
+            try:
+                peak_norm(raw, f"{OUTF}/real_{n}.wav", "silenceremove=start_periods=1:start_threshold=-50dB," + tail)
+            except IndexError:
+                peak_norm(raw, f"{OUTF}/real_{n}.wav", tail)
+        print(n, "ok")
+
+if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "foley3":
+    foley3()
+
+# ───────── EP 02 «WHO TAKES THE LEAP?»: обрыв ночью, реальные фоли ─────────
+REAL2 = {
+    "amb_wind": ("quiet night wind on a high rocky cliff, soft steady gusts, distant valley air, no voices, no music, no birds", 20.0),
+    "run_steps": ("realistic foley: a person sprinting on gravel and dirt, quick running footsteps, about eight steps, close, dry, no breathing", 1.8),
+    "skid": ("sneakers skidding to a sudden stop on loose gravel at a cliff edge, short scrape, small pebbles falling away, realistic foley", 1.0),
+    "land": ("a person landing hard on both feet on rocky dirt after a jump, single heavy thud with a little gravel crunch, realistic, dry", 0.6),
+    "hammer_0": ("one hammer strike driving a nail into a wooden plank outdoors, single sharp knock, realistic foley, dry", 0.5),
+    "hammer_1": ("single hammer hit on a nail in a wooden board, solid woody tock, realistic close recording, dry", 0.5),
+    "plank_drop": ("a wooden plank laid down onto other wooden planks, dull hollow wooden clack, realistic foley, dry", 0.7),
+    "rock_crumble": ("small rocks breaking off a cliff edge and tumbling down into a deep ravine, fading away, realistic, no music", 2.0),
+}
+
+def foley_set(d: dict) -> None:
+    os.makedirs(OUTF, exist_ok=True)
+    for n, (text, dur) in d.items():
+        raw = f"{RAW}/r_{n}.mp3"
+        post("/sound-generation?output_format=mp3_44100_128", {"text": text, "duration_seconds": dur, "prompt_influence": 0.75}, raw)
+        if n.startswith("amb_"):
+            peak_norm(raw, f"{OUTF}/real_{n}.wav", "highpass=f=40,lowpass=f=7000,aloop=loop=1:size=882000,atrim=0:35,afade=t=in:d=1.2,afade=t=out:st=33.8:d=1.2", -6.0)
+        else:
+            tail = f"atrim=0:{dur + 0.4},afade=t=in:d=0.004,areverse,afade=t=in:d=0.06,areverse"
+            try:
+                peak_norm(raw, f"{OUTF}/real_{n}.wav", "silenceremove=start_periods=1:start_threshold=-50dB," + tail)
+            except IndexError:
+                peak_norm(raw, f"{OUTF}/real_{n}.wav", tail)
+        print(n, "ok")
+
+if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "foley_ep02":
+    foley_set(REAL2)

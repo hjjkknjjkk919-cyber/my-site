@@ -1,9 +1,13 @@
 import React from "react";
 import { MindsetEp } from "./Mindset";
 import { EP01 } from "./ep01";
+import { EP02 } from "./ep02";
+import { EP03 } from "./ep03";
 import { EP06 } from "./ep06";
 import { EP10 } from "./ep10";
 export { MS_FRAMES } from "./Mindset";
 export const Mindset01: React.FC = () => <MindsetEp ep={EP01} />;
+export const Mindset02: React.FC = () => <MindsetEp ep={EP02} />;
+export const Mindset03: React.FC = () => <MindsetEp ep={EP03} />;
 export const Mindset06: React.FC = () => <MindsetEp ep={EP06} />;
 export const Mindset10: React.FC = () => <MindsetEp ep={EP10} />;
