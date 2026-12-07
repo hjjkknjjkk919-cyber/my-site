@@ -189,7 +189,7 @@ const Leg: React.FC<{ l: Limb; ps: Pass; op: number }> = ({ l, ps, op }) => (
 );
 
 /** Фирменная вещь героя дорожки: MOTIVATION — кепка, OBSESSION — повязка с хвостами, DISCIPLINE — капюшон. */
-export type Wear = "cap" | "capb" | "band" | "hood" | "glasses" | "spikes" | "spikesw" | null;
+export type Wear = "cap" | "capb" | "band" | "hood" | "glasses" | "spikes" | "spikesw" | "crown" | null;
 export const WearCtx = createContext<Wear>(null);
 const HC = -R.TO - R.NK - R.HR + 2; // центр головы
 const Gear: React.FC<{ w: Wear; back: boolean }> = ({ w, back }) => {
@@ -201,6 +201,9 @@ const Gear: React.FC<{ w: Wear; back: boolean }> = ({ w, back }) => {
       <circle cx={3.6} cy={HC} r={5.6} /><circle cx={14.6} cy={HC} r={5.6} />
       <path d={`M 9.2 ${HC - 0.6} L 9 ${HC - 0.6} M -2 ${HC - 1} L -19 ${HC - 4}`} fill="none" strokeLinecap="round" />
     </g>
+  );
+  if (w === "crown" && !back) return ( // EGO: корона поверх чистого круга головы
+    <path d={`M -17 ${HC - 13} L -20 ${HC - 35} L -9 ${HC - 24} L 0 ${HC - 40} L 9 ${HC - 24} L 20 ${HC - 35} L 17 ${HC - 13} Z`} fill="#f5c542" stroke="#7a5a12" strokeWidth={2.5} strokeLinejoin="round" />
   );
   if ((w === "spikes" || w === "spikesw") && back) return ( // SPITE: колючие волосы назад-вверх; spikesw — белые (EGO)
     <path d={`M -21 ${HC - 6} L -36 ${HC - 22} L -16 ${HC - 15} L -22 ${HC - 36} L -4 ${HC - 21} L 0 ${HC - 40} L 8 ${HC - 21} L 18 ${HC - 33} L 17 ${HC - 15} Z`}
