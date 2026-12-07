@@ -336,6 +336,7 @@ const SFX: Cue[] = [
   ["sfx_tired_breath.wav", OBS.pauses[0].a + 14, 0.38, Math.round(0.5 * (OBS.pauses[0].b - OBS.pauses[0].a))],
   ["real_pick_drop.wav", QUIT + 10, 0.4, s(1)],
   ["real_gold_break.wav", TWIN - 1, 0.5, s(2.5)],
+  ["real_amb_night.wav", TWIN, 0.4, MS_FRAMES - TWIN], // после прорыва — ночное небо над шахтой, без дыры в звуке
   ["real_stamp.wav", TWIN + 8, 0.5, s(1)],
 ];
 
