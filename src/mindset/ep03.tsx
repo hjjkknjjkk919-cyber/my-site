@@ -328,7 +328,6 @@ const Motivation: React.FC<LaneProps> = ({ f }) => {
 type Cue = [string, number, number, number];
 const PK = (k: number) => `real_pick_dirt_${k % 3}.wav`;
 const SFX: Cue[] = [
-  ["real_amb_mine.wav", 0, 0.55, MS_FRAMES],
   ...DIS.hit.filter((h) => h < TWIN + s(3)).map((h, k): Cue => [PK(k), h, 0.36, 18]),
   ...OBS.hit.map((h, k): Cue | null => (k % 2 === 0 ? [PK(k + 1), h, 0.2, 16] : null)).filter((c): c is Cue => !!c),
   ...MOT.hit.map((h, k): Cue | null => (k % 2 === 0 ? [PK(k + 2), h, 0.22, 16] : null)).filter((c): c is Cue => !!c),
@@ -336,8 +335,8 @@ const SFX: Cue[] = [
   ["real_land.wav", OBS.pauses[0].a + 10, 0.32, s(0.8)], // колени в землю
   ["sfx_tired_breath.wav", OBS.pauses[0].a + 14, 0.38, Math.round(0.5 * (OBS.pauses[0].b - OBS.pauses[0].a))],
   ["real_pick_drop.wav", QUIT + 10, 0.4, s(1)],
-  ["real_gold_break.wav", TWIN - 1, 0.7, s(2.5)],
-  ["real_stamp.wav", TWIN + 8, 0.7, s(1)],
+  ["real_gold_break.wav", TWIN - 1, 0.5, s(2.5)],
+  ["real_stamp.wav", TWIN + 8, 0.5, s(1)],
 ];
 
 export const EP03: Episode = {

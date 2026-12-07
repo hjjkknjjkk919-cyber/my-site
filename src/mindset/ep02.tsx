@@ -349,7 +349,7 @@ const Discipline: React.FC<LaneProps> = ({ f }) => {
 /* ───────── звук: реалистичные фоли, редко ───────── */
 type Cue = [string, number, number, number];
 const SFX: Cue[] = [
-  ["real_amb_wind.wav", 0, 0.55, MS_FRAMES],
+  ["real_amb_night.wav", 0, 0.4, MS_FRAMES], // чистая ночь (сверчки) вместо гудящего ветра
   ["real_run_steps.wav", RA0, 0.32, RA1 - RA0],
   ["real_skid.wav", RA1, 0.45, s(1)],
   ["real_phone_buzz.wav", PH0 + s(1), 0.14, s(0.8)],
@@ -358,8 +358,8 @@ const SFX: Cue[] = [
   ["real_rock_crumble.wav", s(6.5), 0.22, s(2)],
   ["real_rock_crumble.wav", s(15.5), 0.22, s(2)],
   ["real_run_steps.wav", SP0, 0.4, JUMP - SP0],
-  ["real_land.wav", TWIN, 0.7, s(1)],
-  ["real_stamp.wav", TWIN + 8, 0.7, s(1)],
+  ["real_land.wav", TWIN, 0.5, s(1)],
+  ["real_stamp.wav", TWIN + 8, 0.5, s(1)],
   ...REPS.map((r, k): Cue | null => (k % 2 === 0 ? ["real_land.wav", r.a + Math.round(0.84 * r.d), 0.12, s(0.6)] : null)).filter((c): c is Cue => !!c),
   ["real_land.wav", T_FAIL + 18, 0.3, s(0.8)],
   ...HAMMER_HITS.filter((t) => t < TWIN + s(3)).map((t, k): Cue => [`real_hammer_${k % 2}.wav`, t, 0.3, 12]),
