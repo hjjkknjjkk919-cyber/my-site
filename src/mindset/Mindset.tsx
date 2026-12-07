@@ -22,6 +22,7 @@ export type Episode = {
   score: [number, number, number]; // счёт сезона после этой серии: motivation, obsession, discipline
   music?: string;
   sfx: [string, number, number, number?][]; // файл, кадр, громкость, длительность в кадрах
+  fit?: number; // ужать весь кадр в safe-зону Shorts (кнопки справа, подписи снизу, обрезка боков на длинных экранах)
 };
 export const MS_FRAMES = s(34);
 export const Q_AT = s(29.6);
@@ -41,6 +42,7 @@ export const MindsetEp: React.FC<{ ep: Episode }> = ({ ep }) => {
   return (
     <ThemeCtx.Provider value={ep.theme ?? "night"}>
     <AbsoluteFill style={{ background: day ? "#e8edf1" : C.bg, fontFamily: FONT }}>
+      <AbsoluteFill style={ep.fit ? { transformOrigin: "540px 820px", transform: `translate(0px, 50px) scale(${ep.fit})` } : undefined}>
       <AbsoluteFill style={{ transform: `translate(${shx}px, ${shy}px)` }}>
       {ep.lanes.map((Lane, i) => {
         const win = i === ep.winner, top0 = Y0 + i * (LH + GAP);
@@ -127,6 +129,7 @@ export const MindsetEp: React.FC<{ ep: Episode }> = ({ ep }) => {
           <Rich text={ep.quote} f={f} a={ep.tWin + s(3)} perWord={4} day={day} />
         </div>
       )}
+      </AbsoluteFill>
       </AbsoluteFill>
       {O && <O f={f} />}
       <AbsoluteFill style={{ zIndex: 5, pointerEvents: "none", background: `radial-gradient(ellipse at 50% 55%, transparent 55%, rgba(0,0,0,${day ? 0.16 : 0.55}) 100%)` }} />

@@ -335,6 +335,7 @@ const SFX: Cue[] = [
 ];
 
 export const EP03: Episode = {
+  fit: 0.82,
   title: "WHO HITS ^GOLD^ FIRST?",
   lanes: [Motivation, Obsession, Discipline],
   winner: 1,

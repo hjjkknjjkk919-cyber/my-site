@@ -367,6 +367,7 @@ const SFX: Cue[] = [
 ];
 
 export const EP02: Episode = {
+  fit: 0.82,
   title: "WHO TAKES THE ^LEAP?^",
   lanes: [Motivation, Obsession, Discipline],
   winner: 0,
