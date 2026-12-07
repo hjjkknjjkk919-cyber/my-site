@@ -43,7 +43,8 @@ const digSmooth = (p: Plan, f: number) => {
 const pauseAt = (p: Plan, f: number) => p.pauses.find((q) => f >= q.a && f < q.b) ?? null;
 
 /* ── расписания ── */
-const OBS = plan(s(0.5), [{ n: 73, iv: 0.31, step: 840 / 73 }]); // без единой паузы
+const OBS = plan(s(0.5), [{ n: 48, iv: 0.31, step: 840 / 73 }, { pause: 2.4, tag: "collapse" }, { n: 25, iv: 0.21, step: 840 / 73 }]); // без отдыха → срыв на колени → «NO! I CAN DO THIS!» → бешеный темп
+const OPZ = OBS.pauses[0], OPG = OPZ.b - OPZ.a;
 const TWIN = Math.ceil(OBS.hit[OBS.hit.length - 1]) + 2;
 const GX = [610, 990, 990]; // жила: у мотивации — самая близкая
 const DIS = plan(s(0.8), [{ n: 14, iv: 0.62, step: 17.5 }, { pause: 1.0, tag: "water" }, { n: 12, iv: 0.62, step: 17.5 }, { pause: 0.9, tag: "wipe" }, { n: 14, iv: 0.62, step: 17.5 }]);
@@ -130,18 +131,32 @@ const lastHitAge = (p: Plan, f: number) => { let a = 1e9, k = -1; p.hit.forEach(
 
 /* ───────── OBSESSION: копает без сна, руки в крови ───────── */
 const KNEEL_UP: Pose = { lean: 4, head: -18, aF: [165, 25], aB: [40, 40], lF: [85, 95], lB: [-5, 85] };
+/* срыв: колени подкашиваются → на коленях, кирка в землю, тяжело дышит → поднимает голову → встаёт с замахом */
+const SAG: Pose = { lean: 40, head: 26, aF: [62, 20], aB: [48, 24], lF: [52, 74], lB: [-10, 62] };
+const KNEEL_PICK: Pose = { lean: 30, head: 36, aF: [42, 10], aB: [16, 44], lF: [85, 95], lB: [-5, 85] };
+const PANT: Pose = { lean: 22, head: 26, aF: [46, 12], aB: [20, 40], lF: [85, 95], lB: [-5, 85] };
+const GRIT: Pose = { lean: 6, head: -12, aF: [74, 58], aB: [34, 56], lF: [85, 95], lB: [-5, 85] };
 const obsAt = (f: number): Pose => {
   if (f < OBS.st[0]) return RECOIL;
   const sw = swingPose(OBS, f);
   if (sw && f < TWIN) return sw;
+  if (f >= OPZ.a && f < OPZ.b) {
+    const t = f - OPZ.a;
+    if (t < 0.5 * OPG) return t < 12 ? track(f, [[OPZ.a, RECOIL], [OPZ.a + 6, SAG], [OPZ.a + 12, KNEEL_PICK]]) : cycle(f - OPZ.a - 12, [KNEEL_PICK, PANT], 16);
+    return track(f, [[OPZ.a + 0.5 * OPG, KNEEL_PICK], [OPZ.a + 0.62 * OPG, GRIT], [OPZ.a + 0.8 * OPG, GRIT], [OPZ.b - 6, RAISE], [OPZ.b, RECOIL]]);
+  }
   return track(f, [[TWIN - 2, STRIKE], [TWIN + 8, P.stand], [TWIN + s(0.7), P.kneel], [TWIN + s(1.3), KNEEL_UP]]);
 };
 const obsX = (f: number) => Math.min(digSmooth(OBS, Math.min(f, TWIN)), GX[1]) - RCH;
 const obsEmo = (f: number): Emo => {
-  const k = prog(f, s(2), s(20));
+  const k = prog(f, s(2), s(20)), bl = prog(f, tDay(6), tDay(16));
+  const dyn: Emo = { wide: 0.8 + 0.2 * k, brow: 0.7 + 0.2 * k, mouth: lerp(0.5, -0.2, k), bags: k, red: 0.9 * k, tremble: 0.15 + 0.8 * k, sweat: 0.4 + 0.6 * k, blood: bl };
   return emoAt(f, [
     [0, { wide: 0.8, brow: 0.7, mouth: 0.5, tremble: 0.15, sweat: 0.3 }],
-    [s(2), { wide: 0.8 + 0.2 * k, brow: 0.7 + 0.2 * k, mouth: lerp(0.5, -0.2, k), bags: k, red: 0.9 * k, tremble: 0.15 + 0.8 * k, sweat: 0.4 + 0.6 * k, blood: prog(f, tDay(6), tDay(16)) }],
+    [s(2), dyn],
+    [OPZ.a + 4, { lid: 0.62, brow: -0.5, mouth: -0.5, open: 0.5, bags: 1, red: 0.9, tremble: 1, sweat: 1, blood: bl }], // выдохся: веки тяжёлые, ртом хватает воздух
+    [OPZ.a + Math.round(0.6 * OPG), { wide: 1, brow: 1, mouth: -0.4, open: 0.75, bags: 1, red: 1, tremble: 0.9, sweat: 1, blood: bl }], // «NO! I CAN DO THIS!»
+    [OPZ.b + s(1.2), dyn],
     [TWIN, { wide: 0.9, brow: 0.2, mouth: 0.75, open: 0.45, tear: 1, bags: 1, red: 0.9, tremble: 0.7, sweat: 0.8, blood: 1 }], // хохочет и плачет
   ], 8);
 };
@@ -170,7 +185,9 @@ const Obsession: React.FC<LaneProps> = ({ f }) => {
       <Say f={f} a={s(0.3)} b={s(2.3)} x={420} y={112} text="*DEEPER.* NOW. MORE." />
       <Say f={f} a={s(6)} b={s(7.8)} x={460} y={112} text="NO SLEEP. *NO BREAKS.*" />
       <Say f={f} a={s(11.4)} b={s(13.6)} x={520} y={112} text="MY HANDS? *DOESN'T MATTER.*" />
-      <Say f={f} a={s(18)} b={s(19.8)} x={620} y={112} text="*DEEPER!*" />
+      <Say f={f} a={OPZ.a + 8} b={OPZ.a + Math.round(0.56 * OPG)} x={620} y={112} text="I... *CAN'T...*" />
+      <Say f={f} a={OPZ.a + Math.round(0.6 * OPG)} b={OPZ.b + s(1.4)} x={640} y={112} size={50} text="*NO!* I CAN DO THIS!" />
+      <Say f={f} a={OPZ.b + s(2.2)} b={OPZ.b + s(3.6)} x={700} y={112} text="*DEEPER!*" />
       <Say f={f} a={TWIN + 4} b={TWIN + s(2)} x={760} y={112} text="^GOLD!!!^" />
     </>
   );
@@ -310,6 +327,8 @@ const SFX: Cue[] = [
   ...OBS.hit.map((h, k): Cue | null => (k % 2 === 0 ? [PK(k + 1), h, 0.2, 16] : null)).filter((c): c is Cue => !!c),
   ...MOT.hit.map((h, k): Cue | null => (k % 2 === 0 ? [PK(k + 2), h, 0.22, 16] : null)).filter((c): c is Cue => !!c),
   ["real_phone_buzz.wav", MOT.pauses[0].a + s(1.2), 0.14, s(0.8)],
+  ["real_land.wav", OBS.pauses[0].a + 10, 0.32, s(0.8)], // колени в землю
+  ["sfx_tired_breath.wav", OBS.pauses[0].a + 14, 0.38, Math.round(0.5 * (OBS.pauses[0].b - OBS.pauses[0].a))],
   ["real_pick_drop.wav", QUIT + 10, 0.4, s(1)],
   ["real_gold_break.wav", TWIN - 1, 0.7, s(2.5)],
   ["real_stamp.wav", TWIN + 8, 0.7, s(1)],
