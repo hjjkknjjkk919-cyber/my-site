@@ -19,30 +19,30 @@ export const MINDS01_FRAMES = Math.ceil(W.end * VT);
 const rf = (s: number) => Math.round(W.real(T(s)) * VT); // сюжетная секунда → кадр рендера
 
 /* ───────── кривые (без линейных движений) ───────── */
-type E = "io" | "o" | "i";
-type KV = [number, number, E?][];
-const EZ: Record<E, (u: number) => number> = { io: inout, o: (u) => 1 - Math.pow(1 - u, 4), i: (u) => u * u * u };
-const kv = (t: number, k: KV) => {
+export type E = "io" | "o" | "i";
+export type KV = [number, number, E?][];
+export const EZ: Record<E, (u: number) => number> = { io: inout, o: (u) => 1 - Math.pow(1 - u, 4), i: (u) => u * u * u };
+export const kv = (t: number, k: KV) => {
   if (t <= k[0][0]) return k[0][1];
   for (let i = 1; i < k.length; i++) if (t <= k[i][0]) { const [a, va] = k[i - 1], [b, vb, e = "io"] = k[i]; return lerp(va, vb, EZ[e](clamp((t - a) / Math.max(1e-6, b - a), 0, 1))); }
   return k[k.length - 1][1];
 };
-const eo = (u: number) => EZ.o(clamp(u, 0, 1)), ei = (u: number) => EZ.i(clamp(u, 0, 1)), eio = (u: number) => inout(clamp(u, 0, 1));
-const blend = (a: Pose, b: Pose, ts: number, t0: number, d: number, e: (u: number) => number = eio) => mix(a, b, e((ts - t0) / d));
-const legs = (up: Pose, lg: Pose): Pose => ({ ...up, lF: lg.lF, lB: lg.lB });
-const noise = (ts: number, k: number) => Math.sin(ts * (1.3 + k * 0.37) + k * 1.7) * 0.6 + Math.sin(ts * (2.9 + k * 0.53) + k * 0.4) * 0.4;
-const step = (ts: number, rate: number, seed: string) => random(`${seed}${Math.floor(ts * rate)}`);
+export const eo = (u: number) => EZ.o(clamp(u, 0, 1)), ei = (u: number) => EZ.i(clamp(u, 0, 1)), eio = (u: number) => inout(clamp(u, 0, 1));
+export const blend = (a: Pose, b: Pose, ts: number, t0: number, d: number, e: (u: number) => number = eio) => mix(a, b, e((ts - t0) / d));
+export const legs = (up: Pose, lg: Pose): Pose => ({ ...up, lF: lg.lF, lB: lg.lB });
+export const noise = (ts: number, k: number) => Math.sin(ts * (1.3 + k * 0.37) + k * 1.7) * 0.6 + Math.sin(ts * (2.9 + k * 0.53) + k * 0.4) * 0.4;
+export const step = (ts: number, rate: number, seed: string) => random(`${seed}${Math.floor(ts * rate)}`);
 
 /* ───────── мир ───────── */
 const FL = 1000, SEAT = 945, SC = 1, DSC = 1.12;
 const HERO = CAST.motivation.color, DADC = "#a6afbb", DEAD = "#4d5462";
 const gy = (p: Pose, sc = SC) => onGround(p, FL, sc);
-type Up = Omit<Pose, "lF" | "lB">;
-const sit = (p: Up): Pose => ({ ...p, lF: [88, 92], lB: [82, 88] });
-const flo = (p: Up): Pose => ({ ...p, lF: [128, 142], lB: [120, 136] });
-const std = (p: Up): Pose => ({ ...p, lF: [4, 2], lB: [-4, 2] });
+export type Up = Omit<Pose, "lF" | "lB">;
+export const sit = (p: Up): Pose => ({ ...p, lF: [88, 92], lB: [82, 88] });
+export const flo = (p: Up): Pose => ({ ...p, lF: [128, 142], lB: [120, 136] });
+export const std = (p: Up): Pose => ({ ...p, lF: [4, 2], lB: [-4, 2] });
 
-const Q = {
+export const Q = {
   // хук: стыд → сжатая пружина → выпрямился рывком
   shame: std({ lean: 14, head: 30, aF: [-2, 8], aB: [-8, 8] }),
   shame2: std({ lean: 18, head: 38, aF: [-4, 6], aB: [-10, 6] }),
@@ -119,7 +119,7 @@ const Q = {
   dadShock: std({ lean: -14, head: -14, aF: [50, 20], aB: [40, 20] }),
 } satisfies Record<string, Pose>;
 
-type HoldK = "kb" | "phone" | "can" | "cap" | null;
+export type HoldK = "kb" | "phone" | "can" | "cap" | null;
 type HS = { x: number; y: number; pose: Pose; face: number; hold?: HoldK; wear: Wear; live?: number; ls?: number; trem?: number; gr?: number };
 const wearAt = (ts: number): Wear => (ts < 18.55 ? "cap" : ts < 24.52 ? null : "capb");
 const capTilt = (ts: number) => kv(ts, [[0, 0], [2.04, 0], [2.08, -14, "o"], [2.45, -4, "io"], [3.15, 0], [10.44, 0], [10.48, 10, "o"], [11.0, 6, "io"], [14.7, 6], [14.76, -12, "o"], [15.05, 10, "o"], [16.8, 14, "io"], [24.5, 0]]);
@@ -288,26 +288,26 @@ const camAt = (ts: number, frame: number) => {
 };
 
 /* ───────── реквизит ───────── */
-const KbSide: React.FC<{ taped?: boolean; col?: string }> = ({ taped, col }) => (
+export const KbSide: React.FC<{ taped?: boolean; col?: string }> = ({ taped, col }) => (
   <g>
     <rect x={-37} y={-8} width={74} height={8} rx={2.5} fill={col ?? "#262c37"} stroke={col ?? "#0a0d12"} strokeWidth={2} />
     {!col && Array.from({ length: 11 }, (_, i) => <rect key={i} x={-33 + i * 6.2} y={-10.5} width={4.6} height={3} rx={1} fill="#3c4555" />)}
     {taped && <path d="M -14 -11 L 10 1 M 10 -11 L -14 1" stroke="#b9bec6" strokeWidth={5} strokeLinecap="square" opacity={0.92} />}
   </g>
 );
-const Phone: React.FC<{ lit?: number }> = ({ lit = 0.8 }) => (
+export const Phone: React.FC<{ lit?: number }> = ({ lit = 0.8 }) => (
   <g>
     <rect x={-6.5} y={-2} width={13} height={23} rx={3} fill="#0b0e13" stroke="#55606f" strokeWidth={1.4} />
     <rect x={-4.6} y={0.5} width={9.2} height={17} rx={1.5} fill="#bfe3ff" opacity={lit} />
   </g>
 );
-const CapProp: React.FC = () => (
+export const CapProp: React.FC = () => (
   <g fill={C.gold} stroke="#7a4f0e" strokeWidth={2.5} strokeLinejoin="round">
     <path d="M -18 0 A 18 15 0 0 1 18 0 Z" />
     <path d="M 12 -2 L 34 1 L 33 5 L 12 3 Z" />
   </g>
 );
-const Can: React.FC = () => <g><rect x={-5} y={-4} width={10} height={20} rx={2} fill="#14171d" stroke={C.gold} strokeWidth={1.6} /><path d="M 1 1 L -2 7 L 1 7 L -1 12" stroke={C.gold} strokeWidth={1.6} fill="none" /></g>;
+export const Can: React.FC = () => <g><rect x={-5} y={-4} width={10} height={20} rx={2} fill="#14171d" stroke={C.gold} strokeWidth={1.6} /><path d="M 1 1 L -2 7 L 1 7 L -1 12" stroke={C.gold} strokeWidth={1.6} fill="none" /></g>;
 const holdNode = (k: HoldK, ts: number) => {
   if (k === "kb") return { node: <g transform="translate(0 -2)"><KbSide /></g>, level: true };
   if (k === "phone") return { node: <Phone lit={ts > 34 ? 1 : 0.85} /> };
@@ -315,7 +315,7 @@ const holdNode = (k: HoldK, ts: number) => {
   if (k === "cap") return { node: <g transform="translate(0 -6) scale(0.9)"><CapProp /></g>, level: true };
   return undefined;
 };
-const headPos = (p: Pose, x: number, y: number, face: number, sc: number) => {
+export const headPos = (p: Pose, x: number, y: number, face: number, sc: number) => {
   const L = (p.lean * Math.PI) / 180, H = ((p.lean + p.head) * Math.PI) / 180;
   return { x: x + face * sc * (Math.sin(L) * R.TO + Math.sin(H) * 28), y: y + sc * (-Math.cos(L) * R.TO - Math.cos(H) * 28) };
 };
@@ -494,7 +494,7 @@ const Sparks: React.FC<{ ts: number }> = ({ ts }) => {
 const cw = (ch: string) => (/[.,'!?:;…]/.test(ch) ? 0.24 : ch === " " ? 0.26 : /[MW]/.test(ch) ? 0.7 : /[I1]/.test(ch) ? 0.26 : 0.5); // Oswald 700 (для автоподбора кегля)
 const wordW = (w: string, size: number) => [...w].reduce((a, ch) => a + cw(ch), 0) * size;
 /** Крик: строка «выстреливает» (скейл 145 %→100 %), слова проявляются по очереди, первые 0.3 с дрожат. */
-const Shout: React.FC<{ ts: number; a: number; b: number; y: number; text: string; size: number; who?: string; x?: number }> = ({ ts, a, b, y, text, size: size0, who, x = 540 }) => {
+export const Shout: React.FC<{ ts: number; a: number; b: number; y: number; text: string; size: number; who?: string; x?: number }> = ({ ts, a, b, y, text, size: size0, who, x = 540 }) => {
   if (ts < a || ts > b) return null;
   const lines = text.split("|").map((l) => l.trim());
   const maxW = Math.max(...lines.map((l) => wordW(l.replace(/[*^]/g, ""), 1)));
@@ -568,8 +568,8 @@ const Card: React.FC<{ ts: number; c: CardK }> = ({ ts, c }) => {
     </g>
   );
 };
-const typed = (text: string, ts: number, a: number, cps = 30) => text.slice(0, Math.max(0, Math.floor((ts - a) * cps)));
-const TX: React.FC<{ x: number; y: number; size?: number; fill?: string; w?: number; anchor?: "start" | "middle" | "end"; children: React.ReactNode }> = ({ x, y, size = 34, fill = "#e8eef5", w = 700, anchor = "start", children }) => (
+export const typed = (text: string, ts: number, a: number, cps = 30) => text.slice(0, Math.max(0, Math.floor((ts - a) * cps)));
+export const TX: React.FC<{ x: number; y: number; size?: number; fill?: string; w?: number; anchor?: "start" | "middle" | "end"; children: React.ReactNode }> = ({ x, y, size = 34, fill = "#e8eef5", w = 700, anchor = "start", children }) => (
   <text x={x} y={y} fontFamily={FONT} fontWeight={w} fontSize={size} fill={fill} textAnchor={anchor}>{children}</text>
 );
 const Heart: React.FC<{ x: number; y: number; s?: number }> = ({ x, y, s = 1 }) => (
