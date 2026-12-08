@@ -14,7 +14,7 @@ export const RUN = 160, LAND = 32, FH = 140, NST = 6, SW = RUN / NST, SH = FH / 
 export const yL = (k: number) => -FH * k;
 export const dirOf = (k: number) => (k % 2 === 0 ? 1 : -1);
 export const sx0 = (k: number) => (k % 2 === 0 ? 0 : RUN);
-const SOLE = (R.SW / 2) * SC; // лодыжка над проступью на полтолщины линии — подошва ровно на ступени
+export const SOLE = (R.SW / 2) * SC; // лодыжка над проступью на полтолщины линии — подошва ровно на ступени
 const deg = (r: number) => (r * 180) / Math.PI, rad = (d: number) => (d * Math.PI) / 180;
 /** Этаж по точке на марше k. */
 export const floorAt = (k: number, x: number) => clamp(10 * k + (10 * (dirOf(k) * (x - sx0(k)) + LAND / 2)) / PATH, 0, 100);
@@ -47,6 +47,7 @@ export type Gait = {
   H: Place[]; T: number[]; turnStep: boolean[];
   hip: number; lift: number; swing: [number, number]; bound: number; lean: number; arm: number; elbow: number;
   turn: [number, number]; // разворот на площадке: [длительность в шагах, когда начинается перенос стопы]
+  par: number; // чётность ног: при стыковке сегментов походки та же нога остаётся «ближней»
 };
 export const makeGait = (H: Place[], t0: number, cad: (t: number) => number, nEnd: number, tEnd: number, o: Partial<Gait> = {}): Gait => {
   const turnStep = H.map((p, j) => j > 0 && p.k !== H[j - 1].k && H[j - 1].i === 7);
@@ -54,7 +55,7 @@ export const makeGait = (H: Place[], t0: number, cad: (t: number) => number, nEn
   const tw = o.turn?.[0] ?? 1.7;
   for (let j = 2; j < H.length; j++) T.push(T[j - 1] + (turnStep[j] ? tw : 1) / cad(T[j - 1]));
   const k = (tEnd - t0) / (T[nEnd] - t0);
-  return { H, T: T.map((t) => t0 + (t - t0) * k), turnStep, hip: 0.8, lift: 14, swing: [0.06, 0.7], bound: 0, lean: 9, arm: 16, elbow: 18, turn: [1.7, 0.42], ...o };
+  return { H, T: T.map((t) => t0 + (t - t0) * k), turnStep, hip: 0.8, lift: 14, swing: [0.06, 0.7], bound: 0, lean: 9, arm: 16, elbow: 18, turn: [1.7, 0.42], par: 0, ...o };
 };
 /** Индекс шага j и фаза u ∈ [0,1] на время t (шаг j = нога переносится на H[j]). */
 export const stepAt = (g: Gait, t: number) => {
@@ -145,7 +146,7 @@ export const walkPose = (g: Gait, t: number, o: { lean?: number; head?: number; 
   // наклон и мах рук гаснут до нуля (|fc| → 0) — разворот читается как поворот на месте, без палки-линии
   const sgn = fc >= 0 ? 1 : -1, face = sgn, tw = Math.min(1, Math.abs(fc) * 1.6);
   // какая нога ближняя: правая (1) при взгляде вправо; переносится нога (sj % 2)
-  const mv = sj % 2, nearIdx = sgn > 0 ? 1 : 0;
+  const mv = (sj + g.par) % 2, nearIdx = sgn > 0 ? 1 : 0;
   const fMove = ft.swing, fStand = ft.stand;
   const leg = (f: { x: number; y: number; toe: number; rel: number }) => {
     const l = ik(((f.x - p.x) * sgn) / SC, (f.y - p.y) / SC);
@@ -155,13 +156,43 @@ export const walkPose = (g: Gait, t: number, o: { lean?: number; head?: number; 
   const near = mv === nearIdx ? LM : LS, far = mv === nearIdx ? LS : LM;
   // руки — противофаза бёдрам, с запаздыванием (follow-through)
   const ph = (near.l[0] - far.l[0]) / 60;
-  const arm = (s: number): Limb => [(-s * g.arm * clamp(ph, -1, 1)) * tw + 4, g.elbow * (0.5 + 0.5 * tw) + Math.max(0, s * ph) * 14 * tw];
+  const arm = (s: number): Limb => [(-s * g.arm * clamp(ph, -1, 1)) * tw + 4, Math.min(112, g.elbow * (0.5 + 0.5 * tw) + Math.max(0, s * clamp(ph, -1, 1)) * 14 * tw)];
   const lean = ((o.lean ?? g.lean) + 2.5 * Math.sin(Math.PI * 2 * (u + 0.15)) * (g.bound > 0 ? 1.6 : 1)) * (0.25 + 0.75 * tw);
   return {
     x: p.x, y: p.y, face, rot: 0, lean, head: (o.head ?? 6) - 0.35 * (lean - g.lean),
     legN: near.l, legF: far.l, ankN: near.ank, ankF: far.ank, armN: arm(1), armF: arm(-1),
     floor: floorAt(g.H[sj].k, p.x), moving: !done,
   };
+};
+
+/** Индекс места (марш k, ступень i; 7 — площадка, 8/9 — верхняя площадка) в PLACES. */
+export const pIdx = (k: number, i: number) => (i >= 8 ? 2 + 7 * NFL + (i - 8) : k < 0 ? Math.max(0, i) : 2 + 7 * k + (i - 1));
+export const P = (k: number, i: number) => PLACES[pIdx(k, i)];
+/** IK руки: кисть в точку (hx, hy) мира; плечо считается от таза и наклона корпуса. Локоть сгибается только вперёд. */
+export const armIk = (px: number, py: number, sgn: number, lean: number, hx: number, hy: number): Limb => {
+  const sx = px + sgn * SC * SHY * Math.sin(rad(lean)), sy = py - SC * SHY * Math.cos(rad(lean));
+  const dx = ((hx - sx) * sgn) / SC, dy = (hy - sy) / SC;
+  const D = clamp(Math.hypot(dx, dy), 4, R.UA + R.FA - 0.5), phi = deg(Math.atan2(dx, dy));
+  const g = deg(Math.acos(clamp((R.UA * R.UA + R.FA * R.FA - D * D) / (2 * R.UA * R.FA), -1, 1)));
+  const b = deg(Math.acos(clamp((R.UA * R.UA + D * D - R.FA * R.FA) / (2 * R.UA * D), -1, 1)));
+  return [phi - b + lean, 180 - g];
+};
+/** Прямая кинематика ноги: колено и голеностоп в мире, угол стопы к горизонту. */
+export const legFK = (p: { x: number; y: number; face: number }, l: Limb, ank: number) => {
+  const kx = R.TH * Math.sin(rad(l[0])), ky = R.TH * Math.cos(rad(l[0]));
+  const ax = kx + R.SH * Math.sin(rad(l[0] - l[1])), ay = ky + R.SH * Math.cos(rad(l[0] - l[1]));
+  return { kx: p.x + p.face * SC * kx, ky: p.y + SC * ky, ax: p.x + p.face * SC * ax, ay: p.y + SC * ay, foot: -l[0] + l[1] + ank };
+};
+/** Центр головы в мире. */
+export const headW = (p: RP) => {
+  const h = rad(p.head), l = rad(p.lean), x = 28 * Math.sin(h), y = -R.TO - 28 * Math.cos(h);
+  return { x: p.x + p.face * SC * (x * Math.cos(l) - y * Math.sin(l)), y: p.y + SC * (x * Math.sin(l) + y * Math.cos(l)) };
+};
+/** Этаж по шагу походки: монотонно между опорами. */
+export const gaitFloor = (g: Gait, t: number) => {
+  const { j, u, done } = stepAt(g, t), f = (q: Place) => floorAt(q.k, q.x);
+  if (done) return f(g.H[g.H.length - 1]);
+  return lerp(f(g.H[j - 1]), f(g.H[j]), sm(u));
 };
 
 /* ───────── отрисовка рига (свечение — подложкой линий, без фильтров) ───────── */
@@ -189,7 +220,8 @@ const THIGH = capsule(0, K0, 7.6, 5.4, 1.8, 0.9);
 const SHIN = `M 5.4 ${K0} C 5.2 ${K0 + 18} 3.6 ${A0 - 16} 3.1 ${A0} A 3.1 3.1 0 0 1 -3.1 ${A0} C -3.6 ${A0 - 14} -8.6 ${K0 + 20} -5.4 ${K0} A 5.4 5.4 0 0 1 5.4 ${K0} Z`;
 // стопа: пятка, подошва на y = +5 (= SOLE), носок; голеностоп (0,0) внутри формы
 const FOOT = "M -3.4 -3.6 Q -7.8 -3 -7.4 1.6 Q -7 5 -3.2 5 L 12.2 5 Q 15.8 5 15.3 2.2 Q 14.6 -0.4 9.6 -1.4 L 3.2 -4.6 Q 0 -5.6 -3.4 -3.6 Z";
-const SHY = R.TO - 8, EY = -SHY + R.UA, HY = EY + R.FA;
+export const SHY = R.TO - 8;
+const EY = -SHY + R.UA, HY = EY + R.FA;
 const UPPER = capsule(-SHY, EY, 5.2, 4.1, 1.3, 0.5);
 const FORE = capsule(EY, HY, 4.1, 2.9, 0.9, 0.3);
 // корпус в профиль (лицо вправо): таз и ягодицы сзади, талия, грудь вперёд, плечо скруглено
@@ -305,7 +337,7 @@ export const Shaft3: React.FC<{ ts: number; k0: number; k1: number; col: string;
       })}
       {js.map((j) => {
         const n = j === 0 ? 1 : 10 * j, right = j % 2 === 1, big = j === NFL;
-        return <text key={`n${j}`} x={big ? -40 : right ? 188 : -28} y={yL(j) - 150} textAnchor={right || big ? "end" : "start"} fontFamily={FONT} fontWeight={700} fontSize={big ? 46 : 28} fill={big ? C.gold : col} opacity={big ? 0.95 : n === mile ? 0.95 : 0.4}>{n}</text>;
+        return <text key={`n${j}`} x={big ? 34 : right ? 188 : -28} y={yL(j) - (big ? 52 : 150)} textAnchor={right && !big ? "end" : "start"} fontFamily={FONT} fontWeight={700} fontSize={big ? 46 : 28} fill={big ? C.gold : col} opacity={big ? 0.95 : n === mile ? 0.95 : 0.4}>{n}</text>;
       })}
       {ks.map((k) => <path key={`b${k}`} d={FB[k]} fill="#111720" />)}
       {ks.map((k) => <path key={`r${k}`} d={RAIL[k]} fill="none" stroke="#2f3846" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" />)}
