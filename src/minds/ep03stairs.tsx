@@ -28,12 +28,21 @@ const NAME: Record<Who, string> = { ego: "EGO", mot: "MOTIVATION", obs: "OBSESSI
 const DEAD = "#4d5462";
 const LX = 20, LW = 225, LT = 300, LH = 1620, RX = 920;
 type Box = { x0: number; top: number; w: number; h: number };
-const expU = (ts: number) => eio((ts - EXP) / 0.8);
+/** Срыв героя — его шахта раскрывается на весь экран: [начало, возврат, длительность раскрытия]. */
+const FOC: Record<Who, [number, number, number]> = { ego: [7.85, 13.75, 0.5], mot: [19.75, 25.6, 0.5], obs: [31.0, 999, 0.5], dis: [EXP, 999, 0.8] };
+const focusU = (w: Who, ts: number) => { const [a, b, d] = FOC[w]; return eio((ts - a) / d) * (1 - eio((ts - b) / 0.5)); };
 const laneBox = (w: Who, ts: number): Box => {
-  const b = { x0: LX + LW * LANES.indexOf(w), top: LT, w: LW, h: LH };
-  if (w !== "dis" || ts < EXP) return b;
-  const u = expU(ts);
+  const b = { x0: LX + LW * LANES.indexOf(w), top: LT, w: LW, h: LH }, u = focusU(w, ts);
+  if (u <= 0) return b;
   return { x0: lerp(b.x0, 0, u), top: lerp(LT, 0, u), w: lerp(LW, 1080, u), h: lerp(LH, 1920, u) };
+};
+/** Порядок отрисовки: раскрытая полоса сверху, DISCIPLINE в финале — поверх всех; полностью закрытые не рисуем. */
+const drawOrder = (ts: number): Who[] => {
+  const o = LANES.filter((w) => w !== "dis" || ts < EXP).sort((a, b) => focusU(a, ts) - focusU(b, ts));
+  if (ts >= EXP) o.push("dis");
+  let i0 = 0;
+  o.forEach((w, i) => { if (focusU(w, ts) > 0.999) i0 = i; });
+  return o.slice(i0);
 };
 
 /* ───────── лестница (мир полосы): 20 маршей по 5 этажей, зигзаг; площадка k на высоте −FH·k ───────── */
@@ -110,8 +119,9 @@ const M = {
   hug: { lean: 30, head: 50, aF: [72, 66], aB: [66, 66], lF: [128, 142], lB: [120, 136] },
 } satisfies Record<string, Pose>;
 const O = {
-  crawlA: { lean: 70, head: -50, aF: [100, 4], aB: [76, 30], lF: [2, 90], lB: [-14, 84] },
-  crawlB: { lean: 70, head: -50, aF: [76, 30], aB: [100, 4], lF: [-14, 84], lB: [2, 90] },
+  crawlA: { lean: 88, head: -62, aF: [95, 75], aB: [85, 70], lF: [2, 90], lB: [-14, 84] },
+  crawlB: { lean: 88, head: -62, aF: [85, 70], aB: [95, 75], lF: [-14, 84], lB: [2, 90] },
+  kneel: { lean: 18, head: 8, aF: [40, 50], aB: [30, 50], lF: [0, 92], lB: [-12, 96] },
   spasm: { lean: -18, head: -46, aF: [124, 30], aB: [100, 44], lF: [0, 92], lB: [-12, 96] },
   prone: { lean: 0, head: -10, aF: [166, 8], aB: [136, 24], lF: [4, 4], lB: [-4, 12] },
 } satisfies Record<string, Pose>;
@@ -218,8 +228,9 @@ const obsAt = (ts: number): CS => {
     return { x: p.x, y: lerp(r.y, rest(O.crawlA, p.x, r.face, crot, gF), ei(clamp((ts - OSTUM) / 0.2, 0, 1))), pose: mix(r.pose, O.crawlA, u), face: r.face, rot: lerp(r.rot ?? 0, crot, u), trem: 1, live: 0.5, ls: 2 };
   }
   if (ts < 40.8) {
-    const pose = cycle(Math.min((ts - CR0) / CRP, 6), [O.crawlA, O.crawlB], 2);
-    return { x: p.x, y: rest(pose, p.x, p.face, crot, gF), pose, face: p.face, rot: crot, trem: ts > CR1 ? 1.2 : 0.8, live: 0.4, ls: 2 };
+    const pose = mix(cycle(Math.min((ts - CR0) / CRP, 6), [O.crawlA, O.crawlB], 2), O.kneel, 1 - slopeF(p.xr));
+    const fc = sgn * Math.max(Math.abs(p.face), 0.5);
+    return { x: p.x, y: rest(pose, p.x, fc, crot, gF), pose, face: fc, rot: crot, trem: ts > CR1 ? 1.2 : 0.8, live: 0.4, ls: 2 };
   }
   const cr = cycle(6, [O.crawlA, O.crawlB], 2), yCr = rest(cr, p.x, p.face, crot, gF), rs = -sgn * 14, ySp = rest(O.spasm, p.x, p.face, rs, gF);
   if (ts < 41.0) { const u = eo((ts - 40.8) / 0.08); return { x: p.x, y: lerp(yCr, ySp, u), pose: mix(cr, O.spasm, u), face: p.face, rot: lerp(crot, rs, u), trem: 1.6, live: 0 }; }
@@ -262,9 +273,9 @@ const caOf = (w: Who, ts: number) => (w === "obs" ? Math.max(wd(ts, OSTUM, 0.3, 
 
 /* ───────── камеры полос ───────── */
 const ZK: Record<Who, KV> = {
-  ego: [[0, 1], [7.4, 1], [8.3, 1.25, "io"], [10.5, 1.3, "io"], [11.3, 1.42, "io"], [11.5, 1.2, "o"], [12.8, 1.05, "io"]],
-  mot: [[0, 1], [19.6, 1], [20.4, 1.12, "io"], [20.5, 1.3, "o"], [22.5, 1.38, "io"], [25, 1.42, "io"]],
-  obs: [[0, 1], [28, 1], [33, 1.12, "io"], [34.45, 1.2, "io"], [34.6, 1.32, "o"], [40.6, 1.38, "io"], [40.8, 1.55, "o"], [42, 1.45, "io"]],
+  ego: [[0, 1], [8.6, 1], [10.5, 1.06, "io"], [11.3, 1.14, "io"], [11.5, 0.98, "o"], [12.8, 0.9, "io"]],
+  mot: [[0, 1], [20.4, 1], [20.5, 1.12, "o"], [22.5, 1.05, "io"], [25, 1.12, "io"]],
+  obs: [[0, 1], [33, 1.0], [34.45, 1.04, "io"], [34.6, 1.14, "o"], [40.6, 1.08, "io"], [40.8, 1.22, "o"], [42, 1.12, "io"]],
   dis: [[0, 1], [EXP, 1], [EXP + 0.8, 2.2, "io"], [48.8, 2.3, "io"], [49.7, 1.6, "io"], [END, 1.55, "io"]],
 };
 type Sh = [number, number, number, number, number];
@@ -284,11 +295,11 @@ const shakeOf = (list: Sh[], ts: number, frame: number, seed: string) => {
   return { sx, sy };
 };
 const laneCam = (w: Who, ts: number, frame: number, box: Box, charX: number) => {
-  const z = kv(ts, ZK[w]);
+  const u = focusU(w, ts), z0 = kv(ts, ZK[w]), z = w === "dis" ? z0 : z0 * lerp(1, 2.3, u);
   let yF = -36 * FOF[w](ts - 0.12);
   if (w === "ego" && ts > 11.45) yF += 110 * eio((ts - 11.45) / 1.0);
-  const gs = lerp(0.62, 0.56, clamp((z - 1) / 0.4, 0, 1));
-  const follow = w === "dis" ? 0.3 * clamp((z - 1) / 1.2, 0, 1) : clamp((z - 1) / 0.5, 0, 0.85);
+  const gs = lerp(0.62, 0.56, Math.max(u, clamp((z - 1) / 0.4, 0, 1)));
+  const follow = w === "dis" ? 0.3 * clamp((z - 1) / 1.2, 0, 1) : lerp(clamp((z0 - 1) / 0.5, 0, 0.85), 0.55, u);
   const k = LANES.indexOf(w) * 3, sh = shakeOf(SHAKE[w], ts, frame, w);
   return { z, cx: 80 + (charX - 80) * follow, cy: yF - ((gs - 0.5) * box.h) / z, sx: sh.sx + 1.4 * noise(ts, 1 + k), sy: sh.sy + 1.2 * noise(ts, 2 + k), rot: 0.2 * noise(ts, 3 + k) };
 };
@@ -331,7 +342,7 @@ const Shaft: React.FC<{ w: Who; ts: number; k0: number; k1: number; col: string;
         const lx = j % 2 ? 176 : -16, ly = yL(j) - 168;
         return (
           <g key={`l${j}`}>
-            {lamp > 0.02 && <circle cx={lx} cy={ly + 24} r={105} fill="url(#lampG)" opacity={0.6 * lamp} />}
+            {lamp > 0.02 && <circle cx={lx} cy={ly + 24} r={78} fill="url(#lampG)" opacity={0.38 * lamp} />}
             <rect x={lx - 12} y={ly - 3} width={24} height={6} rx={2} fill="#1f2632" />
             <line x1={lx - 9} y1={ly + 3} x2={lx + 9} y2={ly + 3} stroke="#e6eeff" strokeWidth={2.5} opacity={0.12 + 0.88 * lamp} />
           </g>
@@ -339,7 +350,7 @@ const Shaft: React.FC<{ w: Who; ts: number; k0: number; k1: number; col: string;
       })}
       {js.map((j) => {
         const n = j === 0 ? 1 : 5 * j, right = j % 2 === 1, big = j === 20;
-        return <text key={`n${j}`} x={big ? -150 : right ? 188 : -28} y={yL(j) - 116} textAnchor={right ? "end" : "start"} fontFamily={FONT} fontWeight={700} fontSize={big ? 46 : 28} fill={big ? C.gold : col} opacity={big ? 0.95 : n === MILE[w] ? 0.95 : 0.4}>{n}</text>;
+        return <text key={`n${j}`} x={big ? -40 : right ? 188 : -28} y={yL(j) - 116} textAnchor={right || big ? "end" : "start"} fontFamily={FONT} fontWeight={700} fontSize={big ? 46 : 28} fill={big ? C.gold : col} opacity={big ? 0.95 : n === MILE[w] ? 0.95 : 0.4}>{n}</text>;
       })}
       {ks.map((k) => <path key={`b${k}`} d={FB[k]} fill="#111720" />)}
       {ks.map((k) => <path key={`r${k}`} d={RAIL[k]} fill="none" stroke="#2f3846" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" />)}
@@ -432,7 +443,7 @@ const Pop: React.FC<{ ts: number; a: number; b: number; x: number; y: number; te
     </g>
   );
 };
-const STAMPS: [Who, number, string, number][] = [["ego", 13.6, "GAVE UP", 40], ["mot", 25.0, "QUIT", 58], ["obs", BURN, "BURNED OUT", 34]];
+const STAMPS: [Who, number, string, number][] = [["ego", 13.1, "GAVE UP", 40], ["mot", 25.0, "QUIT", 58], ["obs", BURN, "BURNED OUT", 34]];
 const Stamp: React.FC<{ ts: number; t: number; txt: string; fs: number; x: number; y: number; c: string }> = ({ ts, t, txt, fs, x, y, c }) => {
   if (ts < t) return null;
   const k = lerp(1.7, 1, eo((ts - t) / 0.16)), wdt = txt.length * 0.52 * fs + 30;
@@ -459,6 +470,7 @@ const Lane: React.FC<{ w: Who; ts: number; tf: number; frame: number }> = ({ w, 
     <Stick x={s.x + dx} y={s.y} pose={s.pose} face={s.face} rot={s.rot ?? 0} sc={SC} color={c} glow={glow} opacity={op * (s.op ?? 1)} t={tf} wear={simple ? null : wr} faceless
       emo={simple ? undefined : { tremble: s.trem ?? 0 }} live={simple ? 0 : s.live ?? 1} liveSpeed={s.ls ?? 1} />
   );
+  const fu = w === "dis" ? 0 : focusU(w, ts), ls = 1 + 0.4 * fu, ps = 1 + fu;
   const lblOp = w === "dis" ? 1 - clamp((ts - EXP) / 0.25, 0, 1) : 1;
   const eh = w === "ego" ? ws(cs.x, cs.y - 120 * SC) : null;
   return (
@@ -476,7 +488,7 @@ const Lane: React.FC<{ w: Who; ts: number; tf: number; frame: number }> = ({ w, 
           {w === "ego" && <Crown ts={ts} gray={gray} />}
           {w === "mot" && <Gust ts={ts} />}
           {w === "mot" && <FlyCap ts={ts} />}
-          {w === "dis" && ts > EXP && (() => { const o = obsAt(ts); return <g opacity={eo((ts - EXP - 0.1) / 0.35)}>{stick(colOf("obs", ts), 0.4, 1, 0, false, o, "band")}</g>; })()}
+          {w === "dis" && ts > EXP && (() => { const o = obsAt(ts); return <g opacity={0.85 * eo((ts - EXP - 0.1) / 0.35)}>{stick(colOf("obs", ts), 0.3, 1, 0, false, o, "band")}</g>; })()}
           <ellipse cx={cs.x} cy={cs.y - 40} rx={62} ry={88} fill={`url(#ha_${w})`} opacity={0.32 * Math.min(neon, 1) * (1 - 0.7 * gray) * (cs.op ?? 1)} />
           {w === "obs" && <Sparks ts={ts} cs={cs} />}
           {ca > 0 && stick("#ff1f4b", 0, 0.55, ca, true)}
@@ -491,16 +503,16 @@ const Lane: React.FC<{ w: Who; ts: number; tf: number; frame: number }> = ({ w, 
         {gray > 0 && <rect x={box.x0} y={box.top} width={box.w} height={box.h} fill="#0b0d11" opacity={0.45 * gray} />}
         {lblOp > 0 && (
           <g opacity={lblOp}>
-            <rect x={box.x0} y={box.top} width={box.w} height={130} fill="url(#topG)" />
-            <text x={cxs} y={box.top + 40} textAnchor="middle" fontFamily={FONT} fontWeight={700} fontSize={25} letterSpacing={2} fill={col} stroke="#05070a" strokeWidth={6} paintOrder="stroke">{NAME[w]}</text>
-            <text x={cxs} y={box.top + 92} textAnchor="middle" fontFamily={FONT} fontWeight={700} fontSize={46} fill={mixHex("#ffffff", "#8d99a6", gray)} stroke="#05070a" strokeWidth={8} paintOrder="stroke">
-              {Math.max(1, Math.floor(FOF[w](ts) + 1e-6))}<tspan fontSize={20} fill="#8d99a6">/100</tspan>
+            <rect x={box.x0} y={LT} width={box.w} height={130 * ls} fill="url(#topG)" />
+            <text x={cxs} y={LT + 40 * ls} textAnchor="middle" fontFamily={FONT} fontWeight={700} fontSize={25 * ls} letterSpacing={2} fill={col} stroke="#05070a" strokeWidth={6} paintOrder="stroke">{NAME[w]}</text>
+            <text x={cxs} y={LT + 92 * ls} textAnchor="middle" fontFamily={FONT} fontWeight={700} fontSize={46 * ls} fill={mixHex("#ffffff", "#8d99a6", gray)} stroke="#05070a" strokeWidth={8} paintOrder="stroke">
+              {Math.max(1, Math.floor(FOF[w](ts) + 1e-6))}<tspan fontSize={20 * ls} fill="#8d99a6">/100</tspan>
             </text>
           </g>
         )}
-        {STAMPS.filter(([sw]) => sw === w).map(([, t, txt, fs]) => <Stamp key={txt} ts={ts} t={t} txt={txt} fs={fs} x={cxs} y={box.top + 0.4 * box.h} c="#EF4444" />)}
-        {eh && <Pop ts={ts} a={8.65} b={10.4} x={cxs} y={eh.y - 110} text="TOO EASY" size={40} />}
-        {eh && <Pop ts={ts} a={9.0} b={10.4} x={cxs} y={eh.y - 62} text="ANYWAY" size={40} fill={COL.ego} />}
+        {STAMPS.filter(([sw]) => sw === w).map(([, t, txt, fs]) => <Stamp key={txt} ts={ts} t={t} txt={txt} fs={fs * lerp(1, 2.1, fu)} x={cxs - 70 * fu} y={lerp(LT + 0.4 * LH, 780, fu)} c="#EF4444" />)}
+        {eh && <Pop ts={ts} a={8.65} b={10.4} x={cxs - 40 * fu} y={eh.y - 110 * ps} text="TOO EASY" size={40 * ps} />}
+        {eh && <Pop ts={ts} a={9.0} b={10.4} x={cxs - 40 * fu} y={eh.y - 62 * ps} text="ANYWAY" size={40 * ps} fill={COL.ego} />}
       </g>
     </g>
   );
@@ -508,7 +520,7 @@ const Lane: React.FC<{ w: Who; ts: number; tf: number; frame: number }> = ({ w, 
 
 /* ───────── разделители, правая полоса-высотомер, шапка, финал ───────── */
 const Seps: React.FC<{ ts: number }> = ({ ts }) => {
-  const o = 1 - eio((ts - EXP) / 0.3), go = ts >= 0.38 ? Math.exp(-(ts - 0.38) / 0.25) : 0;
+  const o = 1 - Math.max(...LANES.map((w) => clamp(focusU(w, ts) * 3, 0, 1))), go = ts >= 0.38 ? Math.exp(-(ts - 0.38) / 0.25) : 0;
   if (o <= 0) return null;
   return (
     <g opacity={o}>
@@ -608,7 +620,9 @@ const SFX: SF[] = [
   ...STEPS,
   ...loopS(PANT, 6.9, 10.4, 0.5, 1, 3.03, 0.4, 0.5), [8.45, LND, 0.35, 0.5],
   [11.38, "minds/gasp.mp3", 0.55, 0.9], [11.48, "minds/tumble.mp3", 0.95, 1.65], [11.5, SUBM, 0.85, 0.9], [11.52, THUD, 0.55, 0.5], [11.72, THUD, 0.45, 0.5], [11.9, THUD, 0.35, 0.5],
-  [12.95, THUD, 0.22, 0.5, 0.7], [13.6, SUBB, 0.9, 1.5], [13.6, THUD, 0.5, 0.5],
+  [12.95, THUD, 0.22, 0.5, 0.7], [13.1, SUBB, 0.9, 1.5], [13.1, THUD, 0.5, 0.5],
+  [7.85, "minds/whoosh.mp3", 0.5, 0.6], [7.85, SUBS, 0.45, 0.7], [13.75, "minds/whoosh.mp3", 0.35, 0.6, 1.2], [19.75, "minds/whoosh.mp3", 0.5, 0.6],
+  [25.6, "minds/whoosh.mp3", 0.35, 0.6, 1.2], [31.0, "minds/whoosh.mp3", 0.5, 0.6], [31.0, SUBS, 0.45, 0.7],
   [19.9, "minds/light_off.mp3", 0.85, 1.23], [19.9, SUBS, 0.55, 0.7], [20.4, THN, 1.0, 2.5], [20.4, SUBB, 0.9, 1.5],
   ...loopS(WIND, 20.25, 26.3, 0.42, 1, 6.03, 0.4, 0.3), ...loopS(WIND, 26.0, 43.3, 0.26, 1, 6.03, 0.3, 0.3), ...loopS(WIND, 43.0, 49.0, 0.16, 1, 6.03, 0.3, 0.45),
   [20.55, "minds/gasp.mp3", 0.7, 0.9], [21.2, "minds/whoosh.mp3", 0.7, 0.6], [21.27, "minds/whoosh.mp3", 0.35, 0.6, 0.8], [21.8, "minds/body_slide.mp3", 0.45, 1.2], [22.45, LND, 0.4, 0.5],
@@ -648,7 +662,7 @@ export const Minds03: React.FC = () => {
         </defs>
         <g transform={`translate(${g.sx} ${g.sy})`}>
           <Strip ts={ts} />
-          {LANES.map((w) => <Lane key={w} w={w} ts={ts} tf={tf} frame={frame} />)}
+          {drawOrder(ts).map((w) => <Lane key={w} w={w} ts={ts} tf={tf} frame={frame} />)}
           <Seps ts={ts} />
           <rect x={0} y={1420} width={1080} height={500} fill="url(#fogG)" />
           <Hud ts={ts} />
