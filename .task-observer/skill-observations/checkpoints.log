@@ -153,3 +153,5 @@
 2026-12-07T23:26:35Z EP01 race v2 (hook+split, safe zones, compact plates, obsession-only win, 53.8s): observations listing = 0001–0004 (no new); user correction: producer ТЗ v2 — creative/format spec, not a skill observation
 2026-12-07 23:40 loaded task-observer — 0 open observations
 2026-12-08 08:21 [my-site] EP03 stairs v1 draft + full-screen crisis lanes: observations none logged; user correction (zoom crisis to full screen) = feature request, not a skill observation
+2026-12-08 09:04 loaded task-observer — 0 open observations
+2026-12-08T09:19Z EP03 gait test (IK stairs): none logged; user correction 'animation must be physically real' handled as task requirement (gait rework), not a skill observation
