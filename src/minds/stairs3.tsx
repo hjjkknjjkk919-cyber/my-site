@@ -166,7 +166,7 @@ export const walkPose = (g: Gait, t: number, o: { lean?: number; head?: number; 
 
 /* ───────── отрисовка рига (свечение — подложкой линий, без фильтров) ───────── */
 type Pass = { color: string; sw: number; op: number; main: boolean };
-const HC = -R.TO - R.NK - R.HR + 2, SHY = R.TO - 8;
+const HC = -R.TO - R.NK - R.HR + 2;
 const Gear3: React.FC<{ w: Wear3; back: boolean }> = ({ w, back }) => {
   if (w === "band" && back) return <path d={`M -18 ${HC - 8} Q -40 ${HC - 6} -52 ${HC + 6} M -18 ${HC - 6} Q -36 ${HC + 4} -44 ${HC + 18}`} fill="none" stroke={C.red} strokeWidth={6} strokeLinecap="round" />;
   if (w === "band" && !back) return <path d={`M -21 ${HC - 6} Q 0 ${HC - 13} 21 ${HC - 8}`} fill="none" stroke={C.red} strokeWidth={8} strokeLinecap="round" />;
@@ -176,35 +176,63 @@ const Gear3: React.FC<{ w: Wear3; back: boolean }> = ({ w, back }) => {
   );
   return null;
 };
+/* Анатомические формы вместо «палок»: каждый сегмент — залитая капсула с сужением и мышцей
+ * (бедро толще у таза, икра сзади голени, бицепс, предплечье к запястью), сустав — диск того же радиуса.
+ * Сегмент заканчивается РОВНО в центре сустава — на сгибе ничего не торчит; голень прячется в стопу, предплечье — в кисть. */
+const capsule = (y0: number, y1: number, w0: number, w1: number, bf = 0, bb = 0) => {
+  const ym = (y0 + y1) / 2, wm = (w0 + w1) / 2;
+  return `M ${w0} ${y0} Q ${wm + 2 * bf} ${ym} ${w1} ${y1} A ${w1} ${w1} 0 0 1 ${-w1} ${y1} Q ${-(wm + 2 * bb)} ${ym} ${-w0} ${y0} A ${w0} ${w0} 0 0 1 ${w0} ${y0} Z`;
+};
+const K0 = R.TH, A0 = R.TH + R.SH;
+const THIGH = capsule(0, K0, 7.6, 5.4, 1.8, 0.9);
+// голень: передний край (большеберцовая) почти прямой, сзади икра с максимумом в верхней трети
+const SHIN = `M 5.4 ${K0} C 5.2 ${K0 + 18} 3.6 ${A0 - 16} 3.1 ${A0} A 3.1 3.1 0 0 1 -3.1 ${A0} C -3.6 ${A0 - 14} -8.6 ${K0 + 20} -5.4 ${K0} A 5.4 5.4 0 0 1 5.4 ${K0} Z`;
+// стопа: пятка, подошва на y = +5 (= SOLE), носок; голеностоп (0,0) внутри формы
+const FOOT = "M -3.4 -3.6 Q -7.8 -3 -7.4 1.6 Q -7 5 -3.2 5 L 12.2 5 Q 15.8 5 15.3 2.2 Q 14.6 -0.4 9.6 -1.4 L 3.2 -4.6 Q 0 -5.6 -3.4 -3.6 Z";
+const SHY = R.TO - 8, EY = -SHY + R.UA, HY = EY + R.FA;
+const UPPER = capsule(-SHY, EY, 5.2, 4.1, 1.3, 0.5);
+const FORE = capsule(EY, HY, 4.1, 2.9, 0.9, 0.3);
+// корпус в профиль (лицо вправо): таз и ягодицы сзади, талия, грудь вперёд, плечо скруглено
+const T = R.TO;
+const TORSO = `M 8 4 C 7.2 -12 5.6 -22 6 -31 C 6.4 -43 9.6 -51 8.8 -${T - 12} Q 7.6 -${T - 1} 0 -${T + 1} Q -7.6 -${T - 1} -7.4 -${T - 12} C -7 -50 -5.4 -40 -5.8 -31 C -6.2 -19 -9 -9 -8.4 2 Q -8 10.5 0 10.5 Q 8.2 10.5 8 4 Z`;
+const NECK = capsule(-T + 4, -T - R.NK - 2, 3.4, 3.2);
+const Sh: React.FC<{ d: string; ps: Pass }> = ({ d, ps }) => {
+  const g = (ps.sw - R.SW) / 2;
+  return <path d={d} fill={ps.color} stroke={g > 0 ? ps.color : "none"} strokeWidth={g * 2} strokeLinejoin="round" />;
+};
+const Disc: React.FC<{ y: number; r: number; ps: Pass }> = ({ y, r, ps }) => <circle cx={0} cy={y} r={r + (ps.sw - R.SW) / 2} fill={ps.color} />;
 const Leg3: React.FC<{ l: Limb; ank: number; ps: Pass; op: number }> = ({ l, ank, ps, op }) => (
   <g opacity={op} transform={`rotate(${-l[0]})`}>
-    <line x1={0} y1={-3} x2={0} y2={R.TH} stroke={ps.color} strokeWidth={ps.sw} strokeLinecap="round" />
-    <g transform={`rotate(${clamp(l[1], 0, 150)} 0 ${R.TH})`}>
-      <line x1={0} y1={R.TH - 6} x2={0} y2={R.TH + R.SH} stroke={ps.color} strokeWidth={ps.sw} strokeLinecap="round" />
-      <g transform={`translate(0 ${R.TH + R.SH}) rotate(${ank})`}><line x1={-3} y1={0} x2={12} y2={0} stroke={ps.color} strokeWidth={ps.sw} strokeLinecap="round" /></g>
+    <Sh d={THIGH} ps={ps} />
+    <g transform={`rotate(${clamp(l[1], 0, 150)} 0 ${K0})`}>
+      <Disc y={K0} r={5.4} ps={ps} />
+      <Sh d={SHIN} ps={ps} />
+      <g transform={`translate(0 ${A0}) rotate(${ank})`}><Sh d={FOOT} ps={ps} /></g>
     </g>
   </g>
 );
 const Arm3: React.FC<{ l: Limb; ps: Pass; op: number }> = ({ l, ps, op }) => {
-  const bend = clamp(l[1], 0, 115), ey = -SHY + R.UA, hy = ey + R.FA;
+  const bend = clamp(l[1], 0, 115);
   return (
     <g opacity={op} transform={`rotate(${-l[0]} 0 ${-SHY})`}>
-      <line x1={0} y1={-SHY - 3} x2={0} y2={ey} stroke={ps.color} strokeWidth={ps.sw} strokeLinecap="round" />
-      <g transform={`rotate(${-bend} 0 ${ey})`}>
-        <line x1={0} y1={ey - 6} x2={0} y2={hy} stroke={ps.color} strokeWidth={ps.sw} strokeLinecap="round" />
-        <circle cx={0} cy={hy} r={6.5 + (ps.sw - R.SW) / 2} fill={ps.color} />
+      <Disc y={-SHY} r={5.4} ps={ps} />
+      <Sh d={UPPER} ps={ps} />
+      <g transform={`rotate(${-bend} 0 ${EY})`}>
+        <Disc y={EY} r={4.1} ps={ps} />
+        <Sh d={FORE} ps={ps} />
+        <g transform={`translate(0 ${HY})`}><ellipse cx={0.6} cy={3} rx={4.6 + (ps.sw - R.SW) / 2} ry={5.6 + (ps.sw - R.SW) / 2} fill={ps.color} /></g>
       </g>
     </g>
   );
 };
 const Bones3: React.FC<{ p: RP; ps: Pass; wear: Wear3 }> = ({ p, ps, wear }) => (
   <g opacity={ps.op}>
-    <Leg3 l={p.legF} ank={p.ankF} ps={ps} op={0.72} />
+    <Leg3 l={p.legF} ank={p.ankF} ps={ps} op={0.62} />
     <g transform={`rotate(${p.lean})`}>
-      <Arm3 l={p.armF} ps={ps} op={0.72} />
-      <line x1={0} y1={4} x2={0} y2={-R.TO} stroke={ps.color} strokeWidth={ps.sw + 1} strokeLinecap="round" />
+      <Arm3 l={p.armF} ps={ps} op={0.62} />
+      <Sh d={TORSO} ps={ps} />
       <g transform={`rotate(${p.head} 0 ${-R.TO})`}>
-        <line x1={0} y1={-R.TO + 6} x2={0} y2={-R.TO - R.NK} stroke={ps.color} strokeWidth={ps.sw} strokeLinecap="round" />
+        <Sh d={NECK} ps={ps} />
         {ps.main && <Gear3 w={wear} back />}
         <circle cx={0} cy={HC} r={R.HR + (ps.sw - R.SW) / 2} fill={ps.color} />
         {ps.main && <Gear3 w={wear} back={false} />}

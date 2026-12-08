@@ -6,7 +6,7 @@ import { FONT } from "../mindset/kit";
 import { Rig, Shaft3, holdsFor, makeGait, walkPose, yL } from "./stairs3";
 
 export const GAIT_FRAMES = 8 * 60;
-const GD = (() => { const H = holdsFor(() => 1); return makeGait(H, 0.4, () => 1.5, 20, 0.4 + 19 / 1.5 + 0.7 / 1.5, { hip: 0.95, lift: 10, swing: [0.2, 0.8], lean: 12, arm: 20, elbow: 18 }); })();
+const GD = (() => { const H = holdsFor(() => 1); return makeGait(H, 0.4, () => 1.5, 20, 0.4 + 19 / 1.5 + 0.7 / 1.5, { hip: 0.95, lift: 10, swing: [0.2, 0.8], lean: 12, arm: 26, elbow: 24 }); })();
 const GO = (() => { const H = holdsFor(() => 2); return makeGait(H, 0.4, () => 1.3, 14, 0.4 + 13 / 1.3 + 0.7 / 1.3, { hip: 0.92, lift: 12, swing: [0.12, 0.74], bound: 0, lean: 24, arm: 38, elbow: 85, turn: [1.25, 0.3] }); })();
 
 const Panel: React.FC<{ x0: number; ts: number; who: "dis" | "obs" }> = ({ x0, ts, who }) => {
