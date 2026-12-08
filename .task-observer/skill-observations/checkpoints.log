@@ -162,3 +162,4 @@
 2026-12-08 13:47 loaded task-observer — 0 open observations
 2026-12-08 13:47 [my-site] session-start scan: files=4 parsed=4 principles=0
 2026-12-08 14:28 loaded task-observer — 0 open observations
+2026-12-08 14:42 [my-site] checkpoint stickrace render+verify: observations listed: 0001-examples-before-keyword-search.md 0002-assumed-artifact-from-metric.md 0003-render-without-approval-phrase.md 0004-style-mismatch-with-reference.md (no new); none logged — no user correction this session; incidents: one-shot sound name 'sizzle' missing (project code bug, fixed), verify.py -ss seek repeated frames and faked MSE 0 (own script bug, switched to sequential decode), shake shifted right-margin clip (engine bug, fixed) — all project-specific, no skill gap

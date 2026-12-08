@@ -19,6 +19,7 @@ W, H, FPS = 1920, 1080, 60
 DT = 1.0 / FPS
 TRACKS = [(130, 330), (440, 640), (750, 950)]
 X0, X1 = 300.0, 1600.0
+MARGIN_X = 1650.0  # right edge of everything drawn before a track's finish door opens
 PXU = (X1 - X0) / 100.0
 
 
@@ -1101,11 +1102,13 @@ class Scene:
         pass
 
     # --- base drawing
-    def clip_rect(self, ti):
+    def clip_rect(self, ti, t=1e9, ox=0.0):
         top, fl = TRACKS[ti]
         y0 = 0 if ti == 0 else top - 55
         y1 = H if ti == 2 else fl + 55
-        return skia.Rect.MakeLTRB(0, y0, W, y1)
+        # the right margin opens with this track's door; -ox keeps the edge fixed on screen under camera shake
+        x1 = W if t >= self.door_open.get(ti, 1e9) else MARGIN_X - ox
+        return skia.Rect.MakeLTRB(0, y0, x1, y1)
 
     def draw_base(self, cv, ti, t):
         top, fl = TRACKS[ti]
@@ -1168,7 +1171,7 @@ class Scene:
             top, fl = TRACKS[a_.track_at(t)]
             hx, hy = Js[ai]['head']
             w = text_w(s, 'pop', size)
-            x = clamp(hx + dx, 290 + w / 2, W - 40 - w / 2)
+            x = clamp(hx + dx, 290 + w / 2, X1 + 40 - w / 2)
             y = clamp(hy - 56 + dy - 10 * eout(k / dur), top + size * 0.42 + 4, fl - size * 0.42 - 4)
             sc = 0.3 + 0.7 * back(k / 0.16)
             fd = 0.12 if nxt else 0.22
@@ -1203,17 +1206,32 @@ class Scene:
                 radial(cv, x, y, r * (0.6 + 0.6 * eout(k)), c, a * (1 - k))
 
     def draw_end(self, cv, t):
+        """End card over the dimmed, still-animating race: confetti keeps every frame moving."""
         u = t - self.end_t
         s = self.end_text
+        rect(cv, 0, 0, W, H, '#000000', 0.8 * eout(min(1.0, u / 0.45)))
+        pal = [self.accent, '#FFFFFF'] + list(self.colors)
+        for i in range(90):
+            sp = 160 + 140 * (hn(i * 3.1) * 0.5 + 0.5)
+            y = (hn(i * 7.7) * 0.5 + 0.5) * (H + 60) - 30 + sp * u
+            y = (y + 30) % (H + 60) - 30
+            x = (hn(i * 5.3) * 0.5 + 0.5) * W + 38 * math.sin(u * (1.3 + 0.9 * (hn(i) * 0.5 + 0.5)) + i)
+            ang = u * (240 + 260 * hn(i * 2.3)) + 57 * i
+            fw = 14 * abs(math.cos(u * (5 + 3 * hn(i * 4.1)) + i))
+            cv.save()
+            cv.translate(x, y)
+            cv.rotate(ang)
+            rect(cv, -max(fw, 2) / 2, -4, max(fw, 2), 8, pal[i % len(pal)], 0.85)
+            cv.restore()
         size = 128
         while text_w(s, 'lab', size) > 1500:
             size -= 2
         z = 1.0 + 0.05 * u / 2.0
         text(cv, s, W / 2, H / 2, size, self.accent, 'lab', a=0.45, blur=18, scale=z)
         wt = text(cv, s, W / 2, H / 2, size, '#FFFFFF', 'lab', scale=z)
-        ul = eout(u / 0.7) * wt * z
+        ul = eout(min(1.0, u / 0.7)) * wt * z
         line(cv, W / 2 - ul / 2, H / 2 + size * 0.62, W / 2 + ul / 2, H / 2 + size * 0.62, self.accent, 7, 0.9)
-        fa = 1 - eout(u / 0.55)
+        fa = 1 - eout(min(1.0, u / 0.55))
         if fa > 0:
             rect(cv, 0, 0, W, H, '#FFFFFF', fa)
 
@@ -1229,6 +1247,7 @@ def render(scene, out_path=None, stills=None, still_dir=None, stats_path=None):
                 if extent(fk(a.pose_at(f)))[1] >= X1:
                     scene.door_open[a.track_at(f * DT)] = f * DT
                     break
+    first_open = min(scene.door_open.values(), default=1e9)
     sched = {}
     for fr, fn in scene.bursts:
         sched.setdefault(fr, []).append(fn)
@@ -1265,33 +1284,36 @@ def render(scene, out_path=None, stills=None, still_dir=None, stats_path=None):
         if stills is not None and f not in stills:
             continue
         cv.clear(skia.ColorBLACK)
-        if t < scene.end_t:
-            ox, oy = amp * hn(f * 1.37), amp * hn(f * 2.11 + 5.0)
+        ox, oy = amp * hn(f * 1.37), amp * hn(f * 2.11 + 5.0)
+        cv.save()
+        cv.translate(ox, oy)
+        for ti in range(3):
             cv.save()
-            cv.translate(ox, oy)
-            for ti in range(3):
-                cv.save()
-                cv.clipRect(scene.clip_rect(ti))
-                scene.draw_base(cv, ti, t)
-                scene.back(cv, ti, t, f, Js)
-                scene.draw_door(cv, ti, t)
-                for i, a in enumerate(scene.actors):
-                    if a.track_at(t) != ti:
-                        continue
-                    if a.moving_fast(f) and len(hist[i]) > 2:
-                        draw_trail(cv, hist[i], a.color)
-                    scene.extra(cv, i, Js[i], t, f, 'back')
-                    draw_actor(cv, Js[i], a.color)
-                    scene.extra(cv, i, Js[i], t, f, 'front')
-                scene.front(cv, ti, t, f, Js)
-                scene.P.draw(cv, ti)
-                cv.restore()
-            scene.draw_flashes(cv, t)
-            scene.draw_pops(cv, t, Js)
-            scene.draw_badges(cv, t)
+            cv.clipRect(scene.clip_rect(ti, t, ox))
+            scene.draw_base(cv, ti, t)
+            scene.back(cv, ti, t, f, Js)
+            scene.draw_door(cv, ti, t)
+            for i, a in enumerate(scene.actors):
+                if a.track_at(t) != ti:
+                    continue
+                if a.moving_fast(f) and len(hist[i]) > 2:
+                    draw_trail(cv, hist[i], a.color)
+                scene.extra(cv, i, Js[i], t, f, 'back')
+                draw_actor(cv, Js[i], a.color)
+                scene.extra(cv, i, Js[i], t, f, 'front')
+            scene.front(cv, ti, t, f, Js)
+            scene.P.draw(cv, ti)
             cv.restore()
-            scene.draw_labels(cv, t)
-        else:
+        cv.save()
+        if t < first_open:  # nothing enters the right margin before the first finish
+            cv.clipRect(skia.Rect.MakeLTRB(-50, -50, MARGIN_X - ox, H + 50))
+        scene.draw_flashes(cv, t)
+        scene.draw_pops(cv, t, Js)
+        cv.restore()
+        scene.draw_badges(cv, t)
+        cv.restore()
+        scene.draw_labels(cv, t)
+        if t >= scene.end_t:
             scene.draw_end(cv, t)
         img = surf.makeImageSnapshot()
         if proc:

@@ -136,7 +136,7 @@ class Luck(Scene):
                                 (5.02, 0, 'PAYMENT DECLINED', '#FF3B3B', 40), (11.9, 2, '???', C[2], 50),
                                 (23.75, 1, 'ALMOST...', C[1], 46), (25.85, 0, '?!', C[0], 50)):
             self.pop(t, ai, s, c, size=sz)
-        self.badge(25.7, 1, '1ST', '#FF7A00', sub='PURE LUCK')
+        self.badge(25.72, 1, '1ST', '#FF7A00', sub='PURE LUCK')
         for t, a in ((0.0, 10), (0.45, 3), (3.15, 7), (5.2, 10), (7.0, 7), (11.05, 5), (14.2, 2), (16.15, 5),
                      (16.8, 6), (17.5, 8), (21.2, 5), (24.45, 12), (24.56, 16), (25.7, 10)):
             self.shake(t, a)
@@ -157,7 +157,7 @@ class Luck(Scene):
                            (16.82, 'click', 0.7, PITR), (17.5, 'portal', 1.0, PORTAL_PIT[0]),
                            (19.2, 'whoosh', 0.7, PORTAL_PIT[0]), (21.2, 'thud', 0.8, X(81)),
                            (24.4, 'portal', 0.9, PORTAL_EXIT[0]), (24.56, 'bonk', 1.0, X(96.6)),
-                           (24.6, 'thud', 0.6, X(96)), (25.15, 'thud', 0.7, X(94)), (25.7, 'crash', 0.8, X(100)),
+                           (24.6, 'thud', 0.6, X(96)), (25.15, 'thud', 0.7, X(94)), (25.72, 'crash', 0.8, X(100)),
                            (25.7, 'victory', 1.0, 960), (25.1, 'riser', 0.55, 960), (26.0, 'hit', 0.9, 960)):
             self.snd(t, n, g, x)
         for ts in self.strikes:
@@ -207,7 +207,7 @@ class Luck(Scene):
                                          ang=(180, 330), life=(0.5, 0.8), size=(5, 7), g=200),
                                   P.emit(1, X(95.0), fl1 - 60, 22, 'spark', '#FFFFFF', spd=(150, 400), ang=(0, 360),
                                          life=(0.15, 0.35), size=(2, 3), g=200)))
-        self.at(25.7, lambda J: P.emit(1, X(100), fl1 - 80, 40, 'debris', ['#FFFFFF', '#FFD54A', '#FF7A00'],
+        self.at(25.72, lambda J: P.emit(1, X(100), fl1 - 80, 40, 'debris', ['#FFFFFF', '#FFD54A', '#FF7A00'],
                                         spd=(150, 520), ang=(-80, 60), life=(0.6, 1.2), size=(3, 6), g=700,
                                         floor=fl1 - 3, jy=50))
         self.at(25.72, lambda J: P.emit(1, 1785, TRACKS[1][0] + 70, 70, 'debris',

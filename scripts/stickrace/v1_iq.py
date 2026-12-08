@@ -118,7 +118,7 @@ class IQ(Scene):
         self.flash(8.2, '#00F0FF', 0.35, 1.0, X(14), TRACKS[0][1] - 70, 180)
         self.flash(8.2, '#00F0FF', 0.45, 1.0, X(62), TRACKS[0][1] - 70, 200)
         self.flash(13.6, '#FF7A1E', 0.7, 1.0, DOOR - 16, TRACKS[1][1] - 80, 300)
-        self.flash(25.6, '#FFD54A', 0.5, 0.6, X(100), TRACKS[2][1] - 80, 260)
+        self.flash(25.62, '#FFD54A', 0.5, 0.6, X(100), TRACKS[2][1] - 80, 260)
         # sound
         for t, n, g, x in ((0.0, 'sub', 1.0, 960), (0.0, 'crash', 0.9, WALL), (1.4, 'bonk', 0.9, WALL),
                            (1.75, 'thud', 0.5, X(11)), (4.05, 'thud', 0.8, WALL), (4.05, 'crash', 0.35, WALL),
@@ -127,7 +127,7 @@ class IQ(Scene):
                            (9.2, 'whoosh', 0.45, X(35)), (9.7, 'land', 0.5, X(37)), (12.3, 'thud', 0.5, X(35)),
                            (13.6, 'boom', 1.0, DOOR), (13.9, 'zap_s', 0.6, GA), (15.5, 'thud', 0.7, X(30)),
                            (21.05, 'thud', 0.5, DOOR), (22.2, 'chime', 0.8, X(62)), (22.25, 'slide_door', 0.6, DOOR),
-                           (24.4, 'boing', 1.0, SPRING), (24.45, 'whoosh', 0.6, SPRING), (25.6, 'crash', 0.9, X(100)),
+                           (24.4, 'boing', 1.0, SPRING), (24.45, 'whoosh', 0.6, SPRING), (25.62, 'crash', 0.9, X(100)),
                            (25.7, 'victory', 1.0, 960), (25.1, 'riser', 0.55, 960), (26.0, 'hit', 0.9, 960)):
             self.snd(t, n, g, x)
         for k in range(8):
@@ -182,7 +182,7 @@ class IQ(Scene):
                                        life=(0.6, 1.1), size=(16, 24), g=60, txt=GLYPHS, jx=60, jy=40))
         self.at(24.4, lambda J: P.emit(2, SPRING, fl2 - 8, 14, 'spark', '#FFE14D', spd=(100, 300), ang=(-160, -20),
                                        life=(0.2, 0.4), size=(2, 3), g=500))
-        self.at(25.6, lambda J: (P.emit(2, X(100), fl2 - 80, 40, 'debris', ['#FFFFFF', '#FFD54A', '#FF7A00'],
+        self.at(25.62, lambda J: (P.emit(2, X(100), fl2 - 80, 40, 'debris', ['#FFFFFF', '#FFD54A', '#FF7A00'],
                                          spd=(150, 520), ang=(-80, 60), life=(0.6, 1.2), size=(3, 6), g=700,
                                          floor=fl2 - 3, jy=50),
                                   P.emit(2, X(100), fl2 - 80, 50, 'spark', ['#FFD54A', '#FFFFFF'], spd=(200, 650),
