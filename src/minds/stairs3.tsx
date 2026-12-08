@@ -149,17 +149,22 @@ export const walkPose = (g: Gait, t: number, o: { lean?: number; head?: number; 
   const mv = (sj + g.par) % 2, nearIdx = sgn > 0 ? 1 : 0;
   const fMove = ft.swing, fStand = ft.stand;
   const leg = (f: { x: number; y: number; toe: number; rel: number }) => {
-    const l = ik(((f.x - p.x) * sgn) / SC, (f.y - p.y) / SC);
+    // стопа в воздухе не подтягивается к тазу ближе, чем позволяет колено (сгиб ≤ 146°)
+    let dx = ((f.x - p.x) * sgn) / SC, dy = (f.y - p.y) / SC;
+    const d = Math.hypot(dx, dy), dmin = 100 * Math.cos(rad(73));
+    if (d < dmin && d > 1e-3) { dx *= dmin / d; dy *= dmin / d; }
+    const l = ik(dx, dy);
     return { l, ank: lerp(l[0] - l[1] + f.toe, 14, f.rel) };
   };
   const LM = leg(fMove), LS = leg(fStand);
   const near = mv === nearIdx ? LM : LS, far = mv === nearIdx ? LS : LM;
   // руки — противофаза бёдрам, с запаздыванием (follow-through)
   const ph = (near.l[0] - far.l[0]) / 60;
-  const arm = (s: number): Limb => [(-s * g.arm * clamp(ph, -1, 1)) * tw + 4, Math.min(112, g.elbow * (0.5 + 0.5 * tw) + Math.max(0, s * clamp(ph, -1, 1)) * 14 * tw)];
-  const lean = ((o.lean ?? g.lean) + 2.5 * Math.sin(Math.PI * 2 * (u + 0.15)) * (g.bound > 0 ? 1.6 : 1)) * (0.25 + 0.75 * tw);
+  const q = clamp(ph * 1.2, -1.15, 1.15);
+  const arm = (s: number): Limb => [(-s * g.arm * q) * tw + 4, clamp(g.elbow * (0.5 + 0.5 * tw) - s * q * 14 * tw, 8, 112)];
+  const lean = ((o.lean ?? g.lean) + 3.6 * Math.sin(Math.PI * 2 * (u + 0.15)) * (g.bound > 0 ? 1.6 : 1)) * (0.25 + 0.75 * tw);
   return {
-    x: p.x, y: p.y, face, rot: 0, lean, head: (o.head ?? 6) - 0.35 * (lean - g.lean),
+    x: p.x, y: p.y, face, rot: 0, lean, head: (o.head ?? 6) - 0.35 * (lean - g.lean) + 3 * Math.sin(Math.PI * 2 * (u + 0.42)) * tw,
     legN: near.l, legF: far.l, ankN: near.ank, ankF: far.ank, armN: arm(1), armF: arm(-1),
     floor: floorAt(g.H[sj].k, p.x), moving: !done,
   };
