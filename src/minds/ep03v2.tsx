@@ -675,10 +675,10 @@ const Stamp: React.FC<{ ts: number; t: number; txt: string; fs: number; x: numbe
 const STAMPS: [Who, number, string, number, string][] = [["mot", M_QUIT, "QUIT", 58, "#EF4444"], ["obs", O_BURN, "BURNED OUT", 34, "#EF4444"], ["ang", A_TOP + 0.55, "1ST • WINNER", 27, C.gold], ["dis", 46.15, "2ND", 58, "#8FB3D9"]];
 
 /* ───────── полоса ───────── */
-const Lane: React.FC<{ w: Who; ts: number; frame: number }> = ({ w, ts, frame }) => {
-  const box = laneBox(w, ts), cs = AT[w](ts), lag = AT[w](Math.max(0, ts - 0.22)).p, u = focusU(w, ts);
-  const z = lerp(1.55, 2.3, u) * (w === "ang" ? punchOf(ts) : 1);
-  const follow = lerp(0.9, 0.85, u), lagX = AT[w](Math.max(0, ts - 0.08)).p.x + 0.5 * (headW(cs.p).x - cs.p.x), cx = 80 + (lagX - 80) * follow, cy = lag.y - 30 - 110 * (1 - u);
+const Lane: React.FC<{ w: Who; ts: number; frame: number; cover?: number }> = ({ w, ts, frame, cover = 0 }) => {
+  const box = cover ? { x0: LX + LW * LANES.indexOf(w), top: 0, w: LW, h: 1920 } : laneBox(w, ts), cs = AT[w](ts), lag = AT[w](Math.max(0, ts - 0.22)).p, u = cover ? 0 : focusU(w, ts);
+  const z = (cover || lerp(1.55, 2.3, u)) * (w === "ang" && !cover ? punchOf(ts) : 1);
+  const follow = cover ? 1 : lerp(0.9, 0.85, u), lagX = AT[w](Math.max(0, ts - 0.08)).p.x + 0.5 * (headW(cs.p).x - cs.p.x), cx = 80 + (lagX - 80) * follow, cy = lag.y - 30 - (cover ? 40 : 110) * (1 - u);
   const sh = shakeOf(SHAKE[w], ts, frame, w), k3 = LANES.indexOf(w) * 3;
   const mid = box.top + box.h / 2, cxs = box.x0 + box.w / 2;
   const sx = sh.sx + 1.2 * noise(ts, 1 + k3), sy = sh.sy + 1.0 * noise(ts, 2 + k3);
@@ -722,14 +722,15 @@ const Lane: React.FC<{ w: Who; ts: number; frame: number }> = ({ w, ts, frame })
         {w === "ang" && redOf(ts) > 0.01 && <rect x={box.x0} y={box.top} width={box.w} height={box.h} fill="#ff2a12" opacity={Math.min(0.4, redOf(ts))} />}
         <rect x={box.x0} y={box.top} width={box.w} height={box.h} fill={`url(#vg_${w})`} />
         {cs.gray > 0 && <rect x={box.x0} y={box.top} width={box.w} height={box.h} fill="#0b0d11" opacity={0.45 * cs.gray} />}
-        <g>
+        {!cover && <g>
           <text x={cxs} y={346 + 34 * u} textAnchor="middle" fontFamily={FONT} fontWeight={700} fontSize={27 * ls} letterSpacing={2} fill={cs.col} stroke="#05070a" strokeWidth={7} paintOrder="stroke">{NAME[w]}</text>
           <text x={cxs} y={402 + 74 * u} textAnchor="middle" fontFamily={FONT} fontWeight={700} fontSize={50 * ls} fill={mixHex("#ffffff", "#8d99a6", cs.gray)} stroke="#05070a" strokeWidth={8} paintOrder="stroke">
             {Math.max(1, Math.floor(cs.floor + 0.06))}<tspan fontSize={22 * ls} fill="#8d99a6">/100</tspan>
           </text>
-        </g>
-        {says.map((s, i) => <Say key={i} ts={ts} s={s} x={cxs} y={clamp(hs.y - (60 + 30 * u) - size * 1.14 * (wrap(s.t, max).length - 1), 520 + 60 * u, 1500)} size={size} max={max} />)}
-        {STAMPS.filter(([sw]) => sw === w).map(([, t, txt, fs, c]) => <Stamp key={txt} ts={ts} t={t} txt={txt} fs={fs * lerp(1, 2.0, u)} x={cxs} y={lerp(880, 1330, u)} c={c} />)}
+        </g>}
+        {cover > 0 && <text x={cxs} y={1650} textAnchor="middle" fontFamily={FONT} fontWeight={700} fontSize={w === "mot" ? 34 : 38} letterSpacing={2} fill={w === "ang" ? RAGE : COL[w]} stroke="#05070a" strokeWidth={9} paintOrder="stroke">{NAME[w]}</text>}
+        {!cover && says.map((s, i) => <Say key={i} ts={ts} s={s} x={cxs} y={clamp(hs.y - (60 + 30 * u) - size * 1.14 * (wrap(s.t, max).length - 1), 520 + 60 * u, 1500)} size={size} max={max} />)}
+        {!cover && STAMPS.filter(([sw]) => sw === w).map(([, t, txt, fs, c]) => <Stamp key={txt} ts={ts} t={t} txt={txt} fs={fs * lerp(1, 2.0, u)} x={cxs} y={lerp(880, 1330, u)} c={c} />)}
       </g>
     </g>
   );
@@ -847,19 +848,22 @@ const Sound: React.FC = () => (
 );
 
 /* ───────── кадр ───────── */
-export const Minds03v2: React.FC = () => {
-  const frame = useCurrentFrame(), ts = frame / (SEC * VT);
-  return (
-    <AbsoluteFill style={{ background: "#05070a" }}>
-      <svg width={1080} height={1920} viewBox="0 0 1080 1920" style={{ display: "block" }}>
-        <defs>
+const Defs: React.FC = () => (
+  <defs>
           <radialGradient id="lampG" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stopColor="#dfe8ff" stopOpacity={0.5} /><stop offset="1" stopColor="#dfe8ff" stopOpacity={0} /></radialGradient>
           {LANES.map((w) => <radialGradient key={w} id={`ha_${w}`} cx="0.5" cy="0.5" r="0.5"><stop offset="0" stopColor={w === "ang" ? RAGE : COL[w]} stopOpacity={0.55} /><stop offset="1" stopColor={w === "ang" ? RAGE : COL[w]} stopOpacity={0} /></radialGradient>)}
           <linearGradient id="topG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#05070a" stopOpacity={0.85} /><stop offset="1" stopColor="#05070a" stopOpacity={0} /></linearGradient>
           <linearGradient id="hudG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#05070a" stopOpacity={0.82} /><stop offset="0.55" stopColor="#05070a" stopOpacity={0.72} /><stop offset="0.7" stopColor="#05070a" stopOpacity={0} /></linearGradient>
           <linearGradient id="fogG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#05070a" stopOpacity={0} /><stop offset="1" stopColor="#05070a" stopOpacity={0.7} /></linearGradient>
           <linearGradient id="beamG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#ffe2c8" stopOpacity={0.9} /><stop offset="1" stopColor="#ffb08a" stopOpacity={0.1} /></linearGradient>
-        </defs>
+  </defs>
+);
+export const Minds03v2: React.FC = () => {
+  const frame = useCurrentFrame(), ts = frame / (SEC * VT);
+  return (
+    <AbsoluteFill style={{ background: "#05070a" }}>
+      <svg width={1080} height={1920} viewBox="0 0 1080 1920" style={{ display: "block" }}>
+        <Defs />
         {drawOrder(ts).map((w) => <Lane key={w} w={w} ts={ts} frame={frame} />)}
         <Seps ts={ts} />
         <rect x={0} y={1580} width={1080} height={340} fill="url(#fogG)" />
@@ -867,6 +871,23 @@ export const Minds03v2: React.FC = () => {
         <Hud ts={ts} />
       </svg>
       <Sound />
+    </AbsoluteFill>
+  );
+};
+/** Обложка: 4 полосы в характерных моментах, злость в ярости; крупный вопрос сверху. */
+export const Minds03Cover: React.FC = () => {
+  const T: Record<Who, number> = { ang: 31.1, mot: 12.7, obs: 22.25, dis: 9.2 };
+  return (
+    <AbsoluteFill style={{ background: "#05070a" }}>
+      <svg width={1080} height={1920} viewBox="0 0 1080 1920" style={{ display: "block" }}>
+        <Defs />
+        {LANES.map((w) => <Lane key={w} w={w} ts={T[w]} frame={rf(T[w])} cover={w === "ang" ? 2.15 : 1.9} />)}
+        <Seps ts={0} />
+        <rect x={0} y={0} width={1080} height={560} fill="url(#hudG)" />
+        <rect x={0} y={1500} width={1080} height={420} fill="url(#fogG)" />
+        <text x={540} y={250} textAnchor="middle" fontFamily={FONT} fontWeight={700} fontSize={118} letterSpacing={3} fill="#ffffff" stroke="#05070a" strokeWidth={16} paintOrder="stroke">WHO REACHES</text>
+        <text x={540} y={410} textAnchor="middle" fontFamily={FONT} fontWeight={700} fontSize={168} letterSpacing={3} fill={C.gold} stroke="#05070a" strokeWidth={18} paintOrder="stroke">FLOOR 100?</text>
+      </svg>
     </AbsoluteFill>
   );
 };

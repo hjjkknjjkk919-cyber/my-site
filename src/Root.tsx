@@ -3,7 +3,7 @@ import { MINDS01_FRAMES, Minds01 } from "./minds/ep01";
 import { MINDS01R_FRAMES, Minds01Race } from "./minds/ep01race";
 import { MINDS03_FRAMES, Minds03 } from "./minds/ep03stairs";
 import { Ep03Gait, Ep03Sheet, GAIT_FRAMES } from "./minds/ep03gait";
-import { MINDS03V2_FRAMES, Minds03v2 } from "./minds/ep03v2";
+import { MINDS03V2_FRAMES, Minds03Cover, Minds03v2 } from "./minds/ep03v2";
 import { Main, TOTAL_FRAMES } from "./Main";
 import { Survival, SURVIVAL_FRAMES } from "./survival/Survival";
 import { ForestTest, FOREST_FRAMES } from "./forest/ForestTest";
@@ -65,6 +65,7 @@ export const Root = () => (
     <Composition id="MINDS-01-SOLO" component={Minds01} width={1080} height={1920} fps={60} durationInFrames={MINDS01_FRAMES} />
     <Composition id="MINDS-03" component={Minds03} width={1080} height={1920} fps={60} durationInFrames={MINDS03_FRAMES} />
     <Composition id="MINDS-03V2" component={Minds03v2} width={1080} height={1920} fps={60} durationInFrames={MINDS03V2_FRAMES} />
+    <Composition id="MINDS-03V2-COVER" component={Minds03Cover} width={1080} height={1920} fps={60} durationInFrames={1} />
     <Composition id="MINDS-03-GAIT" component={Ep03Gait} width={1080} height={1920} fps={60} durationInFrames={GAIT_FRAMES} />
     <Composition id="MINDS-03-SHEET" component={Ep03Sheet} width={1080} height={1920} fps={60} durationInFrames={1} defaultProps={{ who: "dis" as const, t0: 2.5, dt: 0.06 }} />
     <Composition id="MINDSET-06" component={Mindset06} width={1080} height={1920} fps={30} durationInFrames={MS_FRAMES} />
