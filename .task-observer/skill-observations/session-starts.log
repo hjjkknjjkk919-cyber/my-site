@@ -25,3 +25,5 @@
 2026-12-08 13:47 [my-site] session start: 1 storage=ok 2 scan=files 4 parsed 4 3 review=last never, marker absent 6 staged=none 7 log=4 entries; 4-5 appended by the session
 2026-12-08 13:47 [my-site] session start 4-5: activation=block present (task-observer skill unlisted, SKILL.md read directly) concurrency=n/a single session
 2026-12-08 14:28 [my-site] session start 4-5: activation=block present (skill unlisted, SKILL.md read directly, post-compaction) concurrency=n/a single session
+2026-12-09 03:40 [my-site] session start: 1 storage=ok 2 scan=files 4 parsed 4 3 review=last never, marker absent 6 staged=none 7 log=4 entries; 4-5 appended by the session
+2026-12-09 03:41 [my-site] session start 4-5: activation=CLAUDE.md block present (stamp v3.12.0, skill 3.14.0; skill unlisted → SKILL.md read directly) concurrency=ok, per-file log

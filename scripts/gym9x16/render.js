@@ -9,8 +9,8 @@ const fs = require('fs');
 const path = require('path');
 
 const OUT = path.resolve(process.argv[2] || path.join(__dirname, '..', '..', 'research_output', 'gym9x16'));
-const NAME = 'video_1_gym_9x16';
-const STILLS = { 60: 'frame_01_hook.png', 960: 'frame_16_blood_250kg.png', 1572: 'frame_26_apathy.png' };
+const NAME = 'video_1_gym_9x16_v2';
+const STILLS = { 756: 'v2_frame_12_scream.png', 918: 'v2_frame_15_rebirth.png', 1770: 'v2_frame_29_win.png' };
 
 function run(cmd, args) {
   const r = spawnSync(cmd, args, { encoding: 'utf8', maxBuffer: 64 << 20 });
@@ -30,6 +30,9 @@ async function main() {
   const meta = await page.evaluate(() => window.META);
 
   // 1) audio: Web Audio offline render -> WAV -> two-pass loudnorm to -14 LUFS
+  const sfxDir = path.join(__dirname, 'sfx'), sfx = {};
+  for (const f of fs.readdirSync(sfxDir)) if (f.endsWith('.mp3')) sfx[f.slice(0, -4)] = fs.readFileSync(path.join(sfxDir, f)).toString('base64');
+  await page.evaluate((m) => { window.SFX_B64 = m; }, sfx);
   const au = await page.evaluate(() => window.renderAudio());
   const raw = path.join(OUT, `.${NAME}_raw.wav`), norm = path.join(OUT, `.${NAME}_norm.wav`);
   fs.writeFileSync(raw, Buffer.from(au.b64, 'base64'));

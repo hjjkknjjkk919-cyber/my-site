@@ -20,6 +20,15 @@
   window.renderAudio = async function () {
     const DUR = window.META.DUR, ac = new OfflineAudioContext(2, SR * DUR, SR);
     const ev = window.getAudioEvents();
+    // ElevenLabs one-shots (screams, laughs, crack, wheeze...) handed over as base64 by render.js
+    const BUF = {};
+    for (const [name, b64] of Object.entries(window.SFX_B64 || {})) {
+      const bin = atob(b64), u8 = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+      const b = await ac.decodeAudioData(u8.buffer);
+      let pk = 1e-6; for (let c = 0; c < b.numberOfChannels; c++) { const d = b.getChannelData(c); for (let i = 0; i < d.length; i++) pk = Math.max(pk, Math.abs(d[i])); }
+      b.norm = 0.9 / pk; BUF[name] = b;
+    }
     const master = ac.createGain(); master.gain.value = 0.7;
     const warm = ac.createBiquadFilter(); warm.type = 'lowpass'; warm.frequency.value = 9000; warm.Q.value = 0.5;
     const comp = ac.createDynamicsCompressor();
@@ -99,6 +108,15 @@
         for (let i = 0; i < 6; i++) noise(e.t + i * 0.011 + rnd() * 0.006, 0.02, (0.12 + rnd() * 0.16) * e.g, 0.001, 0.015, 'highpass', 2400 + rnd() * 2000, 0.8, d);
         osc('sine', e.t, 210, 150, 0.05, 0.1, 0.12 * e.g, 0.002, 0.06, d);
       },
+      smp(e) {
+        const b = BUF[e.name]; if (!b) return;
+        const src = ac.createBufferSource(); src.buffer = b;
+        const dur = Math.min(e.dur || b.duration, b.duration), g = ac.createGain(), pk = e.g * b.norm * 0.8;
+        g.gain.setValueAtTime(pk, e.t); g.gain.setValueAtTime(pk, e.t + Math.max(0.01, dur - 0.12)); g.gain.linearRampToValueAtTime(0.0001, e.t + dur);
+        src.connect(g); g.connect(out(e.pan, e.wet === undefined ? 0.14 : e.wet)); src.start(e.t); src.stop(e.t + dur + 0.01);
+      },
+      step(e) { const d = out(e.pan, 0.1); osc('sine', e.t, 95, 55, 0.06, 0.12, 0.35 * e.g, 0.003, 0.08, d); noise(e.t, 0.04, 0.08 * e.g, 0.002, 0.03, 'bandpass', 1800, 1, d); },
+      thud(e) { const d = out(e.pan, 0.35); osc('sine', e.t, 70, 32, 0.3, 0.6, 0.95 * e.g, 0.004, 0.5, d); noise(e.t, 0.3, 0.5 * e.g, 0.003, 0.25, 'lowpass', 600, 0.7, d); noise(e.t, 0.05, 0.25 * e.g, 0.001, 0.04, 'bandpass', 2400, 1, d); },
       tick(e) { noise(e.t, 0.02, 0.1 * e.g, 0.001, 0.015, 'highpass', 3200, 0.8, out(e.pan, 0.05)); },
       puff(e) { noise(e.t, 0.3, 0.09 * e.g, 0.02, 0.25, 'lowpass', 1100, 0.7, out(e.pan, 0.15)); },
       drip(e) { const d = out(e.pan, 0.2); osc('sine', e.t, 1500, 480, 0.035, 0.07, 0.06 * e.g, 0.001, 0.05, d); },
@@ -140,17 +158,19 @@
         const d = out(0, 0.25), lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 260; lp.Q.value = 0.9;
         const lfo = ac.createOscillator(), lfoG = ac.createGain(); lfo.frequency.value = 0.13; lfoG.gain.value = 70; lfo.connect(lfoG); lfoG.connect(lp.frequency);
         const g = ac.createGain();
-        g.gain.setValueAtTime(0.0001, 0); g.gain.linearRampToValueAtTime(0.09, 0.05); g.gain.linearRampToValueAtTime(0.16, e.end - 0.3);
-        g.gain.setValueAtTime(0.16, e.end); g.gain.linearRampToValueAtTime(0.0001, e.end + 0.015); // abrupt hollow silence
+        g.gain.setValueAtTime(0.0001, 0); g.gain.linearRampToValueAtTime(0.09, 0.05); g.gain.linearRampToValueAtTime(0.15, 25.2);
+        g.gain.setValueAtTime(0.15, 25.25); g.gain.linearRampToValueAtTime(0.05, 25.3); g.gain.linearRampToValueAtTime(0.12, 28.0);
+        g.gain.linearRampToValueAtTime(0.16, 32.2); g.gain.linearRampToValueAtTime(0.0001, e.end);
         lp.connect(g); g.connect(d);
         for (const [f, ty, a] of [[55, 'sawtooth', 0.5], [55.35, 'sawtooth', 0.5], [82.4, 'triangle', 0.4], [110.2, 'sine', 0.25]]) {
           const o = ac.createOscillator(), og = ac.createGain(); o.type = ty; o.frequency.value = f; og.gain.value = a; o.connect(og); og.connect(lp); o.start(0); o.stop(e.end + 0.05);
         }
-        const tens = ac.createGain(); tens.gain.setValueAtTime(0.0001, 0); tens.gain.setValueAtTime(0.0001, 7.2);
-        tens.gain.linearRampToValueAtTime(0.022, 9.0); tens.gain.linearRampToValueAtTime(0.04, e.end - 0.2);
-        tens.gain.setValueAtTime(0.04, e.end); tens.gain.linearRampToValueAtTime(0.0001, e.end + 0.015);
-        tens.connect(out(0.1, 0.5)); lfo.start(0); lfo.stop(e.end + 0.05);
-        for (const f of [220, 329.6, 207.7]) { const o = ac.createOscillator(); o.type = 'sine'; o.frequency.value = f; o.connect(tens); o.start(7.2); o.stop(e.end + 0.05); }
+        lfo.start(0); lfo.stop(e.end + 0.05);
+        const tens = ac.createGain(); tens.connect(out(0.1, 0.5));
+        const tg = tens.gain; tg.setValueAtTime(0.0001, 0);
+        for (const [a, b] of [[9.0, 11.95], [23.4, 25.25]]) { tg.setValueAtTime(0.0001, a); tg.linearRampToValueAtTime(0.045, b - 0.03); tg.setValueAtTime(0.045, b); tg.linearRampToValueAtTime(0.0001, b + 0.02); }
+        tg.setValueAtTime(0.0001, 32.2); tg.linearRampToValueAtTime(0.03, 33.0); tg.linearRampToValueAtTime(0.0001, e.end);
+        for (const f of [220, 329.6, 207.7]) { const o = ac.createOscillator(); o.type = 'sine'; o.frequency.value = f; o.connect(tens); o.start(0); o.stop(e.end + 0.05); }
       },
     };
     for (const e of ev) if (S[e.k]) S[e.k](e);
