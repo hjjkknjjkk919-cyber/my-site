@@ -324,7 +324,7 @@ function haTexts(cam, list, t) {
 const pop = (t, a, b) => ramp(t, a, a + 0.1) * (1 - ramp(t, b - 0.25, b));
 function crackLines(v, k, seed) { // lane border cracks after the crash
   if (k <= 0) return;
-  ctx.save(); ctx.globalAlpha = k; ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 1.6; glow('#FFFFFF', 8, 0.7);
+  ctx.save(); ctx.beginPath(); ctx.rect(v.x + 2, v.y + 2, v.w - 4, v.h - 4); ctx.clip(); ctx.globalAlpha = k; ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 1.6; glow('#FFFFFF', 8, 0.7);
   for (let c = 0; c < 3; c++) {
     const corner = [[v.x, v.y], [v.x + v.w, v.y], [v.x + v.w, v.y + v.h], [v.x, v.y + v.h]][Math.floor(hash(seed + c * 3.1) * 4)];
     let [x, y] = corner; const dx = x < v.x + 1 ? 1 : -1, dy = y < v.y + 1 ? 1 : -1;
@@ -342,7 +342,7 @@ const SC = {
     LANES: [{ name: 'AGGRESSION', color: RED }, { name: 'EGO', color: GOLD }, { name: 'PATIENCE', color: GREEN }],
   FS_WIN: [[0, 6.2, 9.6], [2, 22.1, 29.6], [2, 30.5, 32.0]],
   END: [['AGGRESSION CRASHES.', '#FFFFFF', 800, 54], ['EGO QUITS.', '#FFFFFF', 885, 54], ['PATIENCE + DISCIPLINE', GREEN, 1000, 62], ['MOVE MOUNTAINS.', CYAN, 1080, 70]],
-  STILLS: { 410: 'boulder_frame_07_rolled_fullscreen.png', 1420: 'boulder_frame_24_help_fullscreen.png', 1800: 'boulder_frame_30_crash.png' },
+  STILLS: { 410: 'boulder_frame_07_rolled_fullscreen.png', 1420: 'boulder_frame_24_help_fullscreen.png', 1800: 'boulder_frame_30_crash_fullscreen.png' },
   progress(i, t) {
     if (i === 0) { const p = pctOf(aggBX(t)); return { label: Math.round(p) + '%', frac: p / 100, fail: ramp(t, A_PUNCH + 0.3, A_PUNCH + 0.7), tag: 'CRUSHED' }; }
     if (i === 1) { const p = t < 1.7 ? 0 : t < 3.6 ? 2 : 0; return { label: p + '%', frac: p / 100, fail: ramp(t, E_LEAVE, E_LEAVE + 0.4), tag: 'QUIT' }; }
@@ -379,7 +379,7 @@ const SC = {
     if (i === 1) return ['#FFFFFF', boom];
     return [GREEN, Math.max(0.18 * win(t, T_TOP, T_TOP + 0.3, 0.05), boom)];
   },
-  border(i, t) { const k = Math.exp(-Math.max(0, t - T_BOOM) * 1.5) * (t >= T_BOOM ? 1 : 0); return k > 0.02 ? rgba(mixc('#FFFFFF', [RED, GOLD, GREEN][i], 0.5 - 0.5 * k), 0.72 + 0.28 * k) : null; },
+  border(i, t) { const k = Math.exp(-Math.max(0, t - T_BOOM) * 1.5) * (t >= T_BOOM ? 1 : 0); return k > 0.02 ? rgba(mixc('#FFFFFF', [RED, GOLD, GREEN][i], 0.5 - 0.5 * k), 0.72) : null; },
   dim(i, t) { return i === 1 ? 0.4 * ramp(t, 13.5, 14.5) : i === 0 ? 0.3 * ramp(t, 15, 16) : 0; },
   drawWorld(i, t, cam, v) {
     let SR = null;
