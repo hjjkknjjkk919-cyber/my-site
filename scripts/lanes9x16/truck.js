@@ -27,7 +27,7 @@ const aggX = (t) => { let x = 0; for (const ty of AGG_Y) x += AGG_DX * eout(ramp
 const aggYank = (t) => { let k = 0; for (const ty of AGG_Y) if (ty < T_SNAP) k = Math.max(k, win(t, ty - 0.06, ty + 0.42, 0.1)); return k; };
 const AGG_XS = aggX(T_SNAP), TRUCK_XS = aggX(T_SNAP - 0.06) - 150;
 const aggTruck = (t) => (t < T_SNAP ? aggX(t - 0.06) - 150 : TRUCK_XS - 0.5 * 300 * Math.pow(t - T_SNAP, 2));
-const T_DOWN = 14.85, T_UP = [16.8, 17.6];
+const T_DOWN = 15.15, T_UP = [16.8, 17.6];
 
 const EGO_K = [[0, 40], [0.8, 40], [6, 170], [8, 185], [10.5, 185], [12, 150], [17.6, 150]];
 const T_LETGO = 8.0, T_TURN = 9.2, T_FALL = 14.6, T_EGOUP = 16.4, T_LEAVE = 17.6;
@@ -146,8 +146,8 @@ function pullBase(L, x, dist, ws) {
 }
 function aggState(t) {
   const L = LL[0], C = L.C;
-  const x = t < T_SNAP ? aggX(t) : AGG_XS + 26 * eout(ramp(t, T_SNAP, T_DOWN));
-  const yk = aggYank(t), P = pullBase(L, x, aggX(Math.min(t, T_SNAP)) + (t > T_SNAP ? 30 * ramp(t, T_SNAP, T_DOWN) : 0), 1);
+  const x = t < T_SNAP ? aggX(t) : AGG_XS + 80 * eout(ramp(t, T_SNAP, T_DOWN));
+  const yk = aggYank(t), P = pullBase(L, x, aggX(Math.min(t, T_SNAP)) + (t > T_SNAP ? 80 * ramp(t, T_SNAP, T_DOWN) : 0), 1);
   P.lean = 0.22 + 0.26 * yk; P.d = 0.22 + 0.16 * yk; P.mouth = 0.22 + 0.75 * yk; P.eyes = yk > 0.45 ? 'scream' : 'angry';
   P.headPitch = -0.05 - 0.2 * yk; P.shrug = 1.5 + 2 * yk; P.roll = 0.03 * noise(t * 7);
   P.handAlt[0][2] -= 3 * yk; P.handAlt[1][2] -= 3 * yk;
@@ -155,8 +155,9 @@ function aggState(t) {
   if (t >= T_SNAP) { // rope snaps: lunges forward, arms fly out, face-plants
     const f = ein(ramp(t, T_SNAP + 0.05, T_DOWN)), up = sine(ramp(t, T_UP[0], T_UP[1]));
     grip = [false, false];
-    P.lean = 0.3; P.d = 0.25; P.eyes = 'wide'; P.mouth = 0.9;
-    rot = fallPose(P, C, t - T_SNAP - 0.05, T_DOWN - T_SNAP - 0.05, false, 1.42 - Math.atan(TER[0].d(x))) * (1 - up);
+    P.lean = 0.3; P.d = 0.15; P.eyes = 'wide'; P.mouth = 0.9; // lurches forward, two stumbling steps, then dives
+    P.handAlt = [arcLerp(HOLD[0], [-10, -20, 50], sine(ramp(t, T_SNAP, T_SNAP + 0.2))), arcLerp(HOLD[1], [10, -16, 50], sine(ramp(t, T_SNAP, T_SNAP + 0.2)))];
+    rot = fallPose(P, C, t - T_SNAP - 0.32, T_DOWN - T_SNAP - 0.32, false, 1.42 - Math.atan(TER[0].d(x)), 0.3) * (1 - up);
     if (t > T_DOWN + 0.2) { P.eyes = 'sad'; P.mouth = 0.15; }
     if (t > T_UP[0]) { // pushes up and stays on his knees, beats the ground, then hangs his head
       P.d = lerp(0.25, 1, up); P.lean = lerp(0.5, 0.55, up); P.eyes = 'angry'; P.mouth = 0.2;
@@ -249,10 +250,10 @@ const crowdLaugh = (t) => Math.max(win(t, 1.3, 5.6, 0.3), win(t, 9.5, 13.0, 0.3)
 const BURSTS = [[], [], []];
 AGG_Y.forEach((ty, k) => { if (ty < T_SNAP) BURSTS[0].push({ t0: ty + 0.05, x: aggX(ty + 0.3) - 150 - 120, y: FLOOR - TER[0].h(aggX(ty + 0.3) - 270), n: 8, kind: 'dust', sp: 140, life: 0.7, size: 10, seed: 10 + k, g: 0, up: 30 }); });
 BURSTS[0].push({ t0: T_SNAP, x: AGG_XS - 60, y: FLOOR - TER[0].h(AGG_XS) - 150, n: 26, kind: 'spark', sp: 520, life: 0.45, size: 1.6, seed: 3, c: '#FFE6B0' });
-BURSTS[0].push({ t0: T_DOWN, x: AGG_XS + 110, y: FLOOR - TER[0].h(AGG_XS + 110), n: 24, kind: 'dust', sp: 260, life: 1.0, size: 13, seed: 4, g: 0, up: 40 });
+BURSTS[0].push({ t0: T_DOWN, x: AGG_XS + 164, y: FLOOR - TER[0].h(AGG_XS + 164), n: 24, kind: 'dust', sp: 260, life: 1.0, size: 13, seed: 4, g: 0, up: 40 });
 BURSTS[0].push({ t0: T_CRASH, x: aggTruck(T_CRASH) - 60, y: FLOOR - 40, n: 40, kind: 'dust', sp: 380, life: 1.6, size: 26, seed: 5, g: -80, up: 80 });
 BURSTS[0].push({ t0: T_CRASH, x: aggTruck(T_CRASH) - 60, y: FLOOR - 60, n: 24, kind: 'chip', sp: 520, life: 1.2, size: 4, seed: 6, g: 900, c: '#2A2A33' });
-[18.4, 19.0].forEach((tt, k) => BURSTS[0].push({ t0: tt, x: AGG_XS + 70, y: FLOOR - TER[0].h(AGG_XS + 70), n: 10, kind: 'dust', sp: 160, life: 0.6, size: 9, seed: 20 + k, g: 0, up: 20 }));
+[18.4, 19.0].forEach((tt, k) => BURSTS[0].push({ t0: tt, x: AGG_XS + 124, y: FLOOR - TER[0].h(AGG_XS + 124), n: 10, kind: 'dust', sp: 160, life: 0.6, size: 9, seed: 20 + k, g: 0, up: 20 }));
 BURSTS[1].push({ t0: T_FALL + 0.4, x: 150 + 60, y: FLOOR - TER[1].h(210), n: 18, kind: 'dust', sp: 200, life: 0.8, size: 11, seed: 7, g: 0, up: 30 });
 [2.0, 4.8, 7.0].forEach((tt, k) => BURSTS[1].push({ t0: tt, x: egoX(tt) + 34, y: FLOOR - TER[1].h(egoX(tt)) - 150, n: 10, kind: 'white', sp: 120, life: 0.35, size: 4, seed: 30 + k, g: 0 }));
 BURSTS[2].push({ t0: T_SLIP + 0.3, x: patX(T_SLIP) - 10, y: FLOOR - TER[2].h(patX(T_SLIP)), n: 14, kind: 'dust', sp: 180, life: 0.7, size: 10, seed: 8, g: 0, up: 20 });
@@ -290,7 +291,7 @@ const SC = {
   },
   cam(i, t) {
     if (i === 0) {
-      const x = t < T_SNAP ? aggX(t) : AGG_XS + 20, pul = aggYank(t) * 0.05;
+      const x = t < T_SNAP ? aggX(t) : AGG_XS + 70, pul = aggYank(t) * 0.05;
       return [1.28 + pul + 0.15 * win(t, T_UP[0], 30, 1), x + 30, FLOOR - TER[0].h(x) - 80, 0.68];
     }
     if (i === 1) { const x = clamp(egoX(t), 120, 185); return [1.3 + 0.15 * win(t, T_FALL, T_LEAVE, 0.4), x - 20, FLOOR - TER[1].h(x) - 80, 0.68]; }
@@ -299,7 +300,7 @@ const SC = {
   },
   fcam(i, t) {
     if (i === 0) {
-      const x = t < T_SNAP ? aggX(t) : AGG_XS + 26, pz = win(t, T_SNAP - 0.04, T_SNAP + 0.5, 0.08);
+      const x = t < T_SNAP ? aggX(t) : AGG_XS + 70, pz = win(t, T_SNAP - 0.04, T_SNAP + 0.5, 0.08);
       return [2.9 + 0.6 * pz, x - 40 + 70 * ramp(t, T_SNAP, T_DOWN), FLOOR - TER[0].h(x) - 100 + 30 * ramp(t, T_SNAP, T_DOWN), 0.6];
     }
     const x = patX(t), fin = sine(ramp(t, T_WIN - 0.2, T_WIN + 0.6));

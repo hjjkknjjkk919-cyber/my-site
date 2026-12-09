@@ -224,14 +224,14 @@ const CH_AGG = CH[0], CH_PAT = CH[1], CH_EGO = CH[2], CH_DISC = CH[1];
 // an accelerating topple about the feet (inverted pendulum: slow start, then gravity), an impact bounce and a head whip.
 // a = s since the fall began, dur = s until the body hits the ground, back = falls onto the back (arms flail up).
 // Returns the rotation magnitude (the caller gives it the screen sign); P.d / lean / arms / face are set here.
-function fallPose(P, C, a, dur = 0.5, back = false, R = 1.42) {
+function fallPose(P, C, a, dur = 0.5, back = false, R = 1.42, fold = 1) {
   if (a <= 0) return 0;
   const u = sat(a / dur), b = a - dur, hit = b > 0 ? Math.exp(-b * 6) : 0;
   let th = R * Math.pow(u, 2.3);
   if (b > 0) th = R - 0.09 * Math.exp(-b * 7) * Math.max(0, Math.sin(b * 17)); // bounces once off the ground
   const buck = Math.sin(Math.PI * Math.min(1, u * 1.15)); // knees give way mid-fall, straighten once lying
-  P.d = lerp(lerp(P.d || 0, 0.6, buck), 0.12, b > 0 ? sine(ramp(b, 0, 0.35)) : 0);
-  P.lean = back ? lerp(P.lean, -0.12, u) : lerp(P.lean, 0.4, buck * (b > 0 ? 1 - ramp(b, 0, 0.3) : 1));
+  P.d = lerp(lerp(P.d || 0, 0.6 * fold, buck), 0.12, b > 0 ? sine(ramp(b, 0, 0.35)) : 0);
+  P.lean = back ? lerp(P.lean, -0.12, u) : lerp(P.lean, 0.4 * fold, buck * (b > 0 ? 1 - ramp(b, 0, 0.3) : 1));
   const br = sine(ramp(a, 0, dur * 0.7));
   if (back) { // arms fly up in front, then splay on the ground
     P.handAlt = [0, 1].map((i) => { const sg = i ? 1 : -1; return arcLerp(arcLerp(hangOff(C, sg), [sg * 18, 34, 30], br), [sg * 30, 4, 18], b > 0 ? sine(ramp(b, 0, 0.25)) : 0); });
