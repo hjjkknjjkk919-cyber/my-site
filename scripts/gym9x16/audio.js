@@ -158,9 +158,9 @@
         const d = out(0, 0.25), lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 260; lp.Q.value = 0.9;
         const lfo = ac.createOscillator(), lfoG = ac.createGain(); lfo.frequency.value = 0.13; lfoG.gain.value = 70; lfo.connect(lfoG); lfoG.connect(lp.frequency);
         const g = ac.createGain();
-        g.gain.setValueAtTime(0.0001, 0); g.gain.linearRampToValueAtTime(0.09, 0.05); g.gain.linearRampToValueAtTime(0.15, 25.2);
-        g.gain.setValueAtTime(0.15, 25.25); g.gain.linearRampToValueAtTime(0.05, 25.3); g.gain.linearRampToValueAtTime(0.12, 28.0);
-        g.gain.linearRampToValueAtTime(0.16, 32.2); g.gain.linearRampToValueAtTime(0.0001, e.end);
+        g.gain.setValueAtTime(0.0001, 0); g.gain.linearRampToValueAtTime(0.09, 0.05); g.gain.linearRampToValueAtTime(0.15, EGO_BREAK - 0.05);
+        g.gain.setValueAtTime(0.15, EGO_BREAK); g.gain.linearRampToValueAtTime(0.05, EGO_BREAK + 0.05); g.gain.linearRampToValueAtTime(0.12, AGG_DONE);
+        g.gain.linearRampToValueAtTime(0.16, END_T); g.gain.linearRampToValueAtTime(0.0001, e.end);
         lp.connect(g); g.connect(d);
         for (const [f, ty, a] of [[55, 'sawtooth', 0.5], [55.35, 'sawtooth', 0.5], [82.4, 'triangle', 0.4], [110.2, 'sine', 0.25]]) {
           const o = ac.createOscillator(), og = ac.createGain(); o.type = ty; o.frequency.value = f; og.gain.value = a; o.connect(og); og.connect(lp); o.start(0); o.stop(e.end + 0.05);
@@ -168,8 +168,8 @@
         lfo.start(0); lfo.stop(e.end + 0.05);
         const tens = ac.createGain(); tens.connect(out(0.1, 0.5));
         const tg = tens.gain; tg.setValueAtTime(0.0001, 0);
-        for (const [a, b] of [[9.0, 11.95], [23.4, 25.25]]) { tg.setValueAtTime(0.0001, a); tg.linearRampToValueAtTime(0.045, b - 0.03); tg.setValueAtTime(0.045, b); tg.linearRampToValueAtTime(0.0001, b + 0.02); }
-        tg.setValueAtTime(0.0001, 32.2); tg.linearRampToValueAtTime(0.03, 33.0); tg.linearRampToValueAtTime(0.0001, e.end);
+        for (const [a, b] of [[9.0, AGG_SCREAM], [EGO_KICK + 0.7, EGO_RISE - 0.05], [EGO_BREAK - 1.85, EGO_BREAK]]) { tg.setValueAtTime(0.0001, a); tg.linearRampToValueAtTime(0.045, b - 0.03); tg.setValueAtTime(0.045, b); tg.linearRampToValueAtTime(0.0001, b + 0.02); }
+        tg.setValueAtTime(0.0001, END_T); tg.linearRampToValueAtTime(0.03, END_T + 0.8); tg.linearRampToValueAtTime(0.0001, e.end);
         for (const f of [220, 329.6, 207.7]) { const o = ac.createOscillator(); o.type = 'sine'; o.frequency.value = f; o.connect(tens); o.start(0); o.stop(e.end + 0.05); }
       },
     };

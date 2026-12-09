@@ -1,4 +1,4 @@
-/* gym short v2 — story: rep schedules and poses of the three lifters. */
+/* gym short v3 — story: rep schedules and poses of the three lifters. */
 'use strict';
 function repPhase(reps, t) {
   for (const p of reps) {
@@ -20,31 +20,38 @@ function fitReps(seed, tA, tB, n, rest, down, hold, up, depth) {
 }
 
 // ------------------------------------------------------------------ timeline
-const AGG_RACK = 8.3, AGG_SCREAM = 11.95, AGG_SLAM = [14.05, 14.45], AGG_UNRACK = 15.95, AGG_DONE = 28.0;
+const AGG_RACK = 8.3, AGG_SCREAM = 11.95, AGG_SLAM = [14.05, 14.45], AGG_UNRACK = 15.95, AGG_DONE = 31.0;
 const AGG_R1 = [{ t0: -0.42, tb: -0.06, tb2: 0.0, t1: 0.24, depth: 1.02 }].concat(fitReps(17, 0.24, AGG_RACK, 7, [0.16, 0.5], [0.25, 0.35], [0.03, 0.08], [0.2, 0.3], [1.0, 1.07]));
-const AGG_R2 = fitReps(29, 16.45, AGG_DONE, 14, [0.1, 0.18], [0.34, 0.42], [0.02, 0.04], [0.2, 0.27], [1.0, 1.06]);
+const AGG_R2 = fitReps(29, 16.45, AGG_DONE, 17, [0.1, 0.18], [0.34, 0.42], [0.02, 0.04], [0.2, 0.27], [1.0, 1.06]);
 const AGG_REPS = AGG_R1.concat(AGG_R2);
 const AGG_LOCKS1 = AGG_R1.map((p) => p.t1).filter((x) => x > 0), AGG_LOCKS2 = AGG_R2.map((p) => p.t1);
-const FLEX_SQ = [29.9, 30.9, 31.9, 32.9, 33.9, 34.9, 35.9];
+const FLEX_SQ = []; for (let q = AGG_DONE + 1.9; q < DUR - 0.3; q += 1) FLEX_SQ.push(q);
 
-const DISC_T1 = 29.2, DISC_N = 24, DISC_P = (DISC_T1 - 0.55) / DISC_N;
+const DISC_T1 = 32.2, DISC_N = 26, DISC_P = (DISC_T1 - 0.55) / DISC_N;
 const DISC_REPS = [];
 for (let k = 0; k <= DISC_N; k++) { const t1 = 0.55 + k * DISC_P, tb2 = t1 - 0.45, tb = tb2 - 0.06, t0 = tb - 0.47; DISC_REPS.push({ t0, tb, tb2, t1, depth: 1 }); }
 const DISC_LOCKS = DISC_REPS.map((p) => p.t1), DISC_BOTTOMS = DISC_REPS.map((p) => p.tb + 0.03).filter((x) => x >= 0);
 const DISC_WALK = DISC_T1 + 1.35;
 
 const EGO_R1 = [{ t0: -0.6, tb: 0.4, tb2: 0.6, t1: 1.65, depth: 0.62 }, { t0: 2.05, tb: 2.9, tb2: 3.1, t1: 4.1, depth: 0.66 }];
+const EGO_REL = 5.22, EGO_KICK = 17.95, EGO_RISE = 19.9, EGO_BARUP = [21.45, 22.1], EGO_PL = [22.25, 22.55], EGO_LAND = 23.0, EGO_REPS0 = 23.2;
 const EGO_R2 = [];
-for (let k = 0; k < 10; k++) { const t0 = 16.95 + 0.882 * k; EGO_R2.push({ t0, tb: t0 + 0.36, tb2: t0 + 0.41, t1: t0 + 0.77, depth: 1 }); }
+for (let k = 0; k < 10; k++) { const t0 = EGO_REPS0 + 0.7 * k, tb = t0 + 0.3; EGO_R2.push({ t0, tb, tb2: tb + 0.04, t1: tb + 0.34, depth: 1 }); }
 const EGO_BREAK = EGO_R2[9].tb, EGO_LOCKS = EGO_R2.slice(0, 9).map((p) => p.t1);
-const EGO_REL = 5.22, EGO_KICK = 9.95, EGO_PL = [15.75, 16.1], EGO_LAND = 16.72;
 const LOCK_T = [AGG_DONE, DISC_T1, null];
-const END_T = 32.2;
+const END_T = 35.3;
+// full-screen windows: [column, zoom-in start, zoom-out start]; each transition takes FS_TR s
+const FS_TR = 0.45, FS_WIN = [[2, -1, 3.0], [0, 10.3, 14.7], [2, 17.35, 23.3]];
+function fsAt(i, t) {
+  let f = 0;
+  for (const [c, a, b] of FS_WIN) if (c === i) f = Math.max(f, sine(ramp(t, a, a + FS_TR)) * (1 - sine(ramp(t, b, b + FS_TR))));
+  return f;
+}
 
 // paper balls: thrower (0, 1 = bullies at the back, 2 = the third guy), throw t, hit t
 const THROWS = [
   { who: 0, tt: 0.45, th: 0.95 }, { who: 1, tt: 1.4, th: 1.9 }, { who: 0, tt: 2.45, th: 2.95 },
-  { who: 1, tt: 3.35, th: 3.85 }, { who: 0, tt: 4.25, th: 4.75 }, { who: 2, tt: 8.35, th: 8.8 },
+  { who: 1, tt: 3.35, th: 3.85 }, { who: 0, tt: 4.25, th: 4.75 }, { who: 2, tt: 16.3, th: 16.75 },
 ];
 const HITS = THROWS.map((q) => q.th);
 function hitImpulse(t) {
@@ -71,11 +78,11 @@ function makePct(keys, reps) {
 const PCT = [
   makePct([[0, 0], [AGG_RACK, 26], [16.45, 26], [AGG_DONE, 100]], AGG_REPS),
   makePct([[0, 0], [DISC_T1, 100]], DISC_REPS),
-  makePct([[0, 0], [4.1, 9], [16.95, 9], [EGO_R2[8].t1, 94.5], [EGO_BREAK, 95.5]], EGO_R1.concat(EGO_R2)),
+  makePct([[0, 0], [4.1, 9], [EGO_REPS0, 9], [EGO_R2[8].t1, 94.5], [EGO_BREAK, 95.5]], EGO_R1.concat(EGO_R2)),
 ];
 
 // ------------------------------------------------------------------ AGGRESSION
-const aggAnger = (t) => clamp(0.32 + 0.38 * sine(ramp(t, 2.2, AGG_RACK)) + 0.12 * ramp(t, 8.6, 11.9) + 0.25 * ramp(t, AGG_SCREAM, AGG_SCREAM + 0.2), 0, 1) * (1 - 0.3 * ramp(t, 28.3, 29.5));
+const aggAnger = (t) => clamp(0.32 + 0.38 * sine(ramp(t, 2.2, AGG_RACK)) + 0.12 * ramp(t, 8.6, 11.9) + 0.25 * ramp(t, AGG_SCREAM, AGG_SCREAM + 0.2), 0, 1) * (1 - 0.3 * ramp(t, AGG_DONE + 0.3, AGG_DONE + 1.5));
 function aggMuscle(t) {
   let m = 0.15 * sine(ramp(t, AGG_SCREAM + 0.1, 13.4));
   for (const l of AGG_LOCKS2) m += 0.85 / AGG_LOCKS2.length * eout(ramp(t, l - 0.05, l + 0.3));
@@ -176,12 +183,12 @@ function aggPose(t) {
     const a = t - AGG_DONE - 0.05;
     P.bar = 'back'; P.handW = [0, 0];
     rackSeq(v, P, a, 1.07);
-    const fx = sine(ramp(t, 28.75, 29.1));
+    const fx = sine(ramp(t, AGG_DONE + 0.75, AGG_DONE + 1.1));
     hA = [arcLerp(hangOff(C, -1), [-(C.Lu - 6), 26, 6], fx), arcLerp(hangOff(C, 1), [C.Lu - 6, 26, 6], fx)];
     P.armPole = [vlerp([-0.6, -0.6, -0.5], [-1, -0.35, 0.15], fx), vlerp([0.6, -0.6, -0.5], [1, -0.35, 0.15], fx)];
     let sq = 0; for (const p of FLEX_SQ) sq += win(t, p, p + 0.55, 0.15);
     v.pitch = lerp(0.1, -0.14, fx); v.lean = lerp(0.03, -0.12, fx); v.shrug = 2 + 1.5 * fx + 2.5 * sq;
-    v.mouth = 0.12 + 0.8 * win(t, 28.8, 29.55, 0.12) + 0.3 * sq;
+    v.mouth = 0.12 + 0.8 * win(t, AGG_DONE + 0.8, AGG_DONE + 1.55, 0.12) + 0.3 * sq;
     roll = 0.02 * noise(t * 1.1);
   }
   P.d = v.d; P.s = v.s; P.lean = v.lean; P.headPitch = v.pitch; P.mouth = v.mouth; P.handAlt = hA;
@@ -224,18 +231,18 @@ function discPose(t) {
 const pelY = (C, d) => lerp(C.hipY0, C.hipYpar, Math.max(0, d));
 function egoLook(t) {
   let c = mixc(GOLD, '#8A8270', 0.55), g = 0.3;
-  const ang = ramp(t, 5.0, 5.2) * (1 - ramp(t, 10.0, 10.9));
+  const ang = ramp(t, 5.0, 5.2) * (1 - ramp(t, EGO_KICK + 0.05, EGO_KICK + 0.95));
   c = mixc(c, GOLD, ang * 0.6); g = lerp(g, 0.7, ang);
-  const desp = ramp(t, 10.0, 10.9) * (1 - ramp(t, 13.0, 13.4));
+  const desp = ramp(t, EGO_KICK + 0.05, EGO_KICK + 0.95) * (1 - ramp(t, EGO_RISE - 0.05, EGO_RISE + 0.35));
   c = mixc(c, mixc(GOLD, '#8C8C98', 0.7), desp); g = lerp(g, 0.06, desp);
-  const reb = ramp(t, 13.0, 13.5) * (1 - ramp(t, EGO_BREAK + 0.05, EGO_BREAK + 0.6));
+  const reb = ramp(t, EGO_RISE - 0.05, EGO_RISE + 0.45) * (1 - ramp(t, EGO_BREAK + 0.05, EGO_BREAK + 0.6));
   c = mixc(c, GOLD, reb); g = lerp(g, 1.35, reb);
   const brk = ramp(t, EGO_BREAK + 0.05, EGO_BREAK + 0.6);
   c = mixc(c, '#8C8C98', brk); g = lerp(g, 0.05, brk);
   return [c, g];
 }
-const egoFlare = (t) => clamp(0.25 + 0.35 * ramp(t, 5.0, 5.2) - 0.6 * ramp(t, 9.95, 10.3) + ramp(t, 13.1, 13.6) - ramp(t, EGO_BREAK, EGO_BREAK + 0.3), 0, 1);
-const egoDroop = (t) => ramp(t, 10.2, 10.6) * (1 - ramp(t, 13.1, 13.5)) + ramp(t, EGO_BREAK + 0.2, EGO_BREAK + 0.6);
+const egoFlare = (t) => clamp(0.25 + 0.35 * ramp(t, 5.0, 5.2) - 0.6 * ramp(t, EGO_KICK, EGO_KICK + 0.35) + ramp(t, EGO_RISE + 0.05, EGO_RISE + 0.55) - ramp(t, EGO_BREAK, EGO_BREAK + 0.3), 0, 1);
+const egoDroop = (t) => ramp(t, EGO_KICK + 0.25, EGO_KICK + 0.65) * (1 - ramp(t, EGO_RISE + 0.05, EGO_RISE + 0.45)) + ramp(t, EGO_BREAK + 0.2, EGO_BREAK + 0.6);
 const CLUTCH = [[-2, -50, 12], [6, -50, 12]], SPREAD = [[-52, 16, 10], [52, 16, 10]];
 function egoPoseRaw(t) {
   const L = LANES[2], C = CH[2], P = basePose(L);
@@ -273,12 +280,15 @@ function egoPoseRaw(t) {
     P.handAlt = [arcLerp(hang[0], [-8, -50, -14], sc), arcLerp(hang[1], [8, -50, -14], sc)];
     P.roll = 0.02 * sc * noise(t * 33); P.headRoll = 0.05 * sc * noise(t * 29);
     if (sc > 0.3) P.eyes = 'scream';
-  } else if (t < EGO_KICK) { // watches the third guy walk up
-    const k = sine(ramp(t, 7.6, 8.1)), bc = sine(ramp(t, 9.5, 9.85));
-    P.yaw = lerp(1.2, 0.85, k); P.eyes = 'angry'; P.handW = [1, 1]; P.handAlt = hang;
-    P.d = 0.04 + 0.06 * bc; P.shrug = 1.5 + 1.5 * bc; P.headPitch = 0.05 - 0.04 * bc; P.lean = 0.02; P.mouth = 0.1;
-  } else if (t < 10.55) { // kicked in the shin, collapses onto his side
-    const a = t - EGO_KICK, f = ein(ramp(t, 10.0, 10.5));
+  } else if (t < EGO_KICK) { // fumes at the camera, then watches the third guy walk up
+    const k = sine(ramp(t, 7.6, 8.2)), k2 = sine(ramp(t, 15.5, 16.1)), bc = sine(ramp(t, EGO_KICK - 0.45, EGO_KICK - 0.1));
+    const fume = ramp(t, 7.6, 8.4) * (1 - k2), br = Math.sin(2 * Math.PI * 1.3 * t);
+    P.yaw = lerp(lerp(1.2, 0.25, k), 0.85, k2); P.eyes = 'angry'; P.handW = [1, 1]; P.handAlt = hang;
+    P.headYaw = 0.35 * (win(t, 8.9, 9.7, 0.2) - win(t, 15.0, 15.45, 0.15)) * (1 - k2);
+    P.d = 0.04 + 0.06 * bc; P.shrug = 1.5 + 1.5 * bc + 1.4 * fume * br; P.headPitch = 0.05 - 0.04 * bc + 0.03 * fume * br; P.lean = 0.02;
+    P.mouth = 0.1 + 0.12 * fume * (0.5 + 0.5 * br); P.blink = blinkAt(t, 2.9, 0.8);
+  } else if (t < EGO_KICK + 0.6) { // kicked in the shin, collapses onto his side
+    const a = t - EGO_KICK, f = ein(ramp(t, EGO_KICK + 0.05, EGO_KICK + 0.55));
     P.yaw = lerp(0.85, 0.1, sine(ramp(a, 0, 0.3))); P.eyes = a < 0.42 ? 'wide' : 'sad'; P.kneeOut = 0.4;
     P.mouth = lerp(0.1, 0.9, ramp(a, 0, 0.06)) * (1 - 0.85 * ramp(a, 0.45, 0.6));
     P.d = lerp(0.1, 0.5, sine(ramp(a, 0, 0.4))); P.lean = lerp(0.02, 0.85, sine(ramp(a, 0.12, 0.6)));
@@ -286,26 +296,26 @@ function egoPoseRaw(t) {
     P.rot = -1.45 * f; P.pivot = 'pel'; P.off = [-4 * f, (pelY(C, P.d) - 12) * f];
     const fl = [[-30, 24, 10], [30, 24, 10]], k1 = sine(ramp(a, 0.02, 0.2)), k2 = sine(ramp(a, 0.35, 0.6));
     P.handW = [1, 1]; P.handAlt = [0, 1].map((i) => arcLerp(arcLerp(hang[i], fl[i], k1), CLUTCH[i], k2));
-  } else if (t < 13.05) { // lying curled up: despair
+  } else if (t < EGO_RISE) { // lying curled up: despair
     P.d = 0.5; P.lean = 0.85; P.headPitch = 0.35; P.kneeOut = 0.4; P.yaw = 0.1;
     P.rot = -1.45 + 0.015 * Math.sin(t * 2.3); P.pivot = 'pel'; P.off = [-4, pelY(C, 0.5) - 12];
     P.eyes = 'sad'; P.blink = blinkAt(t, 1.9, 0.3); P.mouth = 0.12;
     P.handW = [1, 1]; P.handAlt = CLUTCH;
-    P.shrug = 1 + 0.9 * Math.sin(t * 2 * Math.PI * 0.7) * ramp(t, 10.55, 11.0);
-  } else if (t < 14.3) { // reborn: rises back up and leaves the floor
-    const k = sine(ramp(t, 13.1, 14.2)), sp = sine(ramp(t, 13.45, 14.25));
+    P.shrug = 1 + 0.9 * Math.sin(t * 2 * Math.PI * 0.7) * ramp(t, EGO_KICK + 0.6, EGO_KICK + 1.05);
+  } else if (t < EGO_RISE + 1.25) { // reborn: rises back up and leaves the floor
+    const R0 = EGO_RISE, k = sine(ramp(t, R0 + 0.05, R0 + 1.15)), sp = sine(ramp(t, R0 + 0.4, R0 + 1.2));
     P.d = lerp(0.5, 0, k); P.lean = lerp(0.85, -0.08, k); P.headPitch = lerp(0.35, -0.25, k); P.kneeOut = lerp(0.4, 0.55, k); P.yaw = lerp(0.1, 0, k);
     P.rot = (-1.45 + 0.015 * Math.sin(t * 2.3)) * (1 - k); P.pivot = 'pel'; P.off = [-4 * (1 - k), (pelY(C, P.d) - 12) * (1 - k)];
-    P.yo = -18 * sine(ramp(t, 13.9, 14.6));
+    P.yo = -18 * sine(ramp(t, R0 + 0.85, R0 + 1.55));
     P.eyes = k > 0.25 ? 'slit' : 'sad'; P.mouth = 0.12 * (1 - k);
     P.handW = [1, 1]; P.handAlt = [arcLerp(CLUTCH[0], SPREAD[0], sp), arcLerp(CLUTCH[1], SPREAD[1], sp)];
     P.shrug = lerp(1, 2.5, k);
-  } else if (t < 16.95) { // hovers, the bar flies to his back, 250 KG plates appear, lands
-    const g = sine(ramp(t, 15.25, 15.6));
+  } else if (t < EGO_REPS0) { // hovers, the bar flies to his back, 250 KG plates appear, lands
+    const R0 = EGO_RISE, g = sine(ramp(t, EGO_BARUP[1] - 0.3, EGO_BARUP[1]));
     P.yaw = 0; P.kneeOut = 0.55; P.eyes = 'slit';
-    const hover = -18 * sine(ramp(t, 13.9, 14.6)) + 3 * Math.sin((t - 14.3) * 2 * Math.PI * 0.8) * (1 - ramp(t, 16.1, 16.3));
-    P.yo = hover * (1 - ein(ramp(t, 16.3, EGO_LAND)));
-    P.d = 0.25 * Math.sin(Math.PI * ramp(t, EGO_LAND, 16.95));
+    const hover = -18 * sine(ramp(t, R0 + 0.85, R0 + 1.55)) + 3 * Math.sin((t - R0 - 1.25) * 2 * Math.PI * 0.8) * (1 - ramp(t, EGO_LAND - 0.6, EGO_LAND - 0.4));
+    P.yo = hover * (1 - ein(ramp(t, EGO_LAND - 0.35, EGO_LAND)));
+    P.d = 0.25 * Math.sin(Math.PI * ramp(t, EGO_LAND, EGO_REPS0));
     P.headPitch = lerp(-0.25, 0.12, g); P.shrug = 2.5 - 1.3 * g; P.lean = lerp(-0.08, 0.04, g);
     P.handW = [1 - g, 1 - g]; P.handAlt = SPREAD;
   } else if (t < EGO_BREAK) { // ten smooth reps, no tremble
@@ -345,12 +355,12 @@ EGO_B.relImpact = freeBar(EGO_B.rel, EGO_REL, -260, FLOOR - 30, 99).ti;
 EGO_B.brkImpact = freeBar(EGO_B.brk, EGO_BREAK + 0.05, 0, FLOOR - 82, 99).ti;
 function egoPose(t) {
   const P = egoPoseRaw(t);
-  if (t >= EGO_REL && t < 15.6) {
+  if (t >= EGO_REL && t < EGO_BARUP[1]) {
     const fb = freeBar(EGO_B.rel, EGO_REL, -260, FLOOR - 30, t);
-    if (t < 14.9) P.barOv = { c: fb.c, dir: fb.dir, w: 1 };
+    if (t < EGO_BARUP[0]) P.barOv = { c: fb.c, dir: fb.dir, w: 1 };
     else {
-      const u = ramp(t, 14.9, 15.6), w = 1 - sine(u);
-      P.barOv = { c: [fb.c[0] + 6 * Math.sin((t - 14.9) * 9) * w, fb.c[1] - 14 * Math.sin(Math.PI * u)], dir: [1, 0], w };
+      const u = ramp(t, EGO_BARUP[0], EGO_BARUP[1]), w = 1 - sine(u);
+      P.barOv = { c: [fb.c[0] + 6 * Math.sin((t - EGO_BARUP[0]) * 9) * w, fb.c[1] - 14 * Math.sin(Math.PI * u)], dir: [1, 0], w };
     }
   } else if (t >= EGO_BREAK + 0.05) {
     const fb = freeBar(EGO_B.brk, EGO_BREAK + 0.05, 0, FLOOR - 82, t);

@@ -1,4 +1,4 @@
-/* gym short v2 — simulation (particles, paper balls, ribbons), frame composition, public API, audio events. */
+/* gym short v3 — simulation (particles, paper balls, ribbons), frame composition, public API, audio events. */
 'use strict';
 let SIM = null;
 const PAPER_G = 1100;
@@ -40,7 +40,7 @@ function stepSim(f) {
   SIM.cur = cur;
   // AGGRESSION: embers grow with anger, breath while panting, chalk and sweat on lockouts
   const A = aggAnger(t);
-  SIM.acc.ember += lerp(6, 46, A) * (t > 28.3 ? 0.4 : 1) * DT;
+  SIM.acc.ember += lerp(6, 46, A) * (t > AGG_DONE + 0.3 ? 0.4 : 1) * DT;
   while (SIM.acc.ember >= 1) {
     SIM.acc.ember -= 1;
     const u = r(), base = [lerp(RA.sh[0][0], RA.sh[1][0], u), lerp(RA.sh[0][1], RA.sh[1][1], u)];
@@ -64,13 +64,13 @@ function stepSim(f) {
     burst('dust', 0, x, y + 70, 24, 260, 1.0, 13); burst('ember', 0, x, y, 22, 380, 0.6, 3); ring(0, t, x, y, 'red', 10, 90, 4, 0.45);
   }
   if (inWin(AGG_DONE, t)) { burst('ember', 0, RA.sc[0], RA.sc[1], 40, 380, 1.1, 3.5); ring(0, t, RA.sc[0], RA.sc[1], 'red', 30, 170, 5, 0.8); }
-  if (inWin(28.85, t)) { burst('ember', 0, RA.head[0], RA.head[1], 50, 460, 1.3, 4); burst('chalk', 0, RA.hand[0][0], RA.hand[0][1], 10, 120, 0.7, 7); burst('chalk', 0, RA.hand[1][0], RA.hand[1][1], 10, 120, 0.7, 7); }
+  if (inWin(AGG_DONE + 0.85, t)) { burst('ember', 0, RA.head[0], RA.head[1], 50, 460, 1.3, 4); burst('chalk', 0, RA.hand[0][0], RA.hand[0][1], 10, 120, 0.7, 7); burst('chalk', 0, RA.hand[1][0], RA.hand[1][1], 10, 120, 0.7, 7); }
   // DISCIPLINE: metronome rings, chalk
   for (const te of DISC_BOTTOMS) if (inWin(te, t) && t < DISC_T1) ring(1, t, RD.sc[0], (RD.sc[1] + RD.pel[1]) / 2, 'hud', 0, 0, 0, 1.3);
   for (const te of DISC_LOCKS) if (inWin(te, t)) for (const h of RD.hand) burst('chalk', 1, h[0], h[1], 8, 110, 0.7, 7);
   // EGO
-  if (t >= 13.05 && t < EGO_BREAK) {
-    const rp = repPhase(EGO_R2, t), hard = rp.ph === 'up' || t < 15;
+  if (t >= EGO_RISE && t < EGO_BREAK) {
+    const rp = repPhase(EGO_R2, t), hard = rp.ph === 'up' || t < EGO_LAND;
     SIM.acc.gold += (hard ? 26 : 12) * DT;
     while (SIM.acc.gold >= 1) {
       SIM.acc.gold -= 1;
@@ -81,9 +81,9 @@ function stepSim(f) {
   const ex = LANES[2].x;
   if (inWin(EGO_B.relImpact, t)) { burst('dust', 2, ex - 70, FLOOR - 6, 14, 200, 0.9, 11); burst('dust', 2, ex + 70, FLOOR - 6, 14, 200, 0.9, 11); }
   if (inWin(EGO_KICK, t)) { const k = RE.kn[1]; burst('dust', 2, k[0], k[1] + 20, 10, 160, 0.6, 8); ring(2, t, k[0], k[1] + 18, 'white', 4, 40, 3, 0.3); }
-  if (inWin(10.5, t)) burst('dust', 2, RE.pel[0], FLOOR - 4, 26, 240, 1.0, 13);
-  if (inWin(13.05, t)) { burst('gold', 2, RE.pel[0], RE.pel[1], 60, 420, 1.2, 3.5); ring(2, t, RE.pel[0], RE.pel[1], 'gold', 10, 200, 6, 0.9); }
-  if (inWin(14.55, t)) ring(2, t, RE.sc[0], RE.sc[1], 'gold', 20, 170, 4, 0.8);
+  if (inWin(EGO_KICK + 0.55, t)) burst('dust', 2, RE.pel[0], FLOOR - 4, 26, 240, 1.0, 13);
+  if (inWin(EGO_RISE, t)) { burst('gold', 2, RE.pel[0], RE.pel[1], 60, 420, 1.2, 3.5); ring(2, t, RE.pel[0], RE.pel[1], 'gold', 10, 200, 6, 0.9); }
+  if (inWin(EGO_RISE + 1.5, t)) ring(2, t, RE.sc[0], RE.sc[1], 'gold', 20, 170, 4, 0.8);
   for (const [side, ts] of [[0, EGO_PL[0]], [1, EGO_PL[1]]]) if (inWin(ts, t)) {
     const x = RE.bar.c[0] + (side ? 1 : -1) * 79, y = RE.bar.c[1];
     burst('gold', 2, x, y, 40, 420, 0.7, 3); ring(2, t, x, y, 'gold', 8, 110, 5, 0.5); burst('dust', 2, x, y + 40, 12, 180, 0.8, 10);
@@ -153,7 +153,13 @@ function stepRopes(t, RE) {
 }
 
 // ------------------------------------------------------------------ frame
-const camXY = (i, cam, ox, oy, x, y) => [COLS[i].cx + ox + (x - cam.fx) * cam.z, cam.ay + oy + (y - cam.fy) * cam.z];
+// view rect of a column: its slot in the three-column layout, growing to the whole frame with fs
+function viewOf(i, fs) {
+  const c = COLS[i];
+  return { x: lerp(c.x0, 0, fs), y: lerp(CY0, 0, fs), w: lerp(CW, W, fs), h: lerp(CY1 - CY0, H, fs), r: lerp(11, 0, fs), fs };
+}
+const VREL = (y) => (y - CY0) / (CY1 - CY0); // column-space y as a fraction of the view height
+const camXY = (i, cam, ox, oy, x, y) => [cam.v.x + cam.v.w / 2 + ox + (x - cam.fx) * cam.z, cam.v.y + cam.ar * cam.v.h + oy + (y - cam.fy) * cam.z];
 function haTexts(i, t, cam, ox, oy, laughers) {
   ctx.save();
   for (const h of laughers) {
@@ -164,62 +170,66 @@ function haTexts(i, t, cam, ox, oy, laughers) {
       const side = hash(n * 1.7 + h.ph) < 0.5 ? -1 : 1;
       const [x, y] = camXY(i, cam, ox, oy, h.R.head[0] + side * (10 + 8 * hash(n)), h.R.head[1] - 14 - age * 34);
       const s = ['HA', 'HA!', 'HAHA'][Math.floor(hash(n * 3.3 + h.ph) * 3)];
-      punch(s, x, y, 24, 'rgba(236,236,244,1)', Math.min(1, age * 6), { from: 1.4, alpha: Math.sin(Math.PI * age / 0.9) * clamp(h.k(t) * 2, 0, 1), rot: side * 0.18, glow: '#FFFFFF' });
+      punch(s, x, y, 24 * (1 + 0.5 * cam.fs), 'rgba(236,236,244,1)', Math.min(1, age * 6), { from: 1.4, alpha: Math.sin(Math.PI * age / 0.9) * clamp(h.k(t) * 2, 0, 1), rot: side * 0.18, glow: '#FFFFFF' });
     }
   }
   ctx.restore();
 }
 function colTexts(i, t, cam, ox, oy, cur) {
-  const c = COLS[i], R = cur.R;
+  const v = cam.v, R = cur.R, cx = v.x + v.w / 2, vy = (y) => v.y + VREL(y) * v.h, sz = 1 + 0.6 * cam.fs;
+  const c = { cx, x0: v.x, x1: v.x + v.w };
   if (i === 0) {
     const k = ramp(t, AGG_SCREAM + 0.02, AGG_SCREAM + 0.2), out = 1 - ramp(t, 13.55, 13.85);
     if (k > 0 && out > 0) {
       const j = 5 * win(t, AGG_SCREAM, 13.8, 0.1);
-      punch('AAAAAAA', c.cx + j * noise(t * 37), 600 + j * noise(t * 41 + 5), 58, '#FF2A4A', k, { alpha: out, sp: '-1px', core: '#FFFFFF', glow: RED });
+      punch('AAAAAAA', c.cx + j * sz * noise(t * 37), vy(600) + j * sz * noise(t * 41 + 5), 58 * sz, '#FF2A4A', k, { alpha: out, sp: '-1px', core: '#FFFFFF', glow: RED });
     }
     const pk = ramp(t, AGG_SLAM[1] + 0.02, AGG_SLAM[1] + 0.2) * (1 - ramp(t, 15.2, 15.5));
-    if (pk > 0) { const [x, y] = camXY(0, cam, ox, oy, LANES[0].rx, LANES[0].hookY - 80); punch('+100 KG', x, y, 34, '#FF2A4A', pk, { glow: RED }); }
-    const wk = ramp(t, 28.55, 28.75);
+    if (pk > 0) { const [x, y] = camXY(0, cam, ox, oy, LANES[0].rx, LANES[0].hookY - 80); punch('+100 KG', x, y, 34 * sz, '#FF2A4A', pk, { glow: RED }); }
+    const wk = ramp(t, AGG_DONE + 0.55, AGG_DONE + 0.75);
     if (wk > 0) {
-      punch('WIN', c.cx, 610 + 4 * Math.sin(t * 3), 120, '#FF2A4A', wk, { from: 2.2, core: '#FFE0E4', glow: RED, sp: '4px' });
-      txt('100% FIRST', c.cx, 690, '700 24px Outfit', rgba('#FFFFFF', 0.8 * ramp(t, 28.9, 29.2)), '3px');
+      punch('WIN', c.cx, vy(610) + 4 * Math.sin(t * 3), 120 * sz, '#FF2A4A', wk, { from: 2.2, core: '#FFE0E4', glow: RED, sp: '4px' });
+      txt('100% FIRST', c.cx, vy(690), `700 ${Math.round(24 * sz)}px Outfit`, rgba('#FFFFFF', 0.8 * ramp(t, AGG_DONE + 0.9, AGG_DONE + 1.2)), '3px');
     }
   }
   if (i === 2) {
     const k = ramp(t, 6.17, 6.32), out = 1 - ramp(t, 7.25, 7.5);
     if (k > 0 && out > 0) {
       const [x, y] = camXY(2, cam, ox, oy, R.head[0] + 34, R.head[1] - 40), j = 3 * win(t, 6.15, 7.45, 0.1);
-      punch('AAAH!', clamp(x, c.x0 + 80, c.x1 - 80) + j * noise(t * 39), y + j * noise(t * 35), 50, GOLD, k, { alpha: out, core: '#FFFFFF' });
+      punch('AAAH!', clamp(x, c.x0 + 80, c.x1 - 80) + j * noise(t * 39), y + j * noise(t * 35), 50 * sz, GOLD, k, { alpha: out, core: '#FFFFFF' });
     }
-    const kk = ramp(t, EGO_KICK, EGO_KICK + 0.12) * (1 - ramp(t, 10.5, 10.8));
-    if (kk > 0) { const [x, y] = camXY(2, cam, ox, oy, R.kn[1][0] + 20, R.kn[1][1] + 10); punch('BAM!', clamp(x, c.x0 + 60, c.x1 - 60), y, 40, '#F2F2F6', kk, { rot: 0.2 }); }
+    const kk = ramp(t, EGO_KICK, EGO_KICK + 0.12) * (1 - ramp(t, EGO_KICK + 0.55, EGO_KICK + 0.85));
+    if (kk > 0) { const [x, y] = camXY(2, cam, ox, oy, R.kn[1][0] + 20, R.kn[1][1] + 10); punch('BAM!', clamp(x, c.x0 + 60, c.x1 - 60), y, 40 * sz, '#F2F2F6', kk, { rot: 0.2 }); }
     const ck = ramp(t, EGO_BREAK, EGO_BREAK + 0.12) * (1 - ramp(t, EGO_BREAK + 1.2, EGO_BREAK + 1.5));
     if (ck > 0) {
       const m = [lerp(R.kn[1][0], R.an[1][0], 0.5), lerp(R.kn[1][1], R.an[1][1], 0.5)], [x, y] = camXY(2, cam, ox, oy, m[0], m[1]);
-      punch('CRACK!', clamp(x + 10, c.x0 + 80, c.x1 - 80), y - 70, 46, '#FF2A4A', ck, { rot: -0.15, core: '#FFFFFF', glow: RED });
+      punch('CRACK!', clamp(x + 10, c.x0 + 80, c.x1 - 80), y - 70 * sz, 46 * sz, '#FF2A4A', ck, { rot: -0.15, core: '#FFFFFF', glow: RED });
     }
   }
 }
 function drawColumn(i, t) {
-  const c = COLS[i], cam = camAt(i, t), [ox, oy] = shakeAt(i, t), cur = SIM.cur[i], laughers = [];
+  const c = COLS[i], cam = camAt(i, t), v = viewOf(i, cam.fs), sh = shakeAt(i, t), ox = sh[0] * (1 + 0.4 * cam.fs), oy = sh[1] * (1 + 0.4 * cam.fs);
+  const cur = SIM.cur[i], laughers = [];
+  cam.v = v;
   ctx.save();
-  ctx.beginPath(); ctx.roundRect(c.x0 + 0.75, CY0 + 0.75, CW - 1.5, CY1 - CY0 - 1.5, 11); ctx.clip();
-  ctx.fillStyle = '#000000'; ctx.fillRect(c.x0, CY0, CW, CY1 - CY0);
+  ctx.beginPath(); ctx.roundRect(v.x + 0.75, v.y + 0.75, v.w - 1.5, v.h - 1.5, v.r); ctx.clip();
+  ctx.fillStyle = '#000000'; ctx.fillRect(v.x, v.y, v.w, v.h);
   ctx.save();
-  ctx.translate(c.cx + ox, cam.ay + oy); ctx.scale(cam.z, cam.z); ctx.translate(-cam.fx, -cam.fy);
+  ctx.translate(v.x + v.w / 2 + ox, v.y + cam.ar * v.h + oy); ctx.scale(cam.z, cam.z); ctx.translate(-cam.fx, -cam.fy);
   drawSet(i, t);
   let kick = null;
   if (i === 0) for (let j = 0; j < 2; j++) {
     const P = jockPose(j, t), R = rig(BGL, JOCK, P); drawJock(P, R, j); laughers.push({ R, k: jockLaugh, ph: j * 0.21 });
     drawShock(R.head[0] + (j ? 6 : -6), R.head[1] - 22, eout(ramp(t, AGG_SCREAM + 0.05, AGG_SCREAM + 0.2)), 1 - ramp(t, 13.2, 13.6));
   }
+  const shk = [eout(ramp(t, EGO_RISE + 0.05, EGO_RISE + 0.2)), 1 - ramp(t, EGO_RISE + 1.35, EGO_RISE + 1.75)];
   if (i === 2) {
     for (let j = 0; j < 2; j++) {
       const P = bullyPose(j, t), R = rig(BGL, BULLY, P); drawBully(P, R, '#4A4A55', '#3A3A44'); laughers.push({ R, k: bullyLaugh, ph: j * 0.19 + 0.05 });
-      drawShock(R.head[0], R.head[1] - 22, eout(ramp(t, 13.1, 13.25)), 1 - ramp(t, 14.4, 14.8));
+      drawShock(R.head[0], R.head[1] - 22, shk[0], shk[1]);
     }
     const P = kickerPose(t), R = rig(BGL, BULLY, P); kick = { P, R }; laughers.push({ R, k: kickerLaugh, ph: 0.33 });
-    if (kickerBehind(t)) drawBully(P, R, '#3E3E4A', '#2E2E38');
+    if (kickerBehind(t)) { drawBully(P, R, '#3E3E4A', '#2E2E38'); drawShock(R.head[0], R.head[1] - 22, shk[0], shk[1]); }
   }
   if (LANES[i].rack) drawRack(LANES[i], false);
   drawRings(i, t);
@@ -230,8 +240,7 @@ function drawColumn(i, t) {
   }
   drawLifter(LANES[i], t, cur);
   if (i === 2) {
-    if (!kickerBehind(t)) drawBully(kick.P, kick.R, '#3E3E4A', '#2E2E38');
-    drawShock(kick.R.head[0], kick.R.head[1] - 22, eout(ramp(t, 13.1, 13.25)), 1 - ramp(t, 14.4, 14.8));
+    if (!kickerBehind(t)) { drawBully(kick.P, kick.R, '#3E3E4A', '#2E2E38'); drawShock(kick.R.head[0], kick.R.head[1] - 22, shk[0], shk[1]); }
     for (const b of SIM.papers) {
       if (b.st === 'wait') { if (t > b.src.tt - 0.7) { const h = throwerHand(b.src, t); drawPaper({ x: h[0], y: h[1] - 3, ang: 0, src: b.src }); } }
       else drawPaper(b);
@@ -241,23 +250,25 @@ function drawColumn(i, t) {
   ctx.restore();
   haTexts(i, t, cam, ox, oy, laughers);
   colTexts(i, t, cam, ox, oy, cur);
-  ctx.drawImage(VIG, c.x0, CY0);
-  if (i === 2) { const dk = win(t, 10.4, 13.15, 0.5); if (dk > 0) { ctx.fillStyle = `rgba(0,0,0,${0.35 * dk})`; ctx.fillRect(c.x0, CY0, CW, CY1 - CY0); ctx.globalAlpha = dk; ctx.drawImage(VIG, c.x0, CY0); ctx.globalAlpha = 1; } }
-  if (i === 2) { const fl = Math.max(win(t, 13.02, 13.4, 0.08), 0.6 * win(t, EGO_LAND - 0.02, EGO_LAND + 0.2, 0.05)); if (fl > 0) { ctx.fillStyle = `rgba(255,226,140,${0.45 * fl})`; ctx.fillRect(c.x0, CY0, CW, CY1 - CY0); } }
-  if (i === 0) { const fl = win(t, AGG_SCREAM + 0.1, AGG_SCREAM + 0.45, 0.08); if (fl > 0) { ctx.fillStyle = `rgba(255,30,60,${0.3 * fl})`; ctx.fillRect(c.x0, CY0, CW, CY1 - CY0); } }
+  ctx.drawImage(VIG, v.x, v.y, v.w, v.h);
+  if (i === 2) { const dk = win(t, EGO_KICK + 0.45, EGO_RISE + 0.1, 0.5); if (dk > 0) { ctx.fillStyle = `rgba(0,0,0,${0.35 * dk})`; ctx.fillRect(v.x, v.y, v.w, v.h); ctx.globalAlpha = dk; ctx.drawImage(VIG, v.x, v.y, v.w, v.h); ctx.globalAlpha = 1; } }
+  if (i === 2) { const fl = Math.max(win(t, EGO_RISE - 0.03, EGO_RISE + 0.35, 0.08), 0.6 * win(t, EGO_LAND - 0.02, EGO_LAND + 0.2, 0.05)); if (fl > 0) { ctx.fillStyle = `rgba(255,226,140,${0.45 * fl})`; ctx.fillRect(v.x, v.y, v.w, v.h); } }
+  if (i === 0) { const fl = win(t, AGG_SCREAM + 0.1, AGG_SCREAM + 0.45, 0.08); if (fl > 0) { ctx.fillStyle = `rgba(255,30,60,${0.3 * fl})`; ctx.fillRect(v.x, v.y, v.w, v.h); } }
   ctx.restore();
-  drawHeader(i, t, 1);
+  drawBorder(v, 1 - cam.fs);
+  drawHeader(i, t, 1, cam.fs);
 }
 function drawFrame(t) {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; noGlow();
   ctx.fillStyle = '#000000'; ctx.fillRect(0, 0, W, H);
-  for (let i = 0; i < 3; i++) drawColumn(i, t);
-  drawFrames();
+  // the column that takes the full frame is drawn last, over the other two
+  const fs = [0, 1, 2].map((i) => fsAt(i, t)), top = fs.indexOf(Math.max(...fs));
+  for (const i of [0, 1, 2].filter((k) => k !== top).concat([top])) if (i === top || fs[top] < 0.999) drawColumn(i, t);
   if (t >= END_T) {
     const a = eout(ramp(t, END_T, END_T + 0.35));
     ctx.fillStyle = `rgba(0,0,0,${0.8 * a})`; ctx.fillRect(0, 0, W, H);
-    for (let i = 0; i < 3; i++) drawHeader(i, t, 0.45 * a);
+    for (let i = 0; i < 3; i++) drawHeader(i, t, 0.45 * a, 0);
     drawFrames();
     const lines = [['IGNORE THOSE WHO LIFT', '#FFFFFF', 880], ['5X LESS THAN YOU.', '#FFFFFF', 958], ["THEY'RE JUST JEALOUS.", '#FF2A4A', 1070]];
     lines.forEach(([s, col, y], j) => {
@@ -283,7 +294,7 @@ window.getAudioEvents = () => {
   resetSim(); simulateTo(NF - 1);
   const ev = SIM.audio.slice(), add = (t, k, pan, g, extra) => ev.push(Object.assign({ t, k, pan, g }, extra || {}));
   const smp = (t, name, pan, g, extra) => add(t, 'smp', pan, g, Object.assign({ name }, extra || {}));
-  add(0, 'bed', 0, 1, { end: 36.7 }); add(0, 'sub', 0, 0.8);
+  add(0, 'bed', 0, 1, { end: DUR - 0.3 }); add(0, 'sub', 0, 0.8);
   // AGGRESSION
   AGG_LOCKS1.forEach((t) => { add(t, 'clank', -0.55, 0.8, { w: 1.1 }); add(t + 0.01, 'puff', -0.55, 0.3); });
   smp(2.35, 'laugh_bros', -0.6, 0.5); smp(5.4, 'laugh_bros', -0.6, 0.42); smp(8.0, 'laugh_bros', -0.6, 0.38, { dur: 2.6 });
@@ -296,7 +307,7 @@ window.getAudioEvents = () => {
   add(AGG_UNRACK + 0.2, 'unrack', -0.55, 1.0); add(AGG_UNRACK + 0.2, 'sub', -0.55, 0.5);
   AGG_LOCKS2.forEach((t, k) => { add(t, 'clank', -0.55, 0.9, { w: 1.4 }); if (k % 2) add(t, 'sub', -0.55, 0.3); });
   add(AGG_DONE, 'lock', -0.55, 1.0, { tone: 'red' }); add(AGG_DONE + 0.4, 'clank', -0.55, 0.7, { w: 1.3 });
-  smp(28.55, 'victory_hit', -0.35, 0.95); add(28.85, 'whoomp', -0.4, 0.7);
+  smp(AGG_DONE + 0.55, 'victory_hit', -0.35, 0.95); add(AGG_DONE + 0.85, 'whoomp', -0.4, 0.7);
   // DISCIPLINE
   DISC_LOCKS.forEach((t) => t > 0 && add(t, 'clank', 0.0, 0.5, { w: 0.85 }));
   DISC_BOTTOMS.forEach((t) => t < DISC_T1 && add(t, 'tick', 0.0, 0.15));
@@ -307,14 +318,16 @@ window.getAudioEvents = () => {
   THROWS.forEach((q) => { add(q.tt, 'flick', 0.65, 0.5); add(q.th, 'paper', 0.5, 0.7); smp(q.th, 'paper', 0.5, 0.45); });
   smp(0.55, 'laugh_group', 0.6, 0.4, { dur: 3.0 }); smp(3.3, 'laugh_bros', 0.65, 0.35);
   add(EGO_REL, 'flick', 0.5, 0.9); add(EGO_B.relImpact, 'slam', 0.5, 0.55);
-  smp(6.17, 'scream_e', 0.5, 0.95); smp(7.5, 'laugh_group', 0.6, 0.5);
-  for (let s = KWALK[0] + 0.1; s < KWALK[1]; s += 0.36) add(s, 'step', 0.6, 0.35);
+  smp(6.17, 'scream_e', 0.5, 0.95); smp(7.5, 'laugh_group', 0.6, 0.5); smp(15.45, 'laugh_bros', 0.65, 0.4);
+  // the third guy's footsteps follow his legs: a contact every half stride
+  const stepsAlong = (a, b, g) => { let n0 = null; for (let s = a; s <= b; s += 1 / 240) { const q = kickerPlace(s), n = Math.floor((q.dist / 18 - Math.PI / 2) / Math.PI); if (n0 !== null && n !== n0 && q.ws > 0.2) add(s, 'step', 0.6, g * q.ws * lerp(0.7, 1, (q.yo - BG_YO) / -BG_YO), { dur: 0.35 }); n0 = n; } };
+  stepsAlong(KWALK[0], KWALK[1], 0.5); stepsAlong(KSTEP[0], KSTEP[1], 0.5); stepsAlong(KAWAY[0], KAWAY[1], 0.5);
   smp(EGO_KICK - 0.03, 'kick_hit', 0.5, 1.0); add(EGO_KICK, 'sub', 0.5, 0.6);
-  add(10.5, 'thud', 0.45, 1.0);
-  smp(10.65, 'laugh_group', 0.55, 0.85); smp(11.05, 'laugh_bros', 0.65, 0.5);
-  add(12.1, 'heart', 0.4, 0.6); add(12.75, 'heart', 0.4, 0.8);
-  smp(13.0, 'rebirth', 0.45, 0.95); add(13.05, 'shimmer', 0.5, 0.8); add(13.05, 'whoomp', 0.45, 0.8); add(13.3, 'riser', 0.4, 0.5, { dur: 1.2 }); add(14.55, 'whoomp', 0.45, 0.6);
-  add(14.9, 'riser', 0.5, 0.45, { dur: 0.7 });
+  add(EGO_KICK + 0.55, 'thud', 0.45, 1.0);
+  smp(EGO_KICK + 0.6, 'laugh_group', 0.55, 0.85); smp(EGO_KICK + 0.95, 'laugh_bros', 0.65, 0.5);
+  add(EGO_RISE - 0.85, 'heart', 0.4, 0.6); add(EGO_RISE - 0.25, 'heart', 0.4, 0.8);
+  smp(EGO_RISE - 0.05, 'rebirth', 0.45, 0.95); add(EGO_RISE, 'shimmer', 0.5, 0.8); add(EGO_RISE, 'whoomp', 0.45, 0.8); add(EGO_RISE + 0.25, 'riser', 0.4, 0.5, { dur: 1.2 }); add(EGO_RISE + 1.5, 'whoomp', 0.45, 0.6);
+  add(EGO_BARUP[0], 'riser', 0.5, 0.45, { dur: EGO_BARUP[1] - EGO_BARUP[0] });
   EGO_PL.forEach((t) => { add(t, 'shimmer', 0.55, 0.7); add(t, 'plate', 0.55, 0.85); });
   add(EGO_LAND, 'slam', 0.5, 1.0); add(EGO_LAND, 'sub', 0.5, 0.8);
   EGO_R2.slice(0, 9).forEach((p) => { add(p.tb2, 'creak', 0.55, 0.35, { dur: p.t1 - p.tb2 }); add(p.t1, 'clank', 0.55, 0.85, { w: 1.7 }); });

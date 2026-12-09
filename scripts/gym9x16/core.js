@@ -1,7 +1,7 @@
 /* gym short v2 — core: constants, math, colours, layout, characters and the 3D rig.
    Classic scripts share one global scope: core.js -> story.js -> draw.js -> main.js. */
 'use strict';
-const W = 1080, H = 1920, FPS = 60, DT = 1 / FPS, DUR = 37, NF = 2220;
+const W = 1080, H = 1920, FPS = 60, DT = 1 / FPS, DUR = 40, NF = 2400;
 const FLOOR = 1480, BACK_Y = 1290, CY0 = 220, CY1 = 1520, CW = 300;
 const BG_YO = BACK_Y - FLOOR, BG_S = 0.7;
 const cv = document.getElementById('c');
@@ -128,7 +128,7 @@ function blinkAt(t, period, seed) {
 }
 function walkLegs(P, C, dist, ws, dir = 1) {
   const th = dist / 18 * dir;
-  P.walk = true;
+  P.walk = true; P.walkW = ws;
   P.feet = [0, 1].map((i) => {
     const ph = th + i * Math.PI, sg = i ? 1 : -1;
     return [lerp(sg * C.stance, sg * Math.min(7, C.stance), ws), 5 + 6 * Math.max(0, Math.cos(ph)) * ws, 16 * Math.sin(ph) * ws];
@@ -202,9 +202,10 @@ function rig(L, C, P) {
     elbow.push(el); hand.push(hd); grip.push(w < 0.5);
     { const fx = flexDeg(sh[i], el, hd); if (fx > STATS.maxElbow) { STATS.maxElbow = fx; STATS.at = [CUR_T, L.i, i]; } }
     const A = P.feet ? P.feet[i] : [sg * P.stance, 5, 0];
-    const kpole = vnorm(P.walk ? [sg * 0.12, 0.05, 1] : [sg * P.kneeOut + P.kneeJit, 0.05, 1]);
+    const ww = P.walkW === undefined ? (P.walk ? 1 : 0) : P.walkW;
+    const kpole = vnorm(vlerp([sg * P.kneeOut + P.kneeJit, 0.05, 1], [sg * 0.12, 0.05, 1], ww));
     const [kn, an] = ik2(hp[i], A, C.Lth, C.Lsh, kpole);
-    knee.push(kn); ank.push(an); toe.push(vadd(an, P.walk ? [0, -3.5, 12] : [sg * 5, -3.5, 11]));
+    knee.push(kn); ank.push(an); toe.push(vadd(an, vlerp([sg * 5, -3.5, 11], [0, -3.5, 12], ww)));
     const mid = vlerp(hp[i], an, 0.5), bend = vsub(kn, mid);
     if (vlen(bend) > 1) STATS.minKneeFwd = Math.min(STATS.minKneeFwd, vdot(vnorm(bend), kpole));
   }

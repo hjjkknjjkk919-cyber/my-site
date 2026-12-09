@@ -29,7 +29,7 @@ function drawGoldAura(R, t, gl) {
 }
 // big warm glow and slow rays behind the reborn EGO
 function drawHalo(R, t, k) {
-  const x = R.sc[0], y = lerp(R.sc[1], R.pel[1], 0.3), burst = win(t, 13.0, 14.8, 0.3), rr = 150 + 60 * burst;
+  const x = R.sc[0], y = lerp(R.sc[1], R.pel[1], 0.3), burst = win(t, EGO_RISE - 0.05, EGO_RISE + 1.75, 0.3), rr = 150 + 60 * burst;
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
   const g = ctx.createRadialGradient(x, y, 4, x, y, rr);
   g.addColorStop(0, `rgba(255,236,150,${0.5 * k})`); g.addColorStop(0.3, `rgba(255,205,40,${0.2 * k})`); g.addColorStop(1, 'rgba(255,200,0,0)');
@@ -129,10 +129,17 @@ function drawBully(P, R, body, dark) {
   const h = R.head, r = C.R * s;
   ctx.fillStyle = body; ctx.beginPath(); ctx.arc(h[0], h[1] - 1, r * 1.16, 0, Math.PI * 2); ctx.fill();
   ctx.strokeStyle = 'rgba(255,255,255,0.08)'; ctx.lineWidth = 1; ctx.stroke();
-  const face = R.S(vadd(R.headL, R.hf)), fx = h[0] + (face[0] - h[0]) * r * 0.32 / s;
-  ctx.fillStyle = '#1C1C23'; ctx.beginPath(); ctx.ellipse(clamp(fx, h[0] - r * 0.4, h[0] + r * 0.4), h[1] + 1.5 * s, r * 0.72, r * 0.8, 0, 0, Math.PI * 2); ctx.fill();
-  for (const sg of [-1, 1]) drawEye(R, sg, P.eyes, 'rgba(228,228,238,0.92)', 0);
-  drawMouth(R, P.mouth, 'rgba(200,200,210,0.75)');
+  // the face opening shows only while the head turns toward the camera; from behind, the hood's seam
+  const fa = clamp(0.5 + 2.5 * Math.cos(P.yaw + P.headYaw), 0, 1);
+  if (fa < 1) { ctx.globalAlpha = 0.35 * (1 - fa); ctx.strokeStyle = mixc(body, '#000000', 0.45); ctx.lineWidth = 1.6 * s; ctx.beginPath(); ctx.moveTo(h[0], h[1] - r * 1.05); ctx.quadraticCurveTo(h[0] + r * 0.1, h[1], h[0], h[1] + r * 0.95); ctx.stroke(); ctx.globalAlpha = 1; }
+  if (fa > 0) {
+    ctx.globalAlpha = fa;
+    const face = R.S(vadd(R.headL, R.hf)), fx = h[0] + (face[0] - h[0]) * r * 0.32 / s;
+    ctx.fillStyle = '#1C1C23'; ctx.beginPath(); ctx.ellipse(clamp(fx, h[0] - r * 0.4, h[0] + r * 0.4), h[1] + 1.5 * s, r * 0.72, r * 0.8, 0, 0, Math.PI * 2); ctx.fill();
+    for (const sg of [-1, 1]) drawEye(R, sg, P.eyes, 'rgba(228,228,238,0.92)', 0);
+    drawMouth(R, P.mouth, 'rgba(200,200,210,0.75)');
+    ctx.globalAlpha = 1;
+  }
 }
 function drawShock(x, y, k, a) {
   if (k <= 0 || a <= 0) return;
@@ -213,14 +220,17 @@ function weightLabel(i, t) {
   if (i === 1) return '100 KG';
   return t >= EGO_PL[1] ? '520 KG' : t >= EGO_PL[0] ? '270 KG' : '40 KG';
 }
-function drawHeader(i, t, alpha) {
-  const c = COLS[i], p = PCT[i](t), n = Math.min(100, Math.floor(p + 1e-6));
+function drawHeader(i, t, alpha, fs = 0) {
+  const c0 = COLS[i], sc = 1 + 0.3 * fs, hx = lerp(c0.cx, W / 2, fs), hw = lerp(CW / 2 - 38, 300 / sc, fs);
+  const c = { name: c0.name, color: c0.color, cx: c0.cx, x0: c0.cx - hw - 38, x1: c0.cx + hw + 38 };
+  const p = PCT[i](t), n = Math.min(100, Math.floor(p + 1e-6));
   const lt = LOCK_T[i] === null ? -1 : t - LOCK_T[i], flash = lt >= 0 ? Math.exp(-lt * 3.2) : 0;
   const fail = i === 2 ? ramp(t, EGO_BREAK + 0.05, EGO_BREAK + 0.4) : 0;
   let col = toRgb(c.color);
   if (i === 2) col = mixc(col, RED, fail);
   if (i === 1) col = mixc(col, '#3A6B70', 0.45 * ramp(t, DISC_WALK + 0.6, DISC_WALK + 1.6));
   ctx.save(); ctx.globalAlpha = alpha;
+  ctx.translate(hx, 300); ctx.scale(sc, sc); ctx.translate(-c.cx, -300);
   glow(col, 12, 0.6); txt(c.name, c.cx, 265, '700 30px Outfit', rgba(col, 1), '4px'); noGlow();
   ctx.font = '700 64px Outfit'; const cw = ctx.measureText('0').width * 1.04;
   const ds = String(n), pw = 34, total = ds.length * cw + 4 + pw;
@@ -242,14 +252,15 @@ function drawHeader(i, t, alpha) {
   txt(weightLabel(i, t), c.cx, 404, '700 20px Outfit', 'rgba(255,255,255,0.55)', '2px');
   ctx.restore();
 }
-function drawFrames() {
-  ctx.save(); ctx.lineWidth = 1.5;
-  ctx.shadowColor = 'rgba(255, 255, 255, 0.28)'; ctx.shadowBlur = 8; ctx.strokeStyle = 'rgba(255, 255, 255, 0.50)';
-  ctx.strokeRect(2, 2, 1076, 1916);
+// thin glowing border around one view; no outer frame around the whole picture
+function drawBorder(v, a) {
+  if (a <= 0.01) return;
+  ctx.save(); ctx.globalAlpha = a; ctx.lineWidth = 1.5;
   ctx.shadowColor = 'rgba(255, 255, 255, 0.30)'; ctx.shadowBlur = 9; ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
-  for (const c of COLS) { ctx.beginPath(); ctx.roundRect(c.x0, CY0, CW, CY1 - CY0, 12); ctx.stroke(); }
+  ctx.beginPath(); ctx.roundRect(v.x, v.y, v.w, v.h, v.r + 1); ctx.stroke();
   ctx.shadowBlur = 0; ctx.restore();
 }
+function drawFrames() { for (const c of COLS) drawBorder({ x: c.x0, y: CY0, w: CW, h: CY1 - CY0, r: 11 }, 1); }
 // outlined punchy text in screen space
 function punch(s, x, y, size, fill, k, opt = {}) {
   if (k <= 0.01) return;

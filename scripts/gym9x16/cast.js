@@ -1,4 +1,4 @@
-/* gym short v2 — background cast (jocks, bullies, the third guy), cameras, plates, bar sag, shake. */
+/* gym short v3 — background cast (jocks, bullies, the third guy), cameras, plates, bar sag, shake. */
 'use strict';
 function laughMod(P, t, k, ph) {
   if (k <= 0) return;
@@ -35,7 +35,7 @@ function jockPose(j, t) {
     P.lean -= 0.06; P.mouth = Math.max(P.mouth, 0.25);
     P.headYaw += sgJ * 0.4 * win(t, 20.0, 20.9);
   }
-  const hd = sine(ramp(t, 28.4, 28.8)); // jaw drop at the flex
+  const hd = sine(ramp(t, AGG_DONE + 0.4, AGG_DONE + 0.8)); // jaw drop at the flex
   if (hd > 0) { hA = [arcLerp(hA[0], [8, 34, 6], hd), arcLerp(hA[1], [-8, 34, 6], hd)]; P.mouth = lerp(P.mouth, 0.9, hd); }
   P.handAlt = hA;
   return P;
@@ -43,12 +43,12 @@ function jockPose(j, t) {
 
 // ------------------------------------------------------------------ hoodie bullies behind EGO + the third guy
 const BX = [COLS[2].cx + 22, COLS[2].cx + 52];
-const KX0 = COLS[2].cx + 84, KX1 = COLS[2].cx + 40, KXB = COLS[2].cx - 62;
-const KWALK = [7.2, 9.4], KBACK = [14.0, 15.6];
-const bullyLaugh = (t) => Math.max(sine(ramp(t, 0.3, 0.6)) * (1 - ramp(t, 5.55, 5.7)), win(t, 7.45, 13.1, 0.25), sine(ramp(t, EGO_BREAK + 0.5, EGO_BREAK + 0.8)));
-const kickerLaugh = (t) => Math.max(win(t, 10.2, 13.1, 0.2), sine(ramp(t, EGO_BREAK + 0.55, EGO_BREAK + 0.85)));
-const lyingWin = (t) => Math.max(win(t, 10.5, 13.1, 0.25), sine(ramp(t, EGO_BREAK + 0.5, EGO_BREAK + 0.8)));
-const stunWin = (t) => win(t, 13.1, 16.95, 0.2);
+const KX0 = COLS[2].cx + 84, KX1 = COLS[2].cx + 40;
+const KWALK = [15.2, 17.4], KSTEP = [EGO_RISE + 0.1, EGO_RISE + 0.6], KAWAY = [EGO_RISE + 0.75, EGO_RISE + 3.05];
+const bullyLaugh = (t) => Math.max(sine(ramp(t, 0.3, 0.6)) * (1 - ramp(t, 5.55, 5.7)), win(t, 7.45, 10.2, 0.25), win(t, 15.4, EGO_RISE + 0.05, 0.25), sine(ramp(t, EGO_BREAK + 0.5, EGO_BREAK + 0.8)));
+const kickerLaugh = (t) => Math.max(win(t, 7.7, 10.0, 0.25), win(t, EGO_KICK + 0.25, EGO_RISE + 0.05, 0.2), sine(ramp(t, EGO_BREAK + 0.55, EGO_BREAK + 0.85)));
+const lyingWin = (t) => Math.max(win(t, EGO_KICK + 0.55, EGO_RISE + 0.05, 0.25), sine(ramp(t, EGO_BREAK + 0.5, EGO_BREAK + 0.8)));
+const stunWin = (t) => win(t, EGO_RISE + 0.05, EGO_REPS0 - 0.25, 0.2);
 const THROW_PATH = [[-0.3, [-4, -30, 14]], [-0.22, [-16, -4, 28]], [-0.15, [0, 30, 14]], [-0.08, [10, 26, -14]], [0, [-30, 12, 10]], [0.18, [-22, -18, 12]], [0.5, [-4, -30, 14]]];
 function throwArm(P, who, t) {
   for (const q of THROWS) if (q.who === who) {
@@ -76,66 +76,88 @@ function bullyPose(i, t) {
     if (st > 0.3) P.eyes = 'wide';
   }
   throwArm(P, i, t);
-  if (t > 16.95 && t < EGO_BREAK + 0.5) P.shrug += 0.5 * Math.sin(t * 2 * Math.PI * 0.4 + i);
+  if (t > EGO_REPS0 && t < EGO_BREAK + 0.5) P.shrug += 0.5 * Math.sin(t * 2 * Math.PI * 0.4 + i);
   return P;
 }
 function kickerPlace(t) {
   if (t < KWALK[0]) return { x: KX0, yo: BG_YO, s: BG_S, dist: 0, ws: 0, yaw: -0.2 };
-  if (t < KWALK[1]) {
-    const u = ramp(t, KWALK[0], KWALK[1]), e = lerp(u, sine(u), 0.5), len = 205;
-    return { x: lerp(KX0, KX1, e), yo: lerp(BG_YO, 0, e), s: lerp(BG_S, 0.92, e), dist: len * e, ws: win(t, KWALK[0], KWALK[1], 0.25), yaw: -0.35 };
+  if (t < KWALK[1]) { // walks up from his friends to EGO
+    const u = ramp(t, KWALK[0], KWALK[1]), e = lerp(u, sine(u), 0.5);
+    return { x: lerp(KX0, KX1, e), yo: lerp(BG_YO, 0, e), s: lerp(BG_S, 0.92, e), dist: 205 * e, ws: win(t, KWALK[0], KWALK[1], 0.25), yaw: lerp(-0.2, -0.35, sine(ramp(t, KWALK[0], KWALK[0] + 0.3))) };
   }
-  if (t < KBACK[0]) return { x: KX1, yo: 0, s: 0.92, dist: 0, ws: 0, yaw: lerp(-0.35, -0.15, ramp(t, 9.4, 9.55)) };
-  if (t < KBACK[1]) {
-    const u = ramp(t, KBACK[0], KBACK[1]), e = lerp(u, sine(u), 0.5);
-    return { x: lerp(KX1, KXB, e), yo: lerp(0, BG_YO, e), s: lerp(0.92, BG_S, e), dist: 215 * e, ws: win(t, KBACK[0], KBACK[1], 0.25), yaw: -0.15, back: true };
+  const e1 = sine(ramp(t, KSTEP[0], KSTEP[1])); // stunned half step back when EGO rises
+  const yawF = lerp(-0.35, -0.15, sine(ramp(t, KWALK[1], KWALK[1] + 0.2)));
+  if (t < KAWAY[0]) return { x: KX1 + 10 * e1, yo: -12 * e1, s: 0.92 - 0.02 * e1, dist: 12 * e1, ws: win(t, KSTEP[0], KSTEP[1], 0.15), dir: -1, yaw: yawF };
+  if (t < KAWAY[1]) { // turns his back and walks back to his friends
+    const u = ramp(t, KAWAY[0], KAWAY[1]), e = lerp(u, sine(u), 0.5);
+    const yaw = lerp(lerp(-0.15, 2.85, sine(ramp(t, KAWAY[0], KAWAY[0] + 0.45))), -0.2, sine(ramp(t, KAWAY[1] - 0.45, KAWAY[1])));
+    return { x: lerp(KX1 + 10, KX0, e), yo: lerp(-12, BG_YO, e), s: lerp(0.9, BG_S, e), dist: 205 * e, ws: win(t, KAWAY[0], KAWAY[1], 0.3), yaw };
   }
-  return { x: KXB, yo: BG_YO, s: BG_S, dist: 0, ws: 0, yaw: 0.35 };
+  return { x: KX0, yo: BG_YO, s: BG_S, dist: 0, ws: 0, yaw: -0.2 };
 }
+const K_POCK = [[5, -30, 11], [-5, -30, 11]], K_HANG = [hangOff(BULLY, -1), hangOff(BULLY, 1)];
 function kickerPose(t) {
   const P = basePose({ x: KX0, C: BULLY, color: '#3E3E4A' }), q = kickerPlace(t);
   P.x = q.x; P.yo = q.yo; P.s = q.s; P.yaw = q.yaw; P.bar = 'none'; P.eyes = 'dot'; P.kneeOut = 0.3; P.lean = 0.06;
-  P.headYaw = t < KWALK[0] ? -0.5 : t < KBACK[1] ? -0.55 : 0.5;
-  P.handW = [1, 1]; P.handAlt = [[5, -30, 11], [-5, -30, 11]];
-  if (q.ws > 0) { walkLegs(P, BULLY, q.dist, q.ws, q.back ? -1 : 1); P.handAlt = ['hang', 'hang']; }
-  if (t > 9.55 && t < 10.4) { // the kick: chamber, strike the shin, retract
-    const a = t - 9.55, ch = sine(ramp(a, 0, 0.25)), stk = sine(ramp(a, 0.25, 0.4)), bk = sine(ramp(a, 0.55, 0.85));
+  P.headYaw = -0.55 * (1 - win(t, KAWAY[0] + 0.05, KAWAY[1] - 0.05, 0.4));
+  P.handW = [1, 1]; P.handAlt = K_POCK.map((v) => v.slice());
+  if (q.ws > 0) {
+    walkLegs(P, BULLY, q.dist, q.ws, q.dir || 1);
+    P.handAlt = [0, 1].map((i) => arcLerp(K_POCK[i], vadd(K_HANG[i], [0, 0, P.swing[i]]), q.ws));
+  }
+  if (t > EGO_KICK - 0.4 && t < EGO_KICK + 0.45) { // the kick: chamber, strike the shin, retract
+    const a = t - EGO_KICK + 0.4, ch = sine(ramp(a, 0, 0.25)), stk = sine(ramp(a, 0.25, 0.4)), bk = sine(ramp(a, 0.55, 0.85));
     const rest = [-BULLY.stance, 5, 0], cham = [-12, 34, 16], hit = [-35, 33, 6];
     const f = vlerp(vlerp(vlerp(rest, cham, ch), hit, stk), rest, bk);
     P.feet = [f, [BULLY.stance, 5, 0]];
     P.roll = 0.22 * (ch - bk * ch); P.lean -= 0.08 * stk * (1 - bk);
-    P.handAlt = [arcLerp([5, -30, 11], [-30, 8, 16], ch * (1 - bk)), arcLerp([-5, -30, 11], [34, 2, 10], ch * (1 - bk))];
+    P.handAlt = [arcLerp(K_POCK[0], [-30, 8, 16], ch * (1 - bk)), arcLerp(K_POCK[1], [34, 2, 10], ch * (1 - bk))];
   }
   const lk = kickerLaugh(t);
-  if (lk > 0) {
+  if (lk > 0) { // laughs; points at EGO (to his left) while EGO lies on the floor
     laughMod(P, t, lk, 2.1);
-    const pt = lyingWin(t), dirx = t > EGO_BREAK ? 1 : -1, hi = dirx > 0 ? 1 : 0;
-    P.handAlt[1 - hi] = arcLerp(P.handAlt[1 - hi] === 'hang' ? [0, -30, 12] : P.handAlt[1 - hi], [-(hi ? 1 : -1) * 4, -30, 14], lk);
-    P.handAlt[hi] = arcLerp(P.handAlt[hi] === 'hang' ? [0, -30, 12] : P.handAlt[hi], [dirx * 36, -8, 30], pt);
+    const pt = lyingWin(t);
+    P.handAlt[1] = arcLerp(P.handAlt[1], [4, -30, 14], lk);
+    P.handAlt[0] = arcLerp(P.handAlt[0], [-36, -8, 30], pt);
   }
-  const st = stunWin(t) * (1 - ramp(t, KBACK[0] + 0.3, KBACK[0] + 0.6));
+  const st = stunWin(t) * (1 - ramp(t, KAWAY[0], KAWAY[0] + 0.35));
   if (st > 0) {
     P.lean = lerp(P.lean, -0.2, st); P.mouth = lerp(P.mouth, 0.55, st); P.bob = lerp(P.bob, 0, st);
-    P.handAlt = [arcLerp(P.handAlt[0] === 'hang' ? [0, -30, 12] : P.handAlt[0], [-14, 26, 18], st), arcLerp(P.handAlt[1] === 'hang' ? [0, -30, 12] : P.handAlt[1], [14, 26, 18], st)];
+    P.handAlt = [arcLerp(P.handAlt[0], [-14, 26, 18], st), arcLerp(P.handAlt[1], [14, 26, 18], st)];
     if (st > 0.3) P.eyes = 'wide';
   }
-  if (t >= KBACK[0] && t < KBACK[1] + 0.3) P.eyes = 'wide';
+  if (t >= KSTEP[0] && t < KAWAY[1] + 0.3) P.eyes = 'wide';
   throwArm(P, 2, t);
   return P;
 }
-const kickerBehind = (t) => kickerPlace(t).yo < BG_YO * 0.5;
+// he is in front of EGO only between the middle of his walk up and the stunned step back
+const kickerBehind = (t) => t >= KSTEP[0] || kickerPlace(t).yo < BG_YO * 0.5;
 
 // ------------------------------------------------------------------ cameras: [t, zoom, focus x, focus y, anchor y]
+// three-column view: [t, zoom, focus x, focus y, anchor (0 = top, 1 = bottom of the view)]
 const CAMS = [
-  [[0, 1.45, 195, 1335, 1240], [8.2, 1.45, 195, 1335, 1240], [9.4, 1.7, 195, 1335, 1205], [11.9, 1.95, 195, 1333, 1180],
-    [12.2, 2.35, 195, 1330, 1150], [13.65, 2.35, 195, 1330, 1150], [14.2, 1.5, 195, 1335, 1235], [16.4, 1.36, 195, 1335, 1245],
-    [27.9, 1.36, 195, 1335, 1245], [28.9, 1.8, 195, 1318, 1175], [37, 1.86, 195, 1318, 1172]],
-  [[0, 1.45, 540, 1335, 1240], [37, 1.52, 540, 1335, 1236]],
-  [[0, 1.45, 885, 1335, 1240], [6.1, 1.45, 885, 1335, 1240], [7.4, 2.0, 895, 1345, 1205], [9.9, 2.05, 893, 1345, 1205],
-    [10.6, 1.62, 862, 1388, 1258], [12.95, 1.78, 862, 1392, 1255], [14.3, 1.66, 867, 1322, 1200], [16.9, 1.6, 867, 1335, 1228],
-    [25.2, 1.6, 867, 1335, 1228], [25.75, 1.7, 872, 1395, 1262], [27.6, 1.74, 872, 1398, 1262], [29.2, 1.45, 885, 1335, 1240], [37, 1.45, 885, 1335, 1240]],
+  [[0, 1.45, 195, 1335, .785], [8.2, 1.45, 195, 1335, .785], [10.3, 1.7, 195, 1335, .758], [15.15, 1.45, 195, 1335, .785], [16.4, 1.36, 195, 1335, .788],
+    [AGG_DONE - 0.1, 1.36, 195, 1335, .788], [AGG_DONE + 0.9, 1.8, 195, 1318, .735], [DUR, 1.86, 195, 1318, .732]],
+  [[0, 1.45, 540, 1335, .785], [DUR, 1.52, 540, 1335, .782]],
+  [[0, 1.45, 885, 1335, .785], [6.6, 1.45, 885, 1335, .785], [7.6, 1.75, 892, 1342, .765], [8.4, 1.45, 885, 1335, .785], [16.2, 1.45, 885, 1335, .785],
+    [17.35, 2.0, 893, 1342, .765], [23.3, 1.75, 867, 1330, .77], [23.75, 1.6, 867, 1335, .775], [EGO_BREAK - 0.1, 1.6, 867, 1335, .775],
+    [EGO_BREAK + 0.45, 1.7, 872, 1395, .802], [EGO_BREAK + 2.3, 1.74, 872, 1398, .802], [EGO_BREAK + 4, 1.45, 885, 1335, .785], [DUR, 1.45, 885, 1335, .785]],
 ];
-function camAt(i, t) { const [z, fx, fy, ay] = kf(CAMS[i], t); return { z, fx, fy, ay }; }
+// full-screen view (1080x1920) while a column takes the whole frame
+const FCAMS = [
+  [[0, 2.4, 195, 1328, .62], [10.3, 2.4, 195, 1328, .62], [11.9, 2.9, 195, 1322, .585], [12.15, 3.4, 195, 1318, .56], [13.65, 3.4, 195, 1318, .56],
+    [14.05, 2.6, 195, 1330, .62], [15.2, 2.5, 195, 1332, .62]],
+  [[0, 2.4, 540, 1330, .62]],
+  [[0, 3.0, 882, 1330, .6], [3.45, 3.1, 878, 1330, .6], [17.3, 2.7, 895, 1340, .6], [18.0, 2.7, 893, 1342, .6], [18.6, 2.8, 872, 1392, .64],
+    [EGO_RISE, 3.0, 870, 1398, .64], [EGO_RISE + 1.1, 2.6, 867, 1320, .58], [EGO_PL[1], 2.45, 867, 1312, .58], [23.75, 2.4, 867, 1330, .6]],
+];
+function camAt(i, t) {
+  const f = fsAt(i, t), a = kf(CAMS[i], t);
+  const b = f > 0 ? kf(FCAMS[i], t) : a;
+  // zoom blends in log space so the push-in feels even
+  const z = Math.exp(lerp(Math.log(a[0]), Math.log(b[0]), f));
+  return { z, fx: lerp(a[1], b[1], f), fy: lerp(a[2], b[2], f), ar: lerp(a[3], b[3], f), fs: f };
+}
 
 // ------------------------------------------------------------------ plates, sag, shake
 const plate = (th, h, kind) => ({ th, h, kind, a: 1, sc: 1, u: 0 });
@@ -167,7 +189,7 @@ function sagAt(li, t, b) {
 const KICKS = [
   AGG_LOCKS1.map((t) => [t, 1.4]).concat(AGG_LOCKS2.map((t) => [t, 2.4]), [[AGG_SLAM[0], 6], [AGG_SLAM[1], 6], [AGG_UNRACK + 0.2, 4], [AGG_DONE, 6]]),
   [[DISC_T1, 1.2]],
-  [[EGO_B.relImpact, 3], [EGO_KICK, 5], [10.5, 4.5], [13.05, 3], [EGO_PL[0], 3], [EGO_PL[1], 3], [EGO_LAND, 9], [EGO_BREAK, 7], [EGO_B.brkImpact, 9], [EGO_BREAK + 0.5, 4]].concat(EGO_LOCKS.map((t) => [t, 2])),
+  [[EGO_B.relImpact, 3], [EGO_KICK, 5], [EGO_KICK + 0.55, 4.5], [EGO_RISE, 3], [EGO_PL[0], 3], [EGO_PL[1], 3], [EGO_LAND, 9], [EGO_BREAK, 7], [EGO_B.brkImpact, 9], [EGO_BREAK + 0.5, 4]].concat(EGO_LOCKS.map((t) => [t, 2])),
 ];
 function shakeAt(i, t) {
   let x = 0, y = 0;
@@ -177,7 +199,7 @@ function shakeAt(i, t) {
   });
   let sus = 0; // sustained rumble during the screams and the rebirth
   if (i === 0) sus = 6.5 * win(t, AGG_SCREAM + 0.05, 13.7, 0.12);
-  if (i === 2) sus = 2.5 * win(t, 6.15, 7.45, 0.12) + 1.2 * win(t, 13.05, 14.6, 0.3);
+  if (i === 2) sus = 2.5 * win(t, 6.15, 7.45, 0.12) + 1.2 * win(t, EGO_RISE, EGO_RISE + 1.55, 0.3);
   if (sus) { x += sus * noise(t * 43 + 11); y += sus * noise(t * 41 + 77); }
   return [x, y];
 }

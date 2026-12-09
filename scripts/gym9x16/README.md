@@ -1,6 +1,6 @@
 # Gym short, 9:16 (HTML5 Canvas + headless Chromium + ffmpeg)
 
-This pipeline renders `video_1_gym_9x16_v2.mp4`: 1080×1920, 60 fps, 37.0 s (2220 frames), H.264 video with AAC audio.
+This pipeline renders `video_1_gym_9x16_v3.mp4`: 1080×1920, 60 fps, 37.0 s (2220 frames), H.264 video with AAC audio.
 
 The story has three columns:
 
@@ -42,7 +42,12 @@ node scripts/gym9x16/rigcheck.js
 
 The render writes these files to `research_output/gym9x16/`:
 
-- `video_1_gym_9x16_v2.mp4`
+- `video_1_gym_9x16_v3.mp4`
 - `v2_frame_12_scream.png`
 - `v2_frame_15_rebirth.png`
 - `v2_frame_29_win.png`
+
+## v3 (40 s): full-screen moments, no outer frame
+- `FS_WIN` in `story.js` lists when one column takes the whole 1080×1920 frame (`fsAt`): EGO 0–3 s (paper thrown at him), AGGRESSION 10.3–14.7 s (panting → AAAA push-in → plates), EGO 17.35–23.3 s (kick → lying → rebirth → 250 KG → landing). Each zoom takes 0.45 s; the view rect, camera (`CAMS` → `FCAMS`, log-space zoom), header, texts and shake blend with `fs`.
+- The thin outer border around the whole picture is gone; column borders fade while a column is full screen.
+- The third guy (`kickerPlace`): walks up 15.2–17.4 s, kicks at 17.95 s, laughs, takes a half step back when EGO rises, then turns his back and walks to his friends (20.65–22.95 s) with blended arms, a smooth turn and footsteps on each contact; his hood shows no face from behind.

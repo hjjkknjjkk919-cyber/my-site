@@ -9,8 +9,8 @@ const fs = require('fs');
 const path = require('path');
 
 const OUT = path.resolve(process.argv[2] || path.join(__dirname, '..', '..', 'research_output', 'gym9x16'));
-const NAME = 'video_1_gym_9x16_v2';
-const STILLS = { 756: 'v2_frame_12_scream.png', 918: 'v2_frame_15_rebirth.png', 1770: 'v2_frame_29_win.png' };
+const NAME = 'video_1_gym_9x16_v3';
+const STILLS = { 756: 'v3_frame_12_agg_fullscreen.png', 1290: 'v3_frame_21_ego_rebirth_fullscreen.png', 1950: 'v3_frame_32_win.png' };
 
 function run(cmd, args) {
   const r = spawnSync(cmd, args, { encoding: 'utf8', maxBuffer: 64 << 20 });
@@ -91,16 +91,17 @@ function verify(final, rig, meta) {
   for (const [f, name] of Object.entries(STILLS)) {
     const p = path.join(OUT, name);
     const s = JSON.parse(run('ffprobe', ['-v', 'error', '-show_streams', '-of', 'json', p]).stdout).streams[0];
-    // safe zones: y < 200 and y > 1540 must stay black (the thin outer border and its glow excepted)
+    // safe zones (three-column frames only): y < 200 and y > 1540 must stay black; full-screen frames fill the whole picture
+    const full = name.includes('fullscreen');
     const rawPx = spawnSync('ffmpeg', ['-loglevel', 'error', '-i', p, '-f', 'rawvideo', '-pix_fmt', 'gray', '-'], { maxBuffer: 64 << 20 }).stdout;
     let mx = 0;
     for (let y = 14; y < 1906; y++) {
-      if (y >= 200 && y <= 1540) continue;
+      if (full || (y >= 200 && y <= 1540)) continue;
       for (let x = 14; x < 1066; x++) mx = Math.max(mx, rawPx[y * 1080 + x]);
     }
     const ok = s.codec_name === 'png' && s.width === 1080 && s.height === 1920 && mx < 16;
     if (!ok) fails.push(name + (mx >= 16 ? ` (safe zone max ${mx})` : ''));
-    rows.push([name, `${s.width}x${s.height}`, `t=${(f / meta.FPS).toFixed(1)}s`, '-', `png, safe-zone max ${mx}`, size(p), ok ? 'PASS' : 'FAIL']);
+    rows.push([name, `${s.width}x${s.height}`, `t=${(f / meta.FPS).toFixed(1)}s`, '-', full ? 'png, full-screen' : `png, safe-zone max ${mx}`, size(p), ok ? 'PASS' : 'FAIL']);
   }
   const rigOk = rig.maxElbow <= 115 && rig.minKneeFwd > 0;
   if (!rigOk) fails.push('rig limits');

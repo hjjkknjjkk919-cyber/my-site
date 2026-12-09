@@ -17,12 +17,12 @@ function setMood(i, t) {
   return { col: c, a: 0.35 + 0.55 * g };
 }
 function drawSet(i, t) {
-  const L = LANES[i], X = COLS[i].cx, x0 = X - 290, x1 = X + 290, yTop = 360, yBot = 1740, m = setMood(i, t);
+  const L = LANES[i], X = COLS[i].cx, x0 = X - 430, x1 = X + 430, yTop = 300, yBot = 1800, m = setMood(i, t);
   let g = ctx.createLinearGradient(0, yTop, 0, BACK_Y);
   g.addColorStop(0, '#030304'); g.addColorStop(1, '#0D0D12');
   ctx.fillStyle = g; ctx.fillRect(x0, yTop, x1 - x0, BACK_Y - yTop);
   ctx.strokeStyle = 'rgba(255,255,255,0.03)'; ctx.lineWidth = 1; ctx.beginPath();
-  for (let x = X - 276; x < x1; x += 46) { ctx.moveTo(x, yTop); ctx.lineTo(x, BACK_Y - 8); }
+  for (let x = X - 414; x < x1; x += 46) { ctx.moveTo(x, yTop); ctx.lineTo(x, BACK_Y - 8); }
   ctx.moveTo(x0, 1040); ctx.lineTo(x1, 1040);
   ctx.stroke();
   const bl = ctx.createRadialGradient(L.x, BACK_Y - 120, 10, L.x, BACK_Y - 120, 240);
@@ -35,7 +35,7 @@ function drawSet(i, t) {
   ctx.fillStyle = g; ctx.fillRect(x0, BACK_Y, x1 - x0, yBot - BACK_Y);
   const vy = 1060;
   ctx.strokeStyle = 'rgba(255,255,255,0.045)'; ctx.lineWidth = 1; ctx.beginPath();
-  for (let k = -9; k <= 9; k++) { const xb = X + k * 34, sx = (xb - X) / (BACK_Y - vy); ctx.moveTo(xb, BACK_Y); ctx.lineTo(xb + sx * (yBot - BACK_Y), yBot); }
+  for (let k = -13; k <= 13; k++) { const xb = X + k * 34, sx = (xb - X) / (BACK_Y - vy); ctx.moveTo(xb, BACK_Y); ctx.lineTo(xb + sx * (yBot - BACK_Y), yBot); }
   for (let j = 1; j <= 8; j++) { const y = BACK_Y + (yBot - BACK_Y) * Math.pow(j / 8, 1.7); ctx.moveTo(x0, y); ctx.lineTo(x1, y); }
   ctx.stroke();
   ctx.strokeStyle = 'rgba(255,255,255,0.13)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(x0, BACK_Y); ctx.lineTo(x1, BACK_Y); ctx.stroke();
@@ -276,9 +276,9 @@ function drawLifter(L, t, cur) {
   contactShadow(lerp(fx, R.pel[0], ly), 70 * s * (1 + 0.9 * ly) * (1 + 0.3 * lev), FLOOR, 1 - 0.45 * lev);
   if (L.i === 0) drawRage(R, t, aggAnger(t), C.m || 0);
   if (L.i === 2) {
-    const reb = win(t, 13.0, EGO_BREAK + 0.1, 0.4);
+    const reb = win(t, EGO_RISE - 0.05, EGO_BREAK + 0.1, 0.4);
     if (reb > 0) drawHalo(R, t, reb);
-    const wk = sine(ramp(t, 13.75, 14.6)) * (1 - sine(ramp(t, 16.35, 17.05)));
+    const wk = sine(ramp(t, EGO_RISE + 0.7, EGO_RISE + 1.55)) * (1 - sine(ramp(t, EGO_LAND - 0.35, EGO_LAND + 0.35)));
     if (wk > 0) drawWings(R, t, wk);
     if (gl > 0.35) drawGoldAura(R, t, gl);
     drawRibbons(col, gl, egoFlare(t));
