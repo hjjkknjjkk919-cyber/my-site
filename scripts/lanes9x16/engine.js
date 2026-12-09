@@ -3,7 +3,9 @@
 'use strict';
 // Shorts safe area: title from y 200, lanes 330..1534; the right edge (like/comment buttons) only holds background
 const LANE_Y0 = 330, LANE_H = 392, LANE_GAP = 14, LANE_X0 = 24, LANE_W = 1032;
-const LANE_RECT = [0, 1, 2].map((i) => ({ x: LANE_X0, y: LANE_Y0 + i * (LANE_H + LANE_GAP), w: LANE_W, h: LANE_H, r: 14 }));
+const LAY = SC.LAYOUT || null; // optional custom layout: {x, y, w, h, gap, r, hud: true, outer: true}
+const LANE_RECT = [0, 1, 2].map((i) => (LAY ? { x: LAY.x, y: LAY.y + i * (LAY.h + LAY.gap), w: LAY.w, h: LAY.h, r: LAY.r }
+  : { x: LANE_X0, y: LANE_Y0 + i * (LANE_H + LANE_GAP), w: LANE_W, h: LANE_H, r: 14 }));
 const DUR = SC.DUR, NF = Math.round(DUR * FPS), END_T = SC.END_T, FS_TR = 0.45;
 
 function viewOf(i, fs) {
@@ -48,7 +50,7 @@ function drawLaneHud(i, t, v, fs) {
   if (a <= 0.01) return;
   let col = toRgb(L.color);
   if (p.fail) col = mixc(col, RED, p.fail);
-  const x0 = v.x + 26 * sc, y0 = v.y + lerp(34, 236, fs);
+  const cu = LAY && LAY.hud, x0 = v.x + (cu ? 24 : 26) * sc, y0 = v.y + (cu ? lerp(38, 236, fs) : lerp(34, 236, fs));
   ctx.save(); ctx.globalAlpha = a;
   glow(col, 10, 0.7); const nw = ltxt(L.name, x0, y0, 25 * sc, rgba(col, 1), 3); noGlow();
   const vx = x0 + nw + 18 * sc;
@@ -60,11 +62,12 @@ function drawLaneHud(i, t, v, fs) {
     ctx.beginPath(); ctx.moveTo(vx - 6, y0 + 4); ctx.lineTo(vx - 6 + (vw + 12) * eout(p.fail), y0 - 4); ctx.stroke(); noGlow();
     if (p.tag) { glow(RED, 8, 0.8); ltxt(p.tag, vx + vw + 16 * sc, y0 + 1, 22 * sc, rgba(RED, p.fail), 2); noGlow(); }
   }
-  const bx0 = x0, bx1 = v.x + Math.min(v.w - 150, 880 * sc), by = y0 + 30 * sc, bw = (bx1 - bx0) * clamp(p.frac, 0, 1);
+  const bx0 = x0, bx1 = cu ? v.x + v.w - 24 * sc : v.x + Math.min(v.w - 150, 880 * sc), by = cu ? y0 + 18 * sc : y0 + 30 * sc, bw = (bx1 - bx0) * clamp(p.frac, 0, 1);
   ctx.fillStyle = 'rgba(255,255,255,0.10)'; ctx.beginPath(); ctx.roundRect(bx0, by, bx1 - bx0, 6 * sc, 3 * sc); ctx.fill();
   glow(col, 10 + 14 * fl, 0.9); ctx.fillStyle = rgba(mixc(col, '#FFFFFF', 0.4 * fl), 1);
   ctx.beginPath(); ctx.roundRect(bx0, by, Math.max(6, bw), 6 * sc, 3 * sc); ctx.fill();
   ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(bx0 + Math.max(3, bw - 3), by + 3 * sc, 3.4 * sc, 0, Math.PI * 2); ctx.fill(); noGlow();
+  if (cu) { ctx.restore(); return; }
   // finish flag at the end of the bar
   const fx = bx1 + 12 * sc, fy = by + 3 * sc, q = 5 * sc;
   ctx.fillStyle = 'rgba(255,255,255,0.6)'; ctx.fillRect(fx - 1, fy - 14 * sc, 2, 20 * sc);
@@ -93,7 +96,7 @@ function drawLane(i, t) {
   if (SC.drawAfter) SC.drawAfter(i, t, cam, v);
 }
 function drawTitle(t, a) {
-  if (a <= 0.01) return;
+  if (a <= 0.01 || !SC.TITLE) return;
   const k = eout(ramp(t, 0, 0.35));
   ctx.save(); ctx.globalAlpha = a; ctx.translate(W / 2, 262); ctx.scale(lerp(1.25, 1, k), lerp(1.25, 1, k));
   ctx.font = '700 54px Outfit'; ctx.letterSpacing = '1px'; ctx.textBaseline = 'middle';
@@ -115,12 +118,17 @@ function drawFrame(t) {
   if (SC.drawTop) SC.drawTop(t);
   if (t >= END_T) {
     const a = eout(ramp(t, END_T, END_T + 0.35));
-    ctx.fillStyle = `rgba(0,0,0,${0.82 * a})`; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = `rgba(0,0,0,${(SC.END_DIM === undefined ? 0.82 : SC.END_DIM) * a})`; ctx.fillRect(0, 0, W, H);
     SC.END.forEach(([s, col, y, size], j) => {
       const k = ramp(t, END_T + 0.12 + 0.32 * j, END_T + 0.4 + 0.32 * j);
       punch(s, W / 2, y, size, col, k, { from: 1.2, sp: '1px', glow: col === '#FFFFFF' ? '#FFFFFF' : col, core: col === '#FFFFFF' ? null : '#FFFFFF' });
     });
   }
+  if (LAY && LAY.outer) { // thin glowing white perimeter
+    ctx.save(); ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(255,255,255,0.50)'; ctx.shadowColor = 'rgba(255,255,255,0.28)'; ctx.shadowBlur = 8;
+    ctx.beginPath(); ctx.rect(2, 2, W - 4, H - 4); ctx.stroke(); ctx.shadowBlur = 0; ctx.restore();
+  }
+  if (SC.drawTop2) SC.drawTop2(t);
 }
 
 // ------------------------------------------------------------------ public API

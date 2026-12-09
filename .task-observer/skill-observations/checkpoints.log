@@ -173,3 +173,4 @@
 2026-12-09 04:59 [my-site] gym v3 rework: none logged (4 open: 1-4 unchanged). Corrections: user — v2 third guy 'teleported', outer frame unwanted, wanted full-screen moments: animation/editing feedback on custom engine work, no skill involved → not an observation.
 2026-12-09 05:09 [my-site] gym v3 final render: none logged (4 open unchanged). Incident: AAC true peak -0.4 dBTP failed the -0.5 check → loudnorm TP -1.5 + audio-only remux; a script fix, not a skill observation.
 2026-12-09T22:40:53Z lanes9x16 truck+boulder+fallPose: none logged; user request 'реалистичное падение' handled as feature (fallPose), not a skill observation
+2026-12-09T23:22:23Z motivation video: none logged; user directive to render autonomously was an explicit request overriding the hard-stop for this video
