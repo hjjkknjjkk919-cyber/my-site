@@ -261,6 +261,13 @@ for (let k = 0; k < 7; k++) { const tt = T_FRAY + 0.4 * k; BURSTS[2].push({ t0: 
 BURSTS[2].push({ t0: T_WIN, x: FIN_X + 10, y: FLOOR - TER[2].h(FIN_X) - 160, n: 70, kind: 'confetti', sp: 520, life: 2.2, size: 5, seed: 9, g: 520, up: 260, cols: [GREEN, '#FFFFFF', '#FFE45C', '#7FF8FF'] });
 BURSTS[2].push({ t0: T_WIN, x: FIN_X + 10, y: FLOOR - TER[2].h(FIN_X) - 80, n: 40, kind: 'green', sp: 420, life: 0.9, size: 4, seed: 11, g: 0 });
 
+const mudK = (i, t) => clamp([0.1 + 0.55 * ramp(t, T_DOWN, T_DOWN + 0.5) + 0.2 * ramp(t, 18.2, 19.2), 0.08 + 0.6 * ramp(t, T_FALL + 0.4, T_FALL + 0.9), 0.06 + 0.12 * ramp(t, 17.5, 26) + 0.45 * ramp(t, T_SLIP + 0.3, T_SLIP + 0.9)][i], 0, 1);
+const bloodK = (i, t) => [0.7 * ramp(t, T_DOWN + 0.2, T_DOWN + 0.7) + 0.3 * ramp(t, 18.3, 19), 0, 0.7 * ramp(t, T_FRAY, T_FRAY + 0.8)][i];
+BURSTS[0].push({ t0: T_DOWN + 0.05, x: AGG_XS + 150, y: FLOOR - TER[0].h(AGG_XS + 150) - 6, n: 34, kind: 'chip', sp: 420, life: 1.0, size: 4.5, seed: 81, g: 1000, c: MUD });
+BURSTS[1].push({ t0: T_FALL + 0.4, x: 210, y: FLOOR - TER[1].h(210) - 6, n: 28, kind: 'chip', sp: 380, life: 1.0, size: 4.5, seed: 82, g: 1000, c: MUD });
+BURSTS[2].push({ t0: T_SLIP + 0.35, x: patX(T_SLIP) - 6, y: FLOOR - TER[2].h(patX(T_SLIP)) - 6, n: 26, kind: 'chip', sp: 340, life: 1.0, size: 4, seed: 83, g: 1000, c: MUD });
+[18.4, 19.0].forEach((tt, k) => BURSTS[0].push({ t0: tt, x: AGG_XS + 124, y: FLOOR - TER[0].h(AGG_XS + 124) - 4, n: 8, kind: 'chip', sp: 240, life: 0.8, size: 3.5, seed: 84 + k, g: 900, c: BLOOD }));
+
 // ------------------------------------------------------------------ screen texts
 function haTexts(cam, list, t) {
   for (const h of list) {
@@ -278,8 +285,8 @@ function haTexts(cam, list, t) {
 // ------------------------------------------------------------------ the scene
 const SC = {
   NAME: 'mindset_truck_pull_9x16', DUR: 33.6, END_T: 31.2,
-  TITLE: [['WHO PULLS IT ', '#FFFFFF'], ['100 METERS?', '#FFE45C']],
-  LANES: [{ name: 'AGGRESSION', color: RED }, { name: 'EGO', color: GOLD }, { name: 'PATIENCE', color: GREEN }],
+  LAYOUT: { x: 32, y: 230, w: 1016, h: 400, gap: 50, r: 12, hud: true, outer: true }, END_DIM: 0.7,
+    LANES: [{ name: 'AGGRESSION', color: RED }, { name: 'EGO', color: GOLD }, { name: 'PATIENCE', color: GREEN }],
   FS_WIN: [[0, 13.85, 16.45], [2, 25.55, 31.3]],
   END: [['AGGRESSION SNAPS.', '#FFFFFF', 830, 58], ['EGO FAKES IT.', '#FFFFFF', 920, 58], ['PATIENCE PULLS.', GREEN, 1040, 78]],
   STILLS: { 870: 'truck_frame_14_snap_fullscreen.png', 1260: 'truck_frame_21_rain.png', 1800: 'truck_frame_30_win_fullscreen.png' },
@@ -319,13 +326,15 @@ const SC = {
   },
   dim(i, t) { return i === 1 ? 0.4 * ramp(t, 20, 21) : i === 0 ? 0.25 * ramp(t, 20, 21) : 0; },
   drawWorld(i, t, cam, v) {
+    let SR = null;
     const L = LL[i], ter = TER[i], col = L.color;
     const vis = drawBackdrop(cam, v, t, col, 0.8, i * 13 + 1);
     drawGround(vis, ter.h, col, 0.8, { seed: i });
+    drawMudBed(vis, col, i, ter.h); drawPuddles(vis, col, i * 5, ter.h, 0);
     drawMarkers(vis, ter, i === 1 ? 0 : 90);
     if (i !== 1) drawFinish(ter, t, i === 2 && t > T_WIN ? t - T_WIN : -1, i === 2 ? GREEN : rgba(col, 1));
     if (i === 0) {
-      const S = aggState(t), xf = aggTruck(t);
+      const S = aggState(t), xf = aggTruck(t); SR = S.R;
       drawPool(S.x, FLOOR - ter.h(S.x), RED, 0.9);
       drawRage(S.R, t, clamp(0.45 + 0.5 * aggYank(t), 0, 1) * (1 - 0.8 * ramp(t, T_SNAP, T_UP[1])), 0.3, 0.6 * aggYank(t));
       const hook = drawTruck(xf, ter, RED, 1, 0.5, t), sh = [S.R.sh[1][0], S.R.sh[1][1] - 6];
@@ -344,7 +353,7 @@ const SC = {
         drawStars(S.R.head[0], S.R.head[1] - 24, t, win(t, T_DOWN + 0.1, T_UP[1], 0.3));
       }
     } else if (i === 1) {
-      const S = egoState(t), cx = carX(t), k = crowdLaugh(t);
+      const S = egoState(t), cx = carX(t), k = crowdLaugh(t); SR = S.R;
       for (let j = 0; j < 3; j++) { const P = crowdPose(j, t, k), R = rig(BGL_T, BULLY, P); drawBully(P, R, '#4A4A55', '#3A3A44'); }
       drawPool(S.x, FLOOR - ter.h(S.x), GOLD, 0.7);
       const hook = drawTruck(cx, ter, GOLD, 0.2, 0.9, t);
@@ -358,7 +367,7 @@ const SC = {
       } });
       drawStars(S.R.head[0], S.R.head[1] - 24, t, 0.8 * win(t, T_FALL + 0.45, T_EGOUP + 0.3, 0.3));
     } else {
-      const S = patState(t), xf = patTruck(t);
+      const S = patState(t), xf = patTruck(t); SR = S.R;
       drawPool(S.x, FLOOR - ter.h(S.x), GREEN, 0.9 + 0.8 * win(t, T_WIN, 33, 0.3));
       const hook = drawTruck(xf, ter, GREEN, 1, 0.5 + 0.5 * win(t, T_WIN, 33, 0.3), t), sh = [S.R.sh[1][0], S.R.sh[1][1] - 6];
       if (t < T_WIN + 0.3) {
@@ -370,6 +379,7 @@ const SC = {
         drawFigure(S.P, S.R, { shadowY: FLOOR - ter.h(S.x) });
       }
     }
+    if (SR) drawStains(SR, mudK(i, t), bloodK(i, t), t, i);
     drawBursts(BURSTS[i], t);
     drawMotes(vis, t, col, 0.7, i * 5);
   },

@@ -7,7 +7,7 @@ const kfv = (keys, t) => {
   for (let i = 1; i < keys.length; i++) if (t < keys[i][0]) return lerp(keys[i - 1][1], keys[i][1], (t - keys[i - 1][0]) / (keys[i][0] - keys[i - 1][0]));
   return keys[keys.length - 1][1];
 };
-const MUD = '#3A2E28', BLOOD = '#D50000', X0 = 90, X1 = 990, SLOPE = 0.1, SS = 0.9;
+const X0 = 90, X1 = 990, SLOPE = 0.1, SS = 0.9;
 const terH = (x) => (x < X0 ? 0 : x < X0 + 120 ? SLOPE * (x - X0) * (x - X0) / 240 : SLOPE * (x - X0 - 60));
 const terD = (x) => (x < X0 ? 0 : x < X0 + 120 ? SLOPE * (x - X0) / 120 : SLOPE);
 const xOfPct = (p) => X0 + p * (X1 - X0) / 100;
@@ -196,30 +196,6 @@ function drawChain(from, ballX, t, col) {
   ctx.fillStyle = g; ctx.beginPath(); ctx.arc(ballX, by, 15, 0, Math.PI * 2); ctx.fill();
   glow(col, 8, 0.5); ctx.strokeStyle = rgba(col, 0.55); ctx.lineWidth = 1.6; ctx.stroke(); noGlow(); ctx.restore();
 }
-// mud patches and blood on the rig, with blood running down in the rain
-function drawStains(R, m, b, t, i) {
-  const s = R.s, sp = (a, c, rr, al, sq = 1) => { ctx.fillStyle = rgba(c, al); ctx.beginPath(); ctx.ellipse(a[0], a[1], rr * s, rr * s * sq, hash(a[0]) * 3, 0, Math.PI * 2); ctx.fill(); };
-  ctx.save();
-  if (m > 0.02) {
-    for (let k = 0; k < 2; k++) {
-      sp(lerpV(R.kn[k], R.an[k], 0.45), MUD, 5 + 4 * m, 0.85 * m, 1.5); sp(R.kn[k], MUD, 5 + 3 * m, 0.8 * m); sp(lerpV(R.el[k], R.hand[k], 0.5), MUD, 3.5 + 3 * m, 0.8 * m, 1.3);
-      sp(lerpV(R.an[k], R.kn[k], 0.1), MUD, 5, 0.9 * m);
-    }
-    sp(lerpV(R.pel, R.sc, 0.45), MUD, 7 + 6 * m, 0.7 * m, 1.3); sp(lerpV(R.hp[0], R.kn[0], 0.5), MUD, 6 * m + 2, 0.7 * m);
-  }
-  if (b > 0.02) {
-    for (let k = 0; k < 2; k++) {
-      sp(R.hand[k], BLOOD, 4 + 3 * b, 0.95 * Math.min(1, b * 1.4)); sp(lerpV(R.el[k], R.hand[k], 0.75), BLOOD, 2.5 + 2 * b, 0.8 * b, 1.6);
-      if (b > 0.5) { sp(R.kn[k], BLOOD, 3.5 + 2 * b, 0.85); sp(R.el[k], BLOOD, 2.5 + b, 0.8); }
-      for (let d = 0; d < 3; d++) { // drips falling off the hands
-        const u = (t * (1.1 + 0.3 * d) + hash(d * 3 + k * 7 + i * 11)) % 1, hx = R.hand[k][0] + (d - 1) * 3, hy = R.hand[k][1] + 4 + u * u * 46 * s;
-        ctx.fillStyle = rgba(BLOOD, 0.9 * (1 - u) * Math.min(1, b * 1.5)); ctx.beginPath(); ctx.ellipse(hx, hy, 1.6, 2.6, 0, 0, Math.PI * 2); ctx.fill();
-      }
-    }
-  }
-  ctx.restore();
-}
-const lerpV = (a, b, u) => [lerp(a[0], b[0], u), lerp(a[1], b[1], u)];
 
 // ------------------------------------------------------------------ bursts
 const BURSTS = [[], [], []];
@@ -277,7 +253,7 @@ const SC = {
     const L = LL[i], col = L.color;
     const vis = drawBackdrop(cam, v, t, col, 0.55, i * 17 + 5);
     drawGround(vis, terH, mixc(col, '#3A2E28', 0.7), 0.6, { seed: i + 7 });
-    drawMudBed(vis, col, i); drawPuddles(vis, col, i * 5); drawLines(col);
+    drawMudBed(vis, col, i, terH); drawPuddles(vis, col, i * 5, terH, X0); drawLines(col);
     if (i === 0) drawBarricade(xOfPct(64), t);
     if (i === 1) { const sx = xOfPct(42); ctx.fillStyle = 'rgba(12,8,6,0.9)'; ctx.beginPath(); ctx.ellipse(sx, FLOOR - terH(sx) + 5, 50, 5, 0, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = rgba('#FFFFFF', 0.2); ctx.beginPath(); ctx.ellipse(sx - 10, FLOOR - terH(sx) + 3.5, 24, 1.4, 0, 0, Math.PI * 2); ctx.fill(); }
     if (i === 2) drawBarbed(xOfPct(32));

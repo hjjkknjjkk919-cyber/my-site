@@ -302,6 +302,12 @@ const BURSTS = [[], [], []];
   BURSTS[2].push({ t0: T_WIN, x: XS - 40, y: g(XS) - 160, n: 70, kind: 'confetti', sp: 520, life: 2.2, size: 5, seed: 77, g: 520, up: 260, cols: [GREEN, CYAN, '#FFFFFF', '#FFE45C'] });
 }
 
+const mudK = (i, t) => clamp([0.1 + 0.5 * ramp(t, T_OVER, T_OVER + 0.4) + 0.2 * ramp(t, A_HIT + 0.3, A_HIT + 0.8), 0.08 + 0.55 * ramp(t, E_SLIP + 0.4, E_SLIP + 0.9), 0.08 + 0.1 * ramp(t, 5, 22) + 0.4 * ramp(t, T_SLIP + 0.2, T_SLIP + 0.8) + 0.2 * ramp(t, T_BOTH, T_TOP)][i], 0, 1);
+const bloodK = (i, t) => [0.8 * ramp(t, A_PUNCH + 0.05, A_PUNCH + 0.5) + 0.2 * ramp(t, T_OVER, T_OVER + 0.5), 0.5 * ramp(t, E_SLIP + 0.5, E_SLIP + 1.0), 0.6 * ramp(t, T_SLIP + 0.3, T_SLIP + 0.9)][i];
+{ const g = (x) => FLOOR - terH(x), mud = (i, t0, x, n, seed, sp = 380) => BURSTS[i].push({ t0, x, y: g(x) - 6, n, kind: 'chip', sp, life: 1.0, size: 4.5, seed, g: 1000, c: MUD });
+  mud(0, A_HIT + 0.36, BX0 - R_B - 140, 24, 90); mud(0, T_OVER, A_PX, 30, 91, 420); mud(1, E_SLIP + 0.42, egoX(E_SLIP) + 60, 34, 92, 430); mud(2, T_SLIP + 0.1, bxOf(88) - R_B - 110, 24, 93);
+  BURSTS[0].push({ t0: A_PUNCH, x: A_STOP + R_B * 0.9, y: g(A_STOP) - R_B, n: 12, kind: 'chip', sp: 200, life: 0.8, size: 2.6, seed: 94, g: 900, c: BLOOD }); }
+
 // ------------------------------------------------------------------ screen texts
 function haTexts(cam, list, t) {
   for (const h of list) {
@@ -332,8 +338,8 @@ function crackLines(v, k, seed) { // lane border cracks after the crash
 // ------------------------------------------------------------------ the scene
 const SC = {
   NAME: 'mindset_boulder_push_9x16', DUR: 34.4, END_T: 31.9,
-  TITLE: [['WHO GETS IT ', '#FFFFFF'], ['TO THE TOP?', '#FFE45C']],
-  LANES: [{ name: 'AGGRESSION', color: RED }, { name: 'EGO', color: GOLD }, { name: 'PATIENCE', color: GREEN }],
+  LAYOUT: { x: 32, y: 230, w: 1016, h: 400, gap: 50, r: 12, hud: true, outer: true }, END_DIM: 0.7,
+    LANES: [{ name: 'AGGRESSION', color: RED }, { name: 'EGO', color: GOLD }, { name: 'PATIENCE', color: GREEN }],
   FS_WIN: [[0, 6.2, 9.6], [2, 22.1, 29.6], [2, 30.5, 32.0]],
   END: [['AGGRESSION CRASHES.', '#FFFFFF', 800, 54], ['EGO QUITS.', '#FFFFFF', 885, 54], ['PATIENCE + DISCIPLINE', GREEN, 1000, 62], ['MOVE MOUNTAINS.', CYAN, 1080, 70]],
   STILLS: { 410: 'boulder_frame_07_rolled_fullscreen.png', 1420: 'boulder_frame_24_help_fullscreen.png', 1800: 'boulder_frame_30_crash.png' },
@@ -376,12 +382,14 @@ const SC = {
   border(i, t) { const k = Math.exp(-Math.max(0, t - T_BOOM) * 1.5) * (t >= T_BOOM ? 1 : 0); return k > 0.02 ? rgba(mixc('#FFFFFF', [RED, GOLD, GREEN][i], 0.5 - 0.5 * k), 0.72 + 0.28 * k) : null; },
   dim(i, t) { return i === 1 ? 0.4 * ramp(t, 13.5, 14.5) : i === 0 ? 0.3 * ramp(t, 15, 16) : 0; },
   drawWorld(i, t, cam, v) {
+    let SR = null;
     const L = LL[i], col = L.color;
     const vis = drawBackdrop(cam, v, t, col, 0.8, i * 13 + 2);
     drawGround(vis, terH, col, 0.8, { seed: i + 3 });
+    drawMudBed(vis, col, i, terH); drawPuddles(vis, col, i * 5, terH, XB0);
     drawMarkers(vis); drawSummit(vis, i === 2 ? GREEN : col, t, i === 2 && t > T_TOP);
     if (i === 0) {
-      const S = aggState(t), bx = aggBX(t), c = bcen(bx);
+      const S = aggState(t), bx = aggBX(t), c = bcen(bx); SR = S.R;
       drawPool(S.x, FLOOR - terH(S.x), RED, 0.9);
       drawRage(S.R, t, t < A_PUSH[1] || (t > A_UP1[0] && t < A_SIT[0]) ? 0.8 : 0.25, 0.3, 0.3);
       const rockFirst = t < T_OVER - 0.05 || t > T_OVER + 0.5;
@@ -393,7 +401,7 @@ const SC = {
       if (!rockFirst) drawBoulder(c, R_B, bx / R_B, RED, 0.5, t);
       drawStars(S.R.head[0], S.R.head[1] - 22, t, Math.max(win(t, A_HIT + 0.4, A_UP0[1], 0.3), win(t, A_FLAT1 + 0.1, A_UP1[1], 0.2)));
     } else if (i === 1) {
-      const S = egoState(t), k = crowdLaugh(t);
+      const S = egoState(t), k = crowdLaugh(t); SR = S.R;
       for (let j = 0; j < 3; j++) { const P = crowdPose(j, t, k), R = rig(BGL, BULLY, P); drawBully(P, R, '#4A4A55', '#3A3A44'); }
       drawCrack(CRACK_X);
       const jig = t > 6.3 && t < E_SLIP ? 0.012 * Math.sin(t * 40) : 0;
@@ -403,12 +411,13 @@ const SC = {
       drawFigure(S.P, S.R, { grip: S.grip, shadowY: FLOOR - terH(S.x) });
       drawStars(S.R.head[0], S.R.head[1] - 22, t, 0.8 * win(t, E_SLIP + 0.5, E_UP[1], 0.3));
     } else {
-      const S = patState(t), D = discState(t), bx = patBX(t), c = bcen(bx);
+      const S = patState(t), D = discState(t), bx = patBX(t), c = bcen(bx); SR = S.R;
       drawPool(S.x, FLOOR - terH(S.x), GREEN, 0.9 + 0.8 * win(t, T_WIN, 34, 0.3));
       if (t < T_BOOM + 0.05) drawBoulder(c, R_B, bx / R_B, GREEN, 0.5 + 0.4 * win(t, T_BOTH, T_BOOM, 0.3), t);
-      if (D) { drawPool(D.x, FLOOR - terH(D.x), CYAN, 0.7); drawFigure(D.P, D.R, { grip: D.grip, shadowY: FLOOR - terH(D.x) }); }
+      if (D) { drawPool(D.x, FLOOR - terH(D.x), CYAN, 0.7); drawFigure(D.P, D.R, { grip: D.grip, shadowY: FLOOR - terH(D.x) }); drawStains(D.R, 0.25 + 0.3 * ramp(t, 26, 29), 0, t, 3); }
       drawFigure(S.P, S.R, { grip: S.grip, shadowY: FLOOR - terH(S.x) });
     }
+    if (SR) drawStains(SR, mudK(i, t), bloodK(i, t), t, i);
     drawBursts(BURSTS[i], t);
     drawMotes(vis, t, col, 0.7, i * 5 + 1);
   },
@@ -436,8 +445,6 @@ const SC = {
         for (let k = 0; k < 14; k++) { const y = v.y + 80 + hash(k * 2.7) * (v.h - 110), x = v.x + v.w - ((hash(k * 5.1) + t * (1.2 + hash(k))) % 1) * (v.w + 300), l = 60 + 140 * hash(k * 9.1); ctx.moveTo(x, y); ctx.lineTo(x + l, y); }
         ctx.stroke(); ctx.restore();
       }
-      const hk = win(t, T_HELP, 24.9, 0.2);
-      if (hk > 0) { const [hx, hy] = camXY(cam, S.R.head[0], S.R.head[1]); drawBubble('HELP!', hx - 90 * sz, hy - 80 * sz, hx - 10, hy - 14, hk, '#FF2A4A', Math.round(30 * sz)); }
       const ok = pop(t, D_RUN[1] - 0.2, D_RUN[1] + 1.0); if (ok > 0) { const D = discState(t); if (D) { const [x, y] = camXY(cam, D.R.head[0] - 20, D.R.head[1] - 50); punch("I GOT YOU", x, y, 26 * sz, CYAN, ok, { glow: CYAN }); } }
       if (t > T_BOTH && t < T_TOP) { const a = (t - T_BOTH) % 0.9; if (a < 0.5) { const [x, y] = camXY(cam, S.R.head[0] + 10, S.R.head[1] - 50); punch('PUSH!', x, y, 30 * sz, '#E4FFEF', Math.min(1, a * 8), { alpha: 1 - a / 0.5, glow: GREEN }); } }
       const wk = ramp(t, T_WIN + 0.05, T_WIN + 0.25);
