@@ -1,0 +1,136 @@
+/* lanes 9x16 — engine: three horizontal lanes inside the Shorts safe area, a camera per lane, full-screen moments,
+   lane HUD (name, value, progress bar), title, end card and the public API used by render.js. The scene (SC) is loaded before. */
+'use strict';
+// Shorts safe area: title from y 200, lanes 330..1534; the right edge (like/comment buttons) only holds background
+const LANE_Y0 = 330, LANE_H = 392, LANE_GAP = 14, LANE_X0 = 24, LANE_W = 1032;
+const LANE_RECT = [0, 1, 2].map((i) => ({ x: LANE_X0, y: LANE_Y0 + i * (LANE_H + LANE_GAP), w: LANE_W, h: LANE_H, r: 14 }));
+const DUR = SC.DUR, NF = Math.round(DUR * FPS), END_T = SC.END_T, FS_TR = 0.45;
+
+function viewOf(i, fs) {
+  const a = LANE_RECT[i];
+  return { x: lerp(a.x, 0, fs), y: lerp(a.y, 0, fs), w: lerp(a.w, W, fs), h: lerp(a.h, H, fs), r: lerp(a.r, 0, fs), fs };
+}
+function fsAt(i, t) {
+  let f = 0;
+  for (const [c, a, b] of SC.FS_WIN) if (c === i) f = Math.max(f, sine(ramp(t, a, a + FS_TR)) * (1 - sine(ramp(t, b, b + FS_TR))));
+  return f;
+}
+function camAt(i, t) {
+  const f = fsAt(i, t), a = SC.cam(i, t), b = f > 0 ? SC.fcam(i, t) : a;
+  return { z: Math.exp(lerp(Math.log(a[0]), Math.log(b[0]), f)), fx: lerp(a[1], b[1], f), fy: lerp(a[2], b[2], f), ar: lerp(a[3], b[3], f), fs: f };
+}
+// world point -> screen point for a lane camera (after drawLane filled cam.v / ox / oy)
+const camXY = (cam, x, y) => [cam.v.x + cam.v.w / 2 + cam.ox + (x - cam.fx) * cam.z, cam.v.y + cam.ar * cam.v.h + cam.oy + (y - cam.fy) * cam.z];
+
+function vignette(v) {
+  const cx = v.x + v.w / 2, cy = v.y + v.h / 2, r = Math.hypot(v.w, v.h) * 0.62;
+  const g = ctx.createRadialGradient(cx, cy, r * 0.35, cx, cy, r);
+  g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,0.62)');
+  ctx.fillStyle = g; ctx.fillRect(v.x, v.y, v.w, v.h);
+  const tg = ctx.createLinearGradient(0, v.y, 0, v.y + 110 + 200 * v.fs);
+  tg.addColorStop(0, 'rgba(0,0,0,0.75)'); tg.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = tg; ctx.fillRect(v.x, v.y, v.w, 110 + 200 * v.fs);
+}
+function drawBorder(v, a, col) {
+  if (a <= 0.01) return;
+  ctx.save(); ctx.globalAlpha = a; ctx.lineWidth = 1.5;
+  ctx.shadowColor = 'rgba(255,255,255,0.30)'; ctx.shadowBlur = 9; ctx.strokeStyle = col || 'rgba(255,255,255,0.72)';
+  ctx.beginPath(); ctx.roundRect(v.x, v.y, v.w, v.h, v.r + 1); ctx.stroke();
+  ctx.shadowBlur = 0; ctx.restore();
+}
+function ltxt(s, x, y, size, color, sp = 0) {
+  ctx.font = `700 ${size}px Outfit`; ctx.letterSpacing = sp + 'px'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = color; ctx.fillText(s, x, y); const w = ctx.measureText(s).width; ctx.letterSpacing = '0px';
+  return w;
+}
+function drawLaneHud(i, t, v, fs) {
+  const L = SC.LANES[i], p = SC.progress(i, t), sc = 1 + 0.35 * fs, a = SC.hudAlpha ? SC.hudAlpha(i, t) : 1;
+  if (a <= 0.01) return;
+  let col = toRgb(L.color);
+  if (p.fail) col = mixc(col, RED, p.fail);
+  const x0 = v.x + 26 * sc, y0 = v.y + lerp(34, 236, fs);
+  ctx.save(); ctx.globalAlpha = a;
+  glow(col, 10, 0.7); const nw = ltxt(L.name, x0, y0, 25 * sc, rgba(col, 1), 3); noGlow();
+  const vx = x0 + nw + 18 * sc;
+  const fl = p.flash || 0;
+  glow(col, 8 + 18 * fl, 0.6 + 0.3 * fl);
+  const vw = ltxt(p.label, vx, y0 + 1, 33 * sc, rgba(mixc(mixc('#FFFFFF', col, 0.15 + 0.5 * fl), RED, 0.7 * (p.fail || 0)), 1)); noGlow();
+  if (p.fail) { // frozen and struck through
+    ctx.strokeStyle = rgba(RED, p.fail); ctx.lineWidth = 4 * sc; ctx.lineCap = 'round'; glow(RED, 8, 0.9);
+    ctx.beginPath(); ctx.moveTo(vx - 6, y0 + 4); ctx.lineTo(vx - 6 + (vw + 12) * eout(p.fail), y0 - 4); ctx.stroke(); noGlow();
+    if (p.tag) { glow(RED, 8, 0.8); ltxt(p.tag, vx + vw + 16 * sc, y0 + 1, 22 * sc, rgba(RED, p.fail), 2); noGlow(); }
+  }
+  const bx0 = x0, bx1 = v.x + Math.min(v.w - 150, 880 * sc), by = y0 + 30 * sc, bw = (bx1 - bx0) * clamp(p.frac, 0, 1);
+  ctx.fillStyle = 'rgba(255,255,255,0.10)'; ctx.beginPath(); ctx.roundRect(bx0, by, bx1 - bx0, 6 * sc, 3 * sc); ctx.fill();
+  glow(col, 10 + 14 * fl, 0.9); ctx.fillStyle = rgba(mixc(col, '#FFFFFF', 0.4 * fl), 1);
+  ctx.beginPath(); ctx.roundRect(bx0, by, Math.max(6, bw), 6 * sc, 3 * sc); ctx.fill();
+  ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(bx0 + Math.max(3, bw - 3), by + 3 * sc, 3.4 * sc, 0, Math.PI * 2); ctx.fill(); noGlow();
+  // finish flag at the end of the bar
+  const fx = bx1 + 12 * sc, fy = by + 3 * sc, q = 5 * sc;
+  ctx.fillStyle = 'rgba(255,255,255,0.6)'; ctx.fillRect(fx - 1, fy - 14 * sc, 2, 20 * sc);
+  for (let r = 0; r < 2; r++) for (let c = 0; c < 3; c++) { ctx.fillStyle = (r + c) % 2 ? 'rgba(255,255,255,0.85)' : 'rgba(30,30,36,0.9)'; ctx.fillRect(fx + 1 + c * q, fy - 14 * sc + r * q, q, q); }
+  ctx.restore();
+}
+function drawLane(i, t) {
+  const cam = camAt(i, t), v = viewOf(i, cam.fs), amp = SC.shake(i, t) * (1 + 0.4 * cam.fs);
+  cam.v = v; cam.ox = amp * noise(t * 31 + i * 7); cam.oy = amp * noise(t * 29 + i * 3 + 50);
+  ctx.save();
+  ctx.beginPath(); ctx.roundRect(v.x + 0.75, v.y + 0.75, v.w - 1.5, v.h - 1.5, v.r); ctx.clip();
+  ctx.fillStyle = '#000000'; ctx.fillRect(v.x, v.y, v.w, v.h);
+  ctx.save();
+  ctx.translate(v.x + v.w / 2 + cam.ox, v.y + cam.ar * v.h + cam.oy); ctx.scale(cam.z, cam.z); ctx.translate(-cam.fx, -cam.fy);
+  SC.drawWorld(i, t, cam, v);
+  ctx.restore();
+  if (SC.drawScreen) SC.drawScreen(i, t, cam, v);
+  vignette(v);
+  const fl = SC.flash ? SC.flash(i, t) : null;
+  if (fl && fl[1] > 0.005) { ctx.fillStyle = rgba(fl[0], fl[1]); ctx.fillRect(v.x, v.y, v.w, v.h); }
+  const dm = SC.dim ? SC.dim(i, t) : 0;
+  if (dm > 0.005) { ctx.fillStyle = `rgba(0,0,0,${dm})`; ctx.fillRect(v.x, v.y, v.w, v.h); }
+  ctx.restore();
+  drawBorder(v, 1 - cam.fs, SC.border ? SC.border(i, t) : null);
+  drawLaneHud(i, t, v, cam.fs);
+  if (SC.drawAfter) SC.drawAfter(i, t, cam, v);
+}
+function drawTitle(t, a) {
+  if (a <= 0.01) return;
+  const k = eout(ramp(t, 0, 0.35));
+  ctx.save(); ctx.globalAlpha = a; ctx.translate(W / 2, 262); ctx.scale(lerp(1.25, 1, k), lerp(1.25, 1, k));
+  ctx.font = '700 54px Outfit'; ctx.letterSpacing = '1px'; ctx.textBaseline = 'middle';
+  const parts = SC.TITLE, ws = parts.map((p) => ctx.measureText(p[0]).width), tot = ws.reduce((s, w) => s + w, 0);
+  let x = -tot / 2;
+  parts.forEach(([s, c], j) => {
+    ctx.textAlign = 'left'; ctx.lineJoin = 'round'; ctx.strokeStyle = 'rgba(0,0,0,0.9)'; ctx.lineWidth = 9; ctx.strokeText(s, x, 0);
+    glow(c, 16, 0.8); ctx.fillStyle = c; ctx.fillText(s, x, 0); noGlow(); x += ws[j];
+  });
+  ctx.letterSpacing = '0px'; ctx.restore();
+}
+function drawFrame(t) {
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; noGlow();
+  ctx.fillStyle = '#000000'; ctx.fillRect(0, 0, W, H);
+  const fs = [0, 1, 2].map((i) => fsAt(i, t)), top = fs.indexOf(Math.max(...fs));
+  drawTitle(t, 1 - fs[top]);
+  for (const i of [0, 1, 2].filter((k) => k !== top).concat([top])) if (i === top || fs[top] < 0.999) drawLane(i, t);
+  if (SC.drawTop) SC.drawTop(t);
+  if (t >= END_T) {
+    const a = eout(ramp(t, END_T, END_T + 0.35));
+    ctx.fillStyle = `rgba(0,0,0,${0.82 * a})`; ctx.fillRect(0, 0, W, H);
+    SC.END.forEach(([s, col, y, size], j) => {
+      const k = ramp(t, END_T + 0.12 + 0.32 * j, END_T + 0.4 + 0.32 * j);
+      punch(s, W / 2, y, size, col, k, { from: 1.2, sp: '1px', glow: col === '#FFFFFF' ? '#FFFFFF' : col, core: col === '#FFFFFF' ? null : '#FFFFFF' });
+    });
+  }
+}
+
+// ------------------------------------------------------------------ public API
+window.renderAtTime = (t) => {
+  const f = clamp(Math.round(t * FPS), 0, NF - 1);
+  CUR_T = f * DT;
+  drawFrame(f * DT);
+  return f;
+};
+window.rigStats = () => ({ ...STATS });
+window.getAudioEvents = () => SC.audio().sort((a, b) => a.t - b.t);
+window.META = { W, H, FPS, DUR, NF, NAME: SC.NAME };
+window.ready = document.fonts.load('700 64px Outfit').then(() => document.fonts.ready).then(() => true);
