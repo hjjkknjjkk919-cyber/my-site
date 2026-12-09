@@ -8,8 +8,8 @@ const { spawn, spawnSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
 
-const OUT = path.resolve(process.argv[2] || path.join(__dirname, '..', '..', 'research_output', 'gym9x16'));
-const NAME = 'video_1_gym_9x16_v3';
+const OUT = path.resolve(process.argv.slice(2).find((a) => !a.startsWith('--')) || path.join(__dirname, '..', '..', 'research_output', 'gym9x16'));
+const NAME = 'video_1_gym_9x16_v3', AUDIO_ONLY = process.argv.includes('--audio-only');
 const STILLS = { 756: 'v3_frame_12_agg_fullscreen.png', 1290: 'v3_frame_21_ego_rebirth_fullscreen.png', 1950: 'v3_frame_32_win.png' };
 
 function run(cmd, args) {
@@ -36,15 +36,19 @@ async function main() {
   const au = await page.evaluate(() => window.renderAudio());
   const raw = path.join(OUT, `.${NAME}_raw.wav`), norm = path.join(OUT, `.${NAME}_norm.wav`);
   fs.writeFileSync(raw, Buffer.from(au.b64, 'base64'));
-  const p1 = run('ffmpeg', ['-hide_banner', '-i', raw, '-af', 'loudnorm=I=-14:TP=-1.0:LRA=11:print_format=json', '-f', 'null', '-']).stderr;
+  const p1 = run('ffmpeg', ['-hide_banner', '-i', raw, '-af', 'loudnorm=I=-14:TP=-1.5:LRA=11:print_format=json', '-f', 'null', '-']).stderr;
   const m = JSON.parse(p1.slice(p1.lastIndexOf('{'), p1.lastIndexOf('}') + 1));
   run('ffmpeg', ['-y', '-loglevel', 'error', '-i', raw, '-af',
-    `loudnorm=I=-14:TP=-1.0:LRA=11:measured_I=${m.input_i}:measured_TP=${m.input_tp}:measured_LRA=${m.input_lra}:measured_thresh=${m.input_thresh}:offset=${m.target_offset}:linear=true`,
+    `loudnorm=I=-14:TP=-1.5:LRA=11:measured_I=${m.input_i}:measured_TP=${m.input_tp}:measured_LRA=${m.input_lra}:measured_thresh=${m.input_thresh}:offset=${m.target_offset}:linear=true`,
     '-ar', '48000', '-ac', '2', norm]);
   console.log(`audio: ${au.events} events, pre-norm ${m.input_i} LUFS -> -14 LUFS (${((Date.now() - t0) / 1000).toFixed(0)}s)`);
 
   // 2) video: deterministic frame stepping, PNG frames piped to ffmpeg
   const vtmp = path.join(OUT, `.${NAME}_video.mp4`);
+  if (AUDIO_ONLY) { // re-mux new audio onto the video stream of the last render (frames are deterministic)
+    fs.renameSync(path.join(OUT, NAME + '.mp4'), vtmp);
+    await page.evaluate(() => { resetSim(); simulateTo(NF - 1); });
+  } else {
   const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-vcodec', 'png', '-r', String(meta.FPS), '-i', '-',
     '-c:v', 'libx264', '-preset', 'medium', '-crf', '16', '-pix_fmt', 'yuv420p', '-r', String(meta.FPS), vtmp],
     { stdio: ['pipe', 'inherit', 'inherit'] });
@@ -58,6 +62,7 @@ async function main() {
   }
   ff.stdin.end();
   await done;
+  }
   const rigStats = await page.evaluate(() => window.rigStats());
   await browser.close();
   if (errors.length) throw new Error('page errors: ' + errors.join('; '));
