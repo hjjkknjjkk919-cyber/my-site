@@ -236,9 +236,13 @@ function fallPose(P, C, a, dur = 0.5, back = false, R = 1.42, fold = 1) {
   if (back) { // arms fly up in front, then splay on the ground
     P.handAlt = [0, 1].map((i) => { const sg = i ? 1 : -1; return arcLerp(arcLerp(hangOff(C, sg), [sg * 18, 34, 30], br), [sg * 30, 4, 18], b > 0 ? sine(ramp(b, 0, 0.25)) : 0); });
     P.headPitch = lerp(P.headPitch || 0, 0.45, br) - 0.3 * hit * Math.sin(b * 14); // chin tucks, then the head snaps back
-  } else { // hands shoot forward to catch the fall, elbows give on impact
-    P.handAlt = [0, 1].map((i) => { const sg = i ? 1 : -1; return arcLerp(arcLerp(hangOff(C, sg), [sg * 8, -14, 56], br), [sg * 8, -30, 34], b > 0 ? sine(ramp(b, 0, 0.18)) : 0); });
-    P.headPitch = lerp(P.headPitch || 0, -0.35, br) + 0.35 * hit * Math.sin(b * 14); // looks ahead, whips on impact
+  } else { // face-first: half-bent knees, hands reach, head hits the ground, then the body stretches out along the slope
+    const st = b > 0 ? sine(ramp(b, 0.05, 0.55)) : 0; // after the head strike: legs and spine straighten, arms stretch forward
+    P.d = lerp(lerp(P.d || 0, 0.38, buck), 0.0, st);
+    P.lean = lerp(lerp(P.lean, 0.18, buck), -0.04, st);
+    P.handAlt = [0, 1].map((i) => { const sg = i ? 1 : -1; return arcLerp(arcLerp(hangOff(C, sg), [sg * 8, -10, 54], br), [sg * 9, 38, 10], st); });
+    P.headPitch = lerp(P.headPitch || 0, -0.45, br) + 0.5 * hit * Math.sin(b * 16) - 0.15 * st; // head strikes, snaps back, settles
+    P.feet = P.feet && P.feet.map((f) => [f[0], f[1] + 4 * Math.min(1, u) * (b > 0 ? 1 - st : 1), f[2]]);
   }
   P.handW = [1, 1]; P.walk = false; P.walkW = 0;
   if (u < 1) { P.eyes = 'wide'; P.mouth = Math.max(P.mouth || 0, 0.5 + 0.4 * u); }

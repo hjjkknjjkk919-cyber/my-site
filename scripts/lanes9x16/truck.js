@@ -157,7 +157,7 @@ function aggState(t) {
     grip = [false, false];
     P.lean = 0.3; P.d = 0.15; P.eyes = 'wide'; P.mouth = 0.9; // lurches forward, two stumbling steps, then dives
     P.handAlt = [arcLerp(HOLD[0], [-10, -20, 50], sine(ramp(t, T_SNAP, T_SNAP + 0.2))), arcLerp(HOLD[1], [10, -16, 50], sine(ramp(t, T_SNAP, T_SNAP + 0.2)))];
-    rot = fallPose(P, C, t - T_SNAP - 0.32, T_DOWN - T_SNAP - 0.32, false, 1.42 - Math.atan(TER[0].d(x)), 0.3) * (1 - up);
+    rot = fallPose(P, C, t - T_SNAP - 0.32, T_DOWN - T_SNAP - 0.32, false, Math.PI / 2 - Math.atan(TER[0].d(x))) * (1 - up);
     if (t > T_DOWN + 0.2) { P.eyes = 'sad'; P.mouth = 0.15; }
     if (t > T_UP[0]) { // pushes up and stays on his knees, beats the ground, then hangs his head
       P.d = lerp(0.25, 1, up); P.lean = lerp(0.5, 0.55, up); P.eyes = 'angry'; P.mouth = 0.2;
