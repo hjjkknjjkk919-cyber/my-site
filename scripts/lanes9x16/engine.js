@@ -8,9 +8,11 @@ const LANE_RECT = [0, 1, 2].map((i) => (LAY ? { x: LAY.x, y: LAY.y + i * (LAY.h 
   : { x: LANE_X0, y: LANE_Y0 + i * (LANE_H + LANE_GAP), w: LANE_W, h: LANE_H, r: 14 }));
 const DUR = SC.DUR, NF = Math.round(DUR * FPS), END_T = SC.END_T, FS_TR = 0.45;
 
-function viewOf(i, fs) {
-  const a = LANE_RECT[i];
-  return { x: lerp(a.x, 0, fs), y: lerp(a.y, 0, fs), w: lerp(a.w, W, fs), h: lerp(a.h, H, fs), r: lerp(a.r, 0, fs), fs };
+// lane rectangle at time t: static, or animated by the scene (SC.RECTS) for lane elimination: {x, y, w, h, r, a (opacity), ah (content anchor height)}
+const rectAt = (i, t) => (SC.RECTS ? SC.RECTS(i, t) : Object.assign({ a: 1, ah: LANE_RECT[i].h }, LANE_RECT[i]));
+function viewOf(i, fs, t) {
+  const a = rectAt(i, t);
+  return { x: lerp(a.x, 0, fs), y: lerp(a.y, 0, fs), w: lerp(a.w, W, fs), h: lerp(a.h, H, fs), r: lerp(a.r, 0, fs), fs, a: a.a, ah: lerp(a.ah, H, fs) };
 }
 function fsAt(i, t) {
   let f = 0;
@@ -22,7 +24,7 @@ function camAt(i, t) {
   return { z: Math.exp(lerp(Math.log(a[0]), Math.log(b[0]), f)), fx: lerp(a[1], b[1], f), fy: lerp(a[2], b[2], f), ar: lerp(a[3], b[3], f), fs: f };
 }
 // world point -> screen point for a lane camera (after drawLane filled cam.v / ox / oy)
-const camXY = (cam, x, y) => [cam.v.x + cam.v.w / 2 + cam.ox + (x - cam.fx) * cam.z, cam.v.y + cam.ar * cam.v.h + cam.oy + (y - cam.fy) * cam.z];
+const camXY = (cam, x, y) => [cam.v.x + cam.v.w / 2 + cam.ox + (x - cam.fx) * cam.z, cam.ay + cam.oy + (y - cam.fy) * cam.z];
 
 function vignette(v) {
   const cx = v.x + v.w / 2, cy = v.y + v.h / 2, r = Math.hypot(v.w, v.h) * 0.62;
@@ -46,7 +48,7 @@ function ltxt(s, x, y, size, color, sp = 0) {
   return w;
 }
 function drawLaneHud(i, t, v, fs) {
-  const L = SC.LANES[i], p = SC.progress(i, t), sc = 1 + 0.35 * fs, a = SC.hudAlpha ? SC.hudAlpha(i, t) : 1;
+  const L = SC.LANES[i], p = SC.progress(i, t), sc = 1 + 0.35 * fs, a = (SC.hudAlpha ? SC.hudAlpha(i, t) : 1) * (v.a === undefined ? 1 : v.a);
   if (a <= 0.01) return;
   let col = toRgb(L.color);
   if (p.fail) col = mixc(col, RED, p.fail);
@@ -57,7 +59,8 @@ function drawLaneHud(i, t, v, fs) {
   const fl = p.flash || 0;
   glow(col, 8 + 18 * fl, 0.6 + 0.3 * fl);
   const vw = ltxt(p.label, vx, y0 + 1, 33 * sc, rgba(mixc(mixc('#FFFFFF', col, 0.15 + 0.5 * fl), RED, 0.7 * (p.fail || 0)), 1)); noGlow();
-  if (p.fail) { // frozen and struck through
+  if (p.fail && SC.noStrike) { if (p.tag) { glow(RED, 8, 0.8); ltxt(p.tag, vx + vw + 16 * sc, y0 + 1, 22 * sc, rgba(RED, p.fail), 2); noGlow(); } }
+  else if (p.fail) { // frozen and struck through
     ctx.strokeStyle = rgba(RED, p.fail); ctx.lineWidth = 4 * sc; ctx.lineCap = 'round'; glow(RED, 8, 0.9);
     ctx.beginPath(); ctx.moveTo(vx - 6, y0 + 4); ctx.lineTo(vx - 6 + (vw + 12) * eout(p.fail), y0 - 4); ctx.stroke(); noGlow();
     if (p.tag) { glow(RED, 8, 0.8); ltxt(p.tag, vx + vw + 16 * sc, y0 + 1, 22 * sc, rgba(RED, p.fail), 2); noGlow(); }
@@ -75,24 +78,27 @@ function drawLaneHud(i, t, v, fs) {
   ctx.restore();
 }
 function drawLane(i, t) {
-  const cam = camAt(i, t), v = viewOf(i, cam.fs), amp = SC.shake(i, t) * (1 + 0.4 * cam.fs);
-  cam.v = v; cam.ox = amp * noise(t * 31 + i * 7); cam.oy = amp * noise(t * 29 + i * 3 + 50);
+  const cam = camAt(i, t), v = viewOf(i, cam.fs, t), amp = SC.shake(i, t) * (1 + 0.4 * cam.fs);
+  if (v.h < 3 || v.a < 0.01) return;
+  cam.v = v; cam.ay = v.y + v.h / 2 + (cam.ar - 0.5) * v.ah; cam.ox = amp * noise(t * 31 + i * 7); cam.oy = amp * noise(t * 29 + i * 3 + 50);
   ctx.save();
   ctx.beginPath(); ctx.roundRect(v.x + 0.75, v.y + 0.75, v.w - 1.5, v.h - 1.5, v.r); ctx.clip();
   ctx.fillStyle = '#000000'; ctx.fillRect(v.x, v.y, v.w, v.h);
   ctx.save();
-  ctx.translate(v.x + v.w / 2 + cam.ox, v.y + cam.ar * v.h + cam.oy); ctx.scale(cam.z, cam.z); ctx.translate(-cam.fx, -cam.fy);
+  ctx.translate(v.x + v.w / 2 + cam.ox, cam.ay + cam.oy); ctx.scale(cam.z, cam.z); ctx.translate(-cam.fx, -cam.fy);
   SC.drawWorld(i, t, cam, v);
   ctx.restore();
   if (SC.drawScreen) SC.drawScreen(i, t, cam, v);
   vignette(v);
   const fl = SC.flash ? SC.flash(i, t) : null;
   if (fl && fl[1] > 0.005) { ctx.fillStyle = rgba(fl[0], fl[1]); ctx.fillRect(v.x, v.y, v.w, v.h); }
-  const dm = SC.dim ? SC.dim(i, t) : 0;
+  const dm = Math.min(1, (SC.dim ? SC.dim(i, t) : 0) + (1 - v.a));
   if (dm > 0.005) { ctx.fillStyle = `rgba(0,0,0,${dm})`; ctx.fillRect(v.x, v.y, v.w, v.h); }
   ctx.restore();
-  drawBorder(v, 1 - cam.fs, SC.border ? SC.border(i, t) : null);
+  drawBorder(v, (1 - cam.fs) * v.a, SC.border ? SC.border(i, t) : null);
+  ctx.save(); ctx.beginPath(); ctx.roundRect(v.x + 0.75, v.y + 0.75, v.w - 1.5, v.h - 1.5, v.r); ctx.clip();
   drawLaneHud(i, t, v, cam.fs);
+  ctx.restore();
   if (SC.drawAfter) SC.drawAfter(i, t, cam, v);
 }
 function drawTitle(t, a) {

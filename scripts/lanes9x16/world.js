@@ -125,7 +125,7 @@ function drawBubble(s, x, y, tx, ty, k, col = '#FFFFFF', size = 40) {
 }
 
 // ------------------------------------------------------------------ shared mud / blood look (muddy ground, stains on the rig)
-const MUD = '#3A2E28', BLOOD = '#D50000';
+const MUD = '#3A2E28', BLOOD = '#8C0B12';
 const lerpV = (a, b, u) => [lerp(a[0], b[0], u), lerp(a[1], b[1], u)];
 function drawMudBed(vis, col, seed, terH) { // churned mud: dark wet earth under the track with lumps, ruts and a faint rim light
   const y0 = (x) => FLOOR - terH(x) + 2;
@@ -149,23 +149,28 @@ function drawPuddles(vis, col, seed, terH, x0 = 0) {
   }
 }
 // mud patches and blood on the rig, with blood running down in the rain
+// mud splatters and dark blood on the rig: irregular blobs (never neat dots); blood only on the gripping hands/forearms (and the knees when heavy)
+const BLOOD_DK = '#8C0B12';
 function drawStains(R, m, b, t, i) {
-  const s = R.s, sp = (a, c, rr, al, sq = 1) => { ctx.fillStyle = rgba(c, al); ctx.beginPath(); ctx.ellipse(a[0], a[1], rr * s, rr * s * sq, hash(a[0]) * 3, 0, Math.PI * 2); ctx.fill(); };
+  const s = R.s, bl = (a, rr, sq, ang, col, al) => { ctx.fillStyle = rgba(col, al); ctx.beginPath(); ctx.ellipse(a[0], a[1], rr * s, rr * s * sq, ang, 0, Math.PI * 2); ctx.fill(); };
   ctx.save();
   if (m > 0.02) {
     for (let k = 0; k < 2; k++) {
-      sp(lerpV(R.kn[k], R.an[k], 0.45), MUD, 5 + 4 * m, 0.85 * m, 1.5); sp(R.kn[k], MUD, 5 + 3 * m, 0.8 * m); sp(lerpV(R.el[k], R.hand[k], 0.5), MUD, 3.5 + 3 * m, 0.8 * m, 1.3);
-      sp(lerpV(R.an[k], R.kn[k], 0.1), MUD, 5, 0.9 * m);
+      for (let q = 0; q < 4; q++) { const u = 0.15 + 0.22 * q, p = lerpV(R.an[k], R.kn[k], u); bl([p[0] + (hash(q * 3.1 + k) - 0.5) * 3, p[1]], (2.6 + 2.8 * hash(q + k * 5)) * (0.5 + m), 1.5, hash(q) * 3, MUD, 0.8 * Math.min(1, m * 1.3)); }
+      bl(R.kn[k], 4.5 + 3 * m, 1.3, 0.6, MUD, 0.85 * m); bl([R.kn[k][0] + 3, R.kn[k][1] - 3], 2.6 + 2 * m, 1, 0, '#2A201B', 0.7 * m);
+      for (let q = 0; q < 2; q++) bl(lerpV(R.el[k], R.hand[k], 0.35 + 0.35 * q), (2 + 2 * m) * (1 + 0.3 * q), 1.4, hash(q * 7 + k) * 3, MUD, 0.8 * m);
     }
-    sp(lerpV(R.pel, R.sc, 0.45), MUD, 7 + 6 * m, 0.7 * m, 1.3); sp(lerpV(R.hp[0], R.kn[0], 0.5), MUD, 6 * m + 2, 0.7 * m);
+    bl(lerpV(R.pel, R.sc, 0.4), 6 + 5 * m, 1.4, 0.4, MUD, 0.65 * m); bl(lerpV(R.pel, R.sc, 0.75), 4 + 3 * m, 1.2, 1.1, MUD, 0.55 * m); bl(lerpV(R.hp[0], R.kn[0], 0.5), 4 * m + 1.5, 1.4, 0.2, MUD, 0.6 * m);
   }
   if (b > 0.02) {
     for (let k = 0; k < 2; k++) {
-      sp(R.hand[k], BLOOD, 4 + 3 * b, 0.95 * Math.min(1, b * 1.4)); sp(lerpV(R.el[k], R.hand[k], 0.75), BLOOD, 2.5 + 2 * b, 0.8 * b, 1.6);
-      if (b > 0.5) { sp(R.kn[k], BLOOD, 3.5 + 2 * b, 0.85); sp(R.el[k], BLOOD, 2.5 + b, 0.8); }
-      for (let d = 0; d < 3; d++) { // drips falling off the hands
-        const u = (t * (1.1 + 0.3 * d) + hash(d * 3 + k * 7 + i * 11)) % 1, hx = R.hand[k][0] + (d - 1) * 3, hy = R.hand[k][1] + 4 + u * u * 46 * s;
-        ctx.fillStyle = rgba(BLOOD, 0.9 * (1 - u) * Math.min(1, b * 1.5)); ctx.beginPath(); ctx.ellipse(hx, hy, 1.6, 2.6, 0, 0, Math.PI * 2); ctx.fill();
+      const h = R.hand[k], e = R.el[k], ang = Math.atan2(e[1] - h[1], e[0] - h[0]);
+      bl(h, 3 + 2.2 * b, 1, 0, BLOOD_DK, 0.9 * Math.min(1, b * 1.4)); bl([h[0] + 2, h[1] + 1.5], 1.8 + b, 1, 0, '#B3121B', 0.75 * b);
+      ctx.strokeStyle = rgba(BLOOD_DK, 0.7 * b); ctx.lineWidth = (1.6 + 1.2 * b) * s; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(h[0], h[1]); ctx.lineTo(lerp(h[0], e[0], 0.55), lerp(h[1], e[1], 0.55) + 2); ctx.stroke();
+      if (b > 0.8) bl([R.kn[k][0] - 2, R.kn[k][1] + 1], 2.2, 1.3, 0.5, BLOOD_DK, 0.75);
+      for (let d = 0; d < 2; d++) { // drips falling off the hands
+        const u = (t * (0.9 + 0.3 * d) + hash(d * 3 + k * 7 + i * 11)) % 1;
+        ctx.fillStyle = rgba('#A5121A', 0.85 * (1 - u) * Math.min(1, b * 1.5)); ctx.beginPath(); ctx.ellipse(h[0] + (d - 0.5) * 4, h[1] + 4 + u * u * 40 * s, 1.3, 2.3, 0, 0, Math.PI * 2); ctx.fill();
       }
     }
   }
