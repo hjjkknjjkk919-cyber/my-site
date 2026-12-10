@@ -1,6 +1,8 @@
 /* TRUCK EPIC — "WHO PULLS IT 100 METERS?" (24 s): AGGRESSION yanks until the rope snaps (lane 1 out), EGO fakes it with a toy cart and quits
    (lane 2 out), PATIENCE alone drags the truck through lightning, storm and mud across 100 m. Scene object SC is read by engine.js. */
 'use strict';
+const EP = { ORD: [1, 0], F1: 7.2, C1: [7.45, 8.3], F2: 13.5, C2: [13.75, 14.35], END: 23.6, WIN: 22.4 };
+const ICE = '#8EEBFF', SLOW = 0.45;
 const M = 20, X0 = 100, FIN_X = X0 + 100 * M, SLOPE = 0.13;
 const kfv = (keys, t) => {
   if (t <= keys[0][0]) return keys[0][1];
@@ -17,34 +19,44 @@ function laughMod(P, t, k, ph) {
 const terH = (x) => (x < X0 ? 0 : x < X0 + 120 ? SLOPE * (x - X0) * (x - X0) / 240 : SLOPE * (x - X0 - 60));
 const terD = (x) => (x < X0 ? 0 : x < X0 + 120 ? SLOPE * (x - X0) / 120 : SLOPE);
 const TER = { h: terH, d: terD };
-const LL = [0, 1, 2].map((i) => ({ i, C: [CH_AGG, CH_EGO, CH_PAT][i], x: 0, color: [RED, GOLD, GREEN][i] }));
+const LL = [0, 1, 2].map((i) => ({ i, C: [CH_AGG, CH_EGO, CH_PAT][i], x: 0, color: [RED, GOLD, ICE][i] }));
 
 // ------------------------------------------------------------------ timeline
-const SNAP = EP.F1, T_RAIN = 13.5, T_WIN = EP.WIN;
-// AGGRESSION: violent yanks, 0 -> 54 m, then the rope snaps and he dives face-first
+const T_SLIP0 = 17.85;
+const SNAP = EP.F2, T_RAIN = 14.3, T_WIN = EP.WIN;
+const surge = (t, per, dur, t0 = 0) => { const u = Math.max(0, t - t0), k = Math.floor(u / per), f = (u - k * per) / per; return t0 + k * per + per * sine(clamp(f / dur, 0, 1)); };
+const slipBack = (t, per, amp, t0 = 0) => { const u = Math.max(0, t - t0), f = (u / per) % 1; return -amp * Math.sin(Math.PI * clamp((f - 0.76) / 0.24, 0, 1)); };
+const CU1 = [15.9, 17.4], CU2 = [17.85, 19.5]; // hard-cut close-ups: bloodied hands on the frayed rope, then the slip and tunnel-vision breakdown
+// AGGRESSION: violent yanks, 0 -> 68 m, then the rope snaps and he dives face-first
 const AGG_Y = []; for (let ty = 0.4; ty < SNAP - 0.35; ty += 0.62) AGG_Y.push(ty);
-const AGG_DX = 54 * M / AGG_Y.length;
+const AGG_DX = 68 * M / AGG_Y.length;
 const aggM = (t) => { let x = 0; for (const ty of AGG_Y) x += AGG_DX * eout(ramp(t, ty, ty + 0.3)); return x; };
 const aggYank = (t) => { let k = 0; for (const ty of AGG_Y) k = Math.max(k, win(t, ty - 0.06, ty + 0.42, 0.1)); return k; };
 const aggX = (t) => X0 + aggM(Math.min(t, SNAP));
 const AGG_XS = aggX(SNAP);
 const aggTruck = (t) => (t < SNAP ? X0 + aggM(t - 0.06) - 150 : X0 + aggM(SNAP - 0.06) - 150 - 0.5 * 240 * Math.pow(t - SNAP, 2));
 // EGO: toy cart 0 -> 6 m, jams on a small rock, he tugs, throws the rope and walks off
-const E_JAM = 7.6, E_THROW = 11.8, E_QUIT = EP.F2, E_LEAVE = 12.8;
-const EGO_K = [[0, 0], [1.0, 0.6], [7.2, 5.6], [E_JAM, 6]];
+const E_JAM = 4.3, E_THROW = 6.7, E_QUIT = EP.F1, E_LEAVE = 7.45, E_TUG = [4.6, 5.4, 6.1];
+const EGO_K = [[0, 0], [1.0, 0.6], [4.0, 5.6], [E_JAM, 6]];
 const egoM = (t) => kfv(EGO_K, Math.min(t, E_JAM));
 const egoX = (t) => (t < E_LEAVE ? X0 + egoM(t) * M : X0 + 6 * M - 150 * (t - E_LEAVE));
 const ROCK_X = X0 + 6 * M - 36;
 const cartX = (t) => (t < E_JAM ? X0 + egoM(t) * M - 70 : ROCK_X - 22 - 6 * Math.max(0, Math.sin((t - E_JAM) * 9)) * Math.exp(-(t - E_JAM) * 3) * 0);
 // PATIENCE
-const PAT_K = [[0, 0], [6.5, 22], [13.5, 45], [16.9, 81], [17.2, 82], [18.0, 82.3], [18.6, 82.6], [22.2, 100], [22.7, 100.5]];
-const patM = (t) => kfv(PAT_K, t), patX = (t) => X0 + patM(t) * M;
-const T_SLIPP = 17.2, T_CLAW = 18.5;
-const patTruck = (t) => (t < T_WIN ? X0 + patM(t - 0.05) * M - 150 : X0 + patM(T_WIN - 0.05) * M - 150 + 30 * (1 - Math.exp(-(t - T_WIN) * 3)));
+const PAT_K = [[0, 0], [6.5, 20], [14.2, 44], [17.5, 80], [T_SLIP0, 82], [19.3, 82.8], [22.4, 100], [22.9, 100.5]];
+const patM = (t) => kfv(PAT_K, lerp(surge(t, 0.9, 0.62, 0.6), t, ramp(t, T_WIN - 2.2, T_WIN - 0.6)));
+const patX = (t) => X0 + patM(t) * M + slipBack(Math.min(t, T_WIN), 0.9, 3 + 6 * ramp(t, 14, 17), 0.6) * (t < T_WIN ? 1 : 0);
+const T_SLIPP = T_SLIP0, T_CLAW = 19.3;
+const patTruck = (t) => (t < T_WIN ? X0 + patM(t - 0.05) * M - 150 : X0 + patM(T_WIN - 0.05) * M - 150 + 30 * (1 - Math.exp(-(t - T_WIN) * 3 * SLOW)));
 const RAIN = (t) => sine(ramp(t, T_RAIN, T_RAIN + 1.2));
 const THUNDER = [T_RAIN, 19.6];
-const mudK = (i, t) => clamp([0.12 + 0.55 * ramp(t, SNAP + 0.45, SNAP + 0.9), 0.1 + 0.1 * ramp(t, 8, 12), 0.08 + 0.1 * ramp(t, 13.5, 17) + 0.55 * ramp(t, T_SLIPP, T_SLIPP + 0.6) + 0.2 * ramp(t, 19, 22)][i], 0, 1);
-const bloodK = (i, t) => [0.4 * ramp(t, SNAP + 0.5, SNAP + 1.0), 0, 0.25 * ramp(t, 14, 16.5) + 0.5 * ramp(t, T_SLIPP, T_SLIPP + 0.6) + 0.25 * ramp(t, 19, 21)][i];
+const SCARS = [[], [], []];
+{ SCARS[0].push({ x: AGG_XS + 100, len: 150, dir: 1, t0: SNAP + 0.5, seed: 1, n: 3 }, { x: AGG_XS - 20, len: 60, dir: -1, t0: SNAP, seed: 2, n: 2 });
+  SCARS[1].push({ x: ROCK_X - 90, len: 70, dir: -1, t0: E_JAM, seed: 3, n: 2 });
+  for (let n = 0; n < 40; n++) { const tt = 0.6 + 0.9 * n + 0.82; if (tt > T_WIN) break; SCARS[2].push({ x: X0 + kfv(PAT_K, lerp(surge(tt, 0.9, 0.62, 0.6), tt, ramp(tt, T_WIN - 2.2, T_WIN - 0.6))) * M - 24, len: 16, dir: -1, t0: tt, seed: 10 + n, n: 2 }); }
+  SCARS[2].push({ x: X0 + 80 * M - 20, len: 90, dir: -1, t0: T_SLIPP, seed: 4, n: 3 }, { x: X0 + 82.5 * M, len: 60, dir: 1, t0: T_CLAW, seed: 5, n: 3 }); }
+const mudK = (i, t) => clamp([0.12 + 0.55 * ramp(t, SNAP + 0.45, SNAP + 0.9), 0.1 + 0.35 * ramp(t, 3, 7), 0.08 + 0.15 * ramp(t, 4, 14) + 0.1 * ramp(t, 14.3, 17) + 0.55 * ramp(t, T_SLIPP, T_SLIPP + 0.6) + 0.2 * ramp(t, 19, 22)][i], 0, 1);
+const bloodK = (i, t) => [0.4 * ramp(t, SNAP + 0.5, SNAP + 1.0), 0, 0.3 * ramp(t, 14.3, 15.9) + 0.35 * ramp(t, 15.9, T_SLIPP) + 0.35 * ramp(t, T_SLIPP, T_SLIPP + 0.6)][i];
 
 // ------------------------------------------------------------------ props
 function drawTruck(xf, ter, col, sc, glowA, t) {
@@ -131,6 +143,12 @@ function drawRope(a, b, w, sag, fray, fu, t) {
     }
   }
 }
+function ropeBlood(a, b, sag, k, t) { if (k <= 0.02) return; const m = [lerp(a[0], b[0], 0.5), lerp(a[1], b[1], 0.5) + sag];
+  ctx.save(); ctx.lineCap = 'round'; for (let j = 0; j < 7; j++) { const u = 0.62 + 0.38 * hash(j * 3.3) , w = 1 - u, x = w * w * a[0] + 2 * w * u * m[0] + u * u * b[0], y = w * w * a[1] + 2 * w * u * m[1] + u * u * b[1]; if (hash(j * 1.9) > k + 0.2) continue; ctx.strokeStyle = rgba('#8C0B12', 0.85); ctx.lineWidth = 3.4 + 1.6 * hash(j); ctx.beginPath(); ctx.moveTo(x - 4, y); ctx.lineTo(x + 3 + 5 * hash(j * 7), y + 0.6); ctx.stroke(); }
+  ctx.restore(); }
+function drawHarness(R, col) { // chest strap from the front shoulder to the far hip, buckle on the sternum
+  const a = R.sh[1], b = R.hp[0]; ctx.save(); ctx.lineCap = 'round'; ctx.strokeStyle = '#0F0F14'; ctx.lineWidth = 6.5; ctx.beginPath(); ctx.moveTo(a[0], a[1] - 4); ctx.lineTo(b[0], b[1] - 2); ctx.stroke();
+  ctx.strokeStyle = rgba(mixc(col, '#FFFFFF', 0.3), 0.55); ctx.lineWidth = 1.2; ctx.stroke(); ctx.fillStyle = '#8A8A96'; ctx.fillRect(lerp(a[0], b[0], 0.35) - 2.5, lerp(a[1], b[1], 0.35) - 5, 5, 5); ctx.restore(); }
 // finish gate at 100 m: a glowing pole, a checkered banner hung from a crossbar, and the 100m sign; the tape snaps when the winner crosses
 function drawFinish(ter, t, broken, col) {
   const x = FIN_X, y = FLOOR - ter.h(x);
@@ -182,13 +200,13 @@ function egoState(t) {
   const moving = t < E_JAM ? win(t, 0.6, E_JAM - 0.2, 0.3) : 0;
   const P = pullBase(L, x, t < E_LEAVE ? x : x, t < E_LEAVE ? moving : 0);
   P.d = 0.05; P.lean = -0.02; P.eyes = 'slit'; P.mouth = 0.1; P.blink = blinkAt(t, 3.3, 0.5);
-  const pose = Math.max(win(t, 1.2, 3.0, 0.25), win(t, 4.4, 5.8, 0.2));
+  const pose = win(t, 1.4, 3.3, 0.25);
   P.handAlt = [[-4, -44, -18], [4, -38, 26]]; // string in the back hand
   P.headYaw = -0.75 * pose; if (pose > 0.5) { P.eyes = 'laugh'; P.mouth = 0.35; }
   P.shrug = 1 + 1.2 * pose; P.lean -= 0.08 * pose;
   if (pose > 0.1) P.handAlt[1] = arcLerp(P.handAlt[1], [14, 22, 26], pose); // flexes the free arm
   if (t > E_JAM && t < E_THROW) { // cart jammed: three hard tugs, each one a lean back and a snap forward
-    const tug = Math.max(win(t, 8.0, 8.5, 0.12), win(t, 9.1, 9.6, 0.12), win(t, 10.2, 10.7, 0.12));
+    const tug = Math.max(...E_TUG.map((q) => win(t, q, q + 0.5, 0.12)));
     P.lean = -0.18 * tug; P.d = 0.2 * tug; P.eyes = tug > 0.3 ? 'scream' : 'wide'; P.mouth = 0.3 + 0.6 * tug; P.headPitch = 0.1;
     P.handAlt = [[-3, -40, -14 * tug - 6], [4, -38, 26]];
   }
@@ -218,15 +236,16 @@ function patState(t) {
   const sl = win(t, T_SLIPP - 0.25, T_CLAW + 0.5, 0.25);
   if (sl > 0) { // foot slides out on the mud, drops to one knee, trembles, claws back up
     const k = sine(ramp(t, T_SLIPP - 0.2, T_SLIPP + 0.25)), up = sine(ramp(t, T_CLAW, T_CLAW + 0.6)), tr = Math.sin(t * 42) * (1 - up) * k;
-    P.d = lerp(P.d, 1, k * (1 - up)); P.lean = lerp(P.lean, 0.78, k * (1 - up)); P.eyes = 'scream'; P.mouth = lerp(0.12, 0.7, k * (1 - up));
+    P.d = lerp(P.d, 1, k * (1 - up)); P.lean = lerp(P.lean, 0.78, k * (1 - up)); P.eyes = 'slit'; P.mouth = lerp(0.12, 0.3, k * (1 - up));
     P.walk = false; P.walkW = 0;
     P.feet = [[-6, 5, -28 + 1.4 * tr], [6, 5, 10 - 1.4 * tr]]; slopeFeet(P, C, terD(x));
     P.handAlt = [arcLerp(P.handAlt[0], [-3, -22, 38], k * (1 - up)), arcLerp(P.handAlt[1], [3, -16, 38], k * (1 - up))];
     P.shrug += 2.2 * Math.abs(Math.sin(t * 7)) * k * (1 - up); P.roll += 0.04 * tr;
-    if (t > T_CLAW) { P.eyes = 'scream'; P.mouth = 1; P.d = lerp(P.d, 0.3, up); }
+    if (t > T_CLAW + 0.2) { P.eyes = 'angry'; P.mouth = 0.6; P.d = lerp(P.d, 0.3, up); }
   }
+  { const trm = ramp(t, 16.0, 17.4) * (t > T_CLAW ? 0.4 : 1) * (t > T_WIN ? 0 : 1); P.roll += 0.016 * Math.sin(t * 53) * trm; P.shrug += 0.9 * Math.abs(Math.sin(t * 39)) * trm; }
   if (t > T_WIN) { // lets go, fist up
-    const k = sine(ramp(t, T_WIN + 0.1, T_WIN + 0.5));
+    const ts = T_WIN + (t - T_WIN) * SLOW, k = sine(ramp(ts, T_WIN + 0.1, T_WIN + 0.5));
     grip = [k < 0.5, k < 0.5];
     P.handAlt = [arcLerp(HOLD[0], hangOff(C, -1), k), arcLerp(HOLD[1], [6, 56, 10], k)];
     P.lean = lerp(P.lean, -0.05, k); P.d = lerp(P.d, 0, k); P.mouth = lerp(P.mouth, 0.35, k); P.eyes = k > 0.5 ? 'slit' : P.eyes;
@@ -261,8 +280,6 @@ const BURSTS = [[], [], []];
   BURSTS[2].push({ t0: T_SLIPP + 0.05, x: sp, y: g(sp), n: 26, kind: 'dust', sp: 280, life: 1.2, size: 15, seed: 8, g: 0, up: 40 });
   BURSTS[2].push({ t0: T_CLAW, x: sp + 20, y: g(sp) - 6, n: 20, kind: 'chip', sp: 280, life: 0.9, size: 4, seed: 84, g: 900, c: MUD });
   for (let k = 0; k < 14; k++) { const tt = 14 + 0.6 * k; if (tt > T_WIN - 0.3 || (tt > T_SLIPP - 0.3 && tt < T_CLAW + 0.3)) continue; BURSTS[2].push({ t0: tt, x: patX(tt) - 20, y: g(patX(tt)) - 4, n: 10, kind: 'chip', sp: 240, life: 0.8, size: 3.4, seed: 100 + k, g: 900, c: MUD }); }
-  BURSTS[2].push({ t0: T_WIN, x: FIN_X + 10, y: g(FIN_X) - 160, n: 80, kind: 'confetti', sp: 560, life: 2.2, size: 5, seed: 9, g: 520, up: 280, cols: [GREEN, '#FFFFFF', '#FFE45C', '#7FF8FF'] });
-  BURSTS[2].push({ t0: T_WIN, x: FIN_X + 10, y: g(FIN_X) - 80, n: 40, kind: 'green', sp: 420, life: 0.9, size: 4, seed: 11, g: 0 });
 }
 
 // ------------------------------------------------------------------ scene
@@ -270,16 +287,18 @@ const kick = (t, tk, a, d = 5) => (t >= tk && t < tk + 1.3 ? a * Math.exp(-(t - 
 const thunderK = (t) => THUNDER.reduce((m, T) => Math.max(m, t >= T && t < T + 0.1 ? 0.55 : 0), 0); // two-frame lightning flash
 const punchK = (t, a, b) => win(t, a, b, 0.25);
 const SC = {
-  NAME: 'video_2_truck_epic', DUR: 24.0, END_T: EP.END, END_DIM: 0.88, noStrike: true,
+  NAME: 'video_2_truck_epic', DUR: 25.0, GRAIN: true, HIT: [SNAP, T_SLIPP + 0.04],
+  CAPTIONS: [[7.5, 9.2, 'COMFORT IS A TRAP.'], [14.5, 16.0, 'EMOTION BURNS OUT.'], [17.9, 19.3, 'NO ONE IS COMING.'], [19.6, 21.2, 'PAIN IS TEMPORARY.'], [22.6, 23.5, 'DISCIPLINE NEVER FOLDS.']],
+  END_T: EP.END, END_DIM: 0.88, noStrike: true,
   LAYOUT: { x: 32, y: 260, w: 1016, h: 360, gap: 30, r: 12, hud: true, outer: true },
   RECTS: epicRects,
-  LANES: [{ name: 'AGGRESSION', color: RED }, { name: 'EGO', color: GOLD }, { name: 'PATIENCE', color: GREEN }],
+  LANES: [{ name: 'AGGRESSION', color: RED }, { name: 'EGO', color: GOLD }, { name: 'PATIENCE', color: ICE }],
   FS_WIN: [],
-  END: [['HYPE SNAPS.', '#FFFFFF', 830, 60], ['EGO FAKES IT.', '#FFFFFF', 920, 60], ['GRIT PULLS THROUGH.', GREEN, 1030, 72]],
-  STILLS: { 120: 'truck_epic_02_three_lanes.png', 400: 'truck_epic_06_snap.png', 780: 'truck_epic_13_two_lanes.png', 1080: 'truck_epic_18_slip_closeup.png', 1340: 'truck_epic_22_win.png' },
+  END: [['HYPE SNAPS.', '#FFFFFF', 830, 60], ['EGO FAKES IT.', '#FFFFFF', 920, 60], ['GRIT PULLS THROUGH.', ICE, 1030, 72]],
+  STILLS: { 120: 'truck_epic_02_three_lanes.png', 420: 'truck_epic_07_ego_quits.png', 812: 'truck_epic_14_snap.png', 960: 'truck_epic_16_cu_hands.png', 1100: 'truck_epic_18_cu_slip.png', 1350: 'truck_epic_22_light.png' },
   progress(i, t) {
-    if (i === 0) { const m = (t < SNAP ? aggM(t) : aggM(SNAP)) / M; return { label: Math.floor(m) + 'm', frac: m / 100, fail: ramp(t, SNAP + 0.05, SNAP + 0.3), tag: 'SNAPPED' }; }
-    if (i === 1) { const m = egoM(t); return { label: Math.floor(m) + 'm', frac: m / 100, fail: ramp(t, E_QUIT, E_QUIT + 0.3), tag: 'QUIT' }; }
+    if (i === 0) { const m = (t < SNAP ? aggM(t) : aggM(SNAP)) / M; return { label: Math.floor(m) + 'm', frac: m / 100, fail: ramp(t, SNAP + 0.05, SNAP + 0.3) }; }
+    if (i === 1) { const m = egoM(t); return { label: Math.floor(m) + 'm', frac: m / 100, fail: ramp(t, E_QUIT, E_QUIT + 0.3) }; }
     const m = Math.min(100, patM(t));
     return { label: Math.floor(m) + 'm', frac: m / 100, flash: t >= T_WIN ? Math.exp(-(t - T_WIN) * 2.5) : 0 };
   },
@@ -287,6 +306,8 @@ const SC = {
     const z0 = epZoom(i, t);
     if (i === 0) { const x = t < SNAP ? aggX(t) : AGG_XS + 30; return [z0 * (1 + 0.3 * punchK(t, SNAP - 0.3, SNAP + 0.9) + 0.06 * aggYank(t)), x + 40, FLOOR - terH(x) - 70, 0.72]; }
     if (i === 1) { const x = Math.min(egoX(t), X0 + 6 * M + 40); return [z0 * (1 + 0.15 * punchK(t, E_JAM - 0.2, E_JAM + 1.0) + 0.1 * punchK(t, E_THROW - 0.3, E_QUIT + 0.6)), x + 20, FLOOR - terH(x) - 70, 0.72]; }
+    if (t >= CU1[0] && t < CU1[1]) { const h = patState(t).R.hand; return [4.3, (h[0][0] + h[1][0]) / 2 + 4, (h[0][1] + h[1][1]) / 2, 0.5]; }
+    if (t >= CU2[0] && t < CU2[1]) { const R2 = patState(t).R, kz = 1 + 0.06 * (t - CU2[0]); return [3.0 * kz, R2.head[0] - 8, (R2.head[1] + R2.kn[1][1]) / 2 - 4, 0.5]; }
     const x = patX(t), fin = sine(ramp(t, T_WIN - 0.2, T_WIN + 0.6));
     const cl = Math.max(punchK(t, 16.0, 19.2), 0.9 * punchK(t, T_WIN - 1.0, T_WIN + 0.6));
     return [z0 * (1 + 0.3 * cl), lerp(x + 36, FIN_X + 10, fin), FLOOR - terH(x) - 72 - 22 * fin, 0.68];
@@ -301,7 +322,7 @@ const SC = {
   flash(i, t) {
     const th = thunderK(t);
     if (i === 0) return ['#FFFFFF', Math.max(0.22 * win(t, SNAP, SNAP + 0.16, 0.04), 0)];
-    if (i === 2) return [th > 0 ? '#FFFFFF' : GREEN, th > 0 ? th : 0.2 * win(t, T_WIN, T_WIN + 0.35, 0.05)];
+    if (i === 2) return [th > 0 ? '#DFF8FF' : ICE, th > 0 ? th : 0.1 * win(t, T_WIN, T_WIN + 0.5, 0.1)];
     return ['#FFFFFF', th];
   },
   border: epBorder,
@@ -310,10 +331,11 @@ const SC = {
     let SR = null;
     const L = LL[i], col = L.color;
     const vis = drawBackdrop(cam, v, t, col, 0.8, i * 13 + 1);
+    drawDepth(cam, vis, col, t, i * 7 + 1, i === 2 ? 1 : 0.8);
     drawGround(vis, terH, col, 0.8, { seed: i });
-    drawMudBed(vis, col, i, terH); drawPuddles(vis, col, i * 5, terH, X0);
+    drawMudBed(vis, col, i, terH); drawPuddles(vis, col, i * 5, terH, X0); drawScars(SCARS[i], t, terH);
     drawMarkers(vis, TER, i === 1 ? 0 : 90);
-    if (i !== 1) drawFinish(TER, t, i === 2 && t > T_WIN ? t - T_WIN : -1, i === 2 ? GREEN : rgba(col, 1));
+    if (i !== 1) drawFinish(TER, t, i === 2 && t > T_WIN ? t - T_WIN : -1, i === 2 ? ICE : rgba(col, 1));
     if (i === 0) {
       const S = aggState(t), xf = aggTruck(t); SR = S.R;
       drawPool(S.x, FLOOR - terH(S.x), RED, 0.9);
@@ -322,12 +344,12 @@ const SC = {
       if (t < SNAP) {
         drawRope(hook, sh, 3.4, 4 * Math.sin(t * 23) * ramp(t, 1, 6), ramp(t, 2, SNAP), 0.45, t);
         drawFigure(S.P, S.R, { grip: S.grip, shadowY: FLOOR - terH(S.x), held: () => drawRope(sh, S.R.hand[1], 3.4, 0, 0, 0, t) });
+        drawHarness(S.R, RED); drawBreath(S.R, t, 1.8, 0.45, 1);
       } else {
         const a = t - SNAP, fall = eout(clamp(a / 0.5, 0, 1)), g = [hook[0] + 40, FLOOR - terH(hook[0] + 40)];
         drawRope(hook, [lerp(hook[0] + 60, g[0], fall), lerp(hook[1] - 30, g[1] - 2, fall)], 3.2, 0, 0, 0, t);
         drawFigure(S.P, S.R, { shadowY: FLOOR - terH(S.x) });
         if (a < 1.2) { const tip = [S.R.hand[1][0] - 60 + 110 * eout(clamp(a / 0.35, 0, 1)), S.R.hand[1][1] - 30 + 56 * eout(clamp(a / 0.6, 0, 1))]; drawRope(S.R.hand[1], tip, 3.2, 8 * Math.sin(a * 30) * (1 - a), 0, 0, t); }
-        drawStars(S.R.head[0], S.R.head[1] - 24, t, win(t, SNAP + 0.55, EP.C1[0] + 0.3, 0.25));
       }
     } else if (i === 1) {
       const S = egoState(t), cx = cartX(t), k = crowdLaugh(t); SR = S.R;
@@ -336,20 +358,22 @@ const SC = {
       ctx.fillStyle = '#1B1B22'; ctx.beginPath(); ctx.ellipse(ROCK_X, FLOOR - terH(ROCK_X) - 6, 14, 10, 0, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,0.22)'; ctx.lineWidth = 1.4; ctx.stroke();
       drawPool(S.x, FLOOR - terH(S.x), GOLD, 0.7);
       const hook = drawTruck(cx, TER, GOLD, 0.2, 0.9, t);
-      const jerk = t > E_JAM && t < E_THROW ? 6 * Math.max(win(t, 8.0, 8.5, 0.12), win(t, 9.1, 9.6, 0.12), win(t, 10.2, 10.7, 0.12)) : 0;
+      const jerk = t > E_JAM && t < E_THROW ? 6 * Math.max(...E_TUG.map((q) => win(t, q, q + 0.5, 0.12))) : 0;
       if (t < E_THROW + 0.5) { // the string: taut while he tugs, slack once he throws it
         const h0 = t < E_THROW ? S.R.hand[0] : [lerp(S.R.hand[0][0], hook[0] + 30, ramp(t, E_THROW, E_THROW + 0.4)), lerp(S.R.hand[0][1], FLOOR - terH(hook[0] + 30), ramp(t, E_THROW, E_THROW + 0.4))];
         drawRope(hook, h0, 1.8, t < E_THROW ? 2 - jerk * 0.2 : 8, 0, 0, t);
       }
       drawFigure(S.P, S.R, { shadowY: FLOOR - terH(S.x) });
+      drawBreath(S.R, t, 1.0, 0.4 * (t < E_LEAVE ? 1 : 0), 2);
     } else {
       const S = patState(t), xf = patTruck(t); SR = S.R;
-      drawPool(S.x, FLOOR - terH(S.x), GREEN, 0.9 + 0.8 * win(t, T_WIN, 24, 0.3));
-      const hook = drawTruck(xf, TER, GREEN, 1, 0.5 + 0.5 * win(t, T_WIN, 24, 0.3), t), sh = [S.R.sh[1][0], S.R.sh[1][1] - 6];
+      drawPool(S.x, FLOOR - terH(S.x), ICE, 0.9 + 0.8 * win(t, T_WIN, 24, 0.3));
+      const hook = drawTruck(xf, TER, ICE, 1, 0.5 + 0.5 * win(t, T_WIN, 24, 0.3), t), sh = [S.R.sh[1][0], S.R.sh[1][1] - 6];
       if (t < T_WIN + 0.3) {
         const sag = 7 * (1 - S.pulse) + 2 + (t > T_SLIPP - 0.1 && t < T_CLAW ? 6 : 0); // rope tension breathes with every stride
-        drawRope(hook, sh, 3.6, sag, 0, 0, t);
-        drawFigure(S.P, S.R, { grip: S.grip, shadowY: FLOOR - terH(S.x), held: () => drawRope(sh, [S.R.hand[1][0] + 4, S.R.hand[1][1] + 4], 3.6, 0, 0, 0, t) });
+        drawRope(hook, sh, 3.6, sag, 0.55 * ramp(t, 15, 17.8), 0.5, t); ropeBlood(hook, sh, sag, bloodK(2, t), t);
+        drawFigure(S.P, S.R, { grip: S.grip, shadowY: FLOOR - terH(S.x), held: () => { drawRope(sh, [S.R.hand[1][0] + 4, S.R.hand[1][1] + 4], 3.6, 0, 0, 0, t); ropeBlood(sh, [S.R.hand[1][0] + 4, S.R.hand[1][1] + 4], 0, bloodK(2, t), t); } });
+        drawHarness(S.R, ICE); drawBreath(S.R, t, lerp(1.1, 2.6, ramp(t, 14.5, 19.3)), 0.55 + 0.4 * ramp(t, T_RAIN, 16.5), 3);
       } else {
         const g = [S.x - 20, FLOOR - terH(S.x - 20)];
         drawRope(hook, [lerp(sh[0], g[0], ramp(t, T_WIN + 0.3, T_WIN + 0.7)), lerp(sh[1], g[1], eout(ramp(t, T_WIN + 0.3, T_WIN + 0.7)))], 3.4, 5, 0, 0, t);
@@ -366,55 +390,51 @@ const SC = {
     const sz = Math.min(1.5, v.h / 360);
     if (i === 0) {
       const S = aggState(t);
-      const sk = ramp(t, SNAP, SNAP + 0.1) * (1 - ramp(t, SNAP + 0.55, SNAP + 0.85));
-      if (sk > 0) { const [x, y] = camXY(cam, S.x - 40, FLOOR - terH(S.x) - 190); punch('SNAP!', clamp(x, v.x + 140, v.x + v.w - 160), y, 58 * sz, '#FF2A4A', sk, { rot: -0.12, core: '#FFFFFF', glow: RED }); }
-      if (t < SNAP) for (const ty of AGG_Y) { const a = t - ty; if (a > 0 && a < 0.45 && ty > 0.5) { const [x, y] = camXY(cam, S.R.head[0] + 34, S.R.head[1] - 34); punch(['HUAH!', 'RAAH!', 'GRR!'][Math.floor(hash(ty) * 3)], x, y, 26 * sz, '#FF5A70', Math.min(1, a * 8), { alpha: 1 - a / 0.45 }); } }
     }
     if (i === 1) {
       const S = egoState(t), heads = [0, 1, 2].map((j) => rig(BGL_T, BULLY, crowdPose(j, t, crowdLaugh(t))).head);
-      haTexts(cam, heads.map((h, j) => ({ head: h, k: crowdLaugh, ph: j * 0.19 })), t);
-      const ok = ramp(t, E_QUIT - 0.1, E_QUIT + 0.1) * (1 - ramp(t, E_QUIT + 0.7, E_QUIT + 1.0));
-      if (ok > 0) { const [x, y] = camXY(cam, S.R.head[0], S.R.head[1] - 56); punch('QUIT', x, y, 40 * sz, '#FF2A4A', ok, { rot: -0.08, glow: RED }); }
     }
     if (i === 2) {
-      const sp = win(t, 13.6, 16.8, 0.5);
+      const sp = win(t, 14.4, 17.6, 0.5);
       if (sp > 0.02) {
-        ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = `rgba(57,255,136,${0.16 * sp})`; ctx.lineWidth = 2; ctx.beginPath();
+        ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = `rgba(142,235,255,${0.16 * sp})`; ctx.lineWidth = 2; ctx.beginPath();
         for (let k = 0; k < 18; k++) { const y = v.y + 80 + hash(k * 2.7) * (v.h - 110), x = v.x + v.w - ((hash(k * 5.1) + t * (1.4 + hash(k))) % 1) * (v.w + 300), l = 60 + 140 * hash(k * 9.1); ctx.moveTo(x, y); ctx.lineTo(x + l, y); }
         ctx.stroke(); ctx.restore();
       }
-      const wk = ramp(t, T_WIN + 0.05, T_WIN + 0.25);
-      if (wk > 0) { const yy = v.y + v.h * 0.3; punch('WIN', v.x + v.w / 2, yy, 120, GREEN, wk, { from: 2.2, core: '#E4FFEF', glow: GREEN, sp: '4px' });
-        txt('100m • UNBROKEN', v.x + v.w / 2, yy + 84, '700 32px Outfit', rgba('#FFFFFF', 0.92 * ramp(t, T_WIN + 0.3, T_WIN + 0.6)), '3px'); }
+      drawTunnel(v, t, 0.92 * win(t, CU2[0], CU2[1], 0.12), 1.15);
+      drawGodRay(v, t, ramp(t, T_WIN - 0.15, T_WIN + 0.7) * (1 - ramp(t, EP.END - 0.4, EP.END)));
     }
   },
   audio() {
+    // foley only: rope creak, strain, breathing, mud, thunder, heartbeat. No music, drone, riser or stings.
     const ev = [], add = (t, k, pan, g, ex) => ev.push(Object.assign({ t, k, pan, g }, ex || {}));
     const smp = (t, name, pan, g, ex) => add(t, 'smp', pan, g, Object.assign({ name }, ex || {}));
-    add(0, 'bed', 0, 1, { end: SC.DUR - 0.2, keys: [[0, 0.1], [SNAP - 0.1, 0.14], [SNAP, 0.04], [9, 0.09], [T_RAIN, 0.11], [T_SLIPP, 0.14], [T_WIN - 0.05, 0.17], [T_WIN, 0.05], [EP.END, 0.15]], tens: [[T_SLIPP, T_WIN]], endT: EP.END });
-    add(0, 'sub', 0, 1.0); smp(0.05, 'truck_horn', 0, 0.7, { dur: 1.6 }); smp(0.0, 'rock_rumble', 0, 0.45, { dur: 3 });
+    smp(0.0, 'rock_rumble', 0, 0.4, { dur: 3 });
     for (let s = 0.2; s < T_WIN; s += 3.9) smp(s, 'truck_roll', 0, 0.3, { dur: 4 });
     // AGGRESSION
-    AGG_Y.forEach((ty, k) => { add(ty, 'yank', -0.2, 0.85); add(ty + 0.04, 'creak', -0.2, 0.45 + 0.4 * ramp(ty, 2, SNAP), { dur: 0.32 }); if (k % 3 === 1) smp(ty - 0.02, 'strain', -0.2, 0.38, { dur: 0.7 }); });
-    smp(SNAP - 0.02, 'rope_snap', -0.2, 1.0); add(SNAP, 'sub', -0.2, 0.9); add(SNAP, 'whoomp', -0.2, 0.7); smp(SNAP + 0.03, 'scream_a', -0.2, 0.55, { dur: 0.6 });
-    add(SNAP + 0.5, 'thud', -0.2, 1.0); add(SNAP + 0.52, 'puff', -0.2, 0.8); smp(SNAP + 0.52, 'bonk', -0.2, 0.5);
-    // EGO: the laugh plays exactly once
-    smp(1.8, 'laugh_group', 0.2, 0.6, { dur: 3.2 });
+    AGG_Y.forEach((ty, k) => { add(ty, 'yank', -0.2, 0.85); add(ty + 0.04, 'creak', -0.2, 0.5 + 0.4 * ramp(ty, 2, SNAP), { dur: 0.32 }); if (k % 3 === 1) smp(ty - 0.02, 'strain', -0.2, 0.38, { dur: 0.7 }); });
+    for (let s = 0.5; s < SNAP; s += 1.7) smp(s, 'panting', -0.2, 0.25, { dur: 1.5 });
+    smp(SNAP - 0.02, 'rope_snap', -0.2, 1.0); add(SNAP, 'sub', -0.2, 0.9); add(SNAP + 0.04, 'puff', -0.2, 0.5);
+    add(SNAP + 0.5, 'thud', -0.2, 1.0); add(SNAP + 0.52, 'puff', -0.2, 0.8);
+    // EGO
+    smp(1.9, 'laugh_group', 0.2, 0.35, { dur: 3.2 });
     add(E_JAM, 'thud', 0.2, 0.7); add(E_JAM, 'clank', 0.2, 0.5);
-    [8.0, 9.1, 10.2].forEach((s) => { smp(s, 'strain', 0.2, 0.45, { dur: 0.6 }); add(s + 0.3, 'yank', 0.2, 0.6); });
-    add(E_THROW + 0.1, 'thud', 0.2, 0.6); add(E_QUIT, 'sub', 0.2, 0.6);
+    E_TUG.forEach((s) => { smp(s, 'strain', 0.2, 0.45, { dur: 0.6 }); add(s + 0.3, 'yank', 0.2, 0.6); });
+    add(E_THROW + 0.1, 'thud', 0.2, 0.6);
     for (let s = E_LEAVE + 0.15; s < E_LEAVE + 1.1; s += 0.4) add(s, 'step', 0.2, 0.35);
-    // PATIENCE: a footstep per contact, rain + thunder at 13.5, heartbeat in the grind
-    { let n0 = null; for (let s = 0.4; s < T_WIN; s += 1 / 240) { const x = patX(s), n = Math.floor((x / 18 - Math.PI / 2) / Math.PI); if (n0 !== null && n !== n0 && !(s > T_SLIPP - 0.2 && s < T_CLAW)) add(s, 'step', 0.1, 0.38 + 0.2 * ramp(s, 13, 20)); n0 = n; } }
-    smp(T_RAIN, 'crack', 0, 0.9, { dur: 1.2 }); add(T_RAIN, 'sub', 0, 1.0); add(T_RAIN + 0.05, 'whoomp', 0, 0.8); smp(T_RAIN + 0.1, 'rock_rumble', 0, 0.8, { dur: 3 });
-    for (let s = T_RAIN - 0.1; s < EP.END + 1; s += 5.7) smp(s, 'rain', 0, 0.55, { dur: 6 });
-    smp(19.6, 'crack', 0, 0.6, { dur: 1.0 }); add(19.6, 'sub', 0, 0.7);
-    add(T_SLIPP + 0.05, 'thud', 0.1, 1.0); add(T_SLIPP + 0.06, 'puff', 0.1, 1.0); smp(T_SLIPP + 0.06, 'bonk', 0.1, 0.4); smp(T_SLIPP + 0.3, 'strain', 0.1, 0.6, { dur: 1.2 }); smp(T_SLIPP + 0.7, 'wheeze', 0.1, 0.5, { dur: 1.5 });
-    for (let s = T_SLIPP + 0.2; s < T_WIN; s += 0.4) add(s, 'heart', 0, 0.9);
-    smp(T_CLAW - 0.1, 'scream_e', 0.1, 0.5, { dur: 0.8 }); add(T_CLAW, 'riser', 0, 0.6, { dur: T_WIN - T_CLAW });
-    add(T_WIN, 'lock', 0, 1.0, { tone: 'gold' }); smp(T_WIN, 'victory_hit', 0, 0.9); add(T_WIN + 0.03, 'whoomp', 0, 0.8); add(T_WIN, 'sub', 0, 0.8);
-    add(EP.END, 'whoomp', 0, 0.9); add(EP.END, 'sub', 0, 0.8); add(EP.END + 0.05, 'shimmer', 0, 0.6);
-    [0, 1, 2].forEach((j) => add(EP.END + 0.12 + 0.32 * j, 'tick', 0, 0.5));
+    // PATIENCE
+    { let n0 = null; for (let s = 0.4; s < T_WIN; s += 1 / 240) { const x = patX(s), n = Math.floor((x / 18 - Math.PI / 2) / Math.PI); if (n0 !== null && n !== n0 && !(s > T_SLIPP - 0.2 && s < T_CLAW)) add(s, 'step', 0.1, 0.4 + 0.25 * ramp(s, 13, 20)); n0 = n; } }
+    for (let s = 3; s < T_WIN; s += 2.6) smp(s, s > 14.5 ? 'wheeze' : 'panting', 0.1, 0.22 + 0.25 * ramp(s, 12, 19), { dur: 1.8 });
+    for (let s = 14.4; s < T_WIN; s += 0.9) smp(s, 'creak', 0.1, 0.4, { dur: 0.5 });
+    smp(T_RAIN, 'crack', 0, 0.95, { dur: 1.2 }); add(T_RAIN, 'sub', 0, 1.0); smp(T_RAIN + 0.1, 'rock_rumble', 0, 0.6, { dur: 3 });
+    for (let s = T_RAIN - 0.1; s < EP.END + 1; s += 5.7) smp(s, 'rain', 0, 0.6, { dur: 6 });
+    smp(19.6, 'crack', 0, 0.7, { dur: 1.0 }); add(19.6, 'sub', 0, 0.8);
+    for (let s = CU1[0]; s < CU1[1]; s += 0.45) smp(s, 'strain', 0.1, 0.35, { dur: 0.5 });
+    add(T_SLIPP + 0.05, 'thud', 0.1, 1.0); add(T_SLIPP + 0.06, 'puff', 0.1, 1.0); smp(T_SLIPP + 0.3, 'strain', 0.1, 0.7, { dur: 1.2 }); smp(T_SLIPP + 0.7, 'wheeze', 0.1, 0.6, { dur: 1.5 });
+    for (let s = CU1[0]; s < T_WIN; s += 0.5) add(s, 'heart', 0, 0.8 + 0.2 * ramp(s, T_SLIPP, T_CLAW));
+    for (let s = T_SLIPP + 0.2; s < T_WIN; s += 1 / 3) add(s, 'heart', 0, 0.9);
+    smp(T_CLAW, 'strain', 0.1, 0.8, { dur: 1.2 }); smp(T_CLAW + 0.6, 'rock_rumble', 0.1, 0.5, { dur: 2 });
+    smp(T_WIN, 'wheeze', 0, 0.6, { dur: 1.6 }); add(T_WIN, 'sub', 0, 0.6);
     return ev;
   },
 };

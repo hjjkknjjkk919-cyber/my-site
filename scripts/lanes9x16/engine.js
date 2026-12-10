@@ -89,6 +89,8 @@ function drawLane(i, t) {
   SC.drawWorld(i, t, cam, v);
   ctx.restore();
   if (SC.drawScreen) SC.drawScreen(i, t, cam, v);
+  if (SC.GRAIN) { const fr = Math.round(t * FPS); ctx.fillStyle = 'rgba(255,255,255,0.07)'; for (let k = 0; k < 160; k++) ctx.fillRect(v.x + hash(k * 3.7 + fr * 17.3) * v.w, v.y + hash(k * 5.9 + fr * 11.1) * v.h, 1.4, 1.4);
+    ctx.fillStyle = 'rgba(0,0,0,0.12)'; for (let k = 0; k < 160; k++) ctx.fillRect(v.x + hash(k * 7.1 + fr * 13.7) * v.w, v.y + hash(k * 2.3 + fr * 19.9) * v.h, 1.6, 1.6); }
   vignette(v);
   const fl = SC.flash ? SC.flash(i, t) : null;
   if (fl && fl[1] > 0.005) { ctx.fillStyle = rgba(fl[0], fl[1]); ctx.fillRect(v.x, v.y, v.w, v.h); }
@@ -122,6 +124,13 @@ function drawFrame(t) {
   drawTitle(t, 1 - fs[top]);
   for (const i of [0, 1, 2].filter((k) => k !== top).concat([top])) if (i === top || fs[top] < 0.999) drawLane(i, t);
   if (SC.drawTop) SC.drawTop(t);
+  for (const [a0, a1, s] of (SC.CAPTIONS || [])) { // clean spaced-out caption at the emotional beat
+    const k = sine(ramp(t, a0, a0 + 0.4)) * (1 - sine(ramp(t, a1 - 0.4, a1)));
+    if (k <= 0.01) continue;
+    ctx.save(); ctx.globalAlpha = k; ctx.font = '700 36px Outfit'; ctx.letterSpacing = '10px'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.shadowColor = 'rgba(0,0,0,0.9)'; ctx.shadowBlur = 14; ctx.fillStyle = 'rgba(0,0,0,0.9)'; ctx.fillText(s, W / 2 + 5, 1418 + 2);
+    ctx.shadowBlur = 0; ctx.fillStyle = '#F2F4F8'; ctx.fillText(s, W / 2 + 5, 1418); ctx.letterSpacing = '0px'; ctx.restore();
+  }
   if (t >= END_T) {
     const a = eout(ramp(t, END_T, END_T + 0.35));
     ctx.fillStyle = `rgba(0,0,0,${(SC.END_DIM === undefined ? 0.82 : SC.END_DIM) * a})`; ctx.fillRect(0, 0, W, H);
@@ -140,8 +149,10 @@ function drawFrame(t) {
 // ------------------------------------------------------------------ public API
 window.renderAtTime = (t) => {
   const f = clamp(Math.round(t * FPS), 0, NF - 1);
-  CUR_T = f * DT;
-  drawFrame(f * DT);
+  let ff = f; // hit-stop: the whole frame freezes for 4 frames on a heavy impact
+  for (const h of (SC.HIT || [])) { const hf = Math.round(h * FPS); if (f >= hf && f < hf + 4) ff = hf; }
+  CUR_T = ff * DT;
+  drawFrame(ff * DT);
   return f;
 };
 window.rigStats = () => ({ ...STATS });

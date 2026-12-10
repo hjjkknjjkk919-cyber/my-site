@@ -1,6 +1,8 @@
 /* BOULDER EPIC — "WHO GETS IT TO THE TOP?" (24 s): AGGRESSION's boulder rolls back over him (lane 1 out), EGO quits at a pebble (lane 2 out),
    PATIENCE alone grinds the boulder up the steepest wall to the summit. No helper. Scene object SC is read by engine.js. */
 'use strict';
+const EP = { ORD: [0, 1], F1: 6.35, C1: [6.55, 7.4], F2: 12.2, C2: [12.5, 13.3], END: 23.6, WIN: 22.4 };
+const ICE = '#8EEBFF', SLOW = 0.45;
 const kfv = (keys, t) => {
   if (t <= keys[0][0]) return keys[0][1];
   for (let i = 1; i < keys.length; i++) if (t < keys[i][0]) return lerp(keys[i - 1][1], keys[i][1], (t - keys[i - 1][0]) / (keys[i][0] - keys[i - 1][0]));
@@ -21,32 +23,46 @@ const WA = bxOf(70), WB = bxOf(86), WK = 0.32, EA = 470, EB = 640, EK = 0.9;
 const terH = (x) => baseH(x) + WK * wallI(x, WA, WB), terD = (x) => baseD(x) + WK * wallD(x, WA, WB);
 const terEH = (x) => baseH(x) + EK * wallI(x, EA, EB), terED = (x) => baseD(x) + EK * wallD(x, EA, EB); // EGO's lane: a steep wall right behind his pebble
 const TER = [{ h: terH, d: terD }, { h: terEH, d: terED }, { h: terH, d: terD }];
-const LL = [0, 1, 2].map((i) => ({ i, C: [CH_AGG, CH_EGO, CH_PAT][i], x: 0, color: [RED, GOLD, GREEN][i] }));
+const LL = [0, 1, 2].map((i) => ({ i, C: [CH_AGG, CH_EGO, CH_PAT][i], x: 0, color: [RED, GOLD, ICE][i] }));
 const bcenT = (ter, bx, r = R_B) => { const a = Math.atan(ter.d(bx)); return [bx - r * Math.sin(a), FLOOR - ter.h(bx) - r * Math.cos(a)]; };
 const bcen = (bx, r = R_B) => bcenT(TER[0], bx, r);
 
 // ------------------------------------------------------------------ timeline
-const T_RAIN = 13.8, T_TOP = EP.WIN, T_WIN = T_TOP + 0.05, T_BOOM = 22.8;
+const T_RAIN = 13.3, T_TOP = EP.WIN, T_WIN = T_TOP + 0.05, T_BOOM = 23.2;
+// gritty surges: the load moves in lunges, then micro-slips back a few pixels before the next one (t_eff < t on the slip)
+const surge = (t, per, dur, t0 = 0) => { const u = Math.max(0, t - t0), k = Math.floor(u / per), f = (u - k * per) / per; return t0 + k * per + per * sine(clamp(f / dur, 0, 1)); };
+const slipBack = (t, per, amp, t0 = 0) => { const u = Math.max(0, t - t0), f = (u / per) % 1; return -amp * Math.sin(Math.PI * clamp((f - 0.76) / 0.24, 0, 1)); };
 // AGGRESSION: charges (0 -> 46 %), foot slides at 6.0, the boulder rolls back DOWNHILL over him, SPLAT
-const A_SLIP = 6.0, A_HIT = 6.38, A_K = [[0, 0], [1.5, 9], [3, 21], [4.5, 34], [A_SLIP, 46]];
-const ROLL = (() => { const out = [], dt = 1 / 600; let x = bxOf(46), v = 0; for (let t = A_SLIP; t <= 12; t += dt) { const a = x > XB0 + 20 ? -1700 * terD(x) : (v < 0 ? 1500 : 0); v += a * dt; if (x <= XB0 + 20 && v > 0) v = 0; x += v * dt; out.push(x); } return out; })();
-const aggBX = (t) => (t < A_SLIP ? bxOf(kfv(A_K, t)) : ROLL[clamp(Math.round((t - A_SLIP) * 600), 0, ROLL.length - 1)]);
-const A_PUSHX = bxOf(46) - R_B - 46; // where he stands while pushing at 46 %
+const A_SLIP = 6.0, A_HIT = EP.F1, A_K = [[0, 0], [1.5, 10], [3, 22], [4.5, 36], [A_SLIP, 48]];
+const ROLL = (() => { const out = [], dt = 1 / 600; let x = bxOf(48), v = 0; for (let t = A_SLIP; t <= 12; t += dt) { const a = x > XB0 + 20 ? -1700 * terD(x) : (v < 0 ? 1500 : 0); v += a * dt; if (x <= XB0 + 20 && v > 0) v = 0; x += v * dt; out.push(x); } return out; })();
+const aggBX = (t) => (t < A_SLIP ? bxOf(kfv(A_K, surge(t, 0.7, 0.62, 0.2))) + slipBack(t, 0.7, 4, 0.2) : ROLL[clamp(Math.round((t - A_SLIP) * 600), 0, ROLL.length - 1)]);
+const A_PUSHX = bxOf(48) - R_B - 46; // where he stands while pushing at 48 %
 // EGO: pushes a pebble 0 -> 12 %, hits the wall, kicks the pebble (QUIT) and walks off
-const E_STOP = 11.0, E_KICK = 12.3, E_QUIT = EP.F2, E_LEAVE = 12.8, E_K = [[0, 0], [1.0, 1.2], [E_STOP, 12]];
+const E_STOP = 10.8, E_KICK = EP.F2, E_QUIT = EP.F2, E_LEAVE = 12.55, E_K = [[0, 0], [1.0, 1.2], [E_STOP, 12]];
 const egoP = (t) => kfv(E_K, Math.min(t, E_STOP)), pebX0 = (t) => BX0 + egoP(t) * 12;
 // PATIENCE: 0 -> 100 %, the steep wall at 78 % (kneels, trembles, slips back 2.5 %), roars up at 18.0, summit at 22.2
-const T_WALL = 16.6, T_ROAR = 18.0;
-const PAT_K = [[0, 0], [6.5, 24], [13.9, 50], [16.3, 77], [T_WALL, 78], [17.2, 75.5], [T_ROAR, 75.8], [20, 90], [T_TOP, 100]];
-const patBX = (t) => (t <= T_TOP ? bxOf(kfv(PAT_K, t)) : XS + 240 * (t - T_TOP) + 0.5 * 1500 * Math.pow(t - T_TOP, 2));
-const patPct = (t) => kfv(PAT_K, Math.min(t, T_TOP));
+const T_WALL = 17.5, T_ROAR = 19.0;
+const PAT_K = [[0, 0], [6.5, 24], [13.3, 48], [17.0, 76], [T_WALL, 78], [18.2, 75.5], [T_ROAR, 75.8], [T_TOP, 100]];
+const patKey = (t) => { const tt = Math.min(t, T_TOP); return kfv(PAT_K, lerp(surge(tt, 0.9, 0.66, 0.6), tt, ramp(tt, T_TOP - 2.2, T_TOP - 0.6))); };
+const patBX = (t) => { if (t <= T_TOP) return bxOf(patKey(t)) + slipBack(t, 0.9, 2 + 5 * Math.max(0, terD(bxOf(patKey(t))) - 0.3), 0.6); const u = (t - T_TOP) * SLOW; return XS + 240 * u + 0.5 * 1500 * u * u; };
+const patPct = (t) => patKey(t);
 const THUNDER = [T_RAIN, 19.6];
 const RAIN = (t) => sine(ramp(t, T_RAIN, T_RAIN + 1.2));
-const mudK = (i, t) => clamp([0.1 + 0.55 * ramp(t, A_HIT, A_HIT + 0.3), 0.08 + 0.4 * ramp(t, E_KICK, E_KICK + 0.5), 0.07 + 0.12 * ramp(t, 4, 13.9) + 0.4 * ramp(t, T_WALL, T_WALL + 0.8) + 0.25 * ramp(t, 19, 22)][i], 0, 1);
-const bloodK = (i, t) => [0, 0, 0.35 * ramp(t, 14, T_WALL) + 0.6 * ramp(t, T_WALL, T_WALL + 0.7)][i];
+const mudK = (i, t) => clamp([0.12 + 0.6 * ramp(t, A_HIT, A_HIT + 0.3), 0.1 + 0.45 * ramp(t, 3, 10) + 0.2 * ramp(t, E_KICK, E_KICK + 0.5), 0.08 + 0.2 * ramp(t, 3, 13) + 0.4 * ramp(t, T_WALL, T_WALL + 0.8) + 0.25 * ramp(t, 19, 22)][i], 0, 1);
+const bloodK = (i, t) => [0, 0, 0.3 * ramp(t, 14, 15.6) + 0.35 * ramp(t, 15.6, T_WALL) + 0.35 * ramp(t, T_WALL, T_WALL + 0.7)][i];
+const CU1 = [15.6, 17.1], CU2 = [17.6, 19.4]; // hard-cut close-ups on the hero lane: gripping hands, then the knee collapse
+// permanent scars on the ground (mud gouges / skid marks)
+const SCARS = [[], [], []];
+{ SCARS[0].push({ x: A_PUSHX + 10, len: 120, dir: -1, t0: A_SLIP + 0.1, seed: 1, n: 3 }, { x: bxOf(48) - 20, len: 340, dir: -1, t0: A_SLIP + 0.1, seed: 2, n: 2 });
+  SCARS[1].push({ x: pebX0(E_KICK) - 30, len: 46, dir: 1, t0: E_KICK, seed: 3, n: 2 });
+  for (let n = 0; n < 40; n++) { const tt = 0.6 + 0.9 * n + 0.82; if (tt > T_TOP) break; SCARS[2].push({ x: bxOf(kfv(PAT_K, surge(tt, 0.9, 0.66, 0.6))) - R_B - 96, len: 16, dir: -1, t0: tt, seed: 10 + n, n: 2 }); }
+  SCARS[2].push({ x: bxOf(78) - R_B - 90, len: 80, dir: -1, t0: T_WALL, seed: 4, n: 3 }, { x: bxOf(75.8) - R_B - 80, len: 60, dir: 1, t0: T_ROAR, seed: 5, n: 3 }); }
+// blood smears on the boulder face: local angles, one more every ~1.2 s once his palms are raw
+const SMEAR_T = [15.4, 16.5, 17.5, 18.3, 19.4, 20.5, 21.5];
+const smearsAt = (t) => SMEAR_T.filter((tt) => t >= tt).map((tt, n) => ({ a: Math.PI + 0.12 + 0.45 * hash(n * 4.1) - patBX(tt) / R_B, l: 12 + 12 * hash(n * 2.7), al: Math.min(1, 0.5 + 0.2 * n) }));
 
 const ROCK_V = Array.from({ length: 15 }, (_, j) => 1 + 0.09 * (hash(j * 7.7) - 0.5) * 2 - (j % 4 === 0 ? 0.05 : 0));
-function drawBoulder(c, r, rot, col, glowA, t, crack = 0) {
+function drawBoulder(c, r, rot, col, glowA, t, crack = 0, smears = null) {
   ctx.save(); ctx.translate(c[0], c[1]); ctx.rotate(rot); ctx.lineJoin = 'round';
   const n = ROCK_V.length;
   ctx.beginPath(); for (let j = 0; j < n; j++) { const a = j / n * Math.PI * 2, rr = r * ROCK_V[j]; ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); } ctx.closePath();
@@ -59,6 +75,7 @@ function drawBoulder(c, r, rot, col, glowA, t, crack = 0) {
   ctx.moveTo(r * 0.1, -r * 0.55); ctx.lineTo(r * 0.25, -r * 0.2); ctx.moveTo(-r * 0.2, r * 0.5); ctx.lineTo(r * 0.05, r * 0.35);
   ctx.stroke();
   ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.ellipse(r * 0.3, r * 0.35, r * 0.18, r * 0.1, 0.5, 0, Math.PI * 2); ctx.fill();
+  if (smears) for (const m of smears) { ctx.strokeStyle = rgba('#7A0A10', 0.8 * m.al); ctx.lineWidth = 3.2; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(Math.cos(m.a) * r * 0.97, Math.sin(m.a) * r * 0.97); ctx.quadraticCurveTo(Math.cos(m.a + 0.12) * r * 0.86, Math.sin(m.a + 0.12) * r * 0.86, Math.cos(m.a + 0.05) * (r * 0.97 - m.l), Math.sin(m.a + 0.05) * (r * 0.97 - m.l)); ctx.stroke(); ctx.strokeStyle = rgba('#B3121B', 0.5 * m.al); ctx.lineWidth = 1.4; ctx.stroke(); }
   if (crack > 0) { ctx.strokeStyle = rgba('#FFFFFF', 0.5 * crack); ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(-r * 0.9, -r * 0.05); ctx.lineTo(-r * 0.55, r * 0.05); ctx.lineTo(-r * 0.4, -r * 0.12); ctx.lineTo(-r * 0.15, 0); ctx.stroke(); }
   ctx.restore();
 }
@@ -211,20 +228,22 @@ function patState(t) {
     const kn = win(t, T_WALL - 0.15, T_ROAR + 0.6, 0.3), up = sine(ramp(t, T_ROAR, T_ROAR + 0.6)), tr = Math.sin(t * 44) * (1 - up);
     if (kn > 0) { // the wall: one knee down, palms clamped on the rock, legs trembling
       const k = sine(ramp(t, T_WALL - 0.1, T_WALL + 0.3)) * (1 - up);
-      P.d = lerp(P.d, 1, k); P.lean = lerp(P.lean, 0.8, k); P.eyes = 'scream'; P.mouth = lerp(0.12, 0.6, k); P.walk = false; P.walkW = 0;
+      P.d = lerp(P.d, 1, k); P.lean = lerp(P.lean, 0.8, k); P.eyes = 'slit'; P.mouth = lerp(0.12, 0.3, k); P.walk = false; P.walkW = 0;
       P.feet = [[-6, 5, -30 + 1.4 * tr * k], [6, 5, 10 - 1.4 * tr * k]]; slopeFeet(P, C, terD(bx));
       P.shrug += 2.2 * Math.abs(Math.sin(t * 7)) * k; P.roll = 0.04 * tr * k; reach = lerp(46, 40, k);
     }
     if (t > T_ROAR) { P.eyes = 'scream'; P.mouth = lerp(1, 0.55, ramp(t, T_ROAR + 0.4, T_ROAR + 1.2)); P.lean += 0.12 * up; P.d = lerp(P.d, 0.42, up); }
     if (t > 20.5) { P.eyes = 'angry'; P.mouth = 0.55 + 0.3 * Math.abs(Math.sin(t * 6)); }
+    { const trm = ramp(t, 16.2, 17.4) * (1 - up) * (t > T_ROAR ? 0.4 : 1); P.roll = (P.roll || 0) + 0.016 * Math.sin(t * 53) * trm; P.shrug += 0.9 * Math.abs(Math.sin(t * 39)) * trm; reach -= 1.2 * Math.abs(Math.sin(t * 47)) * trm; }
     const R = pushPose(L, P, bx, reach);
     return { P, R, x: P.x, bx, grip: [true, true], pulse: pulse * run };
   }
   // the boulder goes over the top: one stumbling step forward, straightens, fist up
-  const k = sine(ramp(t, T_TOP, T_TOP + 0.5)), x = lerp(bxOf(100) - R_B - 70, XS - 36, eout(ramp(t, T_TOP, T_TOP + 0.6)));
-  const P2 = standBase(L, x, x * 1.2, win(t, T_TOP, T_TOP + 0.6, 0.15));
+  const ts = T_TOP + (t - T_TOP) * SLOW;
+  const k = sine(ramp(ts, T_TOP, T_TOP + 0.5)), x = lerp(bxOf(100) - R_B - 70, XS - 36, eout(ramp(ts, T_TOP, T_TOP + 0.6)));
+  const P2 = standBase(L, x, x * 1.2, win(ts, T_TOP, T_TOP + 0.6, 0.15));
   P2.lean = lerp(0.6, 0.05, k); P2.d = lerp(0.3, 0.05, k); P2.eyes = 'wide'; P2.mouth = 0.5; P2.headPitch = 0.35 * k;
-  const w = sine(ramp(t, T_WIN, T_WIN + 0.4));
+  const w = sine(ramp(ts, T_WIN, T_WIN + 0.4));
   if (t > T_WIN) { P2.handAlt = [hangOff(C, -1), arcLerp(hangOff(C, 1), [6, 56, 10], w)]; P2.eyes = 'slit'; P2.mouth = 0.35; P2.headPitch = lerp(0.35, -0.15, w); P2.headYaw = -0.7 * w; }
   return { P: P2, R: rig(L, C, P2), x: P2.x, bx, grip: [false, false], pulse: 0 };
 }
@@ -254,7 +273,6 @@ const BURSTS = [[], [], []];
   mud(2, T_WALL, bxOf(78) - R_B - 110, g(bxOf(78) - R_B - 110), 40, 93, 430);
   mud(2, T_ROAR, bxOf(75.8) - R_B - 100, g(bxOf(75.8) - R_B - 100), 26, 94, 300);
   BURSTS[2].push({ t0: T_TOP, x: XS, y: g(XS), n: 40, kind: 'dust', sp: 280, life: 1.0, size: 14, seed: 74, g: 0, up: 40 });
-  BURSTS[2].push({ t0: T_TOP, x: XS - 40, y: g(XS) - 160, n: 80, kind: 'confetti', sp: 560, life: 2.2, size: 5, seed: 77, g: 520, up: 280, cols: [GREEN, '#FFFFFF', '#FFE45C', '#7FF8FF'] });
 }
 
 // ------------------------------------------------------------------ scene
@@ -263,16 +281,18 @@ const thunderK = (t) => THUNDER.reduce((m, T) => Math.max(m, t >= T && t < T + 0
 const pk = (t, a, b) => win(t, a, b, 0.25);
 const pop = (t, a, b) => ramp(t, a, a + 0.1) * (1 - ramp(t, b - 0.25, b));
 const SC = {
-  NAME: 'video_1_boulder_epic', DUR: 24.0, END_T: EP.END, END_DIM: 0.88, noStrike: true,
+  NAME: 'video_1_boulder_epic', DUR: 25.0, GRAIN: true, HIT: [A_HIT, E_KICK, T_WALL + 0.02],
+  CAPTIONS: [[6.9, 8.6, 'EMOTION BURNS OUT.'], [13.5, 15.1, 'COMFORT IS A TRAP.'], [17.85, 19.3, 'NO ONE IS COMING.'], [19.55, 21.2, 'PAIN IS TEMPORARY.'], [22.6, 23.5, 'DISCIPLINE NEVER FOLDS.']],
+  END_T: EP.END, END_DIM: 0.88, noStrike: true,
   LAYOUT: { x: 32, y: 260, w: 1016, h: 360, gap: 30, r: 12, hud: true, outer: true },
   RECTS: epicRects,
-  LANES: [{ name: 'AGGRESSION', color: RED }, { name: 'EGO', color: GOLD }, { name: 'PATIENCE', color: GREEN }],
+  LANES: [{ name: 'AGGRESSION', color: RED }, { name: 'EGO', color: GOLD }, { name: 'PATIENCE', color: ICE }],
   FS_WIN: [],
-  END: [['AGGRESSION CRASHES.', '#FFFFFF', 830, 56], ['EGO QUITS.', '#FFFFFF', 915, 56], ['DISCIPLINE CONQUERS.', GREEN, 1020, 70]],
-  STILLS: { 120: 'boulder_epic_02_three_lanes.png', 395: 'boulder_epic_06_splat.png', 780: 'boulder_epic_13_two_lanes.png', 1040: 'boulder_epic_17_wall_closeup.png', 1340: 'boulder_epic_22_summit.png' },
+  END: [['AGGRESSION CRASHES.', '#FFFFFF', 830, 56], ['EGO QUITS.', '#FFFFFF', 915, 56], ['DISCIPLINE CONQUERS.', ICE, 1020, 70]],
+  STILLS: { 120: 'boulder_epic_02_three_lanes.png', 384: 'boulder_epic_06_crush.png', 840: 'boulder_epic_14_hero.png', 980: 'boulder_epic_16_cu_hands.png', 1100: 'boulder_epic_18_cu_knee.png', 1350: 'boulder_epic_22_light.png' },
   progress(i, t) {
-    if (i === 0) { const p = pctOf(aggBX(t)); return { label: Math.floor(p) + '%', frac: p / 100, fail: ramp(t, A_HIT, A_HIT + 0.3), tag: 'CRUSHED' }; }
-    if (i === 1) { const p = egoP(t); return { label: Math.floor(p) + '%', frac: p / 100, fail: ramp(t, E_QUIT, E_QUIT + 0.3), tag: 'QUIT' }; }
+    if (i === 0) { const p = pctOf(aggBX(t)); return { label: Math.floor(p) + '%', frac: p / 100, fail: ramp(t, A_HIT, A_HIT + 0.3) }; }
+    if (i === 1) { const p = egoP(t); return { label: Math.floor(p) + '%', frac: p / 100, fail: ramp(t, E_QUIT, E_QUIT + 0.3) }; }
     const p = patPct(t);
     return { label: Math.floor(p) + '%', frac: p / 100, flash: t >= T_TOP ? Math.exp(-(t - T_TOP) * 2.5) : 0 };
   },
@@ -280,6 +300,8 @@ const SC = {
     const z0 = epZoom(i, t);
     if (i === 0) { const bx = aggBX(t), x = t < A_HIT ? bx - 40 : A_PUSHX + 20; return [z0 * (1 + 0.3 * pk(t, A_HIT - 0.4, A_HIT + 0.9)), x + 50, FLOOR - terH(x) - 80, 0.72]; }
     if (i === 1) { const x = Math.min(pebX0(t), 700) - 40; return [z0 * (1 + 0.12 * pk(t, E_KICK - 0.4, E_QUIT + 0.7)), x + 70, FLOOR - terEH(x) - 70, 0.72]; }
+    if (t >= CU1[0] && t < CU1[1]) { const h = patState(t).R.hand; return [4.3, (h[0][0] + h[1][0]) / 2 - 6, (h[0][1] + h[1][1]) / 2 - 4, 0.5]; }
+    if (t >= CU2[0] && t < CU2[1]) { const R2 = patState(t).R, kz = 1 + 0.06 * (t - CU2[0]); return [3.0 * kz, R2.head[0] - 22, (R2.head[1] + R2.kn[1][1]) / 2 - 6, 0.5]; }
     const bx = patBX(Math.min(t, T_TOP)), top = sine(ramp(t, T_TOP - 0.4, T_TOP + 0.8)), cl = Math.max(pk(t, T_WALL - 0.4, T_ROAR + 1.2), 0.9 * pk(t, 20.4, T_TOP + 0.3));
     const x = lerp(bx - 60, XS + 100, top);
     return [z0 * (1 + 0.3 * cl - 0.2 * top), x - 10, FLOOR - terH(Math.min(x, XS)) - 84 + 70 * top, 0.68];
@@ -294,7 +316,7 @@ const SC = {
   flash(i, t) {
     const th = thunderK(t);
     if (i === 0) return ['#FFFFFF', 0.24 * win(t, A_HIT, A_HIT + 0.14, 0.03)];
-    if (i === 2) return [th > 0 ? '#FFFFFF' : GREEN, th > 0 ? th : 0.18 * win(t, T_TOP, T_TOP + 0.3, 0.05)];
+    if (i === 2) return [th > 0 ? '#DFF8FF' : ICE, th > 0 ? th : 0.1 * win(t, T_TOP, T_TOP + 0.5, 0.1)];
     return ['#FFFFFF', th];
   },
   border: epBorder,
@@ -303,9 +325,10 @@ const SC = {
     let SR = null;
     const L = LL[i], col = L.color, ter = TER[i];
     const vis = drawBackdrop(cam, v, t, col, 0.8, i * 13 + 2);
+    drawDepth(cam, vis, col, t, i * 7 + 1, i === 2 ? 1 : 0.8);
     drawGround(vis, ter.h, col, 0.8, { seed: i + 3 });
-    drawMudBed(vis, col, i, ter.h); drawPuddles(vis, col, i * 5, ter.h, XB0);
-    if (i !== 1) { drawMarkers(vis); drawFlag(vis, i === 2 ? GREEN : col, t, i === 2 && t > T_TOP); }
+    drawMudBed(vis, col, i, ter.h); drawPuddles(vis, col, i * 5, ter.h, XB0); drawScars(SCARS[i], t, ter.h);
+    if (i !== 1) { drawMarkers(vis); drawFlag(vis, i === 2 ? ICE : col, t, i === 2 && t > T_TOP); }
     if (i === 0) {
       const S = aggState(t); SR = S.R;
       const c = bcen(S.bx);
@@ -318,7 +341,7 @@ const SC = {
       drawFigure(S.P, S.R, { grip: S.grip, shadowY: FLOOR - terH(S.x) });
       ctx.restore();
       if (boulderFront) drawBoulder(c, R_B, S.bx / R_B, RED, 0.55, t);
-      drawStars(S.R.head[0], S.R.head[1] - 22, t, 0.9 * win(t, A_HIT + 0.2, EP.C1[0] + 0.2, 0.2));
+      drawBreath(S.R, t, 1.6, S.mode === 'push' ? 0.5 : 0, 1);
     } else if (i === 1) {
       const S = egoState(t), k = crowdLaugh(t), pb = pebState(t); SR = S.R;
       for (let j = 0; j < 3; j++) { const P = crowdPose(j, t, k), R = rig(BGL, BULLY, P); drawBully(P, R, '#4A4A55', '#3A3A44'); }
@@ -327,12 +350,14 @@ const SC = {
       ctx.save(); ctx.translate(pc[0], pc[1] - pb.lift); ctx.rotate(pb.rot); ctx.fillStyle = '#26262E'; ctx.beginPath(); for (let j = 0; j < 7; j++) { const an = j / 7 * Math.PI * 2, rr = 9 * (0.85 + 0.3 * hash(j * 2.3)); ctx.lineTo(Math.cos(an) * rr, Math.sin(an) * rr); } ctx.closePath(); ctx.fill();
       glow(GOLD, 8, 0.8); ctx.strokeStyle = rgba(GOLD, 0.85); ctx.lineWidth = 1.4; ctx.stroke(); noGlow(); ctx.restore();
       drawFigure(S.P, S.R, { shadowY: FLOOR - terEH(S.x) });
+      drawBreath(S.R, t, 1.0, 0.4 * (t < E_LEAVE ? 1 : 0), 2);
     } else {
       const S = patState(t), bx = patBX(t), c = bcen(bx); SR = S.R;
-      drawPool(S.x, FLOOR - terH(S.x), GREEN, 0.9 + 0.8 * win(t, T_TOP, 24, 0.3));
+      drawPool(S.x, FLOOR - terH(S.x), ICE, 0.9 + 0.8 * win(t, T_TOP, 24, 0.3));
       const slipS = t > T_WALL && t < T_ROAR ? 0.012 * Math.sin(t * 40) : 0;
-      if (t < T_BOOM + 0.1) drawBoulder(c, R_B, bx / R_B + slipS, GREEN, 0.5 + 0.4 * win(t, T_ROAR, T_TOP, 0.3), t);
+      if (t < T_BOOM + 0.1) drawBoulder(c, R_B, bx / R_B + slipS, ICE, 0.5 + 0.4 * win(t, T_ROAR, T_TOP, 0.3), t, 0, smearsAt(t));
       drawFigure(S.P, S.R, { grip: S.grip, shadowY: FLOOR - terH(S.x) });
+      drawBreath(S.R, t, lerp(1.1, 2.6, ramp(t, 14, T_ROAR)), 0.55 + 0.4 * ramp(t, T_RAIN, 16), 3);
     }
     if (SR) drawStains(SR, mudK(i, t), bloodK(i, t), t, i);
     drawBursts(BURSTS[i], t);
@@ -344,55 +369,51 @@ const SC = {
     const sz = Math.min(1.5, v.h / 360);
     if (i === 0) {
       const S = aggState(t);
-      const sp = pop(t, A_HIT + 0.05, A_HIT + 1.2); if (sp > 0) punch('SPLAT!', v.x + v.w * 0.5, v.y + v.h * 0.3, 62 * sz, '#FF2A4A', sp, { rot: -0.1, core: '#FFFFFF', glow: RED });
-      if (t < A_SLIP) { const a = (t - 0.3) % 0.8; if (t > 0.3 && a < 0.45) { const [x, y] = camXY(cam, S.R.head[0] - 10, S.R.head[1] - 40); punch(['RAAH!', 'MOVE!', 'GRR!'][Math.floor((t - 0.3) / 0.8) % 3], x, y, 26 * sz, '#FF5A70', Math.min(1, a * 8), { alpha: 1 - a / 0.45 }); } }
     }
     if (i === 1) {
       const heads = [0, 1, 2].map((j) => rig(BGL, BULLY, crowdPose(j, t, crowdLaugh(t))).head);
-      haTexts(cam, heads.map((h, j) => ({ head: h, k: crowdLaugh, ph: j * 0.19 })), t);
-      const S = egoState(t), qk = pop(t, E_QUIT, E_QUIT + 1.0); if (qk > 0) { const [x, y] = camXY(cam, S.R.head[0], S.R.head[1] - 56); punch('QUIT', x, y, 40 * sz, '#FF2A4A', qk, { rot: -0.08, glow: RED }); }
     }
     if (i === 2) {
       const sp = win(t, 7, T_WALL - 0.4, 0.6);
       if (sp > 0.02) {
-        ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = `rgba(57,255,136,${0.14 * sp})`; ctx.lineWidth = 2; ctx.beginPath();
+        ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = `rgba(142,235,255,${0.14 * sp})`; ctx.lineWidth = 2; ctx.beginPath();
         for (let k = 0; k < 16; k++) { const y = v.y + 80 + hash(k * 2.7) * (v.h - 110), x = v.x + v.w - ((hash(k * 5.1) + t * (1.2 + hash(k))) % 1) * (v.w + 300), l = 60 + 140 * hash(k * 9.1); ctx.moveTo(x, y); ctx.lineTo(x + l, y); }
         ctx.stroke(); ctx.restore();
       }
-      const wk = ramp(t, T_WIN, T_WIN + 0.2);
-      if (wk > 0) { const yy = v.y + v.h * 0.28; punch('WIN', v.x + v.w / 2, yy, 120, GREEN, wk, { from: 2.2, core: '#E4FFEF', glow: GREEN, sp: '4px' });
-        txt('100% • EARNED', v.x + v.w / 2, yy + 84, '700 32px Outfit', rgba('#FFFFFF', 0.92 * ramp(t, T_WIN + 0.25, T_WIN + 0.5)), '3px'); }
+      drawTunnel(v, t, 0.92 * win(t, CU2[0], CU2[1], 0.12), 1.15);
+      drawGodRay(v, t, ramp(t, T_TOP - 0.15, T_TOP + 0.7) * (1 - ramp(t, EP.END - 0.4, EP.END)));
     }
   },
   audio() {
+    // foley only: stone grinding, breathing, mud, thunder, heartbeat. No music, drone, riser or stings.
     const ev = [], add = (t, k, pan, g, ex) => ev.push(Object.assign({ t, k, pan, g }, ex || {}));
     const smp = (t, name, pan, g, ex) => add(t, 'smp', pan, g, Object.assign({ name }, ex || {}));
-    add(0, 'bed', 0, 1, { end: SC.DUR - 0.2, keys: [[0, 0.1], [A_SLIP, 0.13], [A_HIT, 0.04], [9, 0.09], [T_RAIN, 0.11], [T_WALL, 0.14], [T_TOP - 0.05, 0.17], [T_TOP, 0.05], [EP.END, 0.15]], tens: [[T_WALL, T_TOP]], endT: EP.END });
-    add(0, 'sub', 0, 1.0); smp(0, 'rock_rumble', -0.2, 0.7, { dur: 3 }); smp(0.1, 'strain', -0.2, 0.5, { dur: 1.2 });
-    for (let s = 0.6; s < A_SLIP; s += 2.6) smp(s, 'rock_rumble', -0.2, 0.4, { dur: 2.8 });
     // AGGRESSION
-    for (let s = 0.3; s < A_SLIP; s += 0.31) add(s, 'step', -0.3, 0.38);
-    for (let s = 0.9; s < A_SLIP; s += 1.5) add(s, 'creak', -0.3, 0.5, { dur: 0.4 });
-    smp(A_SLIP + 0.05, 'scream_a', -0.3, 0.5, { dur: 0.7 }); smp(A_SLIP + 0.12, 'rock_rumble', -0.3, 0.9, { dur: 1.6 });
-    add(A_HIT, 'slam', -0.3, 1.0); add(A_HIT, 'sub', -0.3, 0.9); add(A_HIT + 0.02, 'puff', -0.3, 0.9); smp(A_HIT, 'bonk', -0.3, 0.6); smp(A_HIT + 0.1, 'rock_crash', -0.3, 0.55, { dur: 1.4 });
-    // EGO: the laugh plays exactly once
-    smp(1.8, 'laugh_group', 0.3, 0.6, { dur: 3.2 });
-    for (let s = 0.6; s < E_STOP; s += 0.9) add(s, 'step', 0.3, 0.25);
-    smp(E_KICK, 'kick_hit', 0.3, 0.7); add(E_KICK + 0.05, 'whoomp', 0.3, 0.4); add(E_QUIT, 'sub', 0.3, 0.6); add(E_KICK + 0.9, 'tick', 0.3, 0.4);
-    for (let s = E_LEAVE + 0.15; s < E_LEAVE + 1.1; s += 0.4) add(s, 'step', 0.3, 0.35);
+    smp(0, 'rock_rumble', -0.2, 0.7, { dur: 3 });
+    for (let s = 0.6; s < A_SLIP; s += 2.6) smp(s, 'rock_rumble', -0.2, 0.4, { dur: 2.8 });
+    for (let s = 0.3; s < A_SLIP; s += 0.31) add(s, 'step', -0.3, 0.42);
+    for (let s = 0.5; s < A_SLIP; s += 1.7) smp(s, 'panting', -0.3, 0.28, { dur: 1.5 });
+    smp(A_SLIP + 0.12, 'rock_rumble', -0.3, 0.9, { dur: 1.6 }); add(A_SLIP + 0.05, 'puff', -0.3, 0.6);
+    add(A_HIT, 'slam', -0.3, 1.0); add(A_HIT, 'sub', -0.3, 0.9); add(A_HIT + 0.02, 'puff', -0.3, 0.9); add(A_HIT + 0.04, 'thud', -0.3, 0.9); smp(A_HIT + 0.1, 'rock_crash', -0.3, 0.55, { dur: 1.4 });
+    // EGO
+    smp(1.9, 'laugh_group', 0.3, 0.35, { dur: 3.2 });
+    for (let s = 0.6; s < E_STOP; s += 0.9) add(s, 'step', 0.3, 0.28);
+    smp(E_KICK, 'kick_hit', 0.3, 0.6, { dur: 0.6 }); add(E_KICK + 0.05, 'puff', 0.3, 0.5);
+    for (let s = E_LEAVE + 0.15; s < E_LEAVE + 1.1; s += 0.4) add(s, 'step', 0.3, 0.38);
     // PATIENCE
-    { let n0 = null; for (let s = 0.6; s < T_TOP; s += 1 / 240) { const n = Math.floor((patBX(s) * 1.2 / 18 - Math.PI / 2) / Math.PI); if (n0 !== null && n !== n0 && !(s > T_WALL - 0.1 && s < T_ROAR)) add(s, 'step', 0.1, 0.36 + 0.2 * ramp(s, 13, 20)); n0 = n; } }
-    for (let s = 0.8; s < T_TOP; s += 4.2) smp(s, 'rock_rumble', 0.1, 0.28, { dur: 4.4 });
-    smp(T_RAIN, 'crack', 0, 0.9, { dur: 1.2 }); add(T_RAIN, 'sub', 0, 1.0); add(T_RAIN + 0.05, 'whoomp', 0, 0.8);
-    for (let s = T_RAIN - 0.1; s < EP.END + 1; s += 5.7) smp(s, 'rain', 0, 0.55, { dur: 6 });
-    smp(19.6, 'crack', 0, 0.6, { dur: 1.0 }); add(19.6, 'sub', 0, 0.7);
-    smp(T_WALL, 'rock_rumble', 0.1, 0.8, { dur: 1.3 }); add(T_WALL + 0.1, 'thud', 0.1, 0.9); add(T_WALL + 0.12, 'puff', 0.1, 0.9); smp(T_WALL + 0.2, 'strain', 0.1, 0.7, { dur: 1.3 }); smp(T_WALL + 0.8, 'wheeze', 0.1, 0.5, { dur: 1.2 });
-    for (let s = T_WALL + 0.1; s < T_TOP; s += 1 / 3) add(s, 'heart', 0, 0.9); // 180 bpm
-    smp(T_ROAR - 0.1, 'scream_e', 0.1, 0.55, { dur: 0.9 }); add(T_ROAR, 'riser', 0, 0.6, { dur: T_TOP - T_ROAR }); smp(T_ROAR + 0.2, 'strain', 0.1, 0.6, { dur: 1.2 });
-    add(T_TOP, 'lock', 0, 1.0, { tone: 'gold' }); smp(T_TOP, 'victory_hit', 0, 0.9); add(T_TOP + 0.03, 'whoomp', 0, 0.8); smp(T_TOP + 0.1, 'whistle_fall', 0.4, 0.7, { dur: 1.2 });
+    { let n0 = null; for (let s = 0.6; s < T_TOP; s += 1 / 240) { const n = Math.floor((patBX(s) * 1.2 / 18 - Math.PI / 2) / Math.PI); if (n0 !== null && n !== n0 && !(s > T_WALL - 0.1 && s < T_ROAR)) add(s, 'step', 0.1, 0.4 + 0.25 * ramp(s, 13, 20)); n0 = n; } }
+    for (let s = 0.8; s < T_TOP; s += 3.0) smp(s, 'rock_rumble', 0.1, 0.34, { dur: 3.2 });
+    for (let s = 3; s < T_TOP; s += 2.6) smp(s, s > 14 ? 'wheeze' : 'panting', 0.1, 0.22 + 0.25 * ramp(s, 12, 19), { dur: 1.8 });
+    smp(T_RAIN, 'crack', 0, 0.95, { dur: 1.2 }); add(T_RAIN, 'sub', 0, 1.0);
+    for (let s = T_RAIN - 0.1; s < EP.END + 1; s += 5.7) smp(s, 'rain', 0, 0.6, { dur: 6 });
+    smp(19.6, 'crack', 0, 0.7, { dur: 1.0 }); add(19.6, 'sub', 0, 0.8);
+    for (let s = CU1[0]; s < CU1[1]; s += 0.45) smp(s, 'strain', 0.1, 0.35, { dur: 0.5 });
+    smp(T_WALL, 'rock_rumble', 0.1, 0.8, { dur: 1.3 }); add(T_WALL + 0.02, 'slam', 0.1, 0.7); add(T_WALL + 0.1, 'thud', 0.1, 0.9); add(T_WALL + 0.12, 'puff', 0.1, 0.9); smp(T_WALL + 0.2, 'strain', 0.1, 0.8, { dur: 1.3 }); smp(T_WALL + 0.8, 'wheeze', 0.1, 0.6, { dur: 1.2 });
+    for (let s = CU1[0]; s < T_TOP; s += 0.5) add(s, 'heart', 0, 0.8 + 0.2 * ramp(s, T_WALL, T_ROAR)); // heartbeat, speeds up at the wall
+    for (let s = T_WALL + 0.1; s < T_TOP; s += 1 / 3) add(s, 'heart', 0, 0.9);
+    smp(T_ROAR, 'strain', 0.1, 0.8, { dur: 1.2 }); add(T_ROAR + 0.05, 'step', 0.1, 0.6); smp(T_ROAR + 0.6, 'rock_rumble', 0.1, 0.7, { dur: 2 });
+    smp(T_TOP, 'rock_rumble', 0.1, 0.9, { dur: 2.2 }); smp(T_TOP + 0.3, 'wheeze', 0, 0.6, { dur: 1.6 });
     add(T_BOOM, 'slam', 0.4, 0.8); smp(T_BOOM, 'rock_crash', 0.4, 0.8, { dur: 1.8 }); add(T_BOOM, 'sub', 0, 0.8);
-    add(EP.END, 'whoomp', 0, 0.9); add(EP.END, 'sub', 0, 0.8); add(EP.END + 0.05, 'shimmer', 0, 0.6);
-    [0, 1, 2].forEach((j) => add(EP.END + 0.12 + 0.32 * j, 'tick', 0, 0.5));
     return ev;
   },
 };
