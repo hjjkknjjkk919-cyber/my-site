@@ -151,12 +151,14 @@ function drawFrame(t) {
   for (const i of [0, 1, 2].filter((k) => k !== top).concat([top])) if (i === top || fs[top] < 0.999) drawLane(i, t);
   if (SC.drawTop) SC.drawTop(t);
   if (SC.NOEND) { /* no end card */ }
-  for (const [a0, a1, s] of (SC.CAPTIONS || [])) { // clean spaced-out caption at the emotional beat
+  for (const [a0, a1, s, cy] of (SC.CAPTIONS || [])) { // clean spaced-out caption at the emotional beat (optional y, multi-line with \n)
     const k = sine(ramp(t, a0, a0 + 0.4)) * (1 - sine(ramp(t, a1 - 0.4, a1)));
     if (k <= 0.01) continue;
     ctx.save(); ctx.globalAlpha = k; ctx.font = '700 36px Outfit'; ctx.letterSpacing = '10px'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.shadowColor = 'rgba(0,0,0,0.9)'; ctx.shadowBlur = 14; ctx.fillStyle = 'rgba(0,0,0,0.9)'; ctx.fillText(s, W / 2 + 5, 1418 + 2);
-    ctx.shadowBlur = 0; ctx.fillStyle = '#F2F4F8'; ctx.fillText(s, W / 2 + 5, 1418); ctx.letterSpacing = '0px'; ctx.restore();
+    s.split('\n').forEach((ln, j) => { const y = (cy || 1418) + 54 * j;
+      ctx.shadowColor = 'rgba(0,0,0,0.9)'; ctx.shadowBlur = 14; ctx.fillStyle = 'rgba(0,0,0,0.9)'; ctx.fillText(ln, W / 2 + 5, y + 2);
+      ctx.shadowBlur = 0; ctx.fillStyle = '#F2F4F8'; ctx.fillText(ln, W / 2 + 5, y); });
+    ctx.letterSpacing = '0px'; ctx.restore();
   }
   if (t >= END_T) {
     const a = eout(ramp(t, END_T, END_T + 0.35));
