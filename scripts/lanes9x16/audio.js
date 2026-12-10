@@ -98,6 +98,13 @@
         noise(e.t, 0.6, 0.55 * e.g, 0.002, 0.5, 'lowpass', 700, 0.7, d);
         noise(e.t, 0.08, 0.3 * e.g, 0.001, 0.07, 'bandpass', 3200, 1.2, d);
       },
+      bam(e) { // chest-rattling sub-bass punch: 85 Hz -> 32 Hz sweep over 0.22 s + transient click
+        const d = out(e.pan, 0.2);
+        osc('sine', e.t, 85, 32, 0.22, 0.9, 1.0 * e.g, 0.002, 0.55, d);
+        osc('triangle', e.t, 170, 60, 0.12, 0.4, 0.28 * e.g, 0.001, 0.18, d);
+        noise(e.t, 0.03, 0.45 * e.g, 0.0005, 0.02, 'highpass', 1800, 0.8, d);
+        noise(e.t, 0.35, 0.3 * e.g, 0.002, 0.3, 'lowpass', 420, 0.7, d);
+      },
       flick(e) {
         const d = out(e.pan, 0.08);
         noise(e.t, 0.05, 0.22 * e.g, 0.002, 0.045, 'bandpass', 3600, 0.9, d);

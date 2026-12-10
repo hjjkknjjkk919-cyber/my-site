@@ -77,27 +77,53 @@ function drawLaneHud(i, t, v, fs) {
   for (let r = 0; r < 2; r++) for (let c = 0; c < 3; c++) { ctx.fillStyle = (r + c) % 2 ? 'rgba(255,255,255,0.85)' : 'rgba(30,30,36,0.9)'; ctx.fillRect(fx + 1 + c * q, fy - 14 * sc + r * q, q, q); }
   ctx.restore();
 }
-function drawLane(i, t) {
-  const cam = camAt(i, t), v = viewOf(i, cam.fs, t), amp = SC.shake(i, t) * (1 + 0.4 * cam.fs);
+const IMP = SC.IMPACTS || [];
+const hitFrames = (int) => (int >= 0.9 ? 4 : int >= 0.7 ? 3 : int >= 0.5 ? 2 : 0);
+function impactFx(i, tr) { // directional damped shake, zoom punch, horizon tilt, rim flash, shockwave rings
+  const o = { ox: 0, oy: 0, zoom: 1, tilt: 0, rim: null, ring: [], thunder: 0 };
+  for (const [ti, int, col, type, mask] of IMP) {
+    if (mask && mask.indexOf(i) < 0) continue;
+    const age = tr - ti; if (age < 0 || age > 0.55) continue;
+    const dec = Math.exp(-age / (0.1 + 0.1 * int)), A = (10 + 16 * int) * dec, ang = hash(ti * 7.3) * 6.283, ph = Math.cos(age * 70);
+    o.ox += A * ph * Math.cos(ang); o.oy += A * ph * Math.sin(ang);
+    o.zoom *= 1 + 0.045 * int * Math.sin(Math.PI * clamp(age / 0.3, 0, 1));
+    o.tilt += (hash(ti * 3.1) < 0.5 ? -1 : 1) * 1.8 * int * dec * Math.cos(age * 40) * Math.PI / 180;
+    if (age < 0.034) o.rim = col;
+    if (type === 'thunder' && age < 0.05) o.thunder = Math.max(o.thunder, 0.55 * int);
+    if (age < 0.45) o.ring.push([int, col, age]);
+  }
+  return o;
+}
+function drawLane(i, tr) {
+  const t = SC.TWARP ? SC.TWARP(i, tr) : tr, fx = impactFx(i, tr);
+  const cam = camAt(i, t), v = viewOf(i, cam.fs, tr), amp = SC.shake(i, t) * (1 + 0.4 * cam.fs);
   if (v.h < 3 || v.a < 0.01) return;
-  cam.v = v; cam.ay = v.y + v.h / 2 + (cam.ar - 0.5) * v.ah; cam.ox = amp * noise(t * 31 + i * 7); cam.oy = amp * noise(t * 29 + i * 3 + 50);
+  cam.z *= fx.zoom;
+  cam.v = v; cam.ay = v.y + v.h / 2 + (cam.ar - 0.5) * v.ah; cam.ox = amp * noise(t * 31 + i * 7) + fx.ox; cam.oy = amp * noise(t * 29 + i * 3 + 50) + fx.oy;
   ctx.save();
   ctx.beginPath(); ctx.roundRect(v.x + 0.75, v.y + 0.75, v.w - 1.5, v.h - 1.5, v.r); ctx.clip();
   ctx.fillStyle = '#000000'; ctx.fillRect(v.x, v.y, v.w, v.h);
   ctx.save();
-  ctx.translate(v.x + v.w / 2 + cam.ox, cam.ay + cam.oy); ctx.scale(cam.z, cam.z); ctx.translate(-cam.fx, -cam.fy);
+  ctx.translate(v.x + v.w / 2 + cam.ox, cam.ay + cam.oy); ctx.rotate(fx.tilt); ctx.scale(cam.z, cam.z); ctx.translate(-cam.fx, -cam.fy);
   SC.drawWorld(i, t, cam, v);
   ctx.restore();
   if (SC.drawScreen) SC.drawScreen(i, t, cam, v);
   if (SC.GRAIN) { const fr = Math.round(t * FPS); ctx.fillStyle = 'rgba(255,255,255,0.07)'; for (let k = 0; k < 160; k++) ctx.fillRect(v.x + hash(k * 3.7 + fr * 17.3) * v.w, v.y + hash(k * 5.9 + fr * 11.1) * v.h, 1.4, 1.4);
     ctx.fillStyle = 'rgba(0,0,0,0.12)'; for (let k = 0; k < 160; k++) ctx.fillRect(v.x + hash(k * 7.1 + fr * 13.7) * v.w, v.y + hash(k * 2.3 + fr * 19.9) * v.h, 1.6, 1.6); }
   vignette(v);
+  { const cx = v.x + v.w / 2, cy = v.y + v.h * 0.6;
+    for (const [int, col, age] of fx.ring) { const u = age / 0.45, r = 30 + (380 + 300 * int) * eout(u), a = (1 - u) * 0.8;
+      ctx.save(); ctx.strokeStyle = rgba(col, a); ctx.lineWidth = 1.5 + 7 * (1 - u); glow(col, 14, 0.8 * a); ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke(); noGlow();
+      ctx.lineWidth = 2; ctx.beginPath(); for (let k = 0; k < 16; k++) { const an = k / 16 * 6.283 + hash(k * 2.1) * 0.3, r0 = r * 0.55, r1 = r0 + (30 + 90 * hash(k * 5.3)) * (1 - u); ctx.moveTo(cx + Math.cos(an) * r0, cy + Math.sin(an) * r0); ctx.lineTo(cx + Math.cos(an) * r1, cy + Math.sin(an) * r1); }
+      ctx.stroke(); ctx.restore(); }
+    if (fx.thunder > 0) { ctx.fillStyle = rgba('#E6F6FF', fx.thunder); ctx.fillRect(v.x, v.y, v.w, v.h); } }
   const fl = SC.flash ? SC.flash(i, t) : null;
   if (fl && fl[1] > 0.005) { ctx.fillStyle = rgba(fl[0], fl[1]); ctx.fillRect(v.x, v.y, v.w, v.h); }
   const dm = Math.min(1, (SC.dim ? SC.dim(i, t) : 0) + (1 - v.a));
   if (dm > 0.005) { ctx.fillStyle = `rgba(0,0,0,${dm})`; ctx.fillRect(v.x, v.y, v.w, v.h); }
   ctx.restore();
-  drawBorder(v, (1 - cam.fs) * v.a, SC.border ? SC.border(i, t) : null);
+  drawBorder(v, (1 - cam.fs) * v.a, SC.border ? SC.border(i, tr) : null);
+  if (fx.rim) { ctx.save(); ctx.globalAlpha = v.a; ctx.lineWidth = 5; ctx.strokeStyle = rgba(fx.rim, 0.95); glow(fx.rim, 16, 0.9); ctx.beginPath(); ctx.roundRect(v.x, v.y, v.w, v.h, v.r + 1); ctx.stroke(); noGlow(); ctx.restore(); }
   ctx.save(); ctx.beginPath(); ctx.roundRect(v.x + 0.75, v.y + 0.75, v.w - 1.5, v.h - 1.5, v.r); ctx.clip();
   drawLaneHud(i, t, v, cam.fs);
   ctx.restore();
@@ -124,6 +150,7 @@ function drawFrame(t) {
   drawTitle(t, 1 - fs[top]);
   for (const i of [0, 1, 2].filter((k) => k !== top).concat([top])) if (i === top || fs[top] < 0.999) drawLane(i, t);
   if (SC.drawTop) SC.drawTop(t);
+  if (SC.NOEND) { /* no end card */ }
   for (const [a0, a1, s] of (SC.CAPTIONS || [])) { // clean spaced-out caption at the emotional beat
     const k = sine(ramp(t, a0, a0 + 0.4)) * (1 - sine(ramp(t, a1 - 0.4, a1)));
     if (k <= 0.01) continue;
@@ -150,7 +177,7 @@ function drawFrame(t) {
 window.renderAtTime = (t) => {
   const f = clamp(Math.round(t * FPS), 0, NF - 1);
   let ff = f; // hit-stop: the whole frame freezes for 4 frames on a heavy impact
-  for (const h of (SC.HIT || [])) { const hf = Math.round(h * FPS); if (f >= hf && f < hf + 4) ff = hf; }
+  for (const [ti, int] of IMP) { const hf = Math.round(ti * FPS), n = hitFrames(int); if (n && f >= hf && f < hf + n) ff = hf; }
   CUR_T = ff * DT;
   drawFrame(ff * DT);
   return f;
