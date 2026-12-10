@@ -174,3 +174,4 @@
 2026-12-09 05:09 [my-site] gym v3 final render: none logged (4 open unchanged). Incident: AAC true peak -0.4 dBTP failed the -0.5 check → loudnorm TP -1.5 + audio-only remux; a script fix, not a skill observation.
 2026-12-09T22:40:53Z lanes9x16 truck+boulder+fallPose: none logged; user request 'реалистичное падение' handled as feature (fallPose), not a skill observation
 2026-12-09T23:22:23Z motivation video: none logged; user directive to render autonomously was an explicit request overriding the hard-stop for this video
+2026-12-10 epic v3 overhaul: none logged (no user corrections this task; no incidents)
