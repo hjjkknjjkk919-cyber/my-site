@@ -81,16 +81,16 @@ const IMP = SC.IMPACTS || [];
 const hitFrames = (int) => (int >= 0.9 ? 4 : int >= 0.7 ? 3 : int >= 0.5 ? 2 : 0);
 function impactFx(i, tr) { // directional damped shake, zoom punch, horizon tilt, rim flash, shockwave rings
   const o = { ox: 0, oy: 0, zoom: 1, tilt: 0, rim: null, ring: [], thunder: 0 };
-  for (const [ti, int, col, type, mask] of IMP) {
+  for (const [ti, int, col, type, mask, opt] of IMP) {
     if (mask && mask.indexOf(i) < 0) continue;
     const age = tr - ti; if (age < 0 || age > 0.55) continue;
-    const dec = Math.exp(-age / (0.1 + 0.1 * int)), A = (10 + 16 * int) * dec, ang = hash(ti * 7.3) * 6.283, ph = Math.cos(age * 70);
+    const op = opt || {}, dec = Math.exp(-age / (0.1 + 0.1 * int)), A = (op.shake !== undefined ? op.shake : 10 + 16 * int) * dec, ang = hash(ti * 7.3) * 6.283, ph = Math.cos(age * 70);
     o.ox += A * ph * Math.cos(ang); o.oy += A * ph * Math.sin(ang);
     o.zoom *= 1 + 0.045 * int * Math.sin(Math.PI * clamp(age / 0.3, 0, 1));
     o.tilt += (hash(ti * 3.1) < 0.5 ? -1 : 1) * 1.8 * int * dec * Math.cos(age * 40) * Math.PI / 180;
     if (age < 0.034) o.rim = col;
     if (type === 'thunder' && age < 0.05) o.thunder = Math.max(o.thunder, 0.55 * int);
-    if (age < 0.45) o.ring.push([int, col, age]);
+    if (age < 0.45 && !SC.NORING && op.ring !== false) o.ring.push([int, col, age]);
   }
   return o;
 }
@@ -151,11 +151,11 @@ function drawFrame(t) {
   for (const i of [0, 1, 2].filter((k) => k !== top).concat([top])) if (i === top || fs[top] < 0.999) drawLane(i, t);
   if (SC.drawTop) SC.drawTop(t);
   if (SC.NOEND) { /* no end card */ }
-  for (const [a0, a1, s, cy] of (SC.CAPTIONS || [])) { // clean spaced-out caption at the emotional beat (optional y, multi-line with \n)
+  for (const [a0, a1, s, cy, fsz] of (SC.CAPTIONS || [])) { // clean spaced-out caption at the emotional beat (optional y, multi-line with \n)
     const k = sine(ramp(t, a0, a0 + 0.4)) * (1 - sine(ramp(t, a1 - 0.4, a1)));
     if (k <= 0.01) continue;
-    ctx.save(); ctx.globalAlpha = k; ctx.font = '700 36px Outfit'; ctx.letterSpacing = '10px'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    s.split('\n').forEach((ln, j) => { const y = (cy || 1418) + 54 * j;
+    ctx.save(); ctx.globalAlpha = k; ctx.font = `700 ${fsz || 36}px Outfit`; ctx.letterSpacing = (fsz ? Math.round(fsz * 0.2) : 10) + 'px'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    s.split('\n').forEach((ln, j) => { const y = (cy || 1418) + (fsz ? fsz * 1.45 : 54) * j;
       ctx.shadowColor = 'rgba(0,0,0,0.9)'; ctx.shadowBlur = 14; ctx.fillStyle = 'rgba(0,0,0,0.9)'; ctx.fillText(ln, W / 2 + 5, y + 2);
       ctx.shadowBlur = 0; ctx.fillStyle = '#F2F4F8'; ctx.fillText(ln, W / 2 + 5, y); });
     ctx.letterSpacing = '0px'; ctx.restore();
@@ -179,7 +179,7 @@ function drawFrame(t) {
 window.renderAtTime = (t) => {
   const f = clamp(Math.round(t * FPS), 0, NF - 1);
   let ff = f; // hit-stop: the whole frame freezes for 4 frames on a heavy impact
-  for (const [ti, int] of IMP) { const hf = Math.round(ti * FPS), n = hitFrames(int); if (n && f >= hf && f < hf + n) ff = hf; }
+  for (const m of IMP) { const hf = Math.round(m[0] * FPS), n = m[5] && m[5].hit !== undefined ? m[5].hit : hitFrames(m[1]); if (n && f >= hf && f < hf + n) ff = hf; }
   CUR_T = ff * DT;
   drawFrame(ff * DT);
   return f;

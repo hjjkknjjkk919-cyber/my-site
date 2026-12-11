@@ -98,6 +98,10 @@
         noise(e.t, 0.6, 0.55 * e.g, 0.002, 0.5, 'lowpass', 700, 0.7, d);
         noise(e.t, 0.08, 0.3 * e.g, 0.001, 0.07, 'bandpass', 3200, 1.2, d);
       },
+      breath(e) { // one ragged breath: band-passed air, slow attack (no voice)
+        const d = out(e.pan, 0.18), dur = e.dur || 0.55;
+        noise(e.t, dur, 0.16 * e.g, dur * 0.35, dur * 0.6, 'bandpass', e.f || 950, 0.9, d, (e.f || 950) * 0.6);
+      },
       bam(e) { // chest-rattling sub-bass punch: 85 Hz -> 32 Hz sweep over 0.22 s + transient click
         const d = out(e.pan, 0.2);
         osc('sine', e.t, 85, 32, 0.22, 0.9, 1.0 * e.g, 0.002, 0.55, d);
