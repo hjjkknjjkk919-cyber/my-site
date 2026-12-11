@@ -29,3 +29,5 @@
 2026-12-09 03:41 [my-site] session start 4-5: activation=CLAUDE.md block present (stamp v3.12.0, skill 3.14.0; skill unlisted → SKILL.md read directly) concurrency=ok, per-file log
 2026-12-09 04:52 [gym9x16] session start: 1 storage=ok 2 scan=files 4 parsed 4 3 review=last never, marker absent 6 staged=none 7 log=4 entries; 4-5 appended by the session
 2026-12-09 04:52 [my-site] session start 4-5: activation=CLAUDE.md block present (skill unlisted → SKILL.md read directly, post-compaction; scan run with --brief) concurrency=ok, per-file log
+2026-12-11 23:16 [lanes9x16] session start: 1 storage=ok 2 scan=files 4 parsed 4 3 review=last never, marker absent 6 staged=none 7 log=4 entries; 4-5 appended by the session
+2026-12-11 23:17 [my-site] session start 4-5: activation=CLAUDE.md block present (skill unlisted → SKILL.md read directly, post-compaction; scan --brief) concurrency=ok, per-file log

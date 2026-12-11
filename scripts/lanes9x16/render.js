@@ -98,11 +98,11 @@ function verify(final, rig, meta) {
     const p = path.join(OUT, name);
     const s = JSON.parse(run('ffprobe', ['-v', 'error', '-show_streams', '-of', 'json', p]).stdout).streams[0];
     // safe zones (three-column frames only): y < 200 and y > 1540 must stay black; full-screen frames fill the whole picture
-    const full = name.includes('fullscreen');
+    const full = name.includes('fullscreen'), SAFE = meta.SAFE || [200, 1540];
     const rawPx = spawnSync('ffmpeg', ['-loglevel', 'error', '-i', p, '-f', 'rawvideo', '-pix_fmt', 'gray', '-'], { maxBuffer: 64 << 20 }).stdout;
     let mx = 0;
     for (let y = 14; y < 1906; y++) {
-      if (full || (y >= 200 && y <= 1540)) continue;
+      if (full || (y >= SAFE[0] && y <= SAFE[1])) continue;
       for (let x = 14; x < 1066; x++) mx = Math.max(mx, rawPx[y * 1080 + x]);
     }
     const ok = s.codec_name === 'png' && s.width === 1080 && s.height === 1920 && mx < 16;

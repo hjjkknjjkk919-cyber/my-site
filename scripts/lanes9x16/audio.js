@@ -124,7 +124,8 @@
         const src = ac.createBufferSource(); src.buffer = b;
         const dur = Math.min(e.dur || b.duration, b.duration), g = ac.createGain(), pk = e.g * b.norm * 0.8;
         g.gain.setValueAtTime(pk, e.t); g.gain.setValueAtTime(pk, e.t + Math.max(0.01, dur - 0.12)); g.gain.linearRampToValueAtTime(0.0001, e.t + dur);
-        src.connect(g); g.connect(out(e.pan, e.wet === undefined ? 0.14 : e.wet)); src.start(e.t); src.stop(e.t + dur + 0.01);
+        if (e.lp) { const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = e.lp; f.Q.value = 0.7; src.connect(f); f.connect(g); } else src.connect(g);
+        g.connect(out(e.pan, e.wet === undefined ? 0.14 : e.wet)); src.start(e.t); src.stop(e.t + dur + 0.01);
       },
       step(e) { const d = out(e.pan, 0.1); osc('sine', e.t, 95, 55, 0.06, 0.12, 0.35 * e.g, 0.003, 0.08, d); noise(e.t, 0.04, 0.08 * e.g, 0.002, 0.03, 'bandpass', 1800, 1, d); },
       thud(e) { const d = out(e.pan, 0.35); osc('sine', e.t, 70, 32, 0.3, 0.6, 0.95 * e.g, 0.004, 0.5, d); noise(e.t, 0.3, 0.5 * e.g, 0.003, 0.25, 'lowpass', 600, 0.7, d); noise(e.t, 0.05, 0.25 * e.g, 0.001, 0.04, 'bandpass', 2400, 1, d); },

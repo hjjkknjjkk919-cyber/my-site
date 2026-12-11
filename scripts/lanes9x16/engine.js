@@ -186,5 +186,5 @@ window.renderAtTime = (t) => {
 };
 window.rigStats = () => ({ ...STATS });
 window.getAudioEvents = () => SC.audio().sort((a, b) => a.t - b.t);
-window.META = { W, H, FPS, DUR, NF, NAME: SC.NAME };
+window.META = { W, H, FPS, DUR, NF, NAME: SC.NAME, SAFE: SC.SAFE || [200, 1540] };
 window.ready = document.fonts.load('700 64px Outfit').then(() => document.fonts.ready).then(() => true);
