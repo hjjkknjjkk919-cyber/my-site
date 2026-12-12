@@ -6,10 +6,11 @@
 'use strict';
 const ICE = '#00F0FF', ENV = '#39FF14', EGOC = '#FFD700', OBSC = '#FF2424', BL1 = '#E60026', BL2 = '#8A0303';
 const COLW = 232, COLG = 14, COLX = (1080 - 4 * 232 - 3 * 14) / 2, COLY = 425, COLH = 1095;
-const DISP = 5 / 3, PF = FLOOR, S = 0.85, PXM = 8 * DISP, FOOTD = 86, H0 = FOOTD, PW = 104, HX = 34, FX = 22;
+const DISP = 5 / 3, PF = FLOOR, S = 0.85, PXM = 28, FOOTD = 86, H0 = FOOTD, PW = 104, HX = 34, FX = 22;
 const STEPL = [34, 30, 32, 27], REACHL = [78, 80, 80, 80];
 const TOPM = 120, RIM_G = PF - H0 - TOPM * PXM - 92, WATER_M = 60, EL = 62; // EGO's rubble ledge sits just above the final water line
-function WL(t) { return t < 28 ? 60 * (1 - Math.pow(1 - Math.max(0, t) / 28, 1.4)) : 60 + 2 * sine(ramp(t, 28, 40)); } // the water chases them
+const WK = [[0, -4], [1.5, 0], [3.3, 11], [4.8, 15.5], [10.5, 37.5], [16.8, 55.5], [22, 67], [28.5, 77], [42, 79]];
+function WL(t) { for (let k = 1; k < WK.length; k++) if (t < WK[k][0]) { const a = WK[k - 1], b = WK[k], u = Math.max(0, (t - a[0]) / (b[0] - a[0])); return a[1] + (b[1] - a[1]) * (u * u * (3 - 2 * u) * 0.5 + u * 0.5); } return WK[WK.length - 1][1]; } // the water chases them
 const LCOL = [EGOC, ENV, ICE, OBSC], LL_NAMES = ['EGO', 'ENVY', 'DISCIPLINE', 'OBSESSION'];
 const LL = [0, 1, 2, 3].map((i) => ({ i, C: [CH[2], CH[2], CH[1], CH[0]][i], x: 0, color: LCOL[i] }));
 const PAN = [-0.3, -0.1, 0.1, 0.3];
@@ -546,7 +547,7 @@ function colRects(i, t) {
   let x = COLX; for (let k = 0; k < i; k++) x += a[k] * (wFull + COLG);
   return { x, y: COLY, w: Math.max(0.01, a[i] * wFull), h: COLH, r: 12, a: a[i] < 0.02 ? 0 : Math.min(1, a[i] * 1.6), ah: COLH };
 }
-const colZoom = (t) => { const n = [0, 1, 2, 3].reduce((s2, k) => s2 + alive(k, t), 0), wFull = (AVAIL - COLG * (n - 1)) / n; return 1.5 * Math.pow(wFull / COLW, 0.5); };
+const colZoom = (t) => { const n = [0, 1, 2, 3].reduce((s2, k) => s2 + alive(k, t), 0), wFull = (AVAIL - COLG * (n - 1)) / n; return Math.min(2.3, 1.8 * Math.pow(wFull / COLW, 0.5)); };
 
 // ------------------------------------------------------------------ global spring camera (overview <-> close-ups)
 function overviewXY(i, t, wx, wy) { const c = SC.cam(i, t), r = SC.RECTS(i, t), ay = r.y + r.h / 2 + (c[3] - 0.5) * r.ah; return [r.x + r.w / 2 + (wx - c[1]) * c[0], ay + (wy - c[2]) * c[0]]; }
