@@ -21,10 +21,10 @@ const HITS = [4.62, 10.92, 16.22, 24.5, 31.6], DROP = 0.42, PHRASE = ['NOT ENOUG
 const HL = HITS[HITS.length - 1], D_TOPM = 100; // the last stone kills DISCIPLINE 20 M below the rim
 const G_CROWN = 8.6, G_SLIP = 9.4, G_PUNCH = 20.6, G_SLIDE = 21.1, G_LAND = 21.8;
 const N_LAUGH = 9.4, N_LEAP = 13.75, N_CATCH = 14.35, N_KICK = 19.3, N_FALL = 20.85, N_LAND = 22.2;
-const D_FALL = HL + 0.2, D_SPLASH = HL + 1.8, D_WAKE = 999, D_SURF = 999, D_TOP = 999, D_OUT = 999, D_DEAD = HL + 0.05, D_GONE = HL + 2.9;
+const D_FALL = HL + 0.15, D_SPLASH = HL + 1.35, D_WAKE = 999, D_SURF = 999, D_TOP = 999, D_OUT = 999, D_DEAD = HL + 0.05, D_GONE = HL + 2.1;
 const G_DEAD = 22.05, N_DEAD = 23.6; // EGO crushed by the boulder, ENVY drowned // he never comes back up
-const O_SNAP = 11.4, O_SLAM = 16.7, O_POSS = 24.5, O_RUSH = 29.2, O_TOP = 34.9, O_OUT = 35.4;
-const T_HEAD = 36.5, MUTE = [HL + 0.05, D_GONE];
+const O_SNAP = 11.4, O_SLAM = 16.7, O_POSS = 24.5, O_RUSH = 29.2, O_TOP = 33.85, O_OUT = 34.3;
+const T_HEAD = 34.8, MUTE = [HL + 0.05, D_GONE];
 const SLOW = 0.35, GF = 2 * ((D_TOPM - WATER_M) * PXM + 30) / Math.pow((D_SPLASH - D_FALL) * SLOW, 2); // gravity so the slow fall lands at 25.5 s
 const S2 = (t) => (t < D_FALL ? t : t < D_SPLASH ? D_FALL + SLOW * (t - D_FALL) : t - (1 - SLOW) * (D_SPLASH - D_FALL)); // DISCIPLINE's slow-motion clock
 const lin = (K, t) => { if (t <= K[0][0]) return K[0][1]; for (let k = 1; k < K.length; k++) if (t < K[k][0]) { const a = K[k - 1], b = K[k]; return lerp(a[1], b[1], (t - a[0]) / (b[0] - a[0])); } return K[K.length - 1][1]; };
@@ -66,11 +66,11 @@ const SAY = [
   [[2.1, 3.6, 'TOO EASY!', 1], [G_CROWN + 0.05, 9.35, 'STILL ON\nTOP.', 1], [G_SLIP + 0.05, 10.2, 'WHOA!', 1], [G_PUNCH - 0.35, G_LAND, 'I REFUSE\nTO LOSE!', 1]],
   [[2.1, 3.6, 'WAIT UP!', -1], [N_LAUGH + 0.05, 10.25, 'HAHAHA!\nLOOK AT HIM!', -1], [13.6, 14.6, 'MY TURN\nNOW!', -1], [N_KICK - 0.1, 20.15, 'GET OUT OF\nMY WAY!', 1], [N_FALL + 0.05, N_LAND + 0.3, 'NOOO!\nNOT FAIR!', -1]],
   [[2.1, 3.6, 'ONE STEP.', -1], [7.0, 8.4, 'EYES UP.', -1], [27.7, 29.0, 'ALMOST\nTHERE.', -1]],
-  [[2.1, 3.6, 'KEEP GOING.', -1], [O_SNAP + 0.1, 12.5, 'NOT DONE\nYET!', -1], [O_SLAM + 0.05, 17.6, 'PAIN MEANS\nNOTHING!', -1], [O_RUSH, 30.5, 'NO LIMITS.', -1], [35.05, 36.3, 'EARNED.', -1]],
+  [[2.1, 3.6, 'KEEP GOING.', -1], [O_SNAP + 0.1, 12.5, 'NOT DONE\nYET!', -1], [O_SLAM + 0.05, 17.6, 'PAIN MEANS\nNOTHING!', -1], [O_RUSH, 30.5, 'NO LIMITS.', -1], [33.95, 34.9, 'EARNED.', -1]],
 ];
 // global camera close-ups: [lane, start, end, zoom]
 const CUS = [[2, 4.2, 5.2, 2.25], [0, 8.6, 9.3, 2.4], [1, 9.4, 10.2, 2.4], [2, 10.5, 11.3, 2.25], [3, 11.4, 12.5, 2.4], [1, 13.6, 14.6, 2.3], [2, 15.8, 16.6, 2.25],
-  [3, 16.7, 17.6, 2.4], [1, 19.2, 20.1, 2.4], [0, 20.2, 20.95, 2.4], [1, 20.95, 22.0, 2.3], [0, 22.0, 22.9, 2.4], [1, 22.95, 23.95, 2.3], [2, 24.1, 24.9, 2.25], [3, 29.2, 30.5, 2.4], [2, 31.1, HL + 0.25, 2.3], [3, 34.7, 36.4, 2.3]];
+  [3, 16.7, 17.6, 2.4], [1, 19.2, 20.1, 2.4], [0, 20.2, 20.95, 2.4], [1, 20.95, 22.0, 2.3], [0, 22.0, 22.9, 2.4], [1, 22.95, 23.95, 2.3], [2, 24.1, 24.9, 2.25], [3, 29.2, 30.5, 2.4, -0.07], [2, 31.1, HL + 0.25, 2.3, 0.05], [3, 33.75, 34.75, 2.3, -0.05]];
 
 // ------------------------------------------------------------------ poses
 const hangV = (C, j) => hangOff(C, j ? 1 : -1);
@@ -182,7 +182,7 @@ function laneState(i, t) {
     wet = ramp(t, D_SURF, D_SURF + 0.1) * (1 - ramp(t, 31, 34));
   } else { // OBSESSION -> POSSESSED
     rage = Math.max(0.35 * sine(ramp(t, 6, 9)), sine(ramp(t, O_POSS, O_POSS + 0.6)));
-    blood = 0.2 + 0.8 * ramp(t, 5, 18); sweat = 1;
+    blood = 0.3 + 0.9 * ramp(t, 5, 18) + 0.4 * ramp(t, O_POSS, 30); sweat = 1;
     const poss = t > O_POSS;
     if (t >= O_SNAP && t < O_SNAP + 1.1) { // hold snaps: catches a jagged ledge with one bleeding hand
       const hold = [-HX - 6, mY(42) - REACHL[3] - 30];
@@ -251,7 +251,7 @@ function drawShaft(i, t, cam, v, vis) {
     ctx.fillStyle = 'rgba(220,240,255,0.25)'; ctx.fillRect(-4, -5, 6, 1.6); ctx.restore();
   }
   if (i === 2) for (const s of splats) if (t > s.t) { const y = mY(s.m) - 70, a = ramp(t, s.t, s.t + 0.1); ctx.fillStyle = rgba(BL2, 0.85 * a); ctx.beginPath(); ctx.ellipse(s.x, y, s.r * 1.3, s.r, 0.4, 0, 6.283); ctx.fill(); ctx.fillStyle = rgba(BL1, 0.6 * a); ctx.fillRect(s.x - 1, y, 2, 6 + 30 * ramp(t, s.t, s.t + 4) * hash(s.x)); }
-  if (i === 3) for (let k = 0; k < 14; k++) { const m = 8 + k * 7.5; if (metres(3, t) < m + 2) continue; const y = mY(m) - 80, x = (k % 2 ? 1 : -1) * HX + 3 * hash(k); ctx.fillStyle = rgba(BL2, 0.7); ctx.beginPath(); ctx.ellipse(x, y, 4, 3, 0, 0, 6.283); ctx.fill(); ctx.fillRect(x - 1, y, 2, 14 + 10 * hash(k)); }
+  if (i === 3) for (let k = 0; k < 26; k++) { const m = 6 + k * 4.4; if (metres(3, t) < m + 2) continue; const y = mY(m) - 80, x = (k % 2 ? 1 : -1) * HX + 3 * hash(k); ctx.fillStyle = rgba(BL2, 0.7); ctx.beginPath(); ctx.ellipse(x, y, 4, 3, 0, 0, 6.283); ctx.fill(); ctx.fillRect(x - 1, y, 2, 14 + 10 * hash(k)); }
   // ledges: ENVY's at 24 M, EGO's rubble at 34 M, the overhang that blocks EGO at 79 M, OBSESSION's jagged ledge at 42 M
   const shelf = (m, x0, x1, c) => { const y = ledgeY(m); ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(x0, y - 4); ctx.lineTo(x1, y - 2); ctx.quadraticCurveTo(x1 + 8, y + 6, x1 - 6, y + 16); ctx.lineTo(x0, y + 34); ctx.closePath(); ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,0.12)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x0, y - 4); ctx.lineTo(x1, y - 2); ctx.stroke(); };
   if (i === 0) { shelf(34, -PW - 10, 12, '#24221F'); if (t > G_LAND - 0.1) for (let k = 0; k < 9; k++) { ctx.save(); ctx.translate(-PW + 10 + k * 12, ledgeY(34) - 6 - 5 * hash(k)); ctx.fillStyle = '#3A3733'; stonePoly(6 + 5 * hash(k * 2), k * 3.3); ctx.fill(); ctx.restore(); }
@@ -344,11 +344,11 @@ function drawDrips(R, t, k, col) { // water dripping off him after he surfaces
   if (k <= 0.02) return;
   for (const p of [R.head, R.hand[0], R.hand[1], R.pel]) for (let n = 0; n < 2; n++) { const ph = (t * (1.1 + 0.3 * n) + hash(p[0] + n)) % 1; ctx.fillStyle = rgba(col, k * (1 - ph)); ctx.beginPath(); ctx.ellipse(p[0] + 3 * n, p[1] + 6 + 110 * ph * ph, 1.3, 2.4, 0, 0, 6.283); ctx.fill(); }
 }
-function drawHeadBlood(R, t, stage) {
+function drawHeadBlood(R, t, stage, HT = HITS) {
   if (stage <= 0) return;
   const r = R.C.R * R.s, h = R.head, n = 2 * stage + 1;
   ctx.save(); ctx.lineCap = 'round';
-  for (let k = 0; k < n; k++) { const ox = (hash(k * 3.7) - 0.5) * r * 1.4, len = r * (0.8 + 0.35 * stage) * (0.6 + 0.6 * hash(k * 1.3)), hk = HITS[Math.min(stage - 1, k % stage)], grow = ramp(t, hk, hk + 1.2);
+  for (let k = 0; k < n; k++) { const ox = (hash(k * 3.7) - 0.5) * r * 1.4, len = r * (0.8 + 0.35 * stage) * (0.6 + 0.6 * hash(k * 1.3)), hk = HT[Math.min(stage - 1, k % stage)], grow = ramp(t, hk, hk + 1.2);
     ctx.strokeStyle = rgba(k % 3 ? BL2 : BL1, 0.92); ctx.lineWidth = 1.6 + 0.5 * stage * hash(k);
     ctx.beginPath(); ctx.moveTo(h[0] + ox * 0.6, h[1] - r * 0.92); ctx.quadraticCurveTo(h[0] + ox, h[1], h[0] + ox * 0.9, h[1] - r * 0.92 + len * (0.4 + 0.6 * grow)); ctx.stroke(); }
   ctx.fillStyle = rgba(BL2, 0.9); ctx.beginPath(); ctx.ellipse(h[0], h[1] - r * 0.85, r * (0.35 + 0.12 * stage), r * 0.22, 0, 0, 6.283); ctx.fill();
@@ -453,7 +453,7 @@ function drawBolt(v, t) { // jagged lightning in the storm sky behind the shaft
 }
 
 // ------------------------------------------------------------------ eliminations: a dead climber's column collapses and the others widen
-const OUTT = [G_DEAD + 1.3, N_DEAD + 1.2, D_GONE + 0.8, 999], AVAIL = 1080 - 2 * COLX;
+const OUTT = [G_DEAD + 1.3, N_DEAD + 1.2, D_GONE + 0.2, 999], AVAIL = 1080 - 2 * COLX;
 const alive = (k, t) => 1 - sine(ramp(t, OUTT[k], OUTT[k] + 0.6));
 function colRects(i, t) {
   const a = [0, 1, 2, 3].map((k) => alive(k, t)), n = a.reduce((s2, x) => s2 + x, 0), wFull = (AVAIL - COLG * (n - 1)) / n;
@@ -466,11 +466,13 @@ const colZoom = (t) => { const n = [0, 1, 2, 3].reduce((s2, k) => s2 + alive(k, 
 function overviewXY(i, t, wx, wy) { const c = SC.cam(i, t), r = SC.RECTS(i, t), ay = r.y + r.h / 2 + (c[3] - 0.5) * r.ah; return [r.x + r.w / 2 + (wx - c[1]) * c[0], ay + (wy - c[2]) * c[0]]; }
 function gcam(t) {
   let z = 1, fx = W / 2, fy = 955, best = 0;
-  for (const [i, a, b, zc] of CUS) { const k = win(t, a, b, 0.35); if (k <= best) continue; best = k; const R = laneState(i, t).R, p = overviewXY(i, t, R.head[0], (R.head[1] + R.pel[1]) / 2);
+  let roll = 0;
+  for (const [i, a, b, zc, rl] of CUS) { const k = win(t, a, b, 0.35); if (k <= best) continue; best = k; roll = (rl || 0) * k; const R = laneState(i, t).R, p = overviewXY(i, t, R.head[0], (R.head[1] + R.pel[1]) / 2);
     z = lerp(1, zc, k); fx = lerp(W / 2, p[0], k); fy = lerp(955, p[1], k); }
   // keep the zoomed view inside the lane block
   const hw = W / 2 / z, hh = 780 / z; fx = clamp(fx, COLX - 20 + hw, W - COLX + 20 - hw); fy = clamp(fy, COLY - 60 + hh, COLY + COLH + 60 - hh);
-  return [z, fx, fy, 960];
+  const B = 60 / 132; if (t > O_RUSH && t < O_OUT) z *= 1 + 0.035 * Math.exp(-(((t - 25) % B + B) % B) / 0.09); // pulse on every kick
+  return [z, fx, fy, 960, roll];
 }
 
 // ------------------------------------------------------------------ impacts
@@ -487,7 +489,7 @@ const IMPACTS = [
 for (let k = IMPACTS.length - 1; k >= 0; k--) if (IMPACTS[k][0] > 37) IMPACTS.splice(k, 1); // drop the cancelled rebirth beats
 // ------------------------------------------------------------------ scene
 const SC = {
-  NAME: 'video_4lanes_sunrise_epic', DUR: 38.0, GRAIN: true, NLANES: 4, NORING: true,
+  NAME: 'video_4lanes_sunrise_epic', DUR: 36.0, GRAIN: true, NLANES: 4, NORING: true,
   END_T: 9999, END: [], END_DIM: 0, SAFE: [180, 1740],
   IMPACTS, GCAM: gcam,
   LAYOUT: { x: COLX, y: COLY, w: COLW, h: COLH, gap: COLG, r: 12, hud: true, col: true, outer: true },
@@ -529,6 +531,9 @@ const SC = {
     drawPicto(i, St, t);
     drawStains(St.R, St.mud, St.blood, t, i);
     drawHandBlood(St.R, t, i === 3 ? St.blood : i === 2 ? 0.3 * bloodStage(t) / 4 : i === 0 && t > G_PUNCH ? 0.5 : 0);
+    if (i === 3) { const OH = [7.8, O_SNAP, 14.0, O_SLAM, 27.0]; drawHeadBlood(St.R, t, OH.filter((th) => t >= th).length, OH); }
+    if (i === 3 && t > O_POSS) for (let k = 0; k < 14; k++) { const R = St.R, src = [R.head, R.hand[0], R.hand[1], R.sc][k % 4], ph = (t * (1.6 + 0.5 * hash(k)) + hash(k * 3.3)) % 1, sg = hash(k * 7.1) > 0.5 ? 1 : -1; // blood flicks off him as he tears upward
+      ctx.fillStyle = rgba(k % 3 ? BL1 : BL2, 1 - ph); ctx.beginPath(); ctx.ellipse(src[0] + sg * 70 * ph, src[1] + 40 * ph + 260 * ph * ph, 2.2, 3.4, sg * 0.6, 0, 6.283); ctx.fill(); }
     if (i === 2) { drawHeadBlood(St.R, t, bloodStage(t)); drawDrips(St.R, t, St.wet, '#BFEFFF'); }
     if (i === 0) drawCrown(St.R, t);
     if (!((i === 2 && t > HL) || (i === 1 && t > N_LAND) || (i === 0 && t > G_DEAD))) drawSweat(St.R, t, St.sweat * (0.4 + 0.6 * RAINK(t)), i * 7);
@@ -555,6 +560,10 @@ const SC = {
         ctx.beginPath(); ctx.moveTo(x0, v.y); ctx.lineTo(x0 + w, v.y); ctx.lineTo(x0 + w - dx, v.y + v.h); ctx.lineTo(x0 - dx - w * 0.5, v.y + v.h); ctx.closePath(); ctx.fill(); }
       ctx.restore(); } }
     drawPhraseStones(i, cam, v, t);
+    if (i === 3 && t > O_RUSH && t < O_TOP + 0.2) { const sp = win(t, O_RUSH, O_TOP + 0.2, 0.25); ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round'; // red speed lines on the final rush
+      for (let k = 0; k < 26; k++) { const x = v.x + v.w * hash(k * 3.7 + 1), y = v.y + ((hash(k * 1.3) * v.h + t * 1900 * (0.6 + 0.4 * hash(k))) % v.h), l = (60 + 160 * hash(k * 5.1)) * sp;
+        ctx.strokeStyle = `rgba(255,${k % 3 ? 60 : 200},${k % 3 ? 60 : 160},${0.28 * sp})`; ctx.lineWidth = 1.5 + 2 * hash(k); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y - l); ctx.stroke(); }
+      ctx.restore(); }
     if (i === 2) {
       if (t > D_FALL && t < D_SPLASH + 0.05) { const sp = ramp(t, D_FALL, D_FALL + 0.3); ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round'; // speed lines
         for (let k = 0; k < 40; k++) { const x = v.x + v.w * hash(k * 3.7), y = v.y + ((hash(k * 1.3) * v.h - S2(t) * 2600 * (0.6 + 0.4 * hash(k))) % v.h + v.h) % v.h, l = (80 + 220 * hash(k * 5.1)) * sp;
