@@ -9,7 +9,7 @@ const COLW = 232, COLG = 14, COLX = (1080 - 4 * 232 - 3 * 14) / 2, COLY = 425, C
 const DISP = 5 / 3, PF = FLOOR, S = 0.85, PXM = 28, FOOTD = 86, H0 = FOOTD, PW = 104, HX = 34, FX = 22;
 const STEPL = [34, 30, 32, 27], REACHL = [78, 80, 80, 80];
 const TOPM = 120, RIM_G = PF - H0 - TOPM * PXM - 92, WATER_M = 60, EL = 62; // EGO's rubble ledge sits just above the final water line
-const WK = [[0, -14], [0.25, -13], [1.5, 7.5], [2.2, 9], [3.3, 12], [4.8, 15.5], [10.5, 37.5], [16.8, 55.5], [22, 67], [28.5, 77], [42, 79]];
+const WK = [[0, -14], [0.25, -13], [1.5, 7.5], [2.2, 9], [3.3, 15.3], [4.8, 19.9], [7, 27.2], [8.5, 31.6], [10.5, 39.1], [13, 45.6], [14.5, 50.6], [16.8, 57.8], [19.5, 64.2], [22, 69.8], [25, 75.4], [28.5, 81.5], [42, 83]] // acid right under their feet;
 function WL(t) { for (let k = 1; k < WK.length; k++) if (t < WK[k][0]) { const a = WK[k - 1], b = WK[k], u = Math.max(0, (t - a[0]) / (b[0] - a[0])); return a[1] + (b[1] - a[1]) * (u * u * (3 - 2 * u) * 0.5 + u * 0.5); } return WK[WK.length - 1][1]; } // the water chases them
 const LCOL = [EGOC, ENV, ICE, OBSC], LL_NAMES = ['EGO', 'ENVY', 'DISCIPLINE', 'OBSESSION'];
 const LL = [0, 1, 2, 3].map((i) => ({ i, C: [CH[2], CH[2], CH[1], CH[0]][i], x: 0, color: LCOL[i] }));
