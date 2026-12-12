@@ -32,7 +32,7 @@ const lin = (K, t) => { if (t <= K[0][0]) return K[0][1]; for (let k = 1; k < K.
 const GK = [[0, 0], [3.3, 28], [4.8, 32], [G_CROWN, 62], [G_HIT + 0.4, 62], [G_LOOP, 79], [99, 79]];
 const NK = [[0, 0], [3.3, 24], [4.8, 27], [N_HIT, 46], [N_LEAP, 59], [99, 59]], NK3 = [[N_CATCH + 0.5, 66], [N_LAUGH, 84], [N_LAUGH + 0.85, 84], [N_KICK, 90], [99, 90]];
 const DK = [[0, 0], [HITS[0], 3], [3.3, 16], [4.8, 20], [HITS[1], 42], [HITS[2], 60], [22, 72], [HL, D_TOPM], [99, D_TOPM]];
-const DK2 = [[D_SURF + 0.3, WD + 1], [D_CHIP, 114], [D_CHIP + 0.25, 113.5], [D_TOP, 120], [99, 120]];
+const DK2 = [[D_SURF + 0.3, WD + 1], [D_CHIP, 114], [D_TOP, 120], [99, 120]];
 const OK_ = [[0, 0], [3.3, 22], [4.8, 26], [O_SNAP, 44], [9.4, 44], [O_HIT, 72], [O_SLAM, 80], [O_POSS, 80], [O_TOP, 120], [99, 120]];
 const BEAT = 60 / 132, PER = [BEAT, BEAT / 2, BEAT, BEAT / 2];
 const bw = (t, i) => { const P = PER[i], q = t / P, k = Math.floor(q), f = q - k; return (k + (f < 0.4 ? 0.12 * sine(f / 0.4) : 0.12 + 0.88 * sine((f - 0.4) / 0.6))) * P; };
@@ -126,7 +126,7 @@ function drownSpec(t, m, tS, tD) { // under water: fights for the surface, weake
 }
 // stones that land on heads: [lane, time, phrase, whip-back degrees, stone width px]
 const ROCKS = [[2, HITS[0], PHRASE[0], 48, 180], [2, HITS[1], PHRASE[1], 48, 195], [2, HITS[2], PHRASE[2], 48, 165], [2, HITS[3], PHRASE[3], 52, 190],
-  [1, N_HIT, "THEY'RE BETTER", 40, 150], [0, G_HIT, 'OVERRATED', 42, 150], [3, O_HIT, 'JUST STOP', 45, 150], [2, D_CHIP, '', 32, 70]];
+  [1, N_HIT, "THEY'RE BETTER", 40, 150], [0, G_HIT, 'OVERRATED', 42, 150], [3, O_HIT, 'JUST STOP', 45, 150]];
 // spring-damped neck: whip back 38-52 deg in 110 ms, then +45 -> -12 -> +5 -> 0 rebound by 420 ms
 const whipProf = (u) => u < 0 ? 0 : u < 0.11 ? sine(u / 0.11) : Math.exp(-(u - 0.11) / 0.12) * Math.cos(2 * Math.PI * (u - 0.11) / 0.27);
 function whip(i, t) { let a = 0, c = 0, sd = 1; for (const [l, th, , deg] of ROCKS) if (l === i && t >= th && t < th + 0.6) { const u = t - th; a += deg * Math.PI / 180 * whipProf(u); c = Math.max(c, Math.exp(-u / 0.09)); sd = hash(th * 7.1) > 0.5 ? 1 : -1; } return [a, c, sd]; }
