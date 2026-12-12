@@ -510,23 +510,18 @@ const gzoom = (t) => { if (GZC[0] !== t) GZC = [t, SC.GCAM(t)[0]]; return GZC[1]
 function callout(cam, R, s, t, a, b, col, side, bs, th) { // pill badge: snap in, glitch out; death lines bleed
   const v = cam.v; if (v.w < 120) return;
   const gz = cam.fs > 0.5 ? 1 : gzoom(t), u = 1 / gz, [hx, hy] = camXY(cam, R.head[0], R.head[1]), lines = s.split('\n'), fs = 28 * u, padX = 10 * u, padY = 7 * u, maxW = Math.min(205 * u, v.w - 16 * u);
-  const age = t - a, left = b - t, kin = eout(sat(age / 0.14)), gout = bs === undefined && !th ? sat(1 - left / 0.2) : 0, sc = 1 + 0.35 * (1 - kin) - 0.04 * Math.sin(Math.PI * sat(age / 0.22));
+  const age = t - a, left = b - t, kin = eout(sat(age / 0.14)), gout = 0, sc = 1 + 0.35 * (1 - kin) - 0.04 * Math.sin(Math.PI * sat(age / 0.22));
   ctx.save(); ctx.font = `${fs}px Anton`; ctx.letterSpacing = '1px'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
   const tw = Math.min(maxW - 2 * padX, Math.max(...lines.map((l) => ctx.measureText(l).width))), lh = fs * 1.05, bh = lines.length * lh, bw = tw + 2 * padX, bhh = bh + 2 * padY;
   const lc = v.x + v.w / 2, x0 = clamp(hx + side * 20 * u - (side < 0 ? bw : 0), Math.max(v.x + 6 * u, lc - 95 * u * (v.w > 260 ? 2 : 1)), Math.min(v.x + v.w - 6 * u, lc + 95 * u * (v.w > 260 ? 2 : 1)) - bw);
   const y0 = clamp(hy - 46 * u - bhh, v.y + 8 * u, v.y + v.h - bhh - 8 * u), bx = x0 + padX, by = y0 + padY;
-  ctx.globalAlpha = sat(age / 0.06) * (1 - sat((gout - 0.6) / 0.4)) * (th ? sat(left / 0.3) : bs === undefined ? 1 : sat(left / 0.3));
+  ctx.globalAlpha = sat(age / 0.06) * (1 - sat((gout - 0.6) / 0.4)) * sat(left / (th ? 0.3 : 0.18));
   const ax = clamp(hx, x0 + 10 * u, x0 + bw - 10 * u);
-  if (th) { ctx.textAlign = 'left'; ctx.lineJoin = 'round'; lines.forEach((ln, j) => { const y = by + lh * (j + 0.5); ctx.strokeStyle = 'rgba(0,0,0,0.9)'; ctx.lineWidth = 5 * u; ctx.strokeText(ln, bx, y, tw); ctx.fillStyle = '#DDE3EA'; ctx.fillText(ln, bx, y, tw); }); ctx.restore(); return; } // thoughts: bare text, plain fade
-  else { ctx.strokeStyle = rgba(col, 0.9); ctx.lineWidth = 2 * u; ctx.beginPath(); ctx.moveTo(hx, hy - 14 * u); ctx.lineTo(ax, y0 + bhh); ctx.stroke(); }
-  const cx = x0 + bw / 2, cy = y0 + bhh / 2; ctx.translate(cx, cy); ctx.scale(sc, sc); ctx.translate(-cx, -cy);
-  ctx.fillStyle = th ? 'rgba(8,10,14,0.85)' : 'rgba(8,10,14,0.94)'; ctx.beginPath(); ctx.roundRect(x0, y0, bw, bhh, (th ? bhh / 2 : 9 * u)); ctx.fill(); ctx.strokeStyle = rgba(col, th ? 0.6 : 1); ctx.lineWidth = (th ? 1.5 : 2) * u; if (th) ctx.setLineDash([5 * u, 4 * u]); else glow(col, 8, 0.6); ctx.stroke(); noGlow(); ctx.setLineDash([]);
-  const body = (ox, fill) => { ctx.textAlign = 'left'; lines.forEach((ln, j) => { const y = by + lh * (j + 0.5); ctx.fillStyle = fill; ctx.fillText(ln, bx + ox, y, tw); }); };
-  if (gout > 0) { const dx = (3 + 16 * gout) * u, f = Math.floor(t * 60);
-    for (let q = 0; q < 6; q++) { const yq = y0 + bhh * q / 6, sh = (hash(f * 1.7 + q) - 0.5) * 40 * gout * u; ctx.save(); ctx.beginPath(); ctx.rect(x0 - 60 * u, yq, bw + 120 * u, bhh / 6); ctx.clip(); ctx.translate(sh, 0);
-      ctx.globalCompositeOperation = 'lighter'; body(-dx, 'rgba(255,0,40,0.8)'); body(dx, 'rgba(0,230,255,0.8)'); ctx.globalCompositeOperation = 'source-over'; body(0, '#FFFFFF'); ctx.restore(); }
-  } else { body(0, th ? '#BFC8D4' : '#FFFFFF'); if (bs !== undefined && t > bs) bloodText(lines, bx, by, lh, fs, sat((t - bs) / 0.9), t, s.length * 1.3); }
-  ctx.restore();
+  { if (!th) { const cx = x0 + bw / 2, cy = y0 + bhh / 2; ctx.translate(cx, cy); ctx.scale(sc, sc); ctx.translate(-cx, -cy); } // spoken lines snap in hard
+    ctx.textAlign = 'left'; ctx.lineJoin = 'miter'; ctx.miterLimit = 2;
+    lines.forEach((ln, j) => { const y = by + lh * (j + 0.5); ctx.strokeStyle = 'rgba(0,0,0,0.95)'; ctx.lineWidth = (th ? 5 : 6) * u; ctx.strokeText(ln, bx, y, tw); ctx.fillStyle = th ? '#DDE3EA' : '#FF2A2A'; ctx.fillText(ln, bx, y, tw); });
+    if (!th && bs !== undefined && t > bs) bloodText(lines, bx, by, lh, fs, sat((t - bs) / 0.9), t, s.length * 1.3);
+    ctx.restore(); return; } // no badge: thoughts pale, spoken lines sharp red; plain fade-out
 }
 function drawRain28(v, t, a) { // torrential rain slanted 28 degrees
   if (a <= 0.01) return;
