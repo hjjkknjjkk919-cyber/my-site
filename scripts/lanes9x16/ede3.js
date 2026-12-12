@@ -8,13 +8,13 @@ const ICE = '#00F0FF', ENV = '#39FF14', EGOC = '#FFD700', OBSC = '#FF2424', BL1 
 const COLW = 232, COLG = 14, COLX = (1080 - 4 * 232 - 3 * 14) / 2, COLY = 410, COLH = 1090;
 const PF = FLOOR, S = 0.85, PXM = 8, FOOTD = 86, H0 = FOOTD, PW = 104, HX = 34, FX = 22;
 const STEPL = [34, 30, 32, 27], REACHL = [78, 80, 80, 80];
-const TOPM = 120, RIM_G = PF - H0 - TOPM * PXM - 92, WATER_M = 10;
+const TOPM = 120, RIM_G = PF - H0 - TOPM * PXM - 92, WATER_M = 20;
 const LCOL = [EGOC, ENV, ICE, OBSC];
 const LL = [0, 1, 2, 3].map((i) => ({ i, C: [CH[2], CH[2], CH[1], CH[0]][i], x: 0, color: LCOL[i] }));
 const PAN = [-0.3, -0.1, 0.1, 0.3];
 const mY = (m) => PF - H0 - m * PXM;
 const WY = mY(WATER_M) + 30; // final water surface (world y)
-const WL = (t) => lerp(2, WATER_M, sine(ramp(t, 0, 21))), WYt = (t) => mY(WL(t)) + 30; // the pit fills like a glass
+const WYt = (t) => mY(WL(t)) + 30; // the pit fills like a glass
 
 // ------------------------------------------------------------------ beat sheet
 const HITS = [4.62, 10.92, 16.22, 22.5], DROP = 0.42, PHRASE = ['NOT ENOUGH', 'NOBODY CARES', 'TOO WEAK', 'GIVE UP'];
@@ -178,7 +178,7 @@ function laneState(i, t) {
     blood = 0.2 + 0.8 * ramp(t, 5, 18); sweat = 1;
     const poss = t > O_POSS;
     if (t >= O_SNAP && t < O_SNAP + 1.1) { // hold snaps: catches a jagged ledge with one bleeding hand
-      const hold = [-HX - 6, mY(42) - REACHL[3] - 10];
+      const hold = [-HX - 6, mY(42) - REACHL[3] - 30];
       sp = { x: -6 + 6 * Math.sin(t * 7), py: mY(m), hands: [{ w: hold }, flail(t, 1, 0.9)], feet: [{ loc: [-16, 10 + 8 * Math.sin(t * 9), 10] }, { loc: [20, 22 + 10 * Math.cos(t * 8), 12] }], eyes: 'scream', mouth: 0.7, hp: -0.35 };
     } else if (t >= O_SLAM && t < O_SLAM + 0.9) { // slips again, slams his chest into the rock
       const c = climbSpec(3, 60 * PXM, O_SLAM, {}), k = sine(ramp(t, O_SLAM, O_SLAM + 0.15));
@@ -186,7 +186,7 @@ function laneState(i, t) {
     } else if (t < O_TOP) sp = climbSpec(3, H, t, { eyes: poss ? 'slit' : t > 20 ? 'sad' : 'angry', mouth: poss ? 0.5 + 0.3 * Math.abs(Math.sin(t * 9)) : 0.25, hp: poss ? -0.45 : -0.25, jit: 0.25 * rage * Math.sin(t * 40) });
     else if (t < O_OUT) {
       const u = sine(ramp(t, O_TOP, O_OUT)), c = climbSpec(3, TOPM * PXM, O_TOP, {}), st = RIM_G - CH[0].hipY0 * S;
-      sp = Object.assign(c, { py: lerp(c.py, st, u), hands: [0, 1].map((j) => ({ w: [(j ? 1 : -1) * 46, RIM_G], v: [(j ? 1 : -1) * 16, -54, 12], k: sine(ramp(u, 0.25, 0.8)) })), feet: c.feet.map((f, j) => [lerp(f[0], (j ? 1 : -1) * 18, u), lerp(f[1], RIM_G - 5, u)]), mouth: 0.7, eyes: 'scream', hp: -0.3 });
+      sp = Object.assign(c, { py: lerp(c.py, st, u), hands: [0, 1].map((j) => ({ w: [(j ? 1 : -1) * 50, RIM_G], v: [(j ? 1 : -1) * 18, -64, 14], k: sine(ramp(u, 0.25, 0.8)) })), feet: c.feet.map((f, j) => [lerp(f[0], (j ? 1 : -1) * 18, u), lerp(f[1], RIM_G - 5, u)]), mouth: 0.7, eyes: 'scream', hp: -0.3 });
     } else { const up = sine(ramp(t, 33.9, 34.3));
       sp = { x: 0, ground: RIM_G, hands: [0, 1].map((j) => ({ v: arcLerp(hangV(L.C, j), [(j ? 1 : -1) * 30, 56, 10], up) })), eyes: 'slit', mouth: 0.15 + 0.6 * up * (0.7 + 0.3 * Math.sin(t * 9)), hp: -0.3 * up, ko: 0.55, sh: 2 * Math.sin(t * 5) }; }
   }
@@ -196,7 +196,11 @@ function laneState(i, t) {
 }
 
 // ------------------------------------------------------------------ weather
-const RAINK = (t) => 1 - sine(ramp(t, 20, 25));
+const RAINK = (t) => (0.35 + 0.65 * sine(ramp(t, 0, 7))) * (1 - sine(ramp(t, 20, 25))); // the downpour builds, then dies at dawn
+// the water level is the accumulated rain: it climbs fastest in the heaviest downpour and stops when the rain stops
+const WTAB = (() => { const a = [0]; for (let k = 1; k <= 800; k++) a.push(a[k - 1] + Math.pow(RAINK((k - 0.5) * 0.05), 1.6)); return a; })();
+const WL = (t) => { const k = clamp(t / 0.05, 0, 800), k0 = Math.floor(k), I = lerp(WTAB[k0], WTAB[Math.min(800, k0 + 1)], k - k0); return 1 + (WATER_M - 1) * I / WTAB[500]; };
+const wallX = (i, sg, y) => sg * (PW + 10 * noise(y * 0.021 + sg * 5 + i) + 6 * noise(y * 0.09 + sg)); // jagged stone tunnel walls
 const DAWN = (t) => sine(ramp(t, 24, 31));
 const THUNDER = [0, 3.0, 7.4, 12.3, 17.6];
 const SUNC = [[60, '#2A2350'], [80, '#C84B31'], [100, '#FFB347'], [124, '#FFF1D0']];
@@ -246,12 +250,12 @@ function drawShaft(i, t, cam, v, vis) {
   if (i === 1) shelf(24, -PW - 10, 8, '#24221F');
   if (i === 0) { shelf(34, -PW - 10, 12, '#24221F'); if (t > G_LAND - 0.1) for (let k = 0; k < 9; k++) { ctx.save(); ctx.translate(-PW + 10 + k * 12, ledgeY(34) - 6 - 5 * hash(k)); ctx.fillStyle = '#3A3733'; stonePoly(6 + 5 * hash(k * 2), k * 3.3); ctx.fill(); ctx.restore(); }
     if (t < G_SLIDE + 0.2) { const y = mY(79) - 150; ctx.fillStyle = '#16171A'; ctx.beginPath(); ctx.moveTo(-PW - 10, y - 30); ctx.lineTo(PW + 10, y - 40); ctx.lineTo(PW + 10, y + 6); ctx.quadraticCurveTo(10, y + 26, -PW - 10, y + 4); ctx.closePath(); ctx.fill(); } }
-  if (i === 3) { const y = mY(42) - REACHL[3] - 6; ctx.fillStyle = '#2A2724'; ctx.beginPath(); ctx.moveTo(-PW - 10, y - 6); ctx.lineTo(-HX + 2, y - 3); ctx.lineTo(-HX - 4, y + 8); ctx.lineTo(-PW - 10, y + 16); ctx.closePath(); ctx.fill(); }
+  if (i === 3) { const y = mY(42) - REACHL[3] - 26; ctx.fillStyle = '#2A2724'; ctx.beginPath(); ctx.moveTo(-PW - 10, y - 6); ctx.lineTo(-HX + 2, y - 3); ctx.lineTo(-HX - 4, y + 8); ctx.lineTo(-PW - 10, y + 16); ctx.closePath(); ctx.fill(); }
   // depth ticks
   ctx.font = '700 11px Outfit'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
   for (let m = 10; m <= TOPM; m += 10) { const y = mY(m); if (y < y0 - 20 || y > y1 + 20) continue; ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(-PW + 2, y); ctx.lineTo(-PW + 14, y); ctx.stroke(); ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.fillText(m + 'M', -PW + 17, y); }
   for (const sg of [-1, 1]) {
-    const ex = (y) => sg * (PW + 10 * noise(y * 0.021 + sg * 5 + i) + 6 * noise(y * 0.09 + sg));
+    const ex = (y) => wallX(i, sg, y);
     ctx.beginPath(); ctx.moveTo(sg * 700, y0 - 10); for (let y = Math.max(RIM_G, y0 - 10); y <= y1 + 10; y += 12) ctx.lineTo(ex(y), y); ctx.lineTo(sg * 700, y1 + 10); ctx.closePath();
     ctx.fillStyle = 'rgba(2,3,4,0.72)'; ctx.fill();
     ctx.save(); ctx.clip(); ctx.strokeStyle = rgba(col, 0.3); ctx.lineWidth = 3; glow(col, 8, 0.5); ctx.beginPath(); for (let y = Math.max(RIM_G, y0 - 10); y <= y1 + 10; y += 12) ctx.lineTo(ex(y), y); ctx.stroke(); noGlow(); ctx.restore();
@@ -271,9 +275,10 @@ function drawShaft(i, t, cam, v, vis) {
   }
 }
 function drawWater(i, t, vis, St) {
-  const WY = WYt(t), IW = PW + 4;
+  const WY = WYt(t), IW = PW + 14;
   if (WY > vis.y1 + 30) return;
-  ctx.save(); ctx.beginPath(); ctx.rect(-IW, WY - 60, 2 * IW, vis.y1 - WY + 200); ctx.clip();
+  ctx.save(); ctx.beginPath(); const yb = vis.y1 + 200; // water fills only between the stone walls
+  for (let y = WY - 60; y <= yb; y += 8) ctx.lineTo(wallX(i, -1, y) + 2, y); for (let y = yb; y >= WY - 60; y -= 8) ctx.lineTo(wallX(i, 1, y) - 2, y); ctx.closePath(); ctx.clip();
   const sy = (x) => WY - 7 * Math.pow(Math.abs(x) / IW, 6) + 3 * Math.sin(x * 0.08 + t * 3 + i) + 2 * Math.sin(x * 0.21 - t * 5);
   const dw = DAWN(t);
   ctx.save();
@@ -289,8 +294,9 @@ function drawWater(i, t, vis, St) {
       if (y < WY) continue; ctx.strokeStyle = `rgba(220,240,255,${0.7 * (1 - ph)})`; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(sx, y, 1 + 3 * hash(k * 9.1) * (0.5 + ph), 0, 6.283); ctx.stroke(); }
   }
   ctx.restore();
-  ctx.strokeStyle = 'rgba(190,230,240,0.75)'; ctx.lineWidth = 2.2; ctx.beginPath(); for (let x = -IW; x <= IW; x += 4) ctx.lineTo(x, sy(x)); ctx.stroke();
-  ctx.fillStyle = 'rgba(170,225,240,0.35)'; ctx.fillRect(-IW, WY - 6, 3, vis.y1 - WY + 120); ctx.fillRect(IW - 3, WY - 6, 3, vis.y1 - WY + 120);
+  const xl = wallX(i, -1, WY) + 2, xr = wallX(i, 1, WY) - 2;
+  ctx.strokeStyle = 'rgba(190,230,240,0.75)'; ctx.lineWidth = 2.2; ctx.beginPath(); for (let x = xl; x <= xr; x += 4) ctx.lineTo(x, sy(x)); ctx.stroke();
+  ctx.strokeStyle = 'rgba(170,225,240,0.3)'; ctx.lineWidth = 2.5; for (const sg of [-1, 1]) { ctx.beginPath(); for (let y = WY - 4; y <= vis.y1 + 60; y += 8) ctx.lineTo(wallX(i, sg, y) - sg * 3, y); ctx.stroke(); } // wet waterline along the stone walls
   const rk = RAINK(t);
   for (let k = 0; k < 9 * rk; k++) { const per = 0.5 + 0.4 * hash(k), u = ((t + hash(k * 3.1) * per) % per) / per, x = vis.x0 + (vis.x1 - vis.x0) * hash(k * 7.3 + Math.floor((t + hash(k * 3.1) * per) / per) * 1.7);
     ctx.strokeStyle = `rgba(210,240,250,${0.5 * (1 - u)})`; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.ellipse(x, sy(x), 2 + 12 * u, (2 + 12 * u) * 0.3, 0, 0, 6.283); ctx.stroke(); }
@@ -508,7 +514,7 @@ const SC = {
     drawTears(St.R, t, St.tears, i * 5);
     drawDebris(i, t);
     if (i === 0) sparks(St.R.hand[1][0] + 8, St.R.hand[1][1] - 6, G_PUNCH, t, EGOC, 18, 5);
-    if (i === 3) { sparks(-HX - 6, mY(42) - REACHL[3] - 10, O_SNAP, t, OBSC, 18, 2); sparks(St.R.sc[0], St.R.sc[1], O_SLAM + 0.15, t, OBSC, 14, 4); }
+    if (i === 3) { sparks(-HX - 6, mY(42) - REACHL[3] - 30, O_SNAP, t, OBSC, 18, 2); sparks(St.R.sc[0], St.R.sc[1], O_SLAM + 0.15, t, OBSC, 14, 4); }
     if (i === 1) sparks(St.R.hand[1][0], St.R.hand[1][1], N_CATCH, t, ENV, 12, 6);
     drawWater(i, t, vis, St);
     if (i === 2) { splash(0, WY, D_SPLASH, t, 60, 1.8); splash(0, WY, D_SURF, t, 40, 1.3);
