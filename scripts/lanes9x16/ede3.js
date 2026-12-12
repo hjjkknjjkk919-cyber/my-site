@@ -322,24 +322,32 @@ function drawWater(i, t, vis, St) {
   const dw = DAWN(t);
   ctx.save();
   ctx.beginPath(); ctx.moveTo(vis.x0 - 10, vis.y1 + 60); for (let x = vis.x0 - 10; x <= vis.x1 + 10; x += 6) ctx.lineTo(x, sy(x)); ctx.lineTo(vis.x1 + 10, vis.y1 + 60); ctx.closePath();
-  const g = ctx.createLinearGradient(0, WY, 0, WY + 600); g.addColorStop(0, rgba(mixc('#10303A', '#3A5A60', 0.5 * dw), 0.5)); g.addColorStop(0.25, 'rgba(6,40,52,0.62)'); g.addColorStop(1, 'rgba(3,18,26,0.78)');
+  const g = ctx.createLinearGradient(0, WY, 0, WY + 600); g.addColorStop(0, rgba(mixc('#1E5A10', '#6A8A20', 0.5 * dw), 0.5)); g.addColorStop(0.25, 'rgba(28,78,8,0.66)'); g.addColorStop(1, 'rgba(10,34,4,0.82)');
   ctx.fillStyle = g; ctx.fill(); ctx.clip();
   ctx.globalCompositeOperation = 'lighter';
-  for (let k = 0; k < 5; k++) { const x = -80 + k * 40 + 20 * Math.sin(t * 0.5 + k); const lg = ctx.createLinearGradient(0, WY, 0, WY + 420); lg.addColorStop(0, rgba(mixc('#4FA8C0', '#FFD08A', dw), 0.16)); lg.addColorStop(1, 'rgba(0,0,0,0)');
+  for (let k = 0; k < 5; k++) { const x = -80 + k * 40 + 20 * Math.sin(t * 0.5 + k); const lg = ctx.createLinearGradient(0, WY, 0, WY + 420); lg.addColorStop(0, rgba(mixc('#7CFF3A', '#C8FF6A', dw), 0.16)); lg.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = lg; ctx.beginPath(); ctx.moveTo(x, WY); ctx.lineTo(x + 18, WY); ctx.lineTo(x + 60, WY + 420); ctx.lineTo(x + 20, WY + 420); ctx.closePath(); ctx.fill(); }
   const DR = i === 2 ? [D_SPLASH, D_DEAD] : i === 1 ? [N_LAND, N_DEAD] : i === 0 ? [G_LAND, G_LAND - 0.1] : null, fa = DR ? Math.max(DR[0] + 0.5, DR[1] - 1.0) : 0;
   if (DR && t > DR[0] - 0.05 && t < fa + 1.8) { const nb = Math.round(220 * (1 - sine(ramp(t, fa, fa + 1.2))) + (t > DR[1] && t < DR[1] + 0.5 && DR[1] > DR[0] ? 25 : 0)); // hundreds of air bubbles from his mouth and body
     const R = St.R, src = [R.head, R.sc, R.pel, R.hand[0], R.hand[1]];
     for (let k = 0; k < nb; k++) { const per = 1.2 + 1.4 * hash(k * 1.3), ph = ((t - DR[0] + hash(k * 2.7) * per) % per) / per, s0 = src[k % 5], sx = s0[0] + (hash(k * 5.7) - 0.5) * (k % 5 ? 30 : 10) + 8 * Math.sin(t * 2 + k), y = s0[1] - ph * 520;
-      if (y < WY) continue; ctx.strokeStyle = `rgba(220,240,255,${0.7 * (1 - ph)})`; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(sx, y, 1 + 3 * hash(k * 9.1) * (0.5 + ph), 0, 6.283); ctx.stroke(); }
+      if (y < WY) continue; ctx.strokeStyle = `rgba(190,255,130,${0.7 * (1 - ph)})`; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(sx, y, 1 + 3 * hash(k * 9.1) * (0.5 + ph), 0, 6.283); ctx.stroke(); }
   }
   ctx.restore();
   const xl = wallX(i, -1, WY) + 2, xr = wallX(i, 1, WY) - 2;
-  ctx.strokeStyle = 'rgba(190,230,240,0.75)'; ctx.lineWidth = 2.2; ctx.beginPath(); for (let x = xl; x <= xr; x += 4) ctx.lineTo(x, sy(x)); ctx.stroke();
-  ctx.strokeStyle = 'rgba(170,225,240,0.3)'; ctx.lineWidth = 2.5; for (const sg of [-1, 1]) { ctx.beginPath(); for (let y = WY - 4; y <= vis.y1 + 60; y += 8) ctx.lineTo(wallX(i, sg, y) - sg * 3, y); ctx.stroke(); } // wet waterline along the stone walls
+  ctx.strokeStyle = 'rgba(190,255,120,0.8)'; ctx.lineWidth = 2.2; ctx.beginPath(); for (let x = xl; x <= xr; x += 4) ctx.lineTo(x, sy(x)); ctx.stroke();
+  ctx.strokeStyle = 'rgba(150,255,90,0.35)'; ctx.lineWidth = 2.5; for (const sg of [-1, 1]) { ctx.beginPath(); for (let y = WY - 4; y <= vis.y1 + 60; y += 8) ctx.lineTo(wallX(i, sg, y) - sg * 3, y); ctx.stroke(); } // wet waterline along the stone walls
+  { ctx.save(); ctx.beginPath(); for (let y = WY - 2; y <= vis.y1 + 200; y += 8) ctx.lineTo(wallX(i, -1, y) + 2, y); for (let y = vis.y1 + 200; y >= WY - 2; y -= 8) ctx.lineTo(wallX(i, 1, y) - 2, y); ctx.closePath(); ctx.clip();
+    for (let k = 0; k < 34; k++) { const per = 0.9 + 1.1 * hash(k * 1.7 + i), ph = ((t + hash(k * 3.3 + i) * per) % per) / per, x = (hash(k * 5.9 + i * 3 + Math.floor((t + hash(k * 3.3 + i) * per) / per) * 0.37) - 0.5) * 2 * IW, y = WY + 260 * (1 - ph) + 6, r = 1.5 + 4 * hash(k * 7.1) * (0.4 + ph);
+      ctx.strokeStyle = `rgba(190,255,120,${0.55 * ph})`; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(x + 4 * Math.sin(t * 5 + k), y, r, 0, 6.283); ctx.stroke(); } // rising bubbles
+    ctx.restore(); }
+  for (let k = 0; k < 10; k++) { const per = 0.45 + 0.5 * hash(k * 2.9 + i), n = Math.floor((t + hash(k * 4.1) * per) / per), ph = ((t + hash(k * 4.1) * per) % per) / per, x = (hash(k * 8.3 + n * 1.7 + i) - 0.5) * 1.8 * IW, r = (5 + 9 * hash(k + n)) * Math.sin(Math.PI * Math.min(1, ph / 0.8));
+    if (ph < 0.8) { ctx.fillStyle = 'rgba(70,140,20,0.85)'; ctx.strokeStyle = 'rgba(200,255,130,0.8)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, sy(x) + 2, r, Math.PI, 0); ctx.fill(); ctx.stroke(); }
+    else { const u = (ph - 0.8) / 0.2; ctx.fillStyle = `rgba(190,255,120,${1 - u})`; for (let q = 0; q < 5; q++) { const an = -Math.PI * (0.15 + 0.7 * q / 4); ctx.beginPath(); ctx.arc(x + Math.cos(an) * 16 * u, sy(x) + Math.sin(an) * 16 * u, 1.6, 0, 6.283); ctx.fill(); } } } // the surface boils and pops
+  { ctx.save(); ctx.globalCompositeOperation = 'lighter'; const g = ctx.createLinearGradient(0, WY, 0, WY - 90); g.addColorStop(0, 'rgba(120,255,60,0.22)'); g.addColorStop(1, 'rgba(120,255,60,0)'); ctx.fillStyle = g; ctx.fillRect(-PW - 20, WY - 90, 2 * PW + 40, 92); ctx.restore(); } // toxic glow
   const rk = RAINK(t);
   for (let k = 0; k < 9 * rk; k++) { const per = 0.5 + 0.4 * hash(k), u = ((t + hash(k * 3.1) * per) % per) / per, x = vis.x0 + (vis.x1 - vis.x0) * hash(k * 7.3 + Math.floor((t + hash(k * 3.1) * per) / per) * 1.7);
-    ctx.strokeStyle = `rgba(210,240,250,${0.5 * (1 - u)})`; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.ellipse(x, sy(x), 2 + 12 * u, (2 + 12 * u) * 0.3, 0, 0, 6.283); ctx.stroke(); }
+    ctx.strokeStyle = `rgba(200,255,140,${0.5 * (1 - u)})`; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.ellipse(x, sy(x), 2 + 12 * u, (2 + 12 * u) * 0.3, 0, 0, 6.283); ctx.stroke(); }
   ctx.restore();
 }
 const lerp2 = (a, b, u) => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u];
@@ -427,9 +435,9 @@ function sparks(x, y, t0, t, col, n = 12, seed = 0) {
 function splash(x, y, t0, t, n = 22, big = 1) {
   const u = t - t0; if (u < 0 || u > 1.1) return;
   for (let k = 0; k < n; k++) { const an = -Math.PI / 2 + (hash(k * 2.7) - 0.5) * 2.2, sp = (160 + 300 * hash(k * 5.1)) * big, px = x + Math.cos(an) * sp * u, py = y + Math.sin(an) * sp * u + 700 * u * u;
-    ctx.fillStyle = `rgba(${k % 3 ? '210,240,255' : '120,230,255'},${0.85 * (1 - u / 1.1)})`; ctx.beginPath(); ctx.arc(px, py, (1.5 + 2.5 * hash(k)) * Math.sqrt(big), 0, 6.283); ctx.fill(); }
-  ctx.strokeStyle = `rgba(220,245,255,${0.7 * (1 - u / 1.1)})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(x, y, (20 + 90 * u) * big, (20 + 90 * u) * big * 0.25, 0, 0, 6.283); ctx.stroke();
-  if (big > 1) { const h = 220 * big * Math.sin(Math.PI * Math.min(1, u / 0.8)); const g = ctx.createLinearGradient(0, y - h, 0, y); g.addColorStop(0, 'rgba(230,250,255,0)'); g.addColorStop(1, `rgba(200,240,255,${0.7 * (1 - u / 1.1)})`); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x - 30 * big, y); ctx.quadraticCurveTo(x, y - h * 1.2, x + 30 * big, y); ctx.closePath(); ctx.fill(); }
+    ctx.fillStyle = `rgba(${k % 3 ? '200,255,140' : '120,255,60'},${0.85 * (1 - u / 1.1)})`; ctx.beginPath(); ctx.arc(px, py, (1.5 + 2.5 * hash(k)) * Math.sqrt(big), 0, 6.283); ctx.fill(); }
+  ctx.strokeStyle = `rgba(200,255,140,${0.7 * (1 - u / 1.1)})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(x, y, (20 + 90 * u) * big, (20 + 90 * u) * big * 0.25, 0, 0, 6.283); ctx.stroke();
+  if (big > 1) { const h = 220 * big * Math.sin(Math.PI * Math.min(1, u / 0.8)); const g = ctx.createLinearGradient(0, y - h, 0, y); g.addColorStop(0, 'rgba(200,255,140,0)'); g.addColorStop(1, `rgba(150,255,90,${0.7 * (1 - u / 1.1)})`); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x - 30 * big, y); ctx.quadraticCurveTo(x, y - h * 1.2, x + 30 * big, y); ctx.closePath(); ctx.fill(); }
 }
 function drawDebris(i, t) {
   if (i === 0 && t > G_DEAD - 0.45 && t < G_LAND + 1.4) { const Rh = laneState(0, Math.max(t, G_DEAD)).R, top = Rh.head[1] - Rh.C.R * Rh.s - 30, u = sat((t - (G_DEAD - 0.45)) / 0.45);
@@ -572,13 +580,13 @@ function gcam(t) { // three slow flow-in zooms (quintic 1.4 s, 1.24x) and a gent
 
 // ------------------------------------------------------------------ impacts
 const IMPACTS = [
-  ...SURGE.map(([l, ts]) => [ts, ts < 1 ? 0.7 : 0.45, '#BFE8FF', 'mud', [l], { ring: false, shake: ts < 1 ? 8 : 4 }]),
+  ...SURGE.map(([l, ts]) => [ts, ts < 1 ? 0.7 : 0.45, '#A8FF5A', 'mud', [l], { ring: false, shake: ts < 1 ? 8 : 4 }]),
   ...ROCKS.map(([l, th, , deg]) => [th, deg > 35 ? 0.5 : 0.3, BL1, 'head', [l], { shake: 4, ring: false, silent: true }]),
   [21.85, 0.4, EGOC, 'punch', [0], { ring: false }], [22.15, 0.45, EGOC, 'punch', [0], { ring: false }], [G_PUNCH, 0.5, EGOC, 'punch', [0], { ring: false }],
-  [G_DEAD, 0.7, EGOC, 'crush', [0], { ring: false }], [G_LAND, 0.6, '#BFE8FF', 'mud', [0], { ring: false, hit: 0 }],
+  [G_DEAD, 0.7, EGOC, 'crush', [0], { ring: false }], [G_LAND, 0.6, '#A8FF5A', 'mud', [0], { ring: false, hit: 0 }],
   [O_SNAP + 0.24, 0.4, OBSC, 'spark', [3], { ring: false }], [N_CATCH, 0.45, ENV, 'spark', [1], { ring: false }], [O_SLAM + 0.18, 0.45, OBSC, 'slam', [3], { ring: false }],
   [N_KICK + 0.3, 0.35, ENV, 'rock', [1, 2], { ring: false, hit: 0 }], [N_KICK + 0.9, 0.35, ENV, 'rock', [1, 2], { ring: false, hit: 0 }], [N_LAND, 0.75, ENV, 'slam', [1], { ring: false }],
-  [D_SPLASH, 1.0, '#BFE8FF', 'mud', [2], { ring: false }], [D_WAKE, 0.8, ICE, 'slam', [2], { ring: false, silent: true }], [D_SURF, 0.6, '#BFE8FF', 'mud', [2], { ring: false, hit: 0 }],
+  [D_SPLASH, 1.0, '#A8FF5A', 'mud', [2], { ring: false }], [D_WAKE, 0.8, ICE, 'slam', [2], { ring: false, silent: true }], [D_SURF, 0.6, '#A8FF5A', 'mud', [2], { ring: false, hit: 0 }],
   [O_RUSH, 0.8, OBSC, 'crush', [3], { ring: false }], [O_OUT, 1.0, '#FFC34A', 'finish', [3], { ring: false }], [D_OUT, 1.0, '#FFC34A', 'finish', [2], { ring: false }],
 ];
 // ------------------------------------------------------------------ scene
@@ -631,7 +639,7 @@ const SC = {
     drawStains(St.R, St.mud, St.blood, t, i);
     drawHandBlood(St.R, t, i === 3 ? St.blood : i === 2 ? 0.3 * bloodStage(t) / 4 : i === 0 && t > G_LOOP + 0.3 ? 0.5 : 0);
     if (i === 3) { const OH = [O_SNAP, 8.5, O_HIT, O_SLAM, O_POSS + 0.6, O_TOP - 0.4]; drawHeadBlood(St.R, t, OH.filter((th) => t >= th).length, OH); }
-    if (i === 2) { drawHeadBlood(St.R, t, bloodStage(t)); drawDrips(St.R, t, St.wet, '#BFEFFF'); }
+    if (i === 2) { drawHeadBlood(St.R, t, bloodStage(t)); drawDrips(St.R, t, St.wet, '#A8FF5A'); }
     if (i === 0) drawCrown(St.R, t);
     if (!((i === 2 && t > HL && t < D_SURF) || (i === 1 && t > N_LAND) || (i === 0 && t > G_DEAD))) drawSweat(St.R, t, St.sweat * (0.4 + 0.6 * RAINK(t)), i * 7);
     drawTears(St.R, t, St.tears, i * 5);
@@ -641,13 +649,13 @@ const SC = {
     if (i === 1) sparks(St.R.hand[1][0], St.R.hand[1][1], N_CATCH, t, ENV, 12, 6);
     drawWater(i, t, vis, St);
     { const sk = surgeK(i, t), dk = Math.max(dangerK(i, t) * (t < T_HEAD ? 1 : 0), sk), WY = WYt(t); // danger glow rises off the water when it is close
-      if (dk > 0.02) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; const g = ctx.createLinearGradient(0, WY, 0, WY - 340); const c = mixc('#3FB8C8', '#FF2030', sk);
+      if (dk > 0.02) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; const g = ctx.createLinearGradient(0, WY, 0, WY - 340); const c = mixc('#6CFF2A', '#FF2030', sk);
         g.addColorStop(0, rgba(c, (0.12 + 0.22 * sk) * dk)); g.addColorStop(1, rgba(c, 0)); ctx.fillStyle = g; ctx.fillRect(-PW - 20, WY - 340, 2 * PW + 40, 340); ctx.restore(); }
       for (const [l, ts] of SURGE) { if (l !== i) continue; const u = t - ts + 0.12; if (u < 0 || u > 1.0) continue; // a tongue of water lunges up at his feet and falls back
         const ft = St.R.an[i % 2], reach = Math.min(1, u / 0.18) * (1 - sine(ramp(u, 0.35, 0.8))), top = lerp(WY, ft[1] + 14, reach), x = ft[0] * 0.8;
-        ctx.save(); const g = ctx.createLinearGradient(0, WY, 0, top); g.addColorStop(0, 'rgba(6,34,44,0.95)'); g.addColorStop(1, 'rgba(40,110,128,0.8)'); ctx.fillStyle = g;
+        ctx.save(); const g = ctx.createLinearGradient(0, WY, 0, top); g.addColorStop(0, 'rgba(20,60,6,0.95)'); g.addColorStop(1, 'rgba(110,200,40,0.8)'); ctx.fillStyle = g;
         ctx.beginPath(); ctx.globalAlpha = 0.7; ctx.moveTo(x - 30, WY + 4); ctx.bezierCurveTo(x - 16, lerp(WY, top, 0.6), x - 12, top, x + 2 * Math.sin(u * 30), top - 6); ctx.bezierCurveTo(x + 12, top, x + 16, lerp(WY, top, 0.6), x + 30, WY + 4); ctx.closePath(); ctx.fill();
-        ctx.strokeStyle = 'rgba(160,220,235,0.55)'; ctx.lineWidth = 1.5; ctx.stroke(); ctx.restore(); splash(x, top, ts + 0.06, t, 36, 1.2); } }
+        ctx.strokeStyle = 'rgba(200,255,130,0.55)'; ctx.lineWidth = 1.5; ctx.stroke(); ctx.restore(); splash(x, top, ts + 0.06, t, 36, 1.2); } }
     if ((i === 1 && t > N_LAND) || (i === 2 && t > D_SPLASH && t < D_SURF + 0.3) || (i === 0 && t > G_LAND)) { ctx.save(); ctx.globalAlpha = 0.8; drawPicto(i, St, t); ctx.restore(); } // keep the underwater struggle readable
     if (i === 2) { splash(0, WYt(D_SPLASH), D_SPLASH, t, 60, 1.8);
       if (t > D_FALL && t < D_SPLASH) for (let k = 0; k < 12; k++) { const R = St.R, ph = (S2(t) * 3 + hash(k)) % 1; ctx.fillStyle = rgba(k % 2 ? BL1 : BL2, 1 - ph); ctx.beginPath(); ctx.ellipse(R.head[0] + (hash(k * 3) - 0.5) * 20, R.head[1] - 80 * ph, 1.8, 4 + 6 * ph, 0, 0, 6.283); ctx.fill(); } }
@@ -668,9 +676,6 @@ const SC = {
         ctx.beginPath(); ctx.moveTo(x0, v.y); ctx.lineTo(x0 + w, v.y); ctx.lineTo(x0 + w - dx, v.y + v.h); ctx.lineTo(x0 - dx - w * 0.5, v.y + v.h); ctx.closePath(); ctx.fill(); }
       ctx.restore(); } }
     drawPhraseStones(i, cam, v, t);
-    for (const [l, ts] of SURGE) { if (l !== i) continue; const u = t - ts + 0.25; if (u < 0 || u > 0.95) continue; const ft = laneState(i, Math.min(t, ts)).R.an[i % 2], [px, py] = camXY(cam, ft[0], ft[1]), z = Math.sqrt(cam.z / 1.8);
-      const r = (70 - 34 * eout(Math.min(1, u / 0.3))) * z, a = Math.min(1, u / 0.08) * (1 - ramp(u, 0.7, 0.95)); ctx.save(); ctx.strokeStyle = `rgba(255,40,50,${0.9 * a})`; ctx.lineWidth = 2.5; ctx.translate(px, py); ctx.rotate(u * 2);
-      ctx.beginPath(); ctx.arc(0, 0, r, 0, 6.283); ctx.stroke(); for (let q = 0; q < 4; q++) { ctx.rotate(Math.PI / 2); ctx.beginPath(); ctx.moveTo(r - 10 * z, 0); ctx.lineTo(r + 12 * z, 0); ctx.stroke(); } ctx.restore(); } // target lock on his feet
     if (i === 3 && t > O_RUSH && t < O_TOP + 0.2) { const sp = win(t, O_RUSH, O_TOP + 0.2, 0.25); ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round'; // red speed lines on the final rush
       for (let k = 0; k < 26; k++) { const x = v.x + v.w * hash(k * 3.7 + 1), y = v.y + ((hash(k * 1.3) * v.h + t * 1900 * (0.6 + 0.4 * hash(k))) % v.h), l = (60 + 160 * hash(k * 5.1)) * sp;
         ctx.strokeStyle = `rgba(255,${k % 3 ? 60 : 200},${k % 3 ? 60 : 160},${0.28 * sp})`; ctx.lineWidth = 1.5 + 2 * hash(k); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y - l); ctx.stroke(); }
@@ -680,7 +685,7 @@ const SC = {
         for (let k = 0; k < 40; k++) { const x = v.x + v.w * hash(k * 3.7), y = v.y + ((hash(k * 1.3) * v.h - S2(t) * 2600 * (0.6 + 0.4 * hash(k))) % v.h + v.h) % v.h, l = (80 + 220 * hash(k * 5.1)) * sp;
           ctx.strokeStyle = `rgba(225,242,255,${0.3 * sp})`; ctx.lineWidth = 1.5 + 2.5 * hash(k); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + l); ctx.stroke(); }
         ctx.restore(); }
-      if (t > D_SPLASH && t < D_GONE + 0.4) { const k = ramp(t, D_SPLASH, D_SPLASH + 0.2) * (1 - ramp(t, D_GONE - 0.1, D_GONE + 0.4)); ctx.fillStyle = `rgba(4,19,28,${0.4 * k})`; ctx.fillRect(v.x, v.y, v.w, v.h); drawTunnel(v, t, 0.6 * k, 1.1); }
+      if (t > D_SPLASH && t < D_GONE + 0.4) { const k = ramp(t, D_SPLASH, D_SPLASH + 0.2) * (1 - ramp(t, D_GONE - 0.1, D_GONE + 0.4)); ctx.fillStyle = `rgba(10,40,4,${0.45 * k})`; ctx.fillRect(v.x, v.y, v.w, v.h); drawTunnel(v, t, 0.6 * k, 1.1); }
     }
     const R = laneState(i, t).R;
     if ((i === 3 && t > O_OUT) || (i === 2 && t > D_OUT)) drawGodRay(v, t, 0.8 * ramp(t, (i === 3 ? O_OUT : D_OUT) - 0.1, (i === 3 ? O_OUT : D_OUT) + 0.7));
