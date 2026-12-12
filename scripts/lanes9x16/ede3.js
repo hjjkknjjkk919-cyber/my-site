@@ -707,7 +707,7 @@ const SC = {
     for (const th of THUNDER) { smp(th, 'crack', 0, th < 4 ? 0.8 : 0.55, { dur: 1.3 }); smp(th + 0.15, 'rock_rumble', 0, 0.5, { dur: 2.2 }); }
     add(0, 'subbam', 0, 1.0);
     // head stones: whistle in, bass BAM 90 -> 26 Hz, crack and grunt
-    ROCKS.forEach(([l, th]) => { const gg = l === 2 ? 1 : 0.7; smp(th - DROP, 'whistle_fall', PAN[l], 0.55 * gg, { dur: DROP }); add(th, 'headbam', PAN[l], gg); smp(th, 'rock_crash', PAN[l], 0.55, { dur: 1.0 }); });
+    ROCKS.forEach(([l, th]) => { const gg = l === 2 ? 1 : 0.7; smp(Math.max(0, th - DROP), 'whistle_fall', PAN[l], 0.55 * gg, { dur: Math.min(DROP, th) }); add(th, 'headbam', PAN[l], gg); smp(th, 'rock_crash', PAN[l], 0.55, { dur: 1.0 }); });
     // the fall, the splash, underwater heartbeat only
     add(D_FALL, 'wind', 0, 1.4, { dur: D_SPLASH - D_FALL }); add(D_FALL, 'whoomp', 0, 0.7);
     for (let k = 0; k < 10; k++) add(D_SPLASH + 0.05 + 0.09 * k, 'drip', 0, 1.4);
@@ -728,6 +728,6 @@ const SC = {
     add(T_HEAD, 'subbam', 0, 0.9); add(T_HEAD, 'bam', 0, 0.6);
     const MUS = ['kick', 'arp', 'bass'], bams = ev.filter((e) => e.k === 'headbam' || e.k === 'subbam').map((e) => e.t);
     for (const e of ev) { if (MUS.includes(e.k)) { e.g *= 0.42; if (bams.some((b) => e.t >= b && e.t < b + 0.14)) e.g *= 0.5; } if (e.k === 'headbam') e.g *= 0.9; } // music bus -16 dB, ducked 6 dB under each BAM
-    return ev.filter((e) => !(muted(e.t) && MUS.includes(e.k)));
+    return ev.filter((e) => e.t >= 0 && !(muted(e.t) && MUS.includes(e.k)));
   },
 };
