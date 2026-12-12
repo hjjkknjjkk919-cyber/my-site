@@ -86,7 +86,7 @@ function impactFx(i, tr) { // directional damped shake, zoom punch, horizon tilt
     const age = tr - ti; if (age < 0 || age > 0.55) continue;
     const op = opt || {}, dec = Math.exp(-age / (0.1 + 0.1 * int)), A = (op.shake !== undefined ? op.shake : 10 + 16 * int) * dec, ang = hash(ti * 7.3) * 6.283, ph = Math.cos(age * 70);
     o.ox += A * ph * Math.cos(ang); o.oy += A * ph * Math.sin(ang);
-    o.zoom *= 1 + 0.045 * int * Math.sin(Math.PI * clamp(age / 0.3, 0, 1));
+    o.zoom *= 1 + (SC.ZPUNCH ? SC.ZPUNCH(age) * int : 0.045 * int * Math.sin(Math.PI * clamp(age / 0.3, 0, 1)));
     o.tilt += (hash(ti * 3.1) < 0.5 ? -1 : 1) * 1.8 * int * dec * Math.cos(age * 40) * Math.PI / 180;
     if (age < 0.034) o.rim = col;
     if (type === 'thunder' && age < 0.05) o.thunder = Math.max(o.thunder, 0.55 * int);
@@ -187,4 +187,4 @@ window.renderAtTime = (t) => {
 window.rigStats = () => ({ ...STATS });
 window.getAudioEvents = () => SC.audio().sort((a, b) => a.t - b.t);
 window.META = { W, H, FPS, DUR, NF, NAME: SC.NAME, SAFE: SC.SAFE || [200, 1540] };
-window.ready = document.fonts.load('700 64px Outfit').then(() => document.fonts.ready).then(() => true);
+window.ready = document.fonts.load('700 64px Outfit').then(() => document.fonts.load('64px Anton')).then(() => document.fonts.ready).then(() => true);
