@@ -90,7 +90,7 @@ function climbSpec(H, t, o = {}) {
 }
 const holdPos = (n, hand) => (hand ? [(n % 2 ? 1 : -1) * HX, PF - (H0 + n * STEP + REACH)] : [(n % 2 ? -1 : 1) * FX, PF - (H0 + n * STEP - FOOTD)]);
 function fallSpec(t, t0, m, o = {}) {
-  const u = t - t0, fl = (j) => ({ v: [(j ? 1 : -1) * (26 + 6 * Math.sin(t * 23 + j)), 30 + 14 * Math.sin(t * 17 + 2 * j), 12] });
+  const u = t - t0, fl = (j) => ({ v: [(j ? 1 : -1) * (38 + 6 * Math.sin(t * 23 + j)), 42 + 12 * Math.sin(t * 17 + 2 * j), 10] });
   return Object.assign({ x: 0, py: mY(m), hands: [fl(0), fl(1)], feet: [{ loc: [-26, 30 + 18 * Math.sin(t * 19), 14] }, { loc: [26, 30 + 18 * Math.cos(t * 21), 14] }],
     rot: 0.22 * Math.sin(u * 6), eyes: 'scream', mouth: 0.85, hp: -0.25 }, o);
 }
@@ -142,7 +142,7 @@ function laneState(i, t) {
     } else if (t < D_TOP) sp = climbSpec(H, t, { hp: -0.4, mouth: 0.12 });
     else if (t < D_OUT) { // hauls himself over the summit ledge
       const u = sine(ramp(t, D_TOP, D_OUT)), c = climbSpec(TOPM * PXM, D_TOP, {}), st = RIM_G - CH[1].hipY0 * S;
-      sp = Object.assign(c, { py: lerp(c.py, st, u), hands: [0, 1].map((j) => ({ w: [(j ? 1 : -1) * 32, RIM_G], v: hangV(L.C, j), k: sine(ramp(u, 0.6, 1)) })),
+      sp = Object.assign(c, { py: lerp(c.py, st, u), hands: [0, 1].map((j) => ({ w: [(j ? 1 : -1) * 46, RIM_G], v: [(j ? 1 : -1) * 16, -54, 12], k: sine(ramp(u, 0.25, 0.8)) })),
         feet: c.feet.map((f, j) => [lerp(f[0], (j ? 1 : -1) * 16, u), lerp(f[1], RIM_G - 5, u)]), mouth: 0.4, hp: -0.3 });
     } else sp = { x: 0, ground: RIM_G, hands: ['hang', 'hang'], eyes: 'angry', mouth: 0.06, hp: -0.15, ko: 0.55, blink: blinkAt(t, 3.1, 0.2), sh: 2 * Math.sin(t * 2.2) };
   }
