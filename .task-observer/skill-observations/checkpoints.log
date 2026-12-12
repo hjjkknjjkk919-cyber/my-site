@@ -184,3 +184,5 @@
 2026-12-11 23:16 [lanes9x16] session-start scan: files=4 parsed=4 principles=0
 2026-12-11 23:48 loaded task-observer — 0 open observations
 2026-12-11 23:58 [my-site] task video_pit_climb done: observation records none logged (0 open); no user corrections this task; incident: none
+2026-12-12 01:12 loaded task-observer — 0 open observations
+2026-12-12T01:21:05Z pit_climb v3 graphics + diffuse light: none logged (user correction 'свет рассеянным лучом' applied in-task, a style fix not a skill issue)
