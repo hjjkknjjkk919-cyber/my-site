@@ -24,7 +24,7 @@ const HL = HITS[HITS.length - 1], D_TOPM = 84; // the last stone knocks DISCIPLI
 const G_CROWN = 14.5, G_HIT = 15.2, G_LOOP = 21.75, G_PUNCH = 22.45, G_DEAD = 22.6, G_SLIDE = G_DEAD, G_LAND = 23.0; // EGO
 const N_HIT = 12.4, N_LEAP = 14.6, N_CATCH = 15.2, N_LAUGH = 23.4, N_KICK = 24.8, N_FALL = 26.0, N_LAND = 26.55, N_DEAD = 27.6; // ENVY
 const D_FALL = HL + 0.12, D_SPLASH = 29.2, D_DEAD = 30.6, D_WAKE = 31.3, D_SURF = 31.8, D_CHIP = 35.2, D_TOP = 36.0, D_OUT = 36.5, D_GONE = D_SURF; // DISCIPLINE
-const O_SNAP = 8.0, O_HIT = 19.6, O_SLAM = 25.6, O_POSS = 26.2, O_RUSH = 26.2, O_TOP = 28.0, O_OUT = 28.4; // OBSESSION
+const O_SNAP = 8.0, O_HIT = 19.6, O_SLAM = 24.6, O_POSS = 25.2, O_RUSH = 25.2, O_TOP = 28.5, O_OUT = 28.85; // OBSESSION
 const T_HEAD = 38.0, MUTE = [D_SPLASH, D_SURF];
 const WD = WL(D_SPLASH), WN = WL(N_LAND), WE = WL(G_LAND); // water level when each one hits it
 const SLOW = 1, GF = 2 * ((D_TOPM - WD) * PXM + 30) / Math.pow(D_SPLASH - D_FALL, 2);
@@ -34,7 +34,7 @@ const GK = [[0, 0], [3.3, 28], [4.8, 32], [G_CROWN, 62], [G_HIT + 0.4, 62], [G_L
 const NK = [[0, 0], [3.3, 24], [4.8, 27], [N_HIT, 46], [N_LEAP, 59], [99, 59]], NK3 = [[N_CATCH + 0.5, 66], [N_LAUGH, 84], [N_LAUGH + 0.85, 84], [N_KICK, 90], [99, 90]];
 const DK = [[0, 0], [HITS[0], 14], [3.3, 18], [4.8, 22], [HITS[1], 42], [HITS[2], 60], [22, 72], [HL, D_TOPM], [99, D_TOPM]];
 const DK2 = [[D_SURF + 0.3, WD + 1], [D_CHIP, 114], [D_TOP, 120], [99, 120]];
-const OK_ = [[0, 0], [3.3, 22], [4.8, 26], [O_SNAP, 44], [9.4, 44], [O_HIT, 72], [O_SLAM, 80], [O_POSS, 80], [O_TOP, 120], [99, 120]];
+const OK_ = [[0, 0], [3.3, 22], [4.8, 26], [O_SNAP, 44], [9.4, 44], [O_HIT, 72], [21.2, 79], [21.5, 76.5], [23.0, 84], [23.3, 81.5], [O_SLAM, 89], [O_POSS, 89], [26.6, 102], [26.95, 98.5], [O_TOP, 120], [99, 120]]; // the last stretch is a grind: strain, slip back, go again
 const BEAT = 60 / 132, PER = [BEAT, BEAT / 2, BEAT, BEAT / 2];
 const bw = (t, i) => { const P = PER[i], q = t / P, k = Math.floor(q), f = q - k; return (k + (f < 0.4 ? 0.12 * sine(f / 0.4) : 0.12 + 0.88 * sine((f - 0.4) / 0.6))) * P; };
 const uwD = (t) => WD - 4 - 11 * eout(ramp(t, D_SPLASH, D_SPLASH + 1.6)) - 3 * sine(ramp(t, D_SPLASH + 0.6, D_WAKE)); // DISCIPLINE sinking
@@ -62,7 +62,7 @@ function metres(i, t0, raw) {
     return lin(DK2, raw ? t : bw(t, 2));
   }
   if (t >= O_SNAP && t < 9.4) return 44 - 2.5 * Math.abs(Math.sin(Math.PI * (t - O_SNAP) / 0.47)); // slips and re-grabs the same ledge
-  if (t >= O_SLAM && t < O_POSS) return 80 - 2 * Math.abs(Math.sin(Math.PI * (t - O_SLAM) / 0.35));
+  if (t >= O_SLAM && t < O_POSS) return 89 - 2 * Math.abs(Math.sin(Math.PI * (t - O_SLAM) / 0.35));
   return lin(OK_, tb);
 }
 
@@ -202,7 +202,7 @@ function laneState(i, t) {
     blood = 0.3 + 0.9 * ramp(t, 5, 18) + 0.4 * ramp(t, O_POSS, 30); sweat = 1;
     const poss = t > O_POSS;
     if ((t >= O_SNAP && t < 9.4) || (t >= O_SLAM && t < O_POSS)) { // the mistake loop: slips, re-grabs the same bleeding ledge
-      const t0 = t < 10 ? O_SNAP : O_SLAM, P = t < 10 ? 0.47 : 0.35, u = ((t - t0) % P) / P, c = climbSpec(3, (t < 10 ? 44 : 80) * PXM, t0, {});
+      const t0 = t < 10 ? O_SNAP : O_SLAM, P = t < 10 ? 0.47 : 0.35, u = ((t - t0) % P) / P, c = climbSpec(3, (t < 10 ? 44 : 89) * PXM, t0, {});
       sp = Object.assign(c, { py: mY(m), hands: [{ w: c.hands[0].w }, { w: c.hands[1].w, v: flail(t, 1, 0.9).v, k: Math.sin(Math.PI * u) }], hp: -0.35, eyes: 'scream', mouth: 0.7 });
     } else if (t < O_TOP) sp = climbSpec(3, H, t, { eyes: poss ? 'slit' : t > 20 ? 'sad' : 'angry', mouth: poss ? 0.5 + 0.3 * Math.abs(Math.sin(t * 9)) : 0.25, hp: poss ? -0.45 : -0.25, jit: 0.25 * rage * Math.sin(t * 40) });
     else if (t < O_OUT) { const u = sine(ramp(t, O_TOP, O_OUT)), c = climbSpec(3, TOPM * PXM, O_TOP, {}), st = RIM_G - CH[0].hipY0 * S;
@@ -589,7 +589,7 @@ const SC = {
   LAYOUT: { x: COLX, y: COLY, w: COLW, h: COLH, gap: COLG, r: 12, hud: true, col: true, outer: true },
   RECTS: colRects,
   LANES: [{ name: 'EGO', color: EGOC }, { name: 'ENVY', color: ENV }, { name: 'DISCIPLINE', color: ICE }, { name: 'OBSESSION', color: OBSC }],
-  FS_WIN: [[3, -1, 1.85]], FS_TR: 0.45, hudAlpha: () => 0, WCLIP: [425, 1095], // the scoreboard lives in fixed screen space
+  FS_WIN: [[3, -1, 1.6]], FS_TR: 0.9, hudAlpha: () => 0, WCLIP: [425, 1095], // the scoreboard lives in fixed screen space
   progress(i, t) {
     const m = clamp(metres(i, t), 0, TOPM);
     return { label: Math.floor(m * DISP + 1e-6) + 'M', frac: m / TOPM, fail: i === 1 ? sine(ramp(t, N_DEAD + 0.2, N_DEAD + 0.8)) : i === 0 ? sine(ramp(t, G_DEAD + 0.25, G_DEAD + 0.85)) : 0, tag: ['CRUSHED', 'DROWNED', '', ''][i], name: i === 3 && t > O_POSS ? 'POSSESSED' : null,
@@ -693,10 +693,10 @@ const SC = {
       a = Math.max(a, 0.55 * win(t, 0.7, 1.9, 0.25) * (0.8 + 0.2 * Math.sin(t * 30))); // hook: red pulse as the flood closes in
       for (const [, ts] of SURGE) a = Math.max(a, (ts < 1 ? 0.75 : 0.4) * win(t, ts, ts + 0.7, 0.1) * (0.75 + 0.25 * Math.sin((t - ts) * 40))); // red pulse on every strike
       if (a > 0.01) { const g = ctx.createRadialGradient(W / 2, 972, 300, W / 2, 972, 1000); g.addColorStop(0, 'rgba(120,0,8,0)'); g.addColorStop(0.6, `rgba(140,0,10,${0.45 * a})`); g.addColorStop(1, `rgba(200,0,20,${a})`); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); } }
-    { const mk = ramp(t, 1.85, 2.3); ctx.fillStyle = `rgba(0,0,0,${mk})`; ctx.fillRect(0, 0, W, 425); ctx.fillRect(0, 1520, W, H - 1520); if (mk < 1) { const g = ctx.createLinearGradient(0, 0, 0, 420); g.addColorStop(0, `rgba(0,0,0,${0.85 * (1 - mk)})`); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, 420); } } // world never leaks over the HUD or the safe zones
+    { const mk = sine(ramp(t, 1.7, 2.5)); ctx.fillStyle = `rgba(0,0,0,${mk})`; ctx.fillRect(0, 0, W, 425); ctx.fillRect(0, 1520, W, H - 1520); if (mk < 1) { const g = ctx.createLinearGradient(0, 0, 0, 420); g.addColorStop(0, `rgba(0,0,0,${0.85 * (1 - mk)})`); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, 420); } } // world never leaks over the HUD or the safe zones
     { const DEADH = [79, 90], DEADT = [G_DEAD + 0.25, N_DEAD + 0.2], TAG = ['CRUSHED', 'DROWNED', 'UNBREAKABLE', 'RELENTLESS'], fin = t >= T_HEAD;
       for (let i = 0; i < 4; i++) { const r = colRects(i, t); if (r.w < 40 || t < 2.0) continue; const col = RIMC[i], dead = i < 2 && t > DEADT[i], won = (i === 3 && t > O_OUT) || (i === 2 && t > D_OUT);
-        ctx.save(); ctx.globalAlpha = Math.min(1, r.w / 120) * ramp(t, 2.0, 2.4); ctx.fillStyle = 'rgba(8,10,14,0.94)'; ctx.beginPath(); ctx.roundRect(r.x, 315, r.w, 105, 10); ctx.fill();
+        ctx.save(); ctx.globalAlpha = Math.min(1, r.w / 120) * sine(ramp(t, 2.0, 2.6)); ctx.fillStyle = 'rgba(8,10,14,0.94)'; ctx.beginPath(); ctx.roundRect(r.x, 315, r.w, 105, 10); ctx.fill();
         ctx.strokeStyle = rgba(dead ? '#FF2424' : won ? '#FFC34A' : col, 0.9); ctx.lineWidth = 2; ctx.stroke(); ctx.textBaseline = 'middle'; ctx.letterSpacing = '1px';
         const val = Math.round(dead ? DEADH[i] * DISP : Math.max(0, Math.floor(peakM(i, t) * DISP + 1e-6))) + 'M';
         if (fin) { const k = sine(ramp(t, T_HEAD, T_HEAD + 0.4)); ctx.globalAlpha *= k; ctx.textAlign = 'center'; const cx = r.x + r.w / 2;
@@ -713,9 +713,9 @@ const SC = {
     const line = (parts, a, sz) => { if (a <= 0.01) return; ctx.save(); ctx.globalAlpha = a; ctx.font = `${Math.round(sz * 1.12)}px Anton`; ctx.translate(W / 2, y);
       const ws = parts.map((p) => ctx.measureText(p[0]).width), tot = ws.reduce((s2, w) => s2 + w, 0), sc = Math.min(1, 1000 / tot); ctx.scale(sc, sc); let x = -tot / 2; ctx.textAlign = 'left';
       parts.forEach(([s2, c], j) => { ctx.strokeStyle = 'rgba(0,0,0,0.92)'; ctx.lineWidth = sz * 0.17; ctx.strokeText(s2, x, 0); glow(c, 10, 0.5); ctx.fillStyle = c; ctx.fillText(s2, x, 0); noGlow(); x += ws[j]; }); ctx.restore(); };
-    { const hk = 1 - sine(ramp(t, 1.7, 2.0)); if (hk > 0.01) { ctx.save(); ctx.translate(0, -215 + lerp(215, 175, hk)); // hook: big two-line title over the close-up
+    { const hk = 1 - sine(ramp(t, 1.45, 1.85)); if (hk > 0.01) { ctx.save(); ctx.translate(0, -215 + lerp(215, 175, hk)); // hook: big two-line title over the close-up
         const pop = (t0) => sat((t - t0) / 0.08); ctx.globalAlpha = 1; line([['4 MINDSETS.', '#FF2424']], hk * pop(0), 92); ctx.translate(0, 98); line([['WHO SURVIVES ', '#F3F5F8'], ['200M?', '#FFD700']], hk * pop(0.25), 84); ctx.restore(); } }
-    line([['4 MINDSETS. ', '#FF2424'], ['WHO SURVIVES ', '#F3F5F8'], ['200M?', '#FFD700']], ramp(t, 2.05, 2.35) * (1 - ramp(t, 37.6, 37.8)), 54);
+    line([['4 MINDSETS. ', '#FF2424'], ['WHO SURVIVES ', '#F3F5F8'], ['200M?', '#FFD700']], sine(ramp(t, 2.1, 2.5)) * (1 - ramp(t, 37.6, 37.8)), 54);
     line([['WHICH ONE ARE ', '#F3F5F8'], ['YOU?', '#FFD700']], sine(ramp(t, 38.0, 38.45)), lerp(70, 62, eout(ramp(t, 38.0, 38.4))));
     ctx.letterSpacing = '0px'; ctx.restore();
   },
