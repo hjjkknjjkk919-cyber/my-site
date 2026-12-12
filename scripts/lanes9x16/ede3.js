@@ -16,7 +16,7 @@ const LL = [0, 1, 2, 3].map((i) => ({ i, C: [CH[2], CH[2], CH[1], CH[0]][i], x: 
 const PAN = [-0.3, -0.1, 0.1, 0.3];
 const mY = (m) => PF - H0 - m * PXM;
 const WY = mY(WATER_M) + 30; // final water surface (world y)
-const WYt = (t) => mY(WL(t)) + 30; // the pit fills like a glass
+const WYt = (t, i) => mY(i === undefined ? WL(t) : LV(i, t)) + 30; // the pit fills like a glass
 
 // ------------------------------------------------------------------ beat sheet (42 s)
 const HITS = [2.7, 10.5, 16.8, 28.5], DROP = 0.42, PHRASE = ['NOT ENOUGH', 'NOBODY CARES', 'TOO WEAK', 'GIVE UP'];
@@ -26,8 +26,8 @@ const N_HIT = 12.4, N_LEAP = 14.6, N_CATCH = 15.2, N_LAUGH = 23.4, N_KICK = 24.8
 const D_FALL = HL + 0.12, D_SPLASH = 29.2, D_DEAD = 30.6, D_WAKE = 31.3, D_SURF = 31.8, D_CHIP = 35.2, D_TOP = 36.0, D_OUT = 36.5, D_GONE = D_SURF; // DISCIPLINE
 const O_SNAP = 8.0, O_HIT = 19.6, O_SLAM = 24.6, O_POSS = 25.2, O_RUSH = 25.2, O_TOP = 28.5, O_OUT = 28.85; // OBSESSION
 const T_HEAD = 38.0, MUTE = [D_SPLASH, D_SURF];
-const WD = WL(D_SPLASH), WN = WL(N_LAND), WE = WL(G_LAND); // water level when each one hits it
-const SLOW = 1, GF = 2 * ((D_TOPM - WD) * PXM + 30) / Math.pow(D_SPLASH - D_FALL, 2);
+let WD, WN, WE; // water level when each one hits it
+const SLOW = 1; let GF;
 const S2 = (t) => t;
 const lin = (K, t) => { if (t <= K[0][0]) return K[0][1]; for (let k = 1; k < K.length; k++) if (t < K[k][0]) { const a = K[k - 1], b = K[k]; return lerp(a[1], b[1], (t - a[0]) / (b[0] - a[0])); } return K[K.length - 1][1]; };
 const GK = [[0, 0], [3.3, 28], [4.8, 32], [G_CROWN, 62], [G_HIT + 0.4, 62], [G_LOOP, 79], [99, 79]];
@@ -35,6 +35,12 @@ const NK = [[0, 0], [3.3, 24], [4.8, 27], [N_HIT, 46], [N_LEAP, 59], [99, 59]], 
 const DK = [[0, 0], [HITS[0], 14], [3.3, 18], [4.8, 22], [HITS[1], 42], [HITS[2], 60], [22, 72], [HL, D_TOPM], [99, D_TOPM]];
 const DK2 = [[D_SURF + 0.3, WD + 1], [D_CHIP, 114], [D_TOP, 120], [99, 120]];
 const OK_ = [[0, 0], [3.3, 22], [4.8, 26], [O_SNAP, 44], [9.4, 44], [O_HIT, 72], [21.2, 79], [21.5, 76.5], [23.0, 84], [23.3, 81.5], [O_SLAM, 89], [O_POSS, 89], [26.6, 102], [26.95, 98.5], [O_TOP, 120], [99, 120]]; // the last stretch is a grind: strain, slip back, go again
+// acid level per lane: the global flood, or right under each climber's feet (frozen when he falls)
+const CHK = [GK, [...NK.slice(0, -1), [N_CATCH + 0.5, 66], ...NK3], DK, OK_], CHT = [G_DEAD, N_FALL, HL, O_TOP], CHS = [];
+function LV(i, t) {
+  if (!CHS[i]) { CHS[i] = []; let m = -99; for (let k = 0; k <= 860; k++) { m = Math.max(m, lin(CHK[i], k * 0.05) - 2.8); CHS[i].push(m); } }
+  const k = Math.min(860, Math.max(0, Math.round(Math.min(t, CHT[i]) / 0.05))); return Math.max(WL(t), CHS[i][k]);
+}
 const BEAT = 60 / 132, PER = [BEAT, BEAT / 2, BEAT, BEAT / 2];
 const bw = (t, i) => { const P = PER[i], q = t / P, k = Math.floor(q), f = q - k; return (k + (f < 0.4 ? 0.12 * sine(f / 0.4) : 0.12 + 0.88 * sine((f - 0.4) / 0.6))) * P; };
 const uwD = (t) => WD - 4 - 11 * eout(ramp(t, D_SPLASH, D_SPLASH + 1.6)) - 3 * sine(ramp(t, D_SPLASH + 0.6, D_WAKE)); // DISCIPLINE sinking
@@ -66,6 +72,7 @@ function metres(i, t0, raw) {
   return lin(OK_, tb);
 }
 
+WD = LV(2, D_SPLASH); WN = LV(1, N_LAND); WE = LV(0, G_LAND); GF = 2 * ((D_TOPM - WD) * PXM + 30) / Math.pow(D_SPLASH - D_FALL, 2);
 const DEBRIS = [[[5.5, 1, 9], [12.0, -1, 8], [18.0, 1, 10]], [[4.4, -1, 8], [9.2, 1, 9], [17.4, -1, 8]], [[2.4, 1, 8], [7.2, -1, 9], [13.0, 1, 8], [20.4, -1, 7]], [[6.2, -1, 9], [11.8, 1, 8], [14.2, -1, 9], [23.0, 1, 8]]];
 const SAY = [
   [[3.3, 4.8, 'TOO EASY!', 1], [G_CROWN + 0.05, G_HIT - 0.05, 'STILL ON\nTOP.', 1], [G_LOOP, G_LAND + 0.6, 'I REFUSE\nTO LOSE!', 1, G_DEAD - 0.05]],
@@ -147,7 +154,7 @@ function peakM(i, t) { // live personal best height for the scoreboard
 }
 const SURGE = [[2, 6.4], [1, 9.0], [0, 12.9], [3, 17.6], [2, 20.2], [1, 21.6], [2, 26.9]]; // [lane, t]: water lunges at the feet
 const surgeK = (i, t) => { let k = 0; for (const [l, ts] of SURGE) if (l === i) k = Math.max(k, win(t, ts - 0.12, ts + 0.75, 0.12)); return k; };
-const dangerK = (i, t) => sat(1 - (metres(i, t, 1) - WL(t) - 2) / 7); // how close the water is to his feet
+const dangerK = (i, t) => sat(1 - (metres(i, t, 1) - LV(i, t) - 2) / 7); // how close the water is to his feet
 const SCACHE = new Map();
 function laneState(i, t) {
   const key = i * 1e6 + Math.round(t * 600); if (SCACHE.has(key)) return SCACHE.get(key); if (SCACHE.size > 9000) SCACHE.clear();
@@ -314,7 +321,7 @@ function drawShaft(i, t, cam, v, vis) {
   }
 }
 function drawWater(i, t, vis, St) {
-  const WY = WYt(t), IW = PW + 14;
+  const WY = WYt(t, i), IW = PW + 14;
   if (WY > vis.y1 + 30) return;
   ctx.save(); if (i < 2 && t > T_HEAD) ctx.globalAlpha = 0.72; ctx.beginPath(); const yb = vis.y1 + 200; // water fills only between the stone walls
   for (let y = WY - 60; y <= yb; y += 8) ctx.lineTo(wallX(i, -1, y) + 2, y); for (let y = yb; y >= WY - 60; y -= 8) ctx.lineTo(wallX(i, 1, y) - 2, y); ctx.closePath(); ctx.clip();
@@ -450,7 +457,7 @@ function drawDebris(i, t) {
   if (i === 2 && t > N_KICK + 0.3 && t < N_KICK + 2.2) for (let k = 0; k < 4; k++) { const u = t - N_KICK - 0.3 - 0.12 * k, R0 = laneState(2, N_KICK + 0.5).R; if (u < 0) continue; // ENVY's kicked boulders crash across the divider
     drawStone(-PW + 140 * u + 10 * k, R0.head[1] - 60 + 30 * k + 900 * u * u, 9 + 4 * hash(k), u * 8, k * 4.4 + 2); }
   if (i === 0) for (const [p, tp] of [21.85, 22.15, G_PUNCH].entries()) for (let k = 0; k < 6; k++) { const u = t - tp - 0.05 * hash(k * 2.2 + p); if (u < 0 || u > 2.2) continue;
-    const x = (hash(k * 4.4 + p) - 0.5) * 150, y = Math.min(mY(79) - 150 + 120 * u + 800 * u * u, WYt(t) + 6); drawStone(x, y, 4 + 7 * hash(k * 1.7 + p), u * 5 * (hash(k) - 0.5), k * 3.3 + p, 1 - ramp(u, 1.4, 2.2)); }
+    const x = (hash(k * 4.4 + p) - 0.5) * 150, y = Math.min(mY(79) - 150 + 120 * u + 800 * u * u, WYt(t, 0) + 6); drawStone(x, y, 4 + 7 * hash(k * 1.7 + p), u * 5 * (hash(k) - 0.5), k * 3.3 + p, 1 - ramp(u, 1.4, 2.2)); }
 }
 function drawCrown(R, t) {
   const h = R.head, r = R.C.R * R.s, crook = Math.max(0.45 * sine(ramp(t, G_HIT, G_HIT + 0.25)), sine(ramp(t, G_DEAD, G_DEAD + 0.3))), wob = win(t, G_CROWN, G_HIT, 0.15) * 0.25 * Math.sin(t * 9);
@@ -648,7 +655,7 @@ const SC = {
     if (i === 3) { for (const ts of [O_SNAP + 0.24, O_SNAP + 0.71, O_SNAP + 1.18]) sparks(St.R.hand[1][0], St.R.hand[1][1], ts, t, OBSC, 10, 2 + ts); sparks(St.R.sc[0], St.R.sc[1], O_SLAM + 0.15, t, OBSC, 14, 4); }
     if (i === 1) sparks(St.R.hand[1][0], St.R.hand[1][1], N_CATCH, t, ENV, 12, 6);
     drawWater(i, t, vis, St);
-    { const sk = surgeK(i, t), dk = Math.max(dangerK(i, t) * (t < T_HEAD ? 1 : 0), sk), WY = WYt(t); // danger glow rises off the water when it is close
+    { const sk = surgeK(i, t), dk = Math.max(dangerK(i, t) * (t < T_HEAD ? 1 : 0), sk), WY = WYt(t, i); // danger glow rises off the water when it is close
       if (dk > 0.02) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; const g = ctx.createLinearGradient(0, WY, 0, WY - 340); const c = mixc('#6CFF2A', '#FF2030', sk);
         g.addColorStop(0, rgba(c, (0.12 + 0.22 * sk) * dk)); g.addColorStop(1, rgba(c, 0)); ctx.fillStyle = g; ctx.fillRect(-PW - 20, WY - 340, 2 * PW + 40, 340); ctx.restore(); }
       for (const [l, ts] of SURGE) { if (l !== i) continue; const u = t - ts + 0.12; if (u < 0 || u > 1.0) continue; // a tongue of water lunges up at his feet and falls back
@@ -657,11 +664,11 @@ const SC = {
         ctx.beginPath(); ctx.globalAlpha = 0.7; ctx.moveTo(x - 30, WY + 4); ctx.bezierCurveTo(x - 16, lerp(WY, top, 0.6), x - 12, top, x + 2 * Math.sin(u * 30), top - 6); ctx.bezierCurveTo(x + 12, top, x + 16, lerp(WY, top, 0.6), x + 30, WY + 4); ctx.closePath(); ctx.fill();
         ctx.strokeStyle = 'rgba(200,255,130,0.55)'; ctx.lineWidth = 1.5; ctx.stroke(); ctx.restore(); splash(x, top, ts + 0.06, t, 36, 1.2); } }
     if ((i === 1 && t > N_LAND) || (i === 2 && t > D_SPLASH && t < D_SURF + 0.3) || (i === 0 && t > G_LAND)) { ctx.save(); ctx.globalAlpha = 0.8; drawPicto(i, St, t); ctx.restore(); } // keep the underwater struggle readable
-    if (i === 2) { splash(0, WYt(D_SPLASH), D_SPLASH, t, 60, 1.8);
+    if (i === 2) { splash(0, WYt(D_SPLASH, 2), D_SPLASH, t, 60, 1.8);
       if (t > D_FALL && t < D_SPLASH) for (let k = 0; k < 12; k++) { const R = St.R, ph = (S2(t) * 3 + hash(k)) % 1; ctx.fillStyle = rgba(k % 2 ? BL1 : BL2, 1 - ph); ctx.beginPath(); ctx.ellipse(R.head[0] + (hash(k * 3) - 0.5) * 20, R.head[1] - 80 * ph, 1.8, 4 + 6 * ph, 0, 0, 6.283); ctx.fill(); } }
-    if (i === 1) splash(0, WYt(N_LAND), N_LAND, t, 40, 1.3);
-    if (i === 0) splash(0, WYt(G_LAND), G_LAND, t, 44, 1.4);
-    if (i === 2) splash(0, WYt(D_SURF), D_SURF, t, 36, 1.2);
+    if (i === 1) splash(0, WYt(N_LAND, 1), N_LAND, t, 40, 1.3);
+    if (i === 0) splash(0, WYt(G_LAND, 0), G_LAND, t, 44, 1.4);
+    if (i === 2) splash(0, WYt(D_SURF, 2), D_SURF, t, 36, 1.2);
     for (const [ti, , , , mk] of IMPACTS) if (mk && mk.includes(i) && (ti === O_OUT || ti === D_OUT) && t > ti && t < ti + 0.9) { const u = (t - ti) / 0.9; ctx.save(); ctx.strokeStyle = rgba('#FFC34A', 1 - u); ctx.lineWidth = 6 * (1 - u) + 1; glow('#FFC34A', 20, 0.9); ctx.beginPath(); ctx.ellipse(0, RIM_G, 30 + 260 * eout(u), (30 + 260 * eout(u)) * 0.35, 0, 0, 6.283); ctx.stroke(); noGlow(); ctx.restore(); }
     drawMotes(vis, t, DAWN(t) > 0.3 ? '#FFC56A' : LCOL[i], 0.6 + 0.9 * DAWN(t), i * 5 + 1);
   },
