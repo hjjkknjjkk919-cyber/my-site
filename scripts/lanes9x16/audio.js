@@ -194,6 +194,21 @@
         noise(e.t, 0.02, 0.4 * e.g, 0.001, 0.015, 'highpass', 2600, 0.8, d);
         noise(e.t + 0.06, 0.03, 0.3 * e.g, 0.001, 0.02, 'highpass', 2000, 0.8, d);
       },
+      subbam(e) { // the chest-rattling drop: 85 Hz -> 28 Hz sub sweep, transient thump, low body
+        const d = out(e.pan, 0.18);
+        osc('sine', e.t, 85, 28, 0.3, 1.1, 1.05 * e.g, 0.002, 0.75, d);
+        osc('triangle', e.t, 160, 50, 0.1, 0.35, 0.3 * e.g, 0.001, 0.16, d);
+        noise(e.t, 0.025, 0.5 * e.g, 0.0005, 0.018, 'highpass', 2000, 0.8, d);
+        noise(e.t, 0.4, 0.32 * e.g, 0.002, 0.34, 'lowpass', 380, 0.7, d);
+      },
+      wind(e) { // howling wind: two resonant noise bands that rise and fall
+        const d = out(e.pan || 0, 0.3);
+        for (const [f0, f1, q, a] of [[320, 620, 6, 0.16], [700, 420, 4, 0.1], [180, 260, 2, 0.12]]) noise(e.t, e.dur, a * e.g, e.dur * 0.25, e.dur * 0.3, 'bandpass', f0, q, d, f1);
+      },
+      hum(e) { // deep resonant air-hum of the light beam
+        const d = out(0, 0.5), g = ac.createGain(); g.gain.setValueAtTime(0.0001, e.t); g.gain.linearRampToValueAtTime(0.22 * e.g, e.t + 0.8); g.gain.setValueAtTime(0.22 * e.g, e.t + e.dur - 0.6); g.gain.linearRampToValueAtTime(0.0001, e.t + e.dur); g.connect(d);
+        for (const [f, a] of [[55, 0.6], [110.3, 0.35], [164.8, 0.18], [220.6, 0.08]]) { const o = ac.createOscillator(), og = ac.createGain(); o.type = 'sine'; o.frequency.value = f; og.gain.value = a; o.connect(og); og.connect(g); o.start(e.t); o.stop(e.t + e.dur + 0.05); }
+      },
       rumble(e) { // long low rolling rumble for the boulder
         const d = out(e.pan, 0.3);
         noise(e.t, e.dur, 0.5 * e.g, Math.min(0.3, e.dur * 0.3), Math.min(0.5, e.dur * 0.4), 'lowpass', 180, 0.9, d);
