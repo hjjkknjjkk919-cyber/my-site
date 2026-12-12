@@ -188,3 +188,5 @@
 2026-12-12T01:21:05Z pit_climb v3 graphics + diffuse light: none logged (user correction 'свет рассеянным лучом' applied in-task, a style fix not a skill issue)
 2026-12-12 01:49 loaded task-observer — 0 open observations
 2026-12-12T02:10:55Z ede render: none logged (user correction: style -> example columns; incident: elbow 141.7 fixed before delivery, rig check now PASS)
+2026-12-12 02:41 loaded task-observer — 0 open observations
+2026-12-12T02:42:51Z ede3 4-lanes sunrise scene built, render running; observations: none logged (task-observer skill not in listing — ran skill-load.sh only)
