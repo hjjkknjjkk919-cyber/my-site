@@ -72,7 +72,7 @@ function metres(i, t0, raw) {
   return lin(OK_, tb);
 }
 
-WD = LV(2, D_SPLASH); WN = LV(1, N_LAND); WE = LV(0, G_LAND); GF = 2 * ((D_TOPM - WD) * PXM + 30) / Math.pow(D_SPLASH - D_FALL, 2);
+WD = LV(2, D_SPLASH); WN = LV(1, N_LAND); WE = LV(0, G_LAND); DK2[0][1] = WD + 1; CHS.length = 0; GF = 2 * ((D_TOPM - WD) * PXM + 30) / Math.pow(D_SPLASH - D_FALL, 2);
 const DEBRIS = [[[5.5, 1, 9], [12.0, -1, 8], [18.0, 1, 10]], [[4.4, -1, 8], [9.2, 1, 9], [17.4, -1, 8]], [[2.4, 1, 8], [7.2, -1, 9], [13.0, 1, 8], [20.4, -1, 7]], [[6.2, -1, 9], [11.8, 1, 8], [14.2, -1, 9], [23.0, 1, 8]]];
 const SAY = [
   [[3.3, 4.8, 'TOO EASY!', 1], [G_CROWN + 0.05, G_HIT - 0.05, 'STILL ON\nTOP.', 1], [G_LOOP, G_LAND + 0.6, 'I REFUSE\nTO LOSE!', 1, G_DEAD - 0.05]],
