@@ -388,7 +388,7 @@ function splash(x, y, t0, t, n = 22, big = 1) {
 function drawDebris(i, t) {
   if (i === 0 && t > G_DEAD - 0.45) { const R0 = laneState(0, G_DEAD + 0.3).R, tx = R0.sc[0] + 6, ty = R0.sc[1] + 4, u = t - (G_DEAD - 0.45), y = Math.min(ty, ty - 560 + 0.5 * 5600 * u * u);
     if (t > G_DEAD + 0.1) { const a = ramp(t, G_DEAD + 0.1, G_DEAD + 2.5); ctx.fillStyle = rgba(BL2, 0.9); ctx.beginPath(); ctx.ellipse(tx - 6, ledgeY(34) - 3, 10 + 46 * a, 3 + 4 * a, 0, 0, 6.283); ctx.fill(); }
-    drawStone(tx, y, 30, 0.4 + (y < ty ? u * 3 : 0), 77.7); }
+    drawStone(tx, y, 30, 0.4 + (y < ty ? u * 3 : 0), 77.7); crimsonText('PRIDE', tx, y + 2, 15); } // the chunk of the overhang his own punch broke loose
   for (const [th, side, r] of DEBRIS[i]) { const dt = th - t; if (dt > 1.4 || dt < -1.6) continue; const S1 = laneState(i, th).R, tx = S1.sh[side > 0 ? 1 : 0][0] + side * 36, ty = S1.sh[0][1];
     const x = dt > 0 ? tx - side * 20 * dt : tx + side * 6 * dt, y = dt > 0 ? ty - 700 * dt - 700 * dt * dt : ty - 700 * dt + 1300 * dt * dt; drawStone(x, y, r, t * 5 * side, th * 7.3); }
   for (let k = 0; k < 4; k++) { if (RAINK(t) < 0.3) break; const per = 2.6 + hash(k * 3 + i) * 2, ph = ((t + hash(k * 7 + i) * per) % per) / per, x = (hash(k * 5.1 + i * 2) - 0.5) * 150, py = laneState(i, t).R.pel[1]; drawStone(x, py - 520 + ph * 1100, 3 + 3 * hash(k), t * 4 + k, k * 9.1, 0.8); }
@@ -452,6 +452,16 @@ function drawBolt(v, t) { // jagged lightning in the storm sky behind the shaft
     let x = v.x + v.w * (0.2 + 0.6 * hash(th)), y = v.y + 80; ctx.moveTo(x, y); for (let k = 0; k < 9; k++) { x += (hash(th * 7 + k) - 0.5) * 50; y += 40 + 30 * hash(th + k * 3); ctx.lineTo(x, y); } ctx.stroke(); noGlow(); ctx.restore(); }
 }
 
+// ------------------------------------------------------------------ eliminations: a dead climber's column collapses and the others widen
+const OUTT = [G_DEAD + 1.3, N_DEAD + 1.2, D_GONE + 0.8, 999], AVAIL = 1080 - 2 * COLX;
+const alive = (k, t) => 1 - sine(ramp(t, OUTT[k], OUTT[k] + 0.6));
+function colRects(i, t) {
+  const a = [0, 1, 2, 3].map((k) => alive(k, t)), n = a.reduce((s2, x) => s2 + x, 0), wFull = (AVAIL - COLG * (n - 1)) / n;
+  let x = COLX; for (let k = 0; k < i; k++) x += a[k] * (wFull + COLG);
+  return { x, y: COLY, w: Math.max(0.01, a[i] * wFull), h: COLH, r: 12, a: a[i] < 0.02 ? 0 : Math.min(1, a[i] * 1.6), ah: COLH };
+}
+const colZoom = (t) => { const n = [0, 1, 2, 3].reduce((s2, k) => s2 + alive(k, t), 0), wFull = (AVAIL - COLG * (n - 1)) / n; return 1.5 * Math.pow(wFull / COLW, 0.5); };
+
 // ------------------------------------------------------------------ global spring camera (overview <-> close-ups)
 function overviewXY(i, t, wx, wy) { const c = SC.cam(i, t), r = SC.RECTS(i, t), ay = r.y + r.h / 2 + (c[3] - 0.5) * r.ah; return [r.x + r.w / 2 + (wx - c[1]) * c[0], ay + (wy - c[2]) * c[0]]; }
 function gcam(t) {
@@ -481,7 +491,7 @@ const SC = {
   END_T: 9999, END: [], END_DIM: 0, SAFE: [180, 1740],
   IMPACTS, GCAM: gcam,
   LAYOUT: { x: COLX, y: COLY, w: COLW, h: COLH, gap: COLG, r: 12, hud: true, col: true, outer: true },
-  RECTS: (i) => ({ x: COLX + i * (COLW + COLG), y: COLY, w: COLW, h: COLH, r: 12, a: 1, ah: COLH }),
+  RECTS: colRects,
   LANES: [{ name: 'EGO', color: EGOC }, { name: 'ENVY', color: ENV }, { name: 'DISCIPLINE', color: ICE }, { name: 'OBSESSION', color: OBSC }],
   FS_WIN: [[2, -1, 1.6], [2, D_FALL, D_GONE]], FS_TR: 0.38, hudAlpha: (i, t) => 1 - fsAt(i, t),
   progress(i, t) {
@@ -493,7 +503,7 @@ const SC = {
     const py = (mY(metres(i, t)) + mY(metres(i, t - 0.07)) + mY(metres(i, t - 0.14))) / 3;
     let kick = 0; for (const [l, th] of ROCKS) if (l === i && t >= th && t < th + 0.3) kick = Math.max(kick, 14 * Math.exp(-(t - th) / 0.07));
     const top = i === 3 ? sine(ramp(t, O_TOP - 0.3, O_OUT + 0.6)) : i === 2 ? sine(ramp(t, D_TOP - 0.3, D_OUT + 0.6)) : 0;
-    return [1.5 * (1 - 0.12 * top), 0, lerp(py - 20, RIM_G - 70, top) - kick / 1.5, 0.6];
+    return [colZoom(t) * (1 - 0.12 * top), 0, lerp(py - 20, RIM_G - 70, top) - kick / 1.5, 0.6];
   },
   fcam(i, t) { // full-screen DISCIPLINE: the hook, then the camera falls with him and dives under the water
     const R = laneState(2, t).R;
