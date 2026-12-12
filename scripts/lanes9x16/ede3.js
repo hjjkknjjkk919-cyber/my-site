@@ -72,6 +72,13 @@ const SAY = [
   [[3.3, 4.8, 'EYES UP.', -1], [32.2, 33.6, 'AGAIN.', -1], [D_CHIP + 0.02, D_TOP - 0.05, 'ALMOST\nTHERE.', -1], [D_OUT + 0.1, 37.9, 'UNBREAKABLE.', -1]],
   [[3.3, 4.8, 'KEEP\nPUSHING.', -1], [O_SNAP, 9.4, 'NOT DONE\nYET!', -1], [O_POSS, O_TOP - 0.1, 'NO LIMITS.', -1], [O_OUT, D_SPLASH, 'EARNED.', -1]],
 ];
+// inner thoughts (dashed thought bubbles, dimmer text)
+const THINK = [
+  [[6.0, 7.5, 'TOO SLOW,\nALL OF YOU.', 1], [10.0, 11.5, "I'M A\nNATURAL.", 1], [17.0, 18.6, 'WHY IS IT\nSO HARD?', 1], [19.6, 21.2, 'NOT TO\nTHEM...', 1]],
+  [[6.5, 8.0, 'WHY IS HE\nFASTER?', -1], [10.0, 11.4, 'THEY GOT\nLUCKY.', -1], [17.5, 19.0, "EVERYONE'S\nAHEAD...", -1], [20.5, 22.2, 'THAT SPOT\nIS MINE.', -1]],
+  [[6.0, 7.4, 'ONE HOLD\nAT A TIME.', -1], [12.0, 13.5, 'PAIN IS\nTEMPORARY.', -1], [18.2, 19.8, "DON'T LOOK\nDOWN.", -1], [23.0, 24.4, 'BREATHE.\nMOVE.', -1], [26.0, 27.6, 'KEEP\nGOING.', -1], [30.0, 31.2, 'NOT LIKE\nTHIS.', -1], [34.0, 35.0, 'ONE MORE.', -1]],
+  [[5.8, 7.3, 'MORE.', -1], [11.5, 13.0, 'BLOOD MEANS\nPROGRESS.', -1], [15.0, 16.5, "I DON'T\nSTOP.", -1], [20.5, 22.0, 'PAIN\nFEEDS ME.', -1], [23.5, 25.0, 'HIGHER.\nHIGHER.', -1]],
+];
 // three slow glide zooms (1.24x, quintic 1.4 s); the focus blends between neighbouring windows
 const CUS = [[3, 7.6, 9.8, 1.24], [2, 9.8, 11.2, 1.24], [0, 21.6, 23.2, 1.24], [1, 23.2, 26.8, 1.24], [2, 35.0, 38.0, 1.24]];
 
@@ -500,7 +507,7 @@ function bloodText(lines, bx, by, lh, fs, bp, t, seed) { // text that fills with
 }
 let GZC = [-1, 1];
 const gzoom = (t) => { if (GZC[0] !== t) GZC = [t, SC.GCAM(t)[0]]; return GZC[1]; };
-function callout(cam, R, s, t, a, b, col, side, bs) { // pill badge: snap in, glitch out; death lines bleed
+function callout(cam, R, s, t, a, b, col, side, bs, th) { // pill badge: snap in, glitch out; death lines bleed
   const v = cam.v; if (v.w < 120) return;
   const gz = cam.fs > 0.5 ? 1 : gzoom(t), u = 1 / gz, [hx, hy] = camXY(cam, R.head[0], R.head[1]), lines = s.split('\n'), fs = 28 * u, padX = 10 * u, padY = 7 * u, maxW = Math.min(205 * u, v.w - 16 * u);
   const age = t - a, left = b - t, kin = eout(sat(age / 0.14)), gout = bs === undefined ? sat(1 - left / 0.2) : 0, sc = 1 + 0.35 * (1 - kin) - 0.04 * Math.sin(Math.PI * sat(age / 0.22));
@@ -509,14 +516,16 @@ function callout(cam, R, s, t, a, b, col, side, bs) { // pill badge: snap in, gl
   const lc = v.x + v.w / 2, x0 = clamp(hx + side * 20 * u - (side < 0 ? bw : 0), Math.max(v.x + 6 * u, lc - 95 * u * (v.w > 260 ? 2 : 1)), Math.min(v.x + v.w - 6 * u, lc + 95 * u * (v.w > 260 ? 2 : 1)) - bw);
   const y0 = clamp(hy - 46 * u - bhh, v.y + 8 * u, v.y + v.h - bhh - 8 * u), bx = x0 + padX, by = y0 + padY;
   ctx.globalAlpha = sat(age / 0.06) * (1 - sat((gout - 0.6) / 0.4)) * (bs === undefined ? 1 : sat(left / 0.3));
-  const ax = clamp(hx, x0 + 10 * u, x0 + bw - 10 * u); ctx.strokeStyle = rgba(col, 0.9); ctx.lineWidth = 2 * u; ctx.beginPath(); ctx.moveTo(hx, hy - 14 * u); ctx.lineTo(ax, y0 + bhh); ctx.stroke();
+  const ax = clamp(hx, x0 + 10 * u, x0 + bw - 10 * u);
+  if (th) { ctx.fillStyle = 'rgba(8,10,14,0.85)'; ctx.strokeStyle = rgba(col, 0.6); ctx.lineWidth = 1.5 * u; for (const [f, rr] of [[0.2, 3], [0.45, 4.5], [0.7, 6]]) { ctx.beginPath(); ctx.arc(lerp(hx, ax, f), lerp(hy - 14 * u, y0 + bhh, f), rr * u, 0, 6.283); ctx.fill(); ctx.stroke(); } } // thought bubbles
+  else { ctx.strokeStyle = rgba(col, 0.9); ctx.lineWidth = 2 * u; ctx.beginPath(); ctx.moveTo(hx, hy - 14 * u); ctx.lineTo(ax, y0 + bhh); ctx.stroke(); }
   const cx = x0 + bw / 2, cy = y0 + bhh / 2; ctx.translate(cx, cy); ctx.scale(sc, sc); ctx.translate(-cx, -cy);
-  ctx.fillStyle = 'rgba(8,10,14,0.94)'; ctx.beginPath(); ctx.roundRect(x0, y0, bw, bhh, 9 * u); ctx.fill(); ctx.strokeStyle = rgba(col, 1); ctx.lineWidth = 2 * u; glow(col, 8, 0.6); ctx.stroke(); noGlow();
+  ctx.fillStyle = th ? 'rgba(8,10,14,0.85)' : 'rgba(8,10,14,0.94)'; ctx.beginPath(); ctx.roundRect(x0, y0, bw, bhh, (th ? bhh / 2 : 9 * u)); ctx.fill(); ctx.strokeStyle = rgba(col, th ? 0.6 : 1); ctx.lineWidth = (th ? 1.5 : 2) * u; if (th) ctx.setLineDash([5 * u, 4 * u]); else glow(col, 8, 0.6); ctx.stroke(); noGlow(); ctx.setLineDash([]);
   const body = (ox, fill) => { ctx.textAlign = 'left'; lines.forEach((ln, j) => { const y = by + lh * (j + 0.5); ctx.fillStyle = fill; ctx.fillText(ln, bx + ox, y, tw); }); };
   if (gout > 0) { const dx = (3 + 16 * gout) * u, f = Math.floor(t * 60);
     for (let q = 0; q < 6; q++) { const yq = y0 + bhh * q / 6, sh = (hash(f * 1.7 + q) - 0.5) * 40 * gout * u; ctx.save(); ctx.beginPath(); ctx.rect(x0 - 60 * u, yq, bw + 120 * u, bhh / 6); ctx.clip(); ctx.translate(sh, 0);
       ctx.globalCompositeOperation = 'lighter'; body(-dx, 'rgba(255,0,40,0.8)'); body(dx, 'rgba(0,230,255,0.8)'); ctx.globalCompositeOperation = 'source-over'; body(0, '#FFFFFF'); ctx.restore(); }
-  } else { body(0, '#FFFFFF'); if (bs !== undefined && t > bs) bloodText(lines, bx, by, lh, fs, sat((t - bs) / 0.9), t, s.length * 1.3); }
+  } else { body(0, th ? '#BFC8D4' : '#FFFFFF'); if (bs !== undefined && t > bs) bloodText(lines, bx, by, lh, fs, sat((t - bs) / 0.9), t, s.length * 1.3); }
   ctx.restore();
 }
 function drawRain28(v, t, a) { // torrential rain slanted 28 degrees
@@ -654,6 +663,7 @@ const SC = {
     const R = laneState(i, t).R;
     if ((i === 3 && t > O_OUT) || (i === 2 && t > D_OUT)) drawGodRay(v, t, 0.8 * ramp(t, (i === 3 ? O_OUT : D_OUT) - 0.1, (i === 3 ? O_OUT : D_OUT) + 0.7));
     for (const [a, b, s, side, bs] of SAY[i]) if (t > a && t < b) callout(cam, R, s, t, a, b, RIMC[i], side, bs);
+    for (const [a, b, s, side] of THINK[i]) if (t > a && t < b) callout(cam, R, s, t, a, b, RIMC[i], side, undefined, true);
   },
   drawTop2(t) {
     { let a = Math.max(0.55 * win(t, HL - 0.05, D_SURF, 0.3), 0.45 * win(t, G_DEAD - 0.1, G_DEAD + 0.9, 0.2), 0.4 * win(t, N_LAND, N_DEAD + 0.6, 0.3), 0.45 * win(t, O_POSS, O_POSS + 1.2, 0.3), 0.4 * ramp(t, T_HEAD - 0.6, T_HEAD));
