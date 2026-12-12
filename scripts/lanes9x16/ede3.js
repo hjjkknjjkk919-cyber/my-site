@@ -9,7 +9,7 @@ const COLW = 232, COLG = 14, COLX = (1080 - 4 * 232 - 3 * 14) / 2, COLY = 425, C
 const DISP = 5 / 3, PF = FLOOR, S = 0.85, PXM = 28, FOOTD = 86, H0 = FOOTD, PW = 104, HX = 34, FX = 22;
 const STEPL = [34, 30, 32, 27], REACHL = [78, 80, 80, 80];
 const TOPM = 120, RIM_G = PF - H0 - TOPM * PXM - 92, WATER_M = 60, EL = 62; // EGO's rubble ledge sits just above the final water line
-const WK = [[0, -4], [1.5, 0], [3.3, 11], [4.8, 15.5], [10.5, 37.5], [16.8, 55.5], [22, 67], [28.5, 77], [42, 79]];
+const WK = [[0, -14], [0.25, -13], [1.5, 7.5], [2.2, 9], [3.3, 12], [4.8, 15.5], [10.5, 37.5], [16.8, 55.5], [22, 67], [28.5, 77], [42, 79]];
 function WL(t) { for (let k = 1; k < WK.length; k++) if (t < WK[k][0]) { const a = WK[k - 1], b = WK[k], u = Math.max(0, (t - a[0]) / (b[0] - a[0])); return a[1] + (b[1] - a[1]) * (u * u * (3 - 2 * u) * 0.5 + u * 0.5); } return WK[WK.length - 1][1]; } // the water chases them
 const LCOL = [EGOC, ENV, ICE, OBSC], LL_NAMES = ['EGO', 'ENVY', 'DISCIPLINE', 'OBSESSION'];
 const LL = [0, 1, 2, 3].map((i) => ({ i, C: [CH[2], CH[2], CH[1], CH[0]][i], x: 0, color: LCOL[i] }));
@@ -32,7 +32,7 @@ const S2 = (t) => t;
 const lin = (K, t) => { if (t <= K[0][0]) return K[0][1]; for (let k = 1; k < K.length; k++) if (t < K[k][0]) { const a = K[k - 1], b = K[k]; return lerp(a[1], b[1], (t - a[0]) / (b[0] - a[0])); } return K[K.length - 1][1]; };
 const GK = [[0, 0], [3.3, 28], [4.8, 32], [G_CROWN, 62], [G_HIT + 0.4, 62], [G_LOOP, 79], [99, 79]];
 const NK = [[0, 0], [3.3, 24], [4.8, 27], [N_HIT, 46], [N_LEAP, 59], [99, 59]], NK3 = [[N_CATCH + 0.5, 66], [N_LAUGH, 84], [N_LAUGH + 0.85, 84], [N_KICK, 90], [99, 90]];
-const DK = [[0, 0], [HITS[0], 10], [3.3, 16], [4.8, 20], [HITS[1], 42], [HITS[2], 60], [22, 72], [HL, D_TOPM], [99, D_TOPM]];
+const DK = [[0, 0], [HITS[0], 14], [3.3, 18], [4.8, 22], [HITS[1], 42], [HITS[2], 60], [22, 72], [HL, D_TOPM], [99, D_TOPM]];
 const DK2 = [[D_SURF + 0.3, WD + 1], [D_CHIP, 114], [D_TOP, 120], [99, 120]];
 const OK_ = [[0, 0], [3.3, 22], [4.8, 26], [O_SNAP, 44], [9.4, 44], [O_HIT, 72], [O_SLAM, 80], [O_POSS, 80], [O_TOP, 120], [99, 120]];
 const BEAT = 60 / 132, PER = [BEAT, BEAT / 2, BEAT, BEAT / 2];
@@ -145,7 +145,7 @@ function peakM(i, t) { // live personal best height for the scoreboard
   if (!PKC[i]) { PKC[i] = []; let m = 0; for (let k = 0; k <= 860; k++) { m = Math.max(m, metres(i, k * 0.05, 1)); PKC[i].push(m); } }
   const k = Math.max(0, Math.floor(t / 0.05)); return Math.max(PKC[i][Math.min(k, 860)], metres(i, t, 1));
 }
-const SURGE = [[3, 0.55], [2, 6.4], [1, 9.0], [0, 12.9], [3, 17.6], [2, 20.2], [1, 21.6], [2, 26.9]]; // [lane, t]: water lunges at the feet
+const SURGE = [[2, 6.4], [1, 9.0], [0, 12.9], [3, 17.6], [2, 20.2], [1, 21.6], [2, 26.9]]; // [lane, t]: water lunges at the feet
 const surgeK = (i, t) => { let k = 0; for (const [l, ts] of SURGE) if (l === i) k = Math.max(k, win(t, ts - 0.12, ts + 0.75, 0.12)); return k; };
 const dangerK = (i, t) => sat(1 - (metres(i, t, 1) - WL(t) - 2) / 7); // how close the water is to his feet
 const SCACHE = new Map();
@@ -690,6 +690,7 @@ const SC = {
   drawTop2(t) {
     { let a = Math.max(0.55 * win(t, HL - 0.05, D_SURF, 0.3), 0.45 * win(t, G_DEAD - 0.1, G_DEAD + 0.9, 0.2), 0.4 * win(t, N_LAND, N_DEAD + 0.6, 0.3), 0.45 * win(t, O_POSS, O_POSS + 1.2, 0.3), 0.4 * ramp(t, T_HEAD - 0.6, T_HEAD));
       for (const [, th, , deg] of ROCKS) if (t >= th && t < th + 0.6) a = Math.max(a, (deg > 35 ? 0.3 : 0.15) * Math.exp(-(t - th) / 0.18));
+      a = Math.max(a, 0.55 * win(t, 0.7, 1.9, 0.25) * (0.8 + 0.2 * Math.sin(t * 30))); // hook: red pulse as the flood closes in
       for (const [, ts] of SURGE) a = Math.max(a, (ts < 1 ? 0.75 : 0.4) * win(t, ts, ts + 0.7, 0.1) * (0.75 + 0.25 * Math.sin((t - ts) * 40))); // red pulse on every strike
       if (a > 0.01) { const g = ctx.createRadialGradient(W / 2, 972, 300, W / 2, 972, 1000); g.addColorStop(0, 'rgba(120,0,8,0)'); g.addColorStop(0.6, `rgba(140,0,10,${0.45 * a})`); g.addColorStop(1, `rgba(200,0,20,${a})`); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); } }
     { const mk = ramp(t, 1.85, 2.3); ctx.fillStyle = `rgba(0,0,0,${mk})`; ctx.fillRect(0, 0, W, 425); ctx.fillRect(0, 1520, W, H - 1520); if (mk < 1) { const g = ctx.createLinearGradient(0, 0, 0, 420); g.addColorStop(0, `rgba(0,0,0,${0.85 * (1 - mk)})`); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, 420); } } // world never leaks over the HUD or the safe zones
