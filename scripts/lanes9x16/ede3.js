@@ -471,10 +471,6 @@ function drawPhraseStones(i, cam, v, t) {
     const u = t - th; if (u < 0 || u > 1.3) return;
     const [hx, hy] = headTop(cam, Math.min(t, th + 0.02), i), sd = hash(th * 7.1) > 0.5 ? 1 : -1;
     if (u < 1.0) drawGranite(hx - sd * (50 + 240 * u) * sz, hy - hh * 0.4 - 150 * u * sz + 1400 * u * u * sz, w, rot - sd * u * 4, seed, 1 - ramp(u, 0.55, 1.0)); // glances off and tumbles away
-    if (fs) ph.replace(/ /g, '').split('').forEach((ch, k) => { const an = -Math.PI / 2 + (hash(k * 3.9 + h) - 0.5) * 3.0, sp = (150 + 220 * hash(k * 1.7 + h)) * sz, a = 1 - ramp(u, 0.6, 1.2);
-      ctx.save(); ctx.translate(hx + Math.cos(an) * sp * u, hy - hh * 0.4 + Math.sin(an) * sp * u + 900 * u * u); ctx.rotate(u * (hash(k) - 0.5) * 12); crimsonText(ch, 0, 0, fs + 2, a); ctx.restore(); });
-    for (let k = 0; k < (deg > 35 ? 22 : 8); k++) { const an = (hash(k * 2.3 + h * 5) - 0.5) * 6.283, sp = (80 + 220 * hash(k * 4.1 + h)) * sz, uu = Math.min(u, 0.35 + 0.3 * hash(k)), px = hx + Math.cos(an) * sp * uu, py = hy + Math.sin(an) * sp * uu * 0.8 + 500 * uu * uu, a = 1 - ramp(u, 0.6, 1.2);
-      ctx.fillStyle = rgba(k % 2 ? BL1 : BL2, a); ctx.beginPath(); ctx.ellipse(px, py, 2.2 + 2 * hash(k), 1.6 + 1.4 * hash(k), an, 0, 6.283); ctx.fill(); }
     if (u < 0.35) { const k = u / 0.35; ctx.strokeStyle = `rgba(120,0,16,${0.35 * (1 - k)})`; ctx.lineWidth = 3 * (1 - k) + 1; ctx.beginPath(); ctx.arc(hx, hy, (14 + 120 * eout(k)) * sz, 0, 6.283); ctx.stroke(); } // one subtle crimson ring
   });
 }
@@ -615,8 +611,6 @@ const SC = {
     drawStains(St.R, St.mud, St.blood, t, i);
     drawHandBlood(St.R, t, i === 3 ? St.blood : i === 2 ? 0.3 * bloodStage(t) / 4 : i === 0 && t > G_LOOP + 0.3 ? 0.5 : 0);
     if (i === 3) { const OH = [O_SNAP, 8.5, O_HIT, O_SLAM, O_POSS + 0.6, O_TOP - 0.4]; drawHeadBlood(St.R, t, OH.filter((th) => t >= th).length, OH); }
-    if (i === 3 && t > O_POSS) for (let k = 0; k < 14; k++) { const R = St.R, src = [R.head, R.hand[0], R.hand[1], R.sc][k % 4], ph = (t * (1.6 + 0.5 * hash(k)) + hash(k * 3.3)) % 1, sg = hash(k * 7.1) > 0.5 ? 1 : -1; // blood flicks off him as he tears upward
-      ctx.fillStyle = rgba(k % 3 ? BL1 : BL2, 1 - ph); ctx.beginPath(); ctx.ellipse(src[0] + sg * 70 * ph, src[1] + 40 * ph + 260 * ph * ph, 2.2, 3.4, sg * 0.6, 0, 6.283); ctx.fill(); }
     if (i === 2) { drawHeadBlood(St.R, t, bloodStage(t)); drawDrips(St.R, t, St.wet, '#BFEFFF'); }
     if (i === 0) drawCrown(St.R, t);
     if (!((i === 2 && t > HL && t < D_SURF) || (i === 1 && t > N_LAND) || (i === 0 && t > G_DEAD))) drawSweat(St.R, t, St.sweat * (0.4 + 0.6 * RAINK(t)), i * 7);
