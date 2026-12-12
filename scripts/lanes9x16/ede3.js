@@ -17,19 +17,21 @@ const WY = mY(WATER_M) + 30; // final water surface (world y)
 const WYt = (t) => mY(WL(t)) + 30; // the pit fills like a glass
 
 // ------------------------------------------------------------------ beat sheet
-const HITS = [4.62, 10.92, 16.22, 22.5], DROP = 0.42, PHRASE = ['NOT ENOUGH', 'NOBODY CARES', 'TOO WEAK', 'GIVE UP'];
+const HITS = [4.62, 10.92, 16.22, 24.5, 31.6], DROP = 0.42, PHRASE = ['NOT ENOUGH', 'NOBODY CARES', 'TOO WEAK', 'TOO LATE', 'GIVE UP'];
+const HL = HITS[HITS.length - 1], D_TOPM = 100; // the last stone kills DISCIPLINE 20 M below the rim
 const G_CROWN = 8.6, G_SLIP = 9.4, G_PUNCH = 20.6, G_SLIDE = 21.1, G_LAND = 21.8;
 const N_LAUGH = 9.4, N_LEAP = 13.75, N_CATCH = 14.35, N_KICK = 19.3, N_FALL = 20.85, N_LAND = 22.2;
-const D_FALL = 22.7, D_SPLASH = 25.5, D_WAKE = 999, D_SURF = 999, D_TOP = 999, D_OUT = 999, D_DEAD = 28.4, D_GONE = 28.9; // he never comes back up
-const O_SNAP = 11.4, O_SLAM = 16.7, O_POSS = 24.5, O_RUSH = 29.2, O_TOP = 33.4, O_OUT = 33.9;
-const T_HEAD = 36.0, MUTE = [25.6, D_GONE];
-const SLOW = 0.35, GF = 2 * ((82 - WATER_M) * PXM + 30) / Math.pow((D_SPLASH - D_FALL) * SLOW, 2); // gravity so the slow fall lands at 25.5 s
+const D_FALL = HL + 0.2, D_SPLASH = HL + 1.8, D_WAKE = 999, D_SURF = 999, D_TOP = 999, D_OUT = 999, D_DEAD = HL + 0.05, D_GONE = HL + 2.9;
+const G_DEAD = 22.05, N_DEAD = 23.6; // EGO crushed by the boulder, ENVY drowned // he never comes back up
+const O_SNAP = 11.4, O_SLAM = 16.7, O_POSS = 24.5, O_RUSH = 29.2, O_TOP = 34.9, O_OUT = 35.4;
+const T_HEAD = 36.5, MUTE = [HL + 0.05, D_GONE];
+const SLOW = 0.35, GF = 2 * ((D_TOPM - WATER_M) * PXM + 30) / Math.pow((D_SPLASH - D_FALL) * SLOW, 2); // gravity so the slow fall lands at 25.5 s
 const S2 = (t) => (t < D_FALL ? t : t < D_SPLASH ? D_FALL + SLOW * (t - D_FALL) : t - (1 - SLOW) * (D_SPLASH - D_FALL)); // DISCIPLINE's slow-motion clock
 const lin = (K, t) => { if (t <= K[0][0]) return K[0][1]; for (let k = 1; k < K.length; k++) if (t < K[k][0]) { const a = K[k - 1], b = K[k]; return lerp(a[1], b[1], (t - a[0]) / (b[0] - a[0])); } return K[K.length - 1][1]; };
 const fallM = (h0, h1, t0, t, g = 2400) => { const u = t - t0; return Math.max(h1, h0 - 0.5 * (g / PXM) * u * u); };
 const GK = [[0, 0], [3, 34], [G_CROWN, 48], [99, 48]], GK2 = [[10.1, 41], [G_PUNCH - 0.3, 79], [99, 79]];
 const NK = [[0, 0], [3, 28], [N_LAUGH, 44], [99, 44]], NK2 = [[10.2, 44], [N_LEAP, 56], [99, 56]], NK3 = [[N_CATCH + 0.5, 66], [N_KICK, 76], [99, 76]];
-const DK = [[0, 0], [3, 24], [HITS[0], 28], [HITS[1], 46], [HITS[2], 64], [19.2, 78], [HITS[3], 82], [99, 82]], DK2 = [[D_SURF + 0.3, WATER_M + 1], [D_TOP, 120], [99, 120]];
+const DK = [[0, 0], [3, 24], [HITS[0], 28], [HITS[1], 46], [HITS[2], 64], [19.2, 70], [HITS[3], 80], [28.6, 93], [HL, D_TOPM], [99, D_TOPM]], DK2 = [[D_SURF + 0.3, WATER_M + 1], [D_TOP, 120], [99, 120]];
 const OK_ = [[0, 0], [3, 26], [O_SNAP, 45], [O_SNAP + 0.25, 42], [O_SNAP + 1.2, 42], [O_SLAM, 62], [O_SLAM + 0.2, 60], [O_SLAM + 0.9, 60], [O_RUSH, 74], [O_TOP, 120], [99, 120]];
 function metres(i, t) {
   if (i === 0) {
@@ -45,13 +47,13 @@ function metres(i, t) {
     if (t < N_CATCH) { const u = ramp(t, N_LEAP, N_CATCH); return lerp(56, 66, u) + 9 * Math.sin(Math.PI * u); }
     if (t < N_CATCH + 0.5) return 66 - 0.6 * Math.sin(Math.PI * ramp(t, N_CATCH, N_CATCH + 0.5));
     if (t < N_FALL) return lin(NK3, t);
-    if (t < N_LAND) return lerp(76, 24, ein(ramp(t, N_FALL, N_LAND)));
-    return 24;
+    if (t < N_LAND) return lerp(76, WATER_M - 1, ein(ramp(t, N_FALL, N_LAND)));
+    return WATER_M - 1 - 9 * eout(ramp(t, N_LAND, N_LAND + 0.9)) - 7 * sine(ramp(t, N_DEAD, N_DEAD + 3)) + 0.6 * Math.sin(t * 1.6) * (1 - ramp(t, N_DEAD, N_DEAD + 1.5));
   }
   if (i === 2) {
     if (t < D_FALL) return lin(DK, t);
-    if (t < D_SPLASH) return Math.max(WATER_M - 4, 82 - 0.5 * (GF / PXM) * Math.pow(S2(t) - D_FALL, 2));
-    if (t < D_WAKE) return WATER_M - 4 - 11 * eout(ramp(t, D_SPLASH, D_SPLASH + 1.6)) - 4 * sine(ramp(t, 27, 31.5)) + 0.6 * Math.sin(t * 1.6) * (1 - ramp(t, D_DEAD, 30));
+    if (t < D_SPLASH) return Math.max(WATER_M - 4, D_TOPM - 0.5 * (GF / PXM) * Math.pow(S2(t) - D_FALL, 2));
+    if (t < D_WAKE) return WATER_M - 4 - 11 * eout(ramp(t, D_SPLASH, D_SPLASH + 1.6)) - 4 * sine(ramp(t, D_SPLASH + 0.6, D_SPLASH + 4));
     if (t < D_SURF + 0.3) return lerp(WATER_M - 11, WATER_M + 1, eout(ramp(t, D_WAKE, D_SURF + 0.3)));
     return lin(DK2, t);
   }
@@ -59,16 +61,16 @@ function metres(i, t) {
 }
 
 // rocks without words (storm debris) and ENVY's sabotage boulders
-const DEBRIS = [[[5.5, 1, 9], [12.0, -1, 8], [15.0, 1, 10]], [[4.4, -1, 8], [11.2, 1, 9], [17.4, -1, 8]], [[2.4, 1, 8], [7.2, -1, 9], [13.0, 1, 8], [32.0, -1, 7]], [[6.2, -1, 9], [9.8, 1, 8], [14.2, -1, 9], [19.0, 1, 8]]];
+const DEBRIS = [[[5.5, 1, 9], [12.0, -1, 8], [15.0, 1, 10]], [[4.4, -1, 8], [11.2, 1, 9], [17.4, -1, 8]], [[2.4, 1, 8], [7.2, -1, 9], [13.0, 1, 8], [27.4, -1, 7]], [[6.2, -1, 9], [9.8, 1, 8], [14.2, -1, 9], [19.0, 1, 8]]];
 const SAY = [
-  [[2.1, 3.6, 'TOO EASY!', 1], [G_CROWN + 0.05, 9.35, 'STILL ON\nTOP.', 1], [G_SLIP + 0.05, 10.2, 'WHOA!', 1], [G_PUNCH - 0.35, G_LAND, 'I REFUSE\nTO LOSE!', 1], [35.0, 36.6, '...', 1]],
+  [[2.1, 3.6, 'TOO EASY!', 1], [G_CROWN + 0.05, 9.35, 'STILL ON\nTOP.', 1], [G_SLIP + 0.05, 10.2, 'WHOA!', 1], [G_PUNCH - 0.35, G_LAND, 'I REFUSE\nTO LOSE!', 1]],
   [[2.1, 3.6, 'WAIT UP!', -1], [N_LAUGH + 0.05, 10.25, 'HAHAHA!\nLOOK AT HIM!', -1], [13.6, 14.6, 'MY TURN\nNOW!', -1], [N_KICK - 0.1, 20.15, 'GET OUT OF\nMY WAY!', 1], [N_FALL + 0.05, N_LAND + 0.3, 'NOOO!\nNOT FAIR!', -1]],
-  [[2.1, 3.6, 'ONE STEP.', -1], [7.0, 8.4, 'EYES UP.', -1], [25.7, 26.9, '...', -1]],
-  [[2.1, 3.6, 'KEEP GOING.', -1], [O_SNAP + 0.1, 12.5, 'NOT DONE\nYET!', -1], [O_SLAM + 0.05, 17.6, 'PAIN MEANS\nNOTHING!', -1], [O_RUSH, 30.5, 'NO LIMITS.', -1], [33.55, 34.6, 'EARNED.', -1]],
+  [[2.1, 3.6, 'ONE STEP.', -1], [7.0, 8.4, 'EYES UP.', -1], [27.7, 29.0, 'ALMOST\nTHERE.', -1]],
+  [[2.1, 3.6, 'KEEP GOING.', -1], [O_SNAP + 0.1, 12.5, 'NOT DONE\nYET!', -1], [O_SLAM + 0.05, 17.6, 'PAIN MEANS\nNOTHING!', -1], [O_RUSH, 30.5, 'NO LIMITS.', -1], [35.05, 36.3, 'EARNED.', -1]],
 ];
 // global camera close-ups: [lane, start, end, zoom]
 const CUS = [[2, 4.2, 5.2, 2.25], [0, 8.6, 9.3, 2.4], [1, 9.4, 10.2, 2.4], [2, 10.5, 11.3, 2.25], [3, 11.4, 12.5, 2.4], [1, 13.6, 14.6, 2.3], [2, 15.8, 16.6, 2.25],
-  [3, 16.7, 17.6, 2.4], [1, 19.2, 20.1, 2.4], [0, 20.2, 20.95, 2.4], [1, 20.95, 22.2, 2.3], [2, 22.08, 22.75, 2.25], [3, 29.2, 30.5, 2.4], [3, 33.5, 34.5, 2.3], [3, 34.6, 35.9, 2.3]];
+  [3, 16.7, 17.6, 2.4], [1, 19.2, 20.1, 2.4], [0, 20.2, 20.95, 2.4], [1, 20.95, 22.0, 2.3], [0, 22.0, 22.9, 2.4], [1, 22.95, 23.95, 2.3], [2, 24.1, 24.9, 2.25], [3, 29.2, 30.5, 2.4], [2, 31.1, HL + 0.25, 2.3], [3, 34.7, 36.4, 2.3]];
 
 // ------------------------------------------------------------------ poses
 const hangV = (C, j) => hangOff(C, j ? 1 : -1);
@@ -108,6 +110,13 @@ function fallSpec(t, m, o = {}) {
   return Object.assign({ x: 0, py: mY(m), hands: [flail(t, 0), flail(t, 1)], feet: [{ loc: [-26, 30 + 18 * Math.sin(t * 19), 14] }, { loc: [26, 30 + 18 * Math.cos(t * 21), 14] }], eyes: 'scream', mouth: 0.85, hp: -0.25 }, o);
 }
 const ledgeY = (m) => PF - m * PXM; // the surface a sitting climber rests on
+function drownSpec(t, m, tS, tD) { // under water: fights for the surface, weakens, goes limp and sinks
+  const fight = 1 - sine(ramp(t, tS + 0.3, tD)), sp1 = 1 + 5 * fight;
+  const f = (j) => ({ v: [(j ? 1 : -1) * (40 + 4 * Math.sin(t * 1.3 * sp1 + j)), lerp(20 + 14 * Math.sin(t * 1.1 + j * 2), 36 + 18 * Math.sin(t * 7 + j * 2), fight), 10] });
+  return { x: 6 * Math.sin(t * 0.9), py: mY(m), rot: lerp(-0.25 + 0.15 * Math.sin(t * 0.8), -0.5, ramp(t, Math.max(tD, tS), Math.max(tD, tS) + 2.5)), hands: [f(0), f(1)],
+    feet: [{ loc: [-20, 14 + 8 * Math.sin(t * 1.2 * sp1), 10] }, { loc: [22, 8 + 8 * Math.cos(t * 1.1 * sp1), 10] }],
+    eyes: t < tD ? 'scream' : 'dull', blink: t < tD ? 0 : sine(ramp(t, tD, tD + 0.8)), mouth: t < tD ? 0.5 + 0.3 * fight : 0.2, hp: lerp(-0.5, 0.35, ramp(t, Math.max(tD, tS), Math.max(tD, tS) + 1.5)), ko: 0.4 };
+}
 function sitSpec(L, m, t, o = {}) {
   return Object.assign({ x: -40, d: 1, ground: ledgeY(m), feet: [{ loc: [-26, 5, 16] }, { loc: [24, 5, 16] }], hands: [{ v: [-6, -30, 26] }, { v: [6, -30, 26] }], hp: 0.5, lean: 0.25, eyes: 'sad', mouth: 0.04, blink: blinkAt(t, 3, 0.4) }, o);
 }
@@ -130,9 +139,9 @@ function laneState(i, t) {
       const u = ramp(t, G_PUNCH - 0.3, G_PUNCH), hit = [24, 52, -4];
       sp.hands[1] = { v: t >= G_PUNCH ? hit : arcLerp(arcLerp([18, 40, 30], [30, 20, -10], sine(ramp(u, 0, 0.6))), hit, ein(ramp(u, 0.6, 1))) };
     } else if (t < G_LAND) sp = fallSpec(t, m, { rot: 0.4 * Math.sin(t * 7) });
-    else sp = sitSpec(L, 34, t, { hp: lerp(0.5, -0.45, sine(ramp(t, 34.6, 35.2))), eyes: 'sad' });
+    else { const d = sine(ramp(t, G_DEAD - 0.05, G_DEAD + 0.25)); sp = sitSpec(L, 34, t, { hp: lerp(0.5, 0.9, d), lean: lerp(0.25, 0.5, d), eyes: t < G_DEAD ? 'scream' : 'dull', blink: t < G_DEAD ? 0 : 1, mouth: t < G_DEAD ? 0.6 : 0.15 }); }
     if (t > G_PUNCH) blood = 0.6;
-    tears = ramp(t, G_LAND + 0.5, G_LAND + 1.5);
+    tears = 0;
   } else if (i === 1) { // ENVY: head turned toward the others
     const look = t < 8.5 ? -0.95 : t < 12 ? -0.9 : t < 18.5 ? -0.4 : 0.95; sweat = 0.5;
     if (t < N_LAUGH) sp = climbSpec(1, H, t, { hy: look, hp: -0.05, mouth: 0.15 });
@@ -153,19 +162,15 @@ function laneState(i, t) {
       sp.feet[1] = { loc: [lerp(26, 70, k) + 10 * kick, lerp(24, 60, k), 10] }; sp.hands[1] = { w: sp.hands[1].w, v: [44, 30, 14], k }; sp.x += 8 * k;
       if (t > 20.5) { const w = ramp(t, 20.5, N_FALL); sp.hands[0] = { w: sp.hands[0].w, v: flail(t, 0).v, k: w }; }
     } else if (t < N_LAND) sp = fallSpec(t, m, { rot: 0.5 * Math.sin((t - N_FALL) * 8) });
-    else sp = sitSpec(L, 24, t, { hp: lerp(0.45, -0.5, sine(ramp(t, 34.8, 35.4))), eyes: 'sad', hy: 0 });
-    tears = win(t, 10.4, 12.5, 0.4) + ramp(t, N_LAND, N_LAND + 0.6);
+    else sp = drownSpec(t, m, N_LAND, N_DEAD);
+    tears = win(t, 10.4, 12.5, 0.4);
   } else if (i === 2) { // DISCIPLINE
     blood = 0.25 * bloodStage(t); sweat = 0.5 + 0.15 * bloodStage(t);
     const ts = S2(t);
-    if (t < HITS[3]) sp = climbSpec(2, H, t, { hp: -0.4 + 0.5 * recoil(t), eyes: recoil(t) > 0.2 ? 'slit' : 'angry', mouth: 0.08 + 0.3 * recoil(t) });
-    else if (t < D_FALL) { sp = climbSpec(2, 82 * PXM, HITS[3], { hp: -0.4 + 0.7 * recoil(t) + 0.4 * ramp(t, HITS[3] + 0.18, D_FALL), eyes: 'slit', mouth: 0.3 }); const k = ramp(t, HITS[3] + 0.1, D_FALL); sp.feet[1] = { loc: [24, 30 * k + 10, 12] }; }
-    else if (t < D_SPLASH) sp = fallSpec(ts, m, { rot: -2.4 * (ts - D_FALL), x: 4 * Math.sin(ts * 3) });
-    else if (t < D_WAKE) { // under water: he fights for the surface, weakens, and goes limp
-      const fight = 1 - sine(ramp(t, 26.6, D_DEAD)), sp1 = 1 + 5 * fight;
-      const f = (j) => ({ v: [(j ? 1 : -1) * (40 + 4 * Math.sin(t * 1.3 * sp1 + j)), lerp(20 + 14 * Math.sin(t * 1.1 + j * 2), 36 + 18 * Math.sin(t * 7 + j * 2), fight), 10] });
-      sp = { x: 6 * Math.sin(t * 0.9), py: mY(m), rot: lerp(-0.25 + 0.15 * Math.sin(t * 0.8), -0.5, ramp(t, D_DEAD, 31)), hands: [f(0), f(1)], feet: [{ loc: [-20, 14 + 8 * Math.sin(t * 1.2 * sp1), 10] }, { loc: [22, 8 + 8 * Math.cos(t * 1.1 * sp1), 10] }],
-        eyes: t < D_DEAD ? 'scream' : 'dull', blink: t < D_DEAD ? 0 : sine(ramp(t, D_DEAD, D_DEAD + 0.8)), mouth: t < D_DEAD ? 0.5 + 0.3 * fight : 0.2, hp: lerp(-0.5, 0.35, ramp(t, 27, 29)), ko: 0.4 };
+    if (t < HL) sp = climbSpec(2, H, t, { hp: -0.4 + 0.5 * recoil(t), eyes: recoil(t) > 0.2 ? 'slit' : 'angry', mouth: 0.08 + 0.3 * recoil(t) });
+    else if (t < D_FALL) { sp = climbSpec(2, D_TOPM * PXM, HL, { hp: -0.4 + 0.7 * recoil(t) + 0.4 * ramp(t, HL + 0.18, D_FALL), eyes: t > HL + 0.08 ? 'dull' : 'slit', blink: sine(ramp(t, HL + 0.08, D_FALL)), mouth: 0.3 }); const k = ramp(t, HL + 0.1, D_FALL); sp.feet[1] = { loc: [24, 30 * k + 10, 12] }; }
+    else if (t < D_SPLASH) sp = fallSpec(ts, m, { rot: -2.4 * (ts - D_FALL), x: 4 * Math.sin(ts * 3), hands: [0, 1].map((j) => ({ v: [(j ? 1 : -1) * 34, 58 + 6 * Math.sin(ts * 5 + j), 10] })), eyes: 'dull', blink: 1, mouth: 0.25 }); // a lifeless body
+    else if (t < D_WAKE) { sp = drownSpec(t, m, D_SPLASH, D_DEAD);
     } else if (t < D_SURF + 0.3) { // eyes blaze, explosive kick upward
       const u = ramp(t, D_WAKE, D_SURF + 0.3);
       sp = { x: 0, py: mY(m), hands: [0, 1].map((j) => ({ v: arcLerp([(j ? 1 : -1) * 40, 20, 10], [(j ? 1 : -1) * 12, 62, 8], sine(ramp(u, 0, 0.5))) })), feet: [{ loc: [-14, 24 * (1 - u) + 4, 6] }, { loc: [14, 30 * Math.sin(Math.PI * u) + 4, 6] }], eyes: 'angry', mouth: 0.3, hp: -0.5 };
@@ -249,7 +254,6 @@ function drawShaft(i, t, cam, v, vis) {
   if (i === 3) for (let k = 0; k < 14; k++) { const m = 8 + k * 7.5; if (metres(3, t) < m + 2) continue; const y = mY(m) - 80, x = (k % 2 ? 1 : -1) * HX + 3 * hash(k); ctx.fillStyle = rgba(BL2, 0.7); ctx.beginPath(); ctx.ellipse(x, y, 4, 3, 0, 0, 6.283); ctx.fill(); ctx.fillRect(x - 1, y, 2, 14 + 10 * hash(k)); }
   // ledges: ENVY's at 24 M, EGO's rubble at 34 M, the overhang that blocks EGO at 79 M, OBSESSION's jagged ledge at 42 M
   const shelf = (m, x0, x1, c) => { const y = ledgeY(m); ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(x0, y - 4); ctx.lineTo(x1, y - 2); ctx.quadraticCurveTo(x1 + 8, y + 6, x1 - 6, y + 16); ctx.lineTo(x0, y + 34); ctx.closePath(); ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,0.12)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x0, y - 4); ctx.lineTo(x1, y - 2); ctx.stroke(); };
-  if (i === 1) shelf(24, -PW - 10, 8, '#24221F');
   if (i === 0) { shelf(34, -PW - 10, 12, '#24221F'); if (t > G_LAND - 0.1) for (let k = 0; k < 9; k++) { ctx.save(); ctx.translate(-PW + 10 + k * 12, ledgeY(34) - 6 - 5 * hash(k)); ctx.fillStyle = '#3A3733'; stonePoly(6 + 5 * hash(k * 2), k * 3.3); ctx.fill(); ctx.restore(); }
     if (t < G_SLIDE + 0.2) { const y = mY(79) - 150; ctx.fillStyle = '#16171A'; ctx.beginPath(); ctx.moveTo(-PW - 10, y - 30); ctx.lineTo(PW + 10, y - 40); ctx.lineTo(PW + 10, y + 6); ctx.quadraticCurveTo(10, y + 26, -PW - 10, y + 4); ctx.closePath(); ctx.fill(); } }
   if (i === 3) { const y = mY(42) - REACHL[3] - 26; ctx.fillStyle = '#2A2724'; ctx.beginPath(); ctx.moveTo(-PW - 10, y - 6); ctx.lineTo(-HX + 2, y - 3); ctx.lineTo(-HX - 4, y + 8); ctx.lineTo(-PW - 10, y + 16); ctx.closePath(); ctx.fill(); }
@@ -290,9 +294,10 @@ function drawWater(i, t, vis, St) {
   ctx.globalCompositeOperation = 'lighter';
   for (let k = 0; k < 5; k++) { const x = -80 + k * 40 + 20 * Math.sin(t * 0.5 + k); const lg = ctx.createLinearGradient(0, WY, 0, WY + 420); lg.addColorStop(0, rgba(mixc('#4FA8C0', '#FFD08A', dw), 0.16)); lg.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = lg; ctx.beginPath(); ctx.moveTo(x, WY); ctx.lineTo(x + 18, WY); ctx.lineTo(x + 60, WY + 420); ctx.lineTo(x + 20, WY + 420); ctx.closePath(); ctx.fill(); }
-  if (i === 2 && t > D_SPLASH - 0.05 && t < 30) { const nb = Math.round(220 * (1 - sine(ramp(t, 27.2, D_DEAD + 0.3))) + (t > D_DEAD && t < D_DEAD + 0.6 ? 25 : 0)); // hundreds of air bubbles from his mouth and body
+  const DR = i === 2 ? [D_SPLASH, D_DEAD] : i === 1 ? [N_LAND, N_DEAD] : null, fa = DR ? Math.max(DR[0] + 0.5, DR[1] - 1.0) : 0;
+  if (DR && t > DR[0] - 0.05 && t < fa + 1.8) { const nb = Math.round(220 * (1 - sine(ramp(t, fa, fa + 1.2))) + (t > DR[1] && t < DR[1] + 0.5 && DR[1] > DR[0] ? 25 : 0)); // hundreds of air bubbles from his mouth and body
     const R = St.R, src = [R.head, R.sc, R.pel, R.hand[0], R.hand[1]];
-    for (let k = 0; k < nb; k++) { const per = 1.2 + 1.4 * hash(k * 1.3), ph = ((t - D_SPLASH + hash(k * 2.7) * per) % per) / per, s0 = src[k % 5], sx = s0[0] + (hash(k * 5.7) - 0.5) * (k % 5 ? 30 : 10) + 8 * Math.sin(t * 2 + k), y = s0[1] - ph * 520;
+    for (let k = 0; k < nb; k++) { const per = 1.2 + 1.4 * hash(k * 1.3), ph = ((t - DR[0] + hash(k * 2.7) * per) % per) / per, s0 = src[k % 5], sx = s0[0] + (hash(k * 5.7) - 0.5) * (k % 5 ? 30 : 10) + 8 * Math.sin(t * 2 + k), y = s0[1] - ph * 520;
       if (y < WY) continue; ctx.strokeStyle = `rgba(220,240,255,${0.7 * (1 - ph)})`; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(sx, y, 1 + 3 * hash(k * 9.1) * (0.5 + ph), 0, 6.283); ctx.stroke(); }
   }
   ctx.restore();
@@ -316,7 +321,7 @@ function drawPicto(i, St, t) {
   ctx.fillStyle = 'rgba(255,255,255,0.92)'; ctx.beginPath(); ctx.arc(R.head[0], R.head[1], r + 3, 0, 6.283); ctx.fill();
   const cc = i === 3 && t > O_POSS ? mixc(c, '#1A0003', 0.25 + 0.15 * Math.sin(t * 10)) : c;
   glow(c, 9, 0.55); body(0, rgba(cc, 1)); noGlow();
-  const redEye = sine(ramp(t, T_HEAD - 0.6, T_HEAD - 0.1)); // at the end every climber's eyes turn red
+  const redEye = i === 3 ? sine(ramp(t, T_HEAD - 0.6, T_HEAD - 0.1)) : 0; // the survivor's eyes turn red
   drawHead(R, redEye > 0.5 && i !== 2 ? '#FF1A1A' : c, 1, P);
   if ((i === 2 && (t > D_WAKE && t < D_WAKE + 1.2)) || (i === 3 && t > O_POSS) || (redEye > 0.01 && i !== 2)) { // blazing eyes
     const k = redEye > 0.01 ? Math.max(redEye * (0.75 + 0.25 * Math.sin(t * 9 + i)), i === 3 ? 1 : 0) : i === 2 ? win(t, D_WAKE, D_WAKE + 1.2, 0.1) : 0.6 + 0.4 * Math.sin(t * 12); ctx.save(); ctx.globalCompositeOperation = 'lighter';
@@ -381,6 +386,9 @@ function splash(x, y, t0, t, n = 22, big = 1) {
   if (big > 1) { const h = 220 * big * Math.sin(Math.PI * Math.min(1, u / 0.8)); const g = ctx.createLinearGradient(0, y - h, 0, y); g.addColorStop(0, 'rgba(230,250,255,0)'); g.addColorStop(1, `rgba(200,240,255,${0.7 * (1 - u / 1.1)})`); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x - 30 * big, y); ctx.quadraticCurveTo(x, y - h * 1.2, x + 30 * big, y); ctx.closePath(); ctx.fill(); }
 }
 function drawDebris(i, t) {
+  if (i === 0 && t > G_DEAD - 0.45) { const R0 = laneState(0, G_DEAD + 0.3).R, tx = R0.sc[0] + 6, ty = R0.sc[1] + 4, u = t - (G_DEAD - 0.45), y = Math.min(ty, ty - 560 + 0.5 * 5600 * u * u);
+    if (t > G_DEAD + 0.1) { const a = ramp(t, G_DEAD + 0.1, G_DEAD + 2.5); ctx.fillStyle = rgba(BL2, 0.9); ctx.beginPath(); ctx.ellipse(tx - 6, ledgeY(34) - 3, 10 + 46 * a, 3 + 4 * a, 0, 0, 6.283); ctx.fill(); }
+    drawStone(tx, y, 30, 0.4 + (y < ty ? u * 3 : 0), 77.7); }
   for (const [th, side, r] of DEBRIS[i]) { const dt = th - t; if (dt > 1.4 || dt < -1.6) continue; const S1 = laneState(i, th).R, tx = S1.sh[side > 0 ? 1 : 0][0] + side * 36, ty = S1.sh[0][1];
     const x = dt > 0 ? tx - side * 20 * dt : tx + side * 6 * dt, y = dt > 0 ? ty - 700 * dt - 700 * dt * dt : ty - 700 * dt + 1300 * dt * dt; drawStone(x, y, r, t * 5 * side, th * 7.3); }
   for (let k = 0; k < 4; k++) { if (RAINK(t) < 0.3) break; const per = 2.6 + hash(k * 3 + i) * 2, ph = ((t + hash(k * 7 + i) * per) % per) / per, x = (hash(k * 5.1 + i * 2) - 0.5) * 150, py = laneState(i, t).R.pel[1]; drawStone(x, py - 520 + ph * 1100, 3 + 3 * hash(k), t * 4 + k, k * 9.1, 0.8); }
@@ -478,7 +486,7 @@ const SC = {
   FS_WIN: [[2, -1, 1.6], [2, D_FALL, D_GONE]], FS_TR: 0.38, hudAlpha: (i, t) => 1 - fsAt(i, t),
   progress(i, t) {
     const m = clamp(metres(i, t), 0, TOPM);
-    return { label: Math.floor(m + 1e-6) + 'M', frac: m / TOPM, fail: i === 2 ? sine(ramp(t, D_GONE, D_GONE + 0.6)) : 0, tag: 'DROWNED', name: i === 3 && t > O_POSS ? 'POSSESSED' : null,
+    return { label: Math.floor(m + 1e-6) + 'M', frac: m / TOPM, fail: i === 2 ? sine(ramp(t, D_GONE, D_GONE + 0.6)) : i === 1 ? sine(ramp(t, N_DEAD + 0.2, N_DEAD + 0.8)) : i === 0 ? sine(ramp(t, G_DEAD + 0.25, G_DEAD + 0.85)) : 0, tag: ['CRUSHED', 'DROWNED', 'KILLED', ''][i], name: i === 3 && t > O_POSS ? 'POSSESSED' : null,
       flash: (i === 3 && t >= O_OUT ? Math.exp(-(t - O_OUT) * 2) : 0) + (i === 2 && t >= D_OUT ? Math.exp(-(t - D_OUT) * 2) : 0) };
   },
   cam(i, t) {
@@ -502,7 +510,7 @@ const SC = {
     return [sunrise ? '#FFD27A' : '#E6F0FF', a];
   },
   border(i, t) { if ((i === 3 && t > O_OUT) || (i === 2 && t > D_OUT)) return rgba('#FFC34A', 0.95); return null; },
-  dim(i, t) { return i < 2 ? 0.2 * ramp(t, 23, 26) : i === 2 ? 0.5 * ramp(t, D_GONE, D_GONE + 1) : 0; },
+  dim(i, t) { return i === 0 ? 0.45 * ramp(t, G_DEAD + 0.5, G_DEAD + 1.5) : i === 1 ? 0.45 * ramp(t, N_DEAD + 0.5, N_DEAD + 1.5) : i === 2 ? 0.5 * ramp(t, D_GONE, D_GONE + 1) : 0; },
   drawWorld(i, t, cam, v) {
     const vis = visRect(cam, v), St = laneState(i, t);
     drawShaft(i, t, cam, v, vis);
@@ -513,7 +521,7 @@ const SC = {
     drawHandBlood(St.R, t, i === 3 ? St.blood : i === 2 ? 0.3 * bloodStage(t) / 4 : i === 0 && t > G_PUNCH ? 0.5 : 0);
     if (i === 2) { drawHeadBlood(St.R, t, bloodStage(t)); drawDrips(St.R, t, St.wet, '#BFEFFF'); }
     if (i === 0) drawCrown(St.R, t);
-    if (!(i === 2 && t > D_SPLASH && t < D_SURF)) drawSweat(St.R, t, St.sweat * (0.4 + 0.6 * RAINK(t)), i * 7);
+    if (!((i === 2 && t > HL) || (i === 1 && t > N_LAND) || (i === 0 && t > G_DEAD))) drawSweat(St.R, t, St.sweat * (0.4 + 0.6 * RAINK(t)), i * 7);
     drawTears(St.R, t, St.tears, i * 5);
     drawDebris(i, t);
     if (i === 0) sparks(St.R.hand[1][0] + 8, St.R.hand[1][1] - 6, G_PUNCH, t, EGOC, 18, 5);
@@ -522,7 +530,7 @@ const SC = {
     drawWater(i, t, vis, St);
     if (i === 2) { splash(0, WY, D_SPLASH, t, 60, 1.8); splash(0, WY, D_SURF, t, 40, 1.3);
       if (t > D_FALL && t < D_SPLASH) for (let k = 0; k < 12; k++) { const R = St.R, ph = (S2(t) * 3 + hash(k)) % 1; ctx.fillStyle = rgba(k % 2 ? BL1 : BL2, 1 - ph); ctx.beginPath(); ctx.ellipse(R.head[0] + (hash(k * 3) - 0.5) * 20, R.head[1] - 80 * ph, 1.8, 4 + 6 * ph, 0, 0, 6.283); ctx.fill(); } }
-    if (i === 1) splash(-40, ledgeY(24), N_LAND, t, 10, 0.6);
+    if (i === 1) splash(0, WY, N_LAND, t, 40, 1.3);
     for (const [ti, , , , mk] of IMPACTS) if (mk && mk.includes(i) && (ti === O_OUT || ti === D_OUT) && t > ti && t < ti + 0.9) { const u = (t - ti) / 0.9; ctx.save(); ctx.strokeStyle = rgba('#FFC34A', 1 - u); ctx.lineWidth = 6 * (1 - u) + 1; glow('#FFC34A', 20, 0.9); ctx.beginPath(); ctx.ellipse(0, RIM_G, 30 + 260 * eout(u), (30 + 260 * eout(u)) * 0.35, 0, 0, 6.283); ctx.stroke(); noGlow(); ctx.restore(); }
     drawMotes(vis, t, DAWN(t) > 0.3 ? '#FFC56A' : LCOL[i], 0.6 + 0.9 * DAWN(t), i * 5 + 1);
   },
@@ -550,7 +558,7 @@ const SC = {
   },
   drawTop2(t) {
     { const a = Math.max(0.92 * (1 - ramp(t, 0, 0.16)), 0.92 * (t >= 3.0 ? 1 - ramp(t, 3.0, 3.16) : 0)); if (a > 0.01) { ctx.fillStyle = `rgba(255,255,255,${a})`; ctx.fillRect(0, 0, W, H); } }
-    { let a = Math.max(0.6 * win(t, 22.45, D_GONE + 0.3, 0.3), 0.45 * win(t, O_POSS, O_POSS + 1.2, 0.3), 0.45 * win(t, 29.2, 30.5, 0.35), 0.4 * ramp(t, T_HEAD - 0.6, T_HEAD));
+    { let a = Math.max(0.6 * win(t, HL - 0.05, D_GONE + 0.3, 0.3), 0.45 * win(t, G_DEAD - 0.1, G_DEAD + 0.9, 0.2), 0.4 * win(t, N_LAND, N_DEAD + 0.6, 0.3), 0.45 * win(t, O_POSS, O_POSS + 1.2, 0.3), 0.45 * win(t, 29.2, 30.5, 0.35), 0.4 * ramp(t, T_HEAD - 0.6, T_HEAD));
       for (const [, th] of ROCKS) if (t >= th && t < th + 0.6) a = Math.max(a, 0.5 * Math.exp(-(t - th) / 0.18));
       if (a > 0.01) { const g = ctx.createRadialGradient(W / 2, 960, 300, W / 2, 960, 1000); g.addColorStop(0, 'rgba(120,0,8,0)'); g.addColorStop(0.6, `rgba(140,0,10,${0.45 * a})`); g.addColorStop(1, `rgba(200,0,20,${a})`); ctx.fillStyle = g; ctx.fillRect(0, 180, W, 1560); } }
     const mo = sine(ramp(t, T_HEAD, T_HEAD + 0.45)), y = 235;
@@ -573,8 +581,8 @@ const SC = {
     const bar = (s, chs, b, build, bright) => { const ch = chs[Math.floor(b / 8) % 4];
       add(s, 'kick', 0, 0.75 * build); add(s, 'bass', 0, 0.55 * build, { f: hz(ch[0] - 24), dur: B * 0.45 }); add(s + B / 2, 'bass', 0, 0.4 * build, { f: hz(ch[0] - 24), dur: B * 0.35 });
       for (let q = 0; q < 4; q++) { const n = PAT[(b * 4 + q) % 8], note = (n === 3 ? ch[0] + 12 : n === 4 ? ch[1] + 12 : ch[n]) + bright; add(s + q * B / 4, 'arp', (q % 2 ? 0.25 : -0.25), (q ? 0.7 : 0.95) * build, { f: hz(note) }); } };
-    for (let b = 0; b * B < D_SPLASH - 0.05; b++) bar(b * B, DARK, b, 0.6 + 0.3 * ramp(b * B, 1, 8), 0);
-    for (let b = 0; D_GONE + 0.3 + b * B < SC.DUR - 0.5; b++) { const s = D_GONE + 0.3 + b * B; bar(s, RISE, b, 0.75 + 0.3 * ramp(s, 29, 33), 12); }
+    for (let b = 0; b * B < 25.0; b++) bar(b * B, DARK, b, 0.6 + 0.3 * ramp(b * B, 1, 8), 0);
+    for (let b = 0; 25.0 + b * B < SC.DUR - 0.5; b++) { const s = 25.0 + b * B; bar(s, RISE, b, 0.6 + 0.4 * ramp(s, 27, 31), 12); } // dawn: bittersweet major progression
     // storm: rain and thunder until 22 s
     for (let s = 0; s < 22; s += 1.5) smp(s, 'rain', 0, 0.62 * (1 - sine(ramp(s, 19.5, 22))), { dur: 1.6 });
     for (const th of THUNDER) { smp(th, 'crack', 0, th < 4 ? 0.8 : 0.55, { dur: 1.3 }); smp(th + 0.15, 'rock_rumble', 0, 0.5, { dur: 2.2 }); }
@@ -582,10 +590,12 @@ const SC = {
     // head stones: whistle in, bass BAM 90 -> 26 Hz, crack and grunt
     ROCKS.forEach(([l, th]) => { const gg = l === 2 ? 1 : 0.7; smp(th - DROP, 'whistle_fall', PAN[l], 0.55 * gg, { dur: DROP }); add(th, 'headbam', PAN[l], gg); smp(th, 'rock_crash', PAN[l], 0.55, { dur: 1.0 }); smp(th + 0.05, 'strain', PAN[2], 0.5, { dur: 0.7 }); });
     // the fall, the splash, underwater heartbeat only
-    add(D_FALL, 'wind', 0, 1.4, { dur: D_SPLASH - D_FALL }); smp(D_FALL + 0.05, 'scream_e', PAN[2], 0.4, { dur: 1.0 }); add(D_FALL, 'whoomp', 0, 0.7);
+    add(D_FALL, 'wind', 0, 1.4, { dur: D_SPLASH - D_FALL }); add(D_FALL, 'whoomp', 0, 0.7);
     for (let k = 0; k < 10; k++) add(D_SPLASH + 0.05 + 0.09 * k, 'drip', 0, 1.4);
     add(D_SPLASH + 0.1, 'rumble', 0, 1.0, { dur: D_GONE - D_SPLASH });
-    { let s = MUTE[0] + 0.1, gap = 0.5; while (s < D_DEAD) { add(s, 'heart', 0, 1.5 - 0.4 * ramp(s, 26.5, D_DEAD)); s += gap; gap *= 1.22; } } // the heart slows and stops
+    { let s = 29.4, gap = 0.62; while (s < HL - 0.05) { add(s, 'heart', 0, 1.0 + 0.4 * ramp(s, 29.4, HL)); s += gap; gap *= 0.94; } } // his heart races before the last stone, then stops
+    smp(G_DEAD - 0.45, 'whistle_fall', PAN[0], 0.5, { dur: 0.45 }); smp(G_DEAD, 'rock_crash', PAN[0], 0.9, { dur: 1.2 }); add(G_DEAD, 'subbam', PAN[0], 0.8);
+    for (let k = 0; k < 8; k++) add(N_LAND + 0.05 + 0.09 * k, 'drip', PAN[1], 1.2); add(N_LAND + 0.1, 'rumble', PAN[1], 0.6, { dur: N_DEAD - N_LAND + 0.5 });
     add(D_DEAD + 0.05, 'hum', 0, 0.9, { dur: D_GONE - D_DEAD + 0.6 });
     add(D_GONE, 'subbam', 0, 0.8);
     // climbing foley per lane
