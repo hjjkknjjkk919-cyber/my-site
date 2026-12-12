@@ -63,9 +63,9 @@ function metres(i, t) {
 // rocks without words (storm debris) and ENVY's sabotage boulders
 const DEBRIS = [[[5.5, 1, 9], [12.0, -1, 8], [15.0, 1, 10]], [[4.4, -1, 8], [11.2, 1, 9], [17.4, -1, 8]], [[2.4, 1, 8], [7.2, -1, 9], [13.0, 1, 8], [27.4, -1, 7]], [[6.2, -1, 9], [9.8, 1, 8], [14.2, -1, 9], [19.0, 1, 8]]];
 const SAY = [
-  [[2.1, 3.6, 'TOO EASY!', 1], [G_CROWN + 0.05, 9.35, 'STILL ON\nTOP.', 1], [G_SLIP + 0.05, 10.2, 'WHOA!', 1], [G_PUNCH - 0.35, G_LAND, 'I REFUSE\nTO LOSE!', 1]],
-  [[2.1, 3.6, 'WAIT UP!', -1], [N_LAUGH + 0.05, 10.25, 'HAHAHA!\nLOOK AT HIM!', -1], [13.6, 14.6, 'MY TURN\nNOW!', -1], [N_KICK - 0.1, 20.15, 'GET OUT OF\nMY WAY!', 1], [N_FALL + 0.05, N_LAND + 0.3, 'NOOO!\nNOT FAIR!', -1]],
-  [[2.1, 3.6, 'ONE STEP.', -1], [7.0, 8.4, 'EYES UP.', -1], [27.7, 29.0, 'ALMOST\nTHERE.', -1]],
+  [[2.1, 3.6, 'TOO EASY!', 1], [G_CROWN + 0.05, 9.35, 'STILL ON\nTOP.', 1], [G_SLIP + 0.05, 10.2, 'WHOA!', 1], [G_PUNCH - 0.35, G_DEAD + 0.75, 'I REFUSE\nTO LOSE!', 1, G_DEAD - 0.1]],
+  [[2.1, 3.6, 'WAIT UP!', -1], [N_LAUGH + 0.05, 10.25, 'HAHAHA!\nLOOK AT HIM!', -1], [13.6, 14.6, 'MY TURN\nNOW!', -1], [N_KICK - 0.1, 20.15, 'GET OUT OF\nMY WAY!', 1], [N_FALL + 0.05, N_DEAD + 0.5, 'NOOO!\nNOT FAIR!', -1, N_LAND]],
+  [[2.1, 3.6, 'ONE STEP.', -1], [7.0, 8.4, 'EYES UP.', -1], [30.1, HL + 0.75, 'ALMOST\nTHERE.', -1, HL]],
   [[2.1, 3.6, 'KEEP GOING.', -1], [O_SNAP + 0.1, 12.5, 'NOT DONE\nYET!', -1], [O_SLAM + 0.05, 17.6, 'PAIN MEANS\nNOTHING!', -1], [O_RUSH, 30.5, 'NO LIMITS.', -1], [33.95, 34.9, 'EARNED.', -1]],
 ];
 // global camera close-ups: [lane, start, end, zoom]
@@ -367,7 +367,7 @@ function drawStone(x, y, r, rot, seed, a = 1) {
   ctx.fillStyle = 'rgba(200,230,255,0.22)'; ctx.fillRect(-r * 0.4, -r * 0.55, r * 0.5, 1.5); ctx.restore();
 }
 function crimsonText(s, x, y, size, a = 1) {
-  ctx.save(); ctx.globalAlpha = a; ctx.font = `700 ${size}px Outfit`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+  ctx.save(); ctx.globalAlpha = a; ctx.font = `${Math.round(size * 1.18)}px Anton`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
   ctx.strokeStyle = 'rgba(0,0,0,0.95)'; ctx.lineWidth = size * 0.28; ctx.strokeText(s, x, y); glow('#FF1030', size * 0.6, 1); ctx.fillStyle = '#FF2A3D'; ctx.fillText(s, x, y); noGlow();
   ctx.fillStyle = 'rgba(255,220,220,0.5)'; ctx.fillText(s, x, y - size * 0.04); ctx.restore();
 }
@@ -427,14 +427,49 @@ function drawPhraseStones(i, cam, v, t) {
     ctx.restore();
   });
 }
-function callout(cam, R, s, k, col, side) {
-  const [hx, hy] = camXY(cam, R.head[0], R.head[1]), lines = s.split('\n'), fs = Math.round(23 * Math.min(1.6, Math.sqrt(cam.z / 1.5)));
-  ctx.save(); ctx.globalAlpha = Math.min(1, k * 1.6); ctx.font = `700 ${fs}px Outfit`; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
-  const tw = Math.max(...lines.map((l) => ctx.measureText(l).width)), lh = fs * 1.08, bh = lines.length * lh;
-  const bx = clamp(hx + side * 30 - (side < 0 ? tw : 0), cam.v.x + 8, cam.v.x + cam.v.w - 8 - tw), by = clamp(hy - 60 * Math.min(2, cam.z / 1.5) - bh - 6 * (1 - eout(k)), cam.v.y + 96, cam.v.y + cam.v.h - bh - 10);
+const BOFF = document.createElement('canvas'), BCTX = BOFF.getContext('2d');
+function bloodText(lines, bx, by, lh, fs, bp, t, seed) { // text that fills with blood from the top and drips cleanly from the letters' lower edges
+  const pad = 12, w = Math.ceil(Math.max(...lines.map((l) => ctx.measureText(l).width)) + pad * 2), hh = Math.ceil(lines.length * lh + pad * 2 + 140);
+  if (BOFF.width < w || BOFF.height < hh) { BOFF.width = Math.max(BOFF.width, w); BOFF.height = Math.max(BOFF.height, hh); }
+  const b = BCTX; b.setTransform(1, 0, 0, 1, 0, 0); b.clearRect(0, 0, BOFF.width, BOFF.height);
+  b.font = ctx.font; b.letterSpacing = ctx.letterSpacing; b.textBaseline = 'middle'; b.textAlign = 'left'; b.globalCompositeOperation = 'source-over';
+  b.fillStyle = '#FFFFFF'; lines.forEach((ln, j) => b.fillText(ln, pad, pad + lh * (j + 0.5)));
+  const th = lines.length * lh, mask = b.getImageData(0, 0, w, Math.ceil(th + pad * 2)).data;
+  b.globalCompositeOperation = 'source-atop';
+  const front = (x) => pad + (th + 6) * bp + 5 * Math.sin(x * 0.09 + seed) + 3 * Math.sin(x * 0.23 + seed * 2);
+  const g = b.createLinearGradient(0, pad, 0, pad + th); g.addColorStop(0, '#6E0000'); g.addColorStop(0.5, '#B3001B'); g.addColorStop(1, '#E60026');
+  b.fillStyle = g; b.beginPath(); b.moveTo(0, 0); for (let x = 0; x <= w; x += 4) b.lineTo(x, front(x)); b.lineTo(w, 0); b.closePath(); b.fill();
+  b.strokeStyle = 'rgba(255,120,120,0.55)'; b.lineWidth = 1.5; b.beginPath(); for (let x = 0; x <= w; x += 4) b.lineTo(x, front(x) - 1.5); b.stroke(); // wet leading edge
+  b.globalCompositeOperation = 'source-over';
+  const dp = sat((bp - 0.35) / 0.65); // drips start once the blood reaches the letters' bottoms
+  if (dp > 0) for (let k = 0; k < 9; k++) {
+    const x = Math.round(pad + (w - 2 * pad) * (0.06 + 0.88 * hash(seed + k * 3.7))); let yb = -1;
+    for (let y = Math.ceil(th + pad * 2) - 1; y > pad; y--) if (mask[(y * w + x) * 4 + 3] > 200) { yb = y; break; }
+    if (yb < 0) continue; const L = (18 + 70 * hash(seed + k * 1.9)) * eout(sat(dp * 1.4 - 0.4 * hash(k + seed))), r = 2.4 + 1.6 * hash(seed + k * 5.3); if (L < 1) continue;
+    const dg = b.createLinearGradient(0, yb, 0, yb + L); dg.addColorStop(0, '#B3001B'); dg.addColorStop(1, '#7A0010'); b.fillStyle = dg;
+    b.beginPath(); b.moveTo(x - r * 1.5, yb - 2); b.quadraticCurveTo(x - r * 0.7, yb + L * 0.4, x - r * 0.55, yb + L); b.arc(x, yb + L, r, Math.PI, 0, true); b.quadraticCurveTo(x + r * 0.7, yb + L * 0.4, x + r * 1.5, yb - 2); b.closePath(); b.fill();
+    b.fillStyle = 'rgba(255,170,170,0.6)'; b.beginPath(); b.ellipse(x - r * 0.35, yb + L - r * 0.2, r * 0.3, r * 0.45, 0, 0, 6.283); b.fill(); }
+  ctx.drawImage(BOFF, 0, 0, w, hh, bx - pad, by - pad, w, hh);
+}
+function callout(cam, R, s, t, a, b, col, side, bs) { // snap in, glitch out; death lines bleed
+  const [hx, hy] = camXY(cam, R.head[0], R.head[1]), lines = s.split('\n'), fs = Math.round(29 * Math.min(1.6, Math.sqrt(cam.z / 1.5)));
+  const age = t - a, left = b - t, kin = eout(sat(age / 0.14)), gout = bs === undefined ? sat(1 - left / 0.2) : 0, sc = 1 + 0.35 * (1 - kin) - 0.04 * Math.sin(Math.PI * sat(age / 0.22));
+  ctx.save(); ctx.font = `${fs}px Anton`; ctx.letterSpacing = '1px'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+  const tw = Math.max(...lines.map((l) => ctx.measureText(l).width)), lh = fs * 1.05, bh = lines.length * lh;
+  const bx = clamp(hx + side * 30 - (side < 0 ? tw : 0), cam.v.x + 8, cam.v.x + cam.v.w - 8 - tw), by = clamp(hy - 60 * Math.min(2, cam.z / 1.5) - bh, cam.v.y + 96, cam.v.y + cam.v.h - bh - 10);
   const ax = clamp(hx, bx, bx + tw), ay = by + bh + 4;
+  ctx.globalAlpha = sat(age / 0.06) * (1 - sat((gout - 0.6) / 0.4)) * (bs === undefined ? 1 : sat(left / 0.3)); // bloodied lines fade slowly
   ctx.strokeStyle = rgba(col, 0.9); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(hx + (ax - hx) * 0.15, hy - 16 * cam.z / 1.5); ctx.lineTo(ax, ay); ctx.lineTo(ax + (side > 0 ? 1 : -1) * Math.min(tw * 0.5, 30), ay); ctx.stroke();
-  ctx.textAlign = 'left'; lines.forEach((ln, j) => { const y = by + lh * (j + 0.5); ctx.strokeStyle = 'rgba(0,0,0,0.95)'; ctx.lineWidth = 6; ctx.strokeText(ln, bx, y); ctx.fillStyle = '#FFFFFF'; ctx.fillText(ln, bx, y); });
+  const cx = bx + tw / 2, cy = by + bh / 2; ctx.translate(cx, cy); ctx.scale(sc, sc); ctx.translate(-cx, -cy);
+  const body = (ox, fill) => { ctx.textAlign = 'left'; lines.forEach((ln, j) => { const y = by + lh * (j + 0.5); if (fill === null) { ctx.strokeStyle = 'rgba(0,0,0,0.95)'; ctx.lineWidth = 7; ctx.strokeText(ln, bx + ox, y); } else { ctx.fillStyle = fill; ctx.fillText(ln, bx + ox, y); } }); };
+  if (gout > 0) { // glitch exit: RGB split + sliced, jittering scanlines
+    const dx = 3 + 16 * gout, f = Math.floor(t * 60);
+    for (let q = 0; q < 6; q++) { const y0 = by - 6 + (bh + 12) * q / 6, sh = (hash(f * 1.7 + q) - 0.5) * 40 * gout; ctx.save(); ctx.beginPath(); ctx.rect(bx - 60, y0, tw + 120, (bh + 12) / 6); ctx.clip(); ctx.translate(sh, 0);
+      ctx.globalCompositeOperation = 'lighter'; body(-dx, 'rgba(255,0,40,0.8)'); body(dx, 'rgba(0,230,255,0.8)'); ctx.globalCompositeOperation = 'source-over'; body(0, null); body(0, '#FFFFFF'); ctx.restore(); }
+  } else {
+    body(0, null); body(0, '#FFFFFF');
+    if (bs !== undefined && t > bs) bloodText(lines, bx, by, lh, fs, sat((t - bs) / 0.9), t, s.length * 1.3);
+  }
   ctx.restore();
 }
 function drawRain28(v, t, a) { // torrential rain slanted 28 degrees
@@ -572,7 +607,7 @@ const SC = {
       if (t > D_SPLASH && t < D_GONE + 0.4) { const k = ramp(t, D_SPLASH, D_SPLASH + 0.2) * (1 - ramp(t, D_GONE - 0.1, D_GONE + 0.4)); ctx.fillStyle = `rgba(4,19,28,${0.4 * k})`; ctx.fillRect(v.x, v.y, v.w, v.h); drawTunnel(v, t, 0.6 * k, 1.1); }
     }
     const R = laneState(i, t).R;
-    for (const [a, b, s, side] of SAY[i]) { const k = win(t, a, b, 0.12); if (k > 0.01) callout(cam, R, s, k, LCOL[i], side); }
+    for (const [a, b, s, side, bs] of SAY[i]) if (t > a && t < b) callout(cam, R, s, t, a, b, LCOL[i], side, bs);
     if ((i === 3 && t > O_OUT) || (i === 2 && t > D_OUT)) drawGodRay(v, t, 0.8 * ramp(t, (i === 3 ? O_OUT : D_OUT) - 0.1, (i === 3 ? O_OUT : D_OUT) + 0.7));
   },
   drawTop2(t) {
@@ -582,7 +617,7 @@ const SC = {
       if (a > 0.01) { const g = ctx.createRadialGradient(W / 2, 960, 300, W / 2, 960, 1000); g.addColorStop(0, 'rgba(120,0,8,0)'); g.addColorStop(0.6, `rgba(140,0,10,${0.45 * a})`); g.addColorStop(1, `rgba(200,0,20,${a})`); ctx.fillStyle = g; ctx.fillRect(0, 180, W, 1560); } }
     const mo = sine(ramp(t, T_HEAD, T_HEAD + 0.45)), y = 235;
     ctx.save(); ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; ctx.letterSpacing = '1px';
-    const line = (parts, a, sz) => { if (a <= 0.01) return; ctx.save(); ctx.globalAlpha = a; ctx.font = `700 ${sz}px Outfit`; ctx.translate(W / 2, y);
+    const line = (parts, a, sz) => { if (a <= 0.01) return; ctx.save(); ctx.globalAlpha = a; ctx.font = `${Math.round(sz * 1.12)}px Anton`; ctx.translate(W / 2, y);
       const ws = parts.map((p) => ctx.measureText(p[0]).width), tot = ws.reduce((s2, w) => s2 + w, 0), sc = Math.min(1, 1000 / tot); ctx.scale(sc, sc); let x = -tot / 2; ctx.textAlign = 'left';
       parts.forEach(([s2, c], j) => { ctx.strokeStyle = 'rgba(0,0,0,0.92)'; ctx.lineWidth = sz * 0.17; ctx.strokeText(s2, x, 0); glow(c, 14, 0.7); ctx.fillStyle = c; ctx.fillText(s2, x, 0); noGlow(); x += ws[j]; }); ctx.restore(); };
     line([['WHO CLIMBS OUT OF THE ', '#FFFFFF'], ['PIT?', '#FF2424']], 1 - mo, 56);
