@@ -12,7 +12,7 @@
     ]
   },
   "model": "haiku",
-  "effortLevel": "high",
+  "effortLevel": "low",
   "env": {
     "CLAUDE_AUTOCOMPACT_PCT_OVERRIDE": "40"
   }
