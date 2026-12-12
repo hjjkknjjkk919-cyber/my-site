@@ -57,7 +57,7 @@ function drawLaneHud(i, t, v, fs) {
     const cx = v.x + 14 * sc, cy = v.y + lerp(26, 236, fs);
     ctx.save(); ctx.globalAlpha = a;
     ctx.fillStyle = rgba(col, 1); ctx.beginPath(); ctx.arc(cx + 4, cy, 4 * sc, 0, 6.283); ctx.fill();
-    ltxt(L.name, cx + 14 * sc, cy, 18 * sc, rgba(mixc(col, '#FFFFFF', 0.35), 1), 1.5);
+    ltxt(p.name || L.name, cx + 14 * sc, cy, 18 * sc, rgba(mixc(col, '#FFFFFF', 0.35), 1), 1.5);
     const fl = p.flash || 0; glow(col, 6 + 16 * fl, 0.5 + 0.4 * fl);
     const vw = ltxt(p.label, cx, cy + 34 * sc, 38 * sc, rgba(mixc(mixc('#FFFFFF', col, 0.1 + 0.5 * fl), RED, 0.7 * (p.fail || 0)), 1)); noGlow();
     if (p.fail) { ctx.strokeStyle = rgba(RED, p.fail); ctx.lineWidth = 4 * sc; ctx.lineCap = 'round'; glow(RED, 8, 0.9);
@@ -165,7 +165,10 @@ function drawFrame(t) {
   ctx.fillStyle = '#000000'; ctx.fillRect(0, 0, W, H);
   const fs = LI.map((i) => fsAt(i, t)), top = fs.indexOf(Math.max(...fs));
   drawTitle(t, 1 - fs[top]);
+  const gc = SC.GCAM ? SC.GCAM(t) : null, gz = gc && gc[0] > 1.001; // global camera over the whole lane layout: [zoom, focusX, focusY]
+  if (gz) { ctx.save(); ctx.beginPath(); ctx.rect(0, 180, W, 1560); ctx.clip(); ctx.translate(W / 2, gc[3] || 955); ctx.scale(gc[0], gc[0]); ctx.translate(-gc[1], -gc[2]); }
   for (const i of LI.filter((k) => k !== top).concat([top])) if (i === top || fs[top] < 0.999) drawLane(i, t);
+  if (gz) ctx.restore();
   if (SC.drawTop) SC.drawTop(t);
   if (SC.NOEND) { /* no end card */ }
   for (const [a0, a1, s, cy, fsz] of (SC.CAPTIONS || [])) { // clean spaced-out caption at the emotional beat (optional y, multi-line with \n)
