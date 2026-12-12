@@ -19,7 +19,7 @@ const WY = mY(WATER_M) + 30; // final water surface (world y)
 const WYt = (t) => mY(WL(t)) + 30; // the pit fills like a glass
 
 // ------------------------------------------------------------------ beat sheet (42 s)
-const HITS = [0.4, 10.5, 16.8, 28.5], DROP = 0.42, PHRASE = ['NOT ENOUGH', 'NOBODY CARES', 'TOO WEAK', 'GIVE UP'];
+const HITS = [2.7, 10.5, 16.8, 28.5], DROP = 0.42, PHRASE = ['NOT ENOUGH', 'NOBODY CARES', 'TOO WEAK', 'GIVE UP'];
 const HL = HITS[HITS.length - 1], D_TOPM = 84; // the last stone knocks DISCIPLINE off at 84 M
 const G_CROWN = 14.5, G_HIT = 15.2, G_LOOP = 21.75, G_PUNCH = 22.45, G_DEAD = 22.6, G_SLIDE = G_DEAD, G_LAND = 23.0; // EGO
 const N_HIT = 12.4, N_LEAP = 14.6, N_CATCH = 15.2, N_LAUGH = 23.4, N_KICK = 24.8, N_FALL = 26.0, N_LAND = 26.55, N_DEAD = 27.6; // ENVY
@@ -32,7 +32,7 @@ const S2 = (t) => t;
 const lin = (K, t) => { if (t <= K[0][0]) return K[0][1]; for (let k = 1; k < K.length; k++) if (t < K[k][0]) { const a = K[k - 1], b = K[k]; return lerp(a[1], b[1], (t - a[0]) / (b[0] - a[0])); } return K[K.length - 1][1]; };
 const GK = [[0, 0], [3.3, 28], [4.8, 32], [G_CROWN, 62], [G_HIT + 0.4, 62], [G_LOOP, 79], [99, 79]];
 const NK = [[0, 0], [3.3, 24], [4.8, 27], [N_HIT, 46], [N_LEAP, 59], [99, 59]], NK3 = [[N_CATCH + 0.5, 66], [N_LAUGH, 84], [N_LAUGH + 0.85, 84], [N_KICK, 90], [99, 90]];
-const DK = [[0, 0], [HITS[0], 3], [3.3, 16], [4.8, 20], [HITS[1], 42], [HITS[2], 60], [22, 72], [HL, D_TOPM], [99, D_TOPM]];
+const DK = [[0, 0], [HITS[0], 10], [3.3, 16], [4.8, 20], [HITS[1], 42], [HITS[2], 60], [22, 72], [HL, D_TOPM], [99, D_TOPM]];
 const DK2 = [[D_SURF + 0.3, WD + 1], [D_CHIP, 114], [D_TOP, 120], [99, 120]];
 const OK_ = [[0, 0], [3.3, 22], [4.8, 26], [O_SNAP, 44], [9.4, 44], [O_HIT, 72], [O_SLAM, 80], [O_POSS, 80], [O_TOP, 120], [99, 120]];
 const BEAT = 60 / 132, PER = [BEAT, BEAT / 2, BEAT, BEAT / 2];
@@ -145,6 +145,9 @@ function peakM(i, t) { // live personal best height for the scoreboard
   if (!PKC[i]) { PKC[i] = []; let m = 0; for (let k = 0; k <= 860; k++) { m = Math.max(m, metres(i, k * 0.05, 1)); PKC[i].push(m); } }
   const k = Math.max(0, Math.floor(t / 0.05)); return Math.max(PKC[i][Math.min(k, 860)], metres(i, t, 1));
 }
+const SURGE = [[3, 0.55], [2, 6.4], [1, 9.0], [0, 12.9], [3, 17.6], [2, 20.2], [1, 21.6], [2, 26.9]]; // [lane, t]: water lunges at the feet
+const surgeK = (i, t) => { let k = 0; for (const [l, ts] of SURGE) if (l === i) k = Math.max(k, win(t, ts - 0.12, ts + 0.75, 0.12)); return k; };
+const dangerK = (i, t) => sat(1 - (metres(i, t, 1) - WL(t) - 2) / 7); // how close the water is to his feet
 const SCACHE = new Map();
 function laneState(i, t) {
   const key = i * 1e6 + Math.round(t * 600); if (SCACHE.has(key)) return SCACHE.get(key); if (SCACHE.size > 9000) SCACHE.clear();
@@ -209,6 +212,7 @@ function laneState(i, t) {
   }
   const [wa, wc, wsd] = whip(i, t);
   if (wa !== 0) { sp.hp = (sp.hp || 0) - 0.85 * wa; sp.hr = (sp.hr || 0) + wsd * 0.75 * wa; sp.sh = (sp.sh || 0) + 3 * wc; sp.eyes = wa > 0.3 ? 'slit' : sp.eyes; sp.mouth = Math.max(sp.mouth || 0, 0.5 * sat(wa)); } // whip-back, shoulders hunch
+  { const sk = surgeK(i, t); if (sk > 0 && sp.feet && !(i === 2 && t > HL)) { sp.feet = sp.feet.map((f, j) => (f.loc ? f : j === (i % 2) ? [f[0] + (j ? 1 : -1) * 10 * sk, f[1] - 34 * sk] : f)); sp.eyes = 'scream'; sp.mouth = Math.max(sp.mouth || 0, 0.6 * sk); sp.hp = (sp.hp || 0) - 0.35 * sk; } }
   const out = Object.assign(buildPose(L, sp), { m, blood, tears, sweat, rage, wet, mud: 0.15 + 0.45 * ramp(t, 2, 22), whipA: wa, whipS: wsd });
   if (wc > 0.01) out.R.head = [out.R.head[0] + wsd * 5 * sat(wa), out.R.head[1] + 10 / 1.5 * wc]; // neck compression on contact
   SCACHE.set(key, out); return out;
@@ -338,6 +342,7 @@ function drawWater(i, t, vis, St) {
     ctx.strokeStyle = `rgba(210,240,250,${0.5 * (1 - u)})`; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.ellipse(x, sy(x), 2 + 12 * u, (2 + 12 * u) * 0.3, 0, 0, 6.283); ctx.stroke(); }
   ctx.restore();
 }
+const lerp2 = (a, b, u) => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u];
 const RIMC = ['#C9A642', '#4EA858', '#4CA6B8', '#B83B3B'];
 function drawWhipArc(i, R, t) { // blood and sweat thrown backwards along the head's whip path
   for (const [l, th, , deg] of ROCKS) { if (l !== i) continue; const u = t - th; if (u < 0 || u > 0.75) continue; const sd = hash(th * 7.1) > 0.5 ? 1 : -1, n = deg > 35 ? 16 : 7;
@@ -358,10 +363,13 @@ function drawPicto(i, St, t) {
     const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 46 * s); g.addColorStop(0, 'rgba(0,0,0,0.55)'); g.addColorStop(0.6, 'rgba(0,0,0,0.3)'); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 46 * s, 0, 6.283); ctx.fill(); ctx.restore(); }
   glow(cc, 3, 0.5); body(2.4, rgba(cc, 0.95)); ctx.fillStyle = rgba(cc, 0.95); ctx.beginPath(); ctx.arc(R.head[0], R.head[1], r + 1.2, 0, 6.283); ctx.fill(); noGlow(); // muted 1.2 px rim
   { const g = ctx.createLinearGradient(R.head[0] - 30 * s, R.head[1] - 20 * s, R.pel[0] + 30 * s, R.pel[1] + 50 * s); g.addColorStop(0, '#232834'); g.addColorStop(0.55, '#10141B'); g.addColorStop(1, '#080A0E'); body(0, g); } // lit edge -> dark core
+  { const wb = i === 3 ? 0.35 + 0.5 * sat(St.blood / 1.4) : i === 2 ? 0.18 * bloodStage(t) : i === 0 && t > G_LOOP ? 0.5 : 0; if (wb > 0.02) { ctx.lineCap = 'round';
+      for (let j = 0; j < 2; j++) { seg(lerp2(R.el[j], R.hand[j], 0.25), R.hand[j], (pc.aw - 1.2) * s, rgba('#B3001B', wb)); seg(lerp2(R.kn[j], R.an[j], 0.35), R.an[j], (pc.lw - 1.6) * s, rgba('#8A0012', wb * 0.85)); }
+      for (let k = 0; k < 3; k++) { const p = lerp2(R.sc, R.pel, 0.25 + 0.22 * k); ctx.strokeStyle = rgba('#D0102A', wb); ctx.lineWidth = 2.2 * s; ctx.beginPath(); ctx.moveTo(p[0] - 6 * s, p[1] - 3 * s + k); ctx.lineTo(p[0] + 6 * s, p[1] + 3 * s); ctx.stroke(); } } } // wounds
   ctx.strokeStyle = rgba(cc, 0.75); ctx.lineWidth = 1.2; ctx.lineCap = 'round'; for (const p of [R.kn[0], R.kn[1], R.sh[0], R.sh[1]]) { ctx.beginPath(); ctx.arc(p[0], p[1], pc.lw * s * 0.45, Math.PI * 1.05, Math.PI * 1.6); ctx.stroke(); } // rim highlights
   const redEye = i === 3 ? sine(ramp(t, T_HEAD - 0.6, T_HEAD - 0.1)) : 0; // the survivor's eyes turn red
   drawHead(R, redEye > 0.5 && i !== 2 ? '#FF1A1A' : cc, 1, P); drawWhipArc(i, R, t);
-  if ((i === 2 && (t > D_WAKE && t < D_WAKE + 1.2)) || (i === 3 && t > O_POSS) || (redEye > 0.01 && i !== 2)) { // blazing eyes
+  if ((i === 2 && (t > D_WAKE && t < D_WAKE + 1.2)) || (i === 3 && (t > O_POSS || t < 2.3)) || (redEye > 0.01 && i !== 2)) { // blazing eyes
     const k = redEye > 0.01 ? Math.max(redEye * (0.75 + 0.25 * Math.sin(t * 9 + i)), i === 3 ? 1 : 0) : i === 2 ? win(t, D_WAKE, D_WAKE + 1.2, 0.1) : 0.6 + 0.4 * Math.sin(t * 12); ctx.save(); ctx.globalCompositeOperation = 'lighter';
     const g = ctx.createRadialGradient(R.head[0], R.head[1], 0, R.head[0], R.head[1], r * 3); g.addColorStop(0, rgba(i === 2 && redEye < 0.01 ? '#BFFBFF' : '#FF4040', 0.8 * k)); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(R.head[0], R.head[1], r * 3, 0, 6.283); ctx.fill(); ctx.restore(); }
 }
@@ -556,7 +564,7 @@ function gcam(t) { // three slow flow-in zooms (quintic 1.4 s, 1.24x) and a gent
   let zk = 0; for (const [a, b] of ZW) zk = Math.max(zk, Math.min(q5(sat((t - a) / 1.4)), q5(sat((b - t) / 1.4))));
   let ws = 0, px = 0, py = 0;
   for (const [i, a, b] of CUS) { const k = Math.min(eio(sat((t - a + 0.5) / 1.0)), eio(sat((b - t + 0.5) / 1.0))); if (k <= 0) continue; const R = laneState(i, t).R, p = overviewXY(i, t, R.head[0], (R.head[1] + R.pel[1]) / 2); px += p[0] * k; py += p[1] * k; ws += k; }
-  const z = lerp(1, 1.24, zk) * (1 + 0.02 * (1 - zk) * (0.5 - 0.5 * Math.cos(t * 2 * Math.PI / 7)));
+  const z = lerp(1, 1.24, zk) * (1 + 0.02 * ramp(t, 2.4, 3.4) * (1 - zk) * (0.5 - 0.5 * Math.cos(t * 2 * Math.PI / 7)));
   let fx = lerp(W / 2, ws > 0 ? px / ws : W / 2, zk), fy = lerp(972.5, ws > 0 ? py / ws : 972.5, zk);
   fx = clamp(fx, 465, 615); const hh = 547.5 / z; fy = clamp(fy, 425 + hh - 25, 1520 - hh + 25);
   return [z, fx, fy, 972.5, 0];
@@ -564,6 +572,7 @@ function gcam(t) { // three slow flow-in zooms (quintic 1.4 s, 1.24x) and a gent
 
 // ------------------------------------------------------------------ impacts
 const IMPACTS = [
+  ...SURGE.map(([l, ts]) => [ts, ts < 1 ? 0.7 : 0.45, '#BFE8FF', 'mud', [l], { ring: false, shake: ts < 1 ? 8 : 4 }]),
   ...ROCKS.map(([l, th, , deg]) => [th, deg > 35 ? 0.5 : 0.3, BL1, 'head', [l], { shake: 4, ring: false, silent: true }]),
   [21.85, 0.4, EGOC, 'punch', [0], { ring: false }], [22.15, 0.45, EGOC, 'punch', [0], { ring: false }], [G_PUNCH, 0.5, EGOC, 'punch', [0], { ring: false }],
   [G_DEAD, 0.7, EGOC, 'crush', [0], { ring: false }], [G_LAND, 0.6, '#BFE8FF', 'mud', [0], { ring: false, hit: 0 }],
@@ -580,7 +589,7 @@ const SC = {
   LAYOUT: { x: COLX, y: COLY, w: COLW, h: COLH, gap: COLG, r: 12, hud: true, col: true, outer: true },
   RECTS: colRects,
   LANES: [{ name: 'EGO', color: EGOC }, { name: 'ENVY', color: ENV }, { name: 'DISCIPLINE', color: ICE }, { name: 'OBSESSION', color: OBSC }],
-  FS_WIN: [], FS_TR: 0.38, hudAlpha: () => 0, WCLIP: [425, 1095], // the scoreboard lives in fixed screen space
+  FS_WIN: [[3, -1, 1.85]], FS_TR: 0.45, hudAlpha: () => 0, WCLIP: [425, 1095], // the scoreboard lives in fixed screen space
   progress(i, t) {
     const m = clamp(metres(i, t), 0, TOPM);
     return { label: Math.floor(m * DISP + 1e-6) + 'M', frac: m / TOPM, fail: i === 1 ? sine(ramp(t, N_DEAD + 0.2, N_DEAD + 0.8)) : i === 0 ? sine(ramp(t, G_DEAD + 0.25, G_DEAD + 0.85)) : 0, tag: ['CRUSHED', 'DROWNED', '', ''][i], name: i === 3 && t > O_POSS ? 'POSSESSED' : null,
@@ -592,8 +601,9 @@ const SC = {
     const top = i === 3 ? sine(ramp(t, O_TOP - 0.3, O_OUT + 0.6)) : i === 2 ? sine(ramp(t, D_TOP - 0.3, D_OUT + 0.6)) : 0;
     return [colZoom(t) * (1 - 0.12 * top), 0, lerp(py - 20, RIM_G - 70, top) - kick / 1.5, 0.6];
   },
-  fcam(i, t) { // full-screen DISCIPLINE: the hook, then the camera falls with him and dives under the water
-    const R = laneState(2, t).R;
+  fcam(i, t) { // hook: full-screen close-up on OBSESSION, like the snake-pit opener
+    const R = laneState(i, t).R;
+    if (i === 3) return [3.0 - 0.15 * t, 0, R.pel[1] - 30, 0.52];
     if (t < 3) return [2.6, 0, R.sc[1] + 10, 0.66];
     if (t < D_SPLASH) return [1.7, R.pel[0] * 0.4, R.pel[1], 0.5];
     return [1.7, 0, Math.max(R.pel[1], WYt(t) - 60) + 30 * ramp(t, D_SPLASH, D_SPLASH + 0.6), 0.5];
@@ -610,6 +620,11 @@ const SC = {
   drawWorld(i, t, cam, v) {
     const vis = visRect(cam, v), St = laneState(i, t);
     drawShaft(i, t, cam, v, vis);
+    { const R0 = laneState(i, t).R, hk = i === 3 ? 1 - ramp(t, 1.6, 2.4) : 0; ctx.save(); ctx.globalCompositeOperation = 'lighter'; // soft overhead spotlight that follows each climber
+      const g = ctx.createRadialGradient(R0.head[0], R0.head[1] - 40, 10, R0.head[0], R0.head[1], 260 + 120 * hk); g.addColorStop(0, `rgba(255,236,200,${0.13 + 0.12 * hk})`); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(R0.head[0] - 400, R0.head[1] - 420, 800, 840);
+      if (hk > 0.01) { const cg = ctx.createLinearGradient(0, R0.head[1] - 700, 0, R0.pel[1] + 300); cg.addColorStop(0, `rgba(255,240,210,${0.32 * hk})`); cg.addColorStop(1, 'rgba(255,240,210,0)'); ctx.fillStyle = cg;
+        ctx.beginPath(); ctx.moveTo(-50, R0.head[1] - 700); ctx.lineTo(50, R0.head[1] - 700); ctx.lineTo(170, R0.pel[1] + 300); ctx.lineTo(-170, R0.pel[1] + 300); ctx.closePath(); ctx.fill(); } // hook: hard light cone from above
+      ctx.restore(); }
     if (i === 3 && St.rage > 0.02) { drawRage(St.R, t, St.rage, 0.3, t > O_POSS ? 0.8 : 0.3);
       if (t > O_POSS) { ctx.save(); const g = ctx.createRadialGradient(St.R.sc[0], St.R.sc[1], 10, St.R.sc[0], St.R.sc[1], 130); g.addColorStop(0, 'rgba(20,0,4,0.55)'); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(St.R.sc[0] - 140, St.R.sc[1] - 140, 280, 280); ctx.restore(); } }
     drawPicto(i, St, t);
@@ -625,6 +640,14 @@ const SC = {
     if (i === 3) { for (const ts of [O_SNAP + 0.24, O_SNAP + 0.71, O_SNAP + 1.18]) sparks(St.R.hand[1][0], St.R.hand[1][1], ts, t, OBSC, 10, 2 + ts); sparks(St.R.sc[0], St.R.sc[1], O_SLAM + 0.15, t, OBSC, 14, 4); }
     if (i === 1) sparks(St.R.hand[1][0], St.R.hand[1][1], N_CATCH, t, ENV, 12, 6);
     drawWater(i, t, vis, St);
+    { const sk = surgeK(i, t), dk = Math.max(dangerK(i, t) * (t < T_HEAD ? 1 : 0), sk), WY = WYt(t); // danger glow rises off the water when it is close
+      if (dk > 0.02) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; const g = ctx.createLinearGradient(0, WY, 0, WY - 340); const c = mixc('#3FB8C8', '#FF2030', sk);
+        g.addColorStop(0, rgba(c, (0.12 + 0.22 * sk) * dk)); g.addColorStop(1, rgba(c, 0)); ctx.fillStyle = g; ctx.fillRect(-PW - 20, WY - 340, 2 * PW + 40, 340); ctx.restore(); }
+      for (const [l, ts] of SURGE) { if (l !== i) continue; const u = t - ts + 0.12; if (u < 0 || u > 1.0) continue; // a tongue of water lunges up at his feet and falls back
+        const ft = St.R.an[i % 2], reach = Math.min(1, u / 0.18) * (1 - sine(ramp(u, 0.35, 0.8))), top = lerp(WY, ft[1] + 14, reach), x = ft[0] * 0.8;
+        ctx.save(); const g = ctx.createLinearGradient(0, WY, 0, top); g.addColorStop(0, 'rgba(6,34,44,0.95)'); g.addColorStop(1, 'rgba(40,110,128,0.8)'); ctx.fillStyle = g;
+        ctx.beginPath(); ctx.globalAlpha = 0.7; ctx.moveTo(x - 30, WY + 4); ctx.bezierCurveTo(x - 16, lerp(WY, top, 0.6), x - 12, top, x + 2 * Math.sin(u * 30), top - 6); ctx.bezierCurveTo(x + 12, top, x + 16, lerp(WY, top, 0.6), x + 30, WY + 4); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = 'rgba(160,220,235,0.55)'; ctx.lineWidth = 1.5; ctx.stroke(); ctx.restore(); splash(x, top, ts + 0.06, t, 36, 1.2); } }
     if ((i === 1 && t > N_LAND) || (i === 2 && t > D_SPLASH && t < D_SURF + 0.3) || (i === 0 && t > G_LAND)) { ctx.save(); ctx.globalAlpha = 0.8; drawPicto(i, St, t); ctx.restore(); } // keep the underwater struggle readable
     if (i === 2) { splash(0, WYt(D_SPLASH), D_SPLASH, t, 60, 1.8);
       if (t > D_FALL && t < D_SPLASH) for (let k = 0; k < 12; k++) { const R = St.R, ph = (S2(t) * 3 + hash(k)) % 1; ctx.fillStyle = rgba(k % 2 ? BL1 : BL2, 1 - ph); ctx.beginPath(); ctx.ellipse(R.head[0] + (hash(k * 3) - 0.5) * 20, R.head[1] - 80 * ph, 1.8, 4 + 6 * ph, 0, 0, 6.283); ctx.fill(); } }
@@ -645,6 +668,9 @@ const SC = {
         ctx.beginPath(); ctx.moveTo(x0, v.y); ctx.lineTo(x0 + w, v.y); ctx.lineTo(x0 + w - dx, v.y + v.h); ctx.lineTo(x0 - dx - w * 0.5, v.y + v.h); ctx.closePath(); ctx.fill(); }
       ctx.restore(); } }
     drawPhraseStones(i, cam, v, t);
+    for (const [l, ts] of SURGE) { if (l !== i) continue; const u = t - ts + 0.25; if (u < 0 || u > 0.95) continue; const ft = laneState(i, Math.min(t, ts)).R.an[i % 2], [px, py] = camXY(cam, ft[0], ft[1]), z = Math.sqrt(cam.z / 1.8);
+      const r = (70 - 34 * eout(Math.min(1, u / 0.3))) * z, a = Math.min(1, u / 0.08) * (1 - ramp(u, 0.7, 0.95)); ctx.save(); ctx.strokeStyle = `rgba(255,40,50,${0.9 * a})`; ctx.lineWidth = 2.5; ctx.translate(px, py); ctx.rotate(u * 2);
+      ctx.beginPath(); ctx.arc(0, 0, r, 0, 6.283); ctx.stroke(); for (let q = 0; q < 4; q++) { ctx.rotate(Math.PI / 2); ctx.beginPath(); ctx.moveTo(r - 10 * z, 0); ctx.lineTo(r + 12 * z, 0); ctx.stroke(); } ctx.restore(); } // target lock on his feet
     if (i === 3 && t > O_RUSH && t < O_TOP + 0.2) { const sp = win(t, O_RUSH, O_TOP + 0.2, 0.25); ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round'; // red speed lines on the final rush
       for (let k = 0; k < 26; k++) { const x = v.x + v.w * hash(k * 3.7 + 1), y = v.y + ((hash(k * 1.3) * v.h + t * 1900 * (0.6 + 0.4 * hash(k))) % v.h), l = (60 + 160 * hash(k * 5.1)) * sp;
         ctx.strokeStyle = `rgba(255,${k % 3 ? 60 : 200},${k % 3 ? 60 : 160},${0.28 * sp})`; ctx.lineWidth = 1.5 + 2 * hash(k); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y - l); ctx.stroke(); }
@@ -664,11 +690,12 @@ const SC = {
   drawTop2(t) {
     { let a = Math.max(0.55 * win(t, HL - 0.05, D_SURF, 0.3), 0.45 * win(t, G_DEAD - 0.1, G_DEAD + 0.9, 0.2), 0.4 * win(t, N_LAND, N_DEAD + 0.6, 0.3), 0.45 * win(t, O_POSS, O_POSS + 1.2, 0.3), 0.4 * ramp(t, T_HEAD - 0.6, T_HEAD));
       for (const [, th, , deg] of ROCKS) if (t >= th && t < th + 0.6) a = Math.max(a, (deg > 35 ? 0.3 : 0.15) * Math.exp(-(t - th) / 0.18));
-      if (a > 0.01) { const g = ctx.createRadialGradient(W / 2, 972, 300, W / 2, 972, 1000); g.addColorStop(0, 'rgba(120,0,8,0)'); g.addColorStop(0.6, `rgba(140,0,10,${0.45 * a})`); g.addColorStop(1, `rgba(200,0,20,${a})`); ctx.fillStyle = g; ctx.fillRect(0, 180, W, 1560); } }
-    ctx.fillStyle = '#000000'; ctx.fillRect(0, 0, W, 425); ctx.fillRect(0, 1520, W, H - 1520); // world never leaks over the HUD or the safe zones
+      for (const [, ts] of SURGE) a = Math.max(a, (ts < 1 ? 0.75 : 0.4) * win(t, ts, ts + 0.7, 0.1) * (0.75 + 0.25 * Math.sin((t - ts) * 40))); // red pulse on every strike
+      if (a > 0.01) { const g = ctx.createRadialGradient(W / 2, 972, 300, W / 2, 972, 1000); g.addColorStop(0, 'rgba(120,0,8,0)'); g.addColorStop(0.6, `rgba(140,0,10,${0.45 * a})`); g.addColorStop(1, `rgba(200,0,20,${a})`); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); } }
+    { const mk = ramp(t, 1.85, 2.3); ctx.fillStyle = `rgba(0,0,0,${mk})`; ctx.fillRect(0, 0, W, 425); ctx.fillRect(0, 1520, W, H - 1520); if (mk < 1) { const g = ctx.createLinearGradient(0, 0, 0, 420); g.addColorStop(0, `rgba(0,0,0,${0.85 * (1 - mk)})`); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, 420); } } // world never leaks over the HUD or the safe zones
     { const DEADH = [79, 90], DEADT = [G_DEAD + 0.25, N_DEAD + 0.2], TAG = ['CRUSHED', 'DROWNED', 'UNBREAKABLE', 'RELENTLESS'], fin = t >= T_HEAD;
-      for (let i = 0; i < 4; i++) { const r = colRects(i, t); if (r.w < 40) continue; const col = RIMC[i], dead = i < 2 && t > DEADT[i], won = (i === 3 && t > O_OUT) || (i === 2 && t > D_OUT);
-        ctx.save(); ctx.globalAlpha = Math.min(1, r.w / 120); ctx.fillStyle = 'rgba(8,10,14,0.94)'; ctx.beginPath(); ctx.roundRect(r.x, 315, r.w, 105, 10); ctx.fill();
+      for (let i = 0; i < 4; i++) { const r = colRects(i, t); if (r.w < 40 || t < 2.0) continue; const col = RIMC[i], dead = i < 2 && t > DEADT[i], won = (i === 3 && t > O_OUT) || (i === 2 && t > D_OUT);
+        ctx.save(); ctx.globalAlpha = Math.min(1, r.w / 120) * ramp(t, 2.0, 2.4); ctx.fillStyle = 'rgba(8,10,14,0.94)'; ctx.beginPath(); ctx.roundRect(r.x, 315, r.w, 105, 10); ctx.fill();
         ctx.strokeStyle = rgba(dead ? '#FF2424' : won ? '#FFC34A' : col, 0.9); ctx.lineWidth = 2; ctx.stroke(); ctx.textBaseline = 'middle'; ctx.letterSpacing = '1px';
         const val = Math.round(dead ? DEADH[i] * DISP : Math.max(0, Math.floor(peakM(i, t) * DISP + 1e-6))) + 'M';
         if (fin) { const k = sine(ramp(t, T_HEAD, T_HEAD + 0.4)); ctx.globalAlpha *= k; ctx.textAlign = 'center'; const cx = r.x + r.w / 2;
@@ -685,7 +712,9 @@ const SC = {
     const line = (parts, a, sz) => { if (a <= 0.01) return; ctx.save(); ctx.globalAlpha = a; ctx.font = `${Math.round(sz * 1.12)}px Anton`; ctx.translate(W / 2, y);
       const ws = parts.map((p) => ctx.measureText(p[0]).width), tot = ws.reduce((s2, w) => s2 + w, 0), sc = Math.min(1, 1000 / tot); ctx.scale(sc, sc); let x = -tot / 2; ctx.textAlign = 'left';
       parts.forEach(([s2, c], j) => { ctx.strokeStyle = 'rgba(0,0,0,0.92)'; ctx.lineWidth = sz * 0.17; ctx.strokeText(s2, x, 0); glow(c, 10, 0.5); ctx.fillStyle = c; ctx.fillText(s2, x, 0); noGlow(); x += ws[j]; }); ctx.restore(); };
-    line([['4 MINDSETS. ', '#FF2424'], ['WHO SURVIVES ', '#F3F5F8'], ['200M?', '#FFD700']], 1 - ramp(t, 37.6, 37.8), 54);
+    { const hk = 1 - sine(ramp(t, 1.7, 2.0)); if (hk > 0.01) { ctx.save(); ctx.translate(0, -215 + lerp(215, 175, hk)); // hook: big two-line title over the close-up
+        const pop = (t0) => sat((t - t0) / 0.08); ctx.globalAlpha = 1; line([['4 MINDSETS.', '#FF2424']], hk * pop(0), 92); ctx.translate(0, 98); line([['WHO SURVIVES ', '#F3F5F8'], ['200M?', '#FFD700']], hk * pop(0.25), 84); ctx.restore(); } }
+    line([['4 MINDSETS. ', '#FF2424'], ['WHO SURVIVES ', '#F3F5F8'], ['200M?', '#FFD700']], ramp(t, 2.05, 2.35) * (1 - ramp(t, 37.6, 37.8)), 54);
     line([['WHICH ONE ARE ', '#F3F5F8'], ['YOU?', '#FFD700']], sine(ramp(t, 38.0, 38.45)), lerp(70, 62, eout(ramp(t, 38.0, 38.4))));
     ctx.letterSpacing = '0px'; ctx.restore();
   },
@@ -705,7 +734,7 @@ const SC = {
     // storm: rain and thunder until 22 s
     for (let s = 0; s < 29; s += 1.5) smp(s, 'rain', 0, 0.62 * (1 - sine(ramp(s, 26, 29))), { dur: 1.6 });
     for (const th of THUNDER) { smp(th, 'crack', 0, th < 4 ? 0.8 : 0.55, { dur: 1.3 }); smp(th + 0.15, 'rock_rumble', 0, 0.5, { dur: 2.2 }); }
-    add(0, 'subbam', 0, 1.0);
+    add(0, 'subbam', 0, 1.0); add(0.05, 'bam', 0, 0.6); SURGE.forEach(([l, ts]) => { smp(ts - 0.2, 'whistle_fall', PAN[l], 0.25, { dur: 0.2 }); add(ts, 'subbam', PAN[l], ts < 1 ? 0.9 : 0.5); });
     // head stones: whistle in, bass BAM 90 -> 26 Hz, crack and grunt
     ROCKS.forEach(([l, th]) => { const gg = l === 2 ? 1 : 0.7; smp(Math.max(0, th - DROP), 'whistle_fall', PAN[l], 0.55 * gg, { dur: Math.min(DROP, th) }); add(th, 'headbam', PAN[l], gg); smp(th, 'rock_crash', PAN[l], 0.55, { dur: 1.0 }); });
     // the fall, the splash, underwater heartbeat only
