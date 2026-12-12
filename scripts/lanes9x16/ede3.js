@@ -510,14 +510,14 @@ const gzoom = (t) => { if (GZC[0] !== t) GZC = [t, SC.GCAM(t)[0]]; return GZC[1]
 function callout(cam, R, s, t, a, b, col, side, bs, th) { // pill badge: snap in, glitch out; death lines bleed
   const v = cam.v; if (v.w < 120) return;
   const gz = cam.fs > 0.5 ? 1 : gzoom(t), u = 1 / gz, [hx, hy] = camXY(cam, R.head[0], R.head[1]), lines = s.split('\n'), fs = 28 * u, padX = 10 * u, padY = 7 * u, maxW = Math.min(205 * u, v.w - 16 * u);
-  const age = t - a, left = b - t, kin = eout(sat(age / 0.14)), gout = bs === undefined ? sat(1 - left / 0.2) : 0, sc = 1 + 0.35 * (1 - kin) - 0.04 * Math.sin(Math.PI * sat(age / 0.22));
+  const age = t - a, left = b - t, kin = eout(sat(age / 0.14)), gout = bs === undefined && !th ? sat(1 - left / 0.2) : 0, sc = 1 + 0.35 * (1 - kin) - 0.04 * Math.sin(Math.PI * sat(age / 0.22));
   ctx.save(); ctx.font = `${fs}px Anton`; ctx.letterSpacing = '1px'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
   const tw = Math.min(maxW - 2 * padX, Math.max(...lines.map((l) => ctx.measureText(l).width))), lh = fs * 1.05, bh = lines.length * lh, bw = tw + 2 * padX, bhh = bh + 2 * padY;
   const lc = v.x + v.w / 2, x0 = clamp(hx + side * 20 * u - (side < 0 ? bw : 0), Math.max(v.x + 6 * u, lc - 95 * u * (v.w > 260 ? 2 : 1)), Math.min(v.x + v.w - 6 * u, lc + 95 * u * (v.w > 260 ? 2 : 1)) - bw);
   const y0 = clamp(hy - 46 * u - bhh, v.y + 8 * u, v.y + v.h - bhh - 8 * u), bx = x0 + padX, by = y0 + padY;
-  ctx.globalAlpha = sat(age / 0.06) * (1 - sat((gout - 0.6) / 0.4)) * (bs === undefined ? 1 : sat(left / 0.3));
+  ctx.globalAlpha = sat(age / 0.06) * (1 - sat((gout - 0.6) / 0.4)) * (th ? sat(left / 0.3) : bs === undefined ? 1 : sat(left / 0.3));
   const ax = clamp(hx, x0 + 10 * u, x0 + bw - 10 * u);
-  if (th) { ctx.fillStyle = 'rgba(8,10,14,0.85)'; ctx.strokeStyle = rgba(col, 0.6); ctx.lineWidth = 1.5 * u; for (const [f, rr] of [[0.2, 3], [0.45, 4.5], [0.7, 6]]) { ctx.beginPath(); ctx.arc(lerp(hx, ax, f), lerp(hy - 14 * u, y0 + bhh, f), rr * u, 0, 6.283); ctx.fill(); ctx.stroke(); } } // thought bubbles
+  if (th) { ctx.textAlign = 'left'; ctx.lineJoin = 'round'; lines.forEach((ln, j) => { const y = by + lh * (j + 0.5); ctx.strokeStyle = 'rgba(0,0,0,0.9)'; ctx.lineWidth = 5 * u; ctx.strokeText(ln, bx, y, tw); ctx.fillStyle = '#DDE3EA'; ctx.fillText(ln, bx, y, tw); }); ctx.restore(); return; } // thoughts: bare text, plain fade
   else { ctx.strokeStyle = rgba(col, 0.9); ctx.lineWidth = 2 * u; ctx.beginPath(); ctx.moveTo(hx, hy - 14 * u); ctx.lineTo(ax, y0 + bhh); ctx.stroke(); }
   const cx = x0 + bw / 2, cy = y0 + bhh / 2; ctx.translate(cx, cy); ctx.scale(sc, sc); ctx.translate(-cx, -cy);
   ctx.fillStyle = th ? 'rgba(8,10,14,0.85)' : 'rgba(8,10,14,0.94)'; ctx.beginPath(); ctx.roundRect(x0, y0, bw, bhh, (th ? bhh / 2 : 9 * u)); ctx.fill(); ctx.strokeStyle = rgba(col, th ? 0.6 : 1); ctx.lineWidth = (th ? 1.5 : 2) * u; if (th) ctx.setLineDash([5 * u, 4 * u]); else glow(col, 8, 0.6); ctx.stroke(); noGlow(); ctx.setLineDash([]);
