@@ -20,9 +20,9 @@ const WYt = (t) => mY(WL(t)) + 30; // the pit fills like a glass
 const HITS = [4.62, 10.92, 16.22, 22.5], DROP = 0.42, PHRASE = ['NOT ENOUGH', 'NOBODY CARES', 'TOO WEAK', 'GIVE UP'];
 const G_CROWN = 8.6, G_SLIP = 9.4, G_PUNCH = 20.6, G_SLIDE = 21.1, G_LAND = 21.8;
 const N_LAUGH = 9.4, N_LEAP = 13.75, N_CATCH = 14.35, N_KICK = 19.3, N_FALL = 20.85, N_LAND = 22.2;
-const D_FALL = 22.7, D_SPLASH = 25.5, D_WAKE = 28.2, D_SURF = 28.7, D_TOP = 35.0, D_OUT = 35.5;
+const D_FALL = 22.7, D_SPLASH = 25.5, D_WAKE = 999, D_SURF = 999, D_TOP = 999, D_OUT = 999, D_DEAD = 28.4, D_GONE = 28.9; // he never comes back up
 const O_SNAP = 11.4, O_SLAM = 16.7, O_POSS = 24.5, O_RUSH = 29.2, O_TOP = 33.4, O_OUT = 33.9;
-const T_HEAD = 36.0, MUTE = [25.6, 28.2];
+const T_HEAD = 36.0, MUTE = [25.6, D_GONE];
 const SLOW = 0.35, GF = 2 * ((82 - WATER_M) * PXM + 30) / Math.pow((D_SPLASH - D_FALL) * SLOW, 2); // gravity so the slow fall lands at 25.5 s
 const S2 = (t) => (t < D_FALL ? t : t < D_SPLASH ? D_FALL + SLOW * (t - D_FALL) : t - (1 - SLOW) * (D_SPLASH - D_FALL)); // DISCIPLINE's slow-motion clock
 const lin = (K, t) => { if (t <= K[0][0]) return K[0][1]; for (let k = 1; k < K.length; k++) if (t < K[k][0]) { const a = K[k - 1], b = K[k]; return lerp(a[1], b[1], (t - a[0]) / (b[0] - a[0])); } return K[K.length - 1][1]; };
@@ -50,8 +50,8 @@ function metres(i, t) {
   }
   if (i === 2) {
     if (t < D_FALL) return lin(DK, t);
-    if (t < D_SPLASH) return Math.max(WATER_M - 6, 82 - 0.5 * (GF / PXM) * Math.pow(S2(t) - D_FALL, 2));
-    if (t < D_WAKE) return WATER_M - 6 - 5 * sine(ramp(t, D_SPLASH, D_SPLASH + 1.2)) + 0.6 * Math.sin(t * 1.6);
+    if (t < D_SPLASH) return Math.max(WATER_M - 4, 82 - 0.5 * (GF / PXM) * Math.pow(S2(t) - D_FALL, 2));
+    if (t < D_WAKE) return WATER_M - 4 - 11 * eout(ramp(t, D_SPLASH, D_SPLASH + 1.6)) - 4 * sine(ramp(t, 27, 31.5)) + 0.6 * Math.sin(t * 1.6) * (1 - ramp(t, D_DEAD, 30));
     if (t < D_SURF + 0.3) return lerp(WATER_M - 11, WATER_M + 1, eout(ramp(t, D_WAKE, D_SURF + 0.3)));
     return lin(DK2, t);
   }
@@ -63,12 +63,12 @@ const DEBRIS = [[[5.5, 1, 9], [12.0, -1, 8], [15.0, 1, 10]], [[4.4, -1, 8], [11.
 const SAY = [
   [[2.1, 3.6, 'TOO EASY!', 1], [G_CROWN + 0.05, 9.35, 'STILL ON\nTOP.', 1], [G_SLIP + 0.05, 10.2, 'WHOA!', 1], [G_PUNCH - 0.35, G_LAND, 'I REFUSE\nTO LOSE!', 1], [35.0, 36.6, '...', 1]],
   [[2.1, 3.6, 'WAIT UP!', -1], [N_LAUGH + 0.05, 10.25, 'HAHAHA!\nLOOK AT HIM!', -1], [13.6, 14.6, 'MY TURN\nNOW!', -1], [N_KICK - 0.1, 20.15, 'GET OUT OF\nMY WAY!', 1], [N_FALL + 0.05, N_LAND + 0.3, 'NOOO!\nNOT FAIR!', -1]],
-  [[2.1, 3.6, 'ONE STEP.', -1], [7.0, 8.4, 'EYES UP.', -1], [29.0, 30.4, 'AGAIN.', -1], [34.8, 36.0, 'UNBREAKABLE.', -1]],
+  [[2.1, 3.6, 'ONE STEP.', -1], [7.0, 8.4, 'EYES UP.', -1], [25.7, 26.9, '...', -1]],
   [[2.1, 3.6, 'KEEP GOING.', -1], [O_SNAP + 0.1, 12.5, 'NOT DONE\nYET!', -1], [O_SLAM + 0.05, 17.6, 'PAIN MEANS\nNOTHING!', -1], [O_RUSH, 30.5, 'NO LIMITS.', -1], [33.55, 34.6, 'EARNED.', -1]],
 ];
 // global camera close-ups: [lane, start, end, zoom]
 const CUS = [[2, 4.2, 5.2, 2.25], [0, 8.6, 9.3, 2.4], [1, 9.4, 10.2, 2.4], [2, 10.5, 11.3, 2.25], [3, 11.4, 12.5, 2.4], [1, 13.6, 14.6, 2.3], [2, 15.8, 16.6, 2.25],
-  [3, 16.7, 17.6, 2.4], [1, 19.2, 20.1, 2.4], [0, 20.2, 20.95, 2.4], [1, 20.95, 22.2, 2.3], [2, 22.08, 22.75, 2.25], [3, 29.2, 30.5, 2.4], [3, 33.5, 34.5, 2.3], [2, 34.8, 35.9, 2.3]];
+  [3, 16.7, 17.6, 2.4], [1, 19.2, 20.1, 2.4], [0, 20.2, 20.95, 2.4], [1, 20.95, 22.2, 2.3], [2, 22.08, 22.75, 2.25], [3, 29.2, 30.5, 2.4], [3, 33.5, 34.5, 2.3], [3, 34.6, 35.9, 2.3]];
 
 // ------------------------------------------------------------------ poses
 const hangV = (C, j) => hangOff(C, j ? 1 : -1);
@@ -161,9 +161,11 @@ function laneState(i, t) {
     if (t < HITS[3]) sp = climbSpec(2, H, t, { hp: -0.4 + 0.5 * recoil(t), eyes: recoil(t) > 0.2 ? 'slit' : 'angry', mouth: 0.08 + 0.3 * recoil(t) });
     else if (t < D_FALL) { sp = climbSpec(2, 82 * PXM, HITS[3], { hp: -0.4 + 0.7 * recoil(t) + 0.4 * ramp(t, HITS[3] + 0.18, D_FALL), eyes: 'slit', mouth: 0.3 }); const k = ramp(t, HITS[3] + 0.1, D_FALL); sp.feet[1] = { loc: [24, 30 * k + 10, 12] }; }
     else if (t < D_SPLASH) sp = fallSpec(ts, m, { rot: -2.4 * (ts - D_FALL), x: 4 * Math.sin(ts * 3) });
-    else if (t < D_WAKE) { // weightless under water
-      const f = (j) => ({ v: [(j ? 1 : -1) * (40 + 4 * Math.sin(t * 1.3 + j)), 20 + 14 * Math.sin(t * 1.1 + j * 2), 10] });
-      sp = { x: 6 * Math.sin(t * 0.9), py: mY(m), rot: -0.25 + 0.15 * Math.sin(t * 0.8), hands: [f(0), f(1)], feet: [{ loc: [-20, 14 + 8 * Math.sin(t * 1.2), 10] }, { loc: [22, 8 + 8 * Math.cos(t * 1.1), 10] }], eyes: 'flat', blink: 0.85, mouth: 0.15, hp: 0.2, ko: 0.4 };
+    else if (t < D_WAKE) { // under water: he fights for the surface, weakens, and goes limp
+      const fight = 1 - sine(ramp(t, 26.6, D_DEAD)), sp1 = 1 + 5 * fight;
+      const f = (j) => ({ v: [(j ? 1 : -1) * (40 + 4 * Math.sin(t * 1.3 * sp1 + j)), lerp(20 + 14 * Math.sin(t * 1.1 + j * 2), 36 + 18 * Math.sin(t * 7 + j * 2), fight), 10] });
+      sp = { x: 6 * Math.sin(t * 0.9), py: mY(m), rot: lerp(-0.25 + 0.15 * Math.sin(t * 0.8), -0.5, ramp(t, D_DEAD, 31)), hands: [f(0), f(1)], feet: [{ loc: [-20, 14 + 8 * Math.sin(t * 1.2 * sp1), 10] }, { loc: [22, 8 + 8 * Math.cos(t * 1.1 * sp1), 10] }],
+        eyes: t < D_DEAD ? 'scream' : 'dull', blink: t < D_DEAD ? 0 : sine(ramp(t, D_DEAD, D_DEAD + 0.8)), mouth: t < D_DEAD ? 0.5 + 0.3 * fight : 0.2, hp: lerp(-0.5, 0.35, ramp(t, 27, 29)), ko: 0.4 };
     } else if (t < D_SURF + 0.3) { // eyes blaze, explosive kick upward
       const u = ramp(t, D_WAKE, D_SURF + 0.3);
       sp = { x: 0, py: mY(m), hands: [0, 1].map((j) => ({ v: arcLerp([(j ? 1 : -1) * 40, 20, 10], [(j ? 1 : -1) * 12, 62, 8], sine(ramp(u, 0, 0.5))) })), feet: [{ loc: [-14, 24 * (1 - u) + 4, 6] }, { loc: [14, 30 * Math.sin(Math.PI * u) + 4, 6] }], eyes: 'angry', mouth: 0.3, hp: -0.5 };
@@ -283,14 +285,14 @@ function drawWater(i, t, vis, St) {
   const dw = DAWN(t);
   ctx.save();
   ctx.beginPath(); ctx.moveTo(vis.x0 - 10, vis.y1 + 60); for (let x = vis.x0 - 10; x <= vis.x1 + 10; x += 6) ctx.lineTo(x, sy(x)); ctx.lineTo(vis.x1 + 10, vis.y1 + 60); ctx.closePath();
-  const g = ctx.createLinearGradient(0, WY, 0, WY + 600); g.addColorStop(0, rgba(mixc('#10303A', '#3A5A60', 0.5 * dw), 0.86)); g.addColorStop(0.25, 'rgba(4,19,28,0.93)'); g.addColorStop(1, 'rgba(2,8,12,0.98)');
+  const g = ctx.createLinearGradient(0, WY, 0, WY + 600); g.addColorStop(0, rgba(mixc('#10303A', '#3A5A60', 0.5 * dw), 0.66)); g.addColorStop(0.25, 'rgba(4,19,28,0.74)'); g.addColorStop(1, 'rgba(2,8,12,0.9)');
   ctx.fillStyle = g; ctx.fill(); ctx.clip();
   ctx.globalCompositeOperation = 'lighter';
   for (let k = 0; k < 5; k++) { const x = -80 + k * 40 + 20 * Math.sin(t * 0.5 + k); const lg = ctx.createLinearGradient(0, WY, 0, WY + 420); lg.addColorStop(0, rgba(mixc('#4FA8C0', '#FFD08A', dw), 0.16)); lg.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = lg; ctx.beginPath(); ctx.moveTo(x, WY); ctx.lineTo(x + 18, WY); ctx.lineTo(x + 60, WY + 420); ctx.lineTo(x + 20, WY + 420); ctx.closePath(); ctx.fill(); }
-  if (i === 2 && t > D_SPLASH - 0.05 && t < D_SURF + 0.4) { // hundreds of air bubbles from his mouth and body
+  if (i === 2 && t > D_SPLASH - 0.05 && t < 30) { const nb = Math.round(220 * (1 - sine(ramp(t, 27.2, D_DEAD + 0.3))) + (t > D_DEAD && t < D_DEAD + 0.6 ? 25 : 0)); // hundreds of air bubbles from his mouth and body
     const R = St.R, src = [R.head, R.sc, R.pel, R.hand[0], R.hand[1]];
-    for (let k = 0; k < 220; k++) { const per = 1.2 + 1.4 * hash(k * 1.3), ph = ((t - D_SPLASH + hash(k * 2.7) * per) % per) / per, s0 = src[k % 5], sx = s0[0] + (hash(k * 5.7) - 0.5) * (k % 5 ? 30 : 10) + 8 * Math.sin(t * 2 + k), y = s0[1] - ph * 520;
+    for (let k = 0; k < nb; k++) { const per = 1.2 + 1.4 * hash(k * 1.3), ph = ((t - D_SPLASH + hash(k * 2.7) * per) % per) / per, s0 = src[k % 5], sx = s0[0] + (hash(k * 5.7) - 0.5) * (k % 5 ? 30 : 10) + 8 * Math.sin(t * 2 + k), y = s0[1] - ph * 520;
       if (y < WY) continue; ctx.strokeStyle = `rgba(220,240,255,${0.7 * (1 - ph)})`; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(sx, y, 1 + 3 * hash(k * 9.1) * (0.5 + ph), 0, 6.283); ctx.stroke(); }
   }
   ctx.restore();
@@ -315,8 +317,8 @@ function drawPicto(i, St, t) {
   const cc = i === 3 && t > O_POSS ? mixc(c, '#1A0003', 0.25 + 0.15 * Math.sin(t * 10)) : c;
   glow(c, 9, 0.55); body(0, rgba(cc, 1)); noGlow();
   const redEye = sine(ramp(t, T_HEAD - 0.6, T_HEAD - 0.1)); // at the end every climber's eyes turn red
-  drawHead(R, redEye > 0.5 ? '#FF1A1A' : c, 1, P);
-  if ((i === 2 && (t > D_WAKE && t < D_WAKE + 1.2)) || (i === 3 && t > O_POSS) || redEye > 0.01) { // blazing eyes
+  drawHead(R, redEye > 0.5 && i !== 2 ? '#FF1A1A' : c, 1, P);
+  if ((i === 2 && (t > D_WAKE && t < D_WAKE + 1.2)) || (i === 3 && t > O_POSS) || (redEye > 0.01 && i !== 2)) { // blazing eyes
     const k = redEye > 0.01 ? Math.max(redEye * (0.75 + 0.25 * Math.sin(t * 9 + i)), i === 3 ? 1 : 0) : i === 2 ? win(t, D_WAKE, D_WAKE + 1.2, 0.1) : 0.6 + 0.4 * Math.sin(t * 12); ctx.save(); ctx.globalCompositeOperation = 'lighter';
     const g = ctx.createRadialGradient(R.head[0], R.head[1], 0, R.head[0], R.head[1], r * 3); g.addColorStop(0, rgba(i === 2 && redEye < 0.01 ? '#BFFBFF' : '#FF4040', 0.8 * k)); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(R.head[0], R.head[1], r * 3, 0, 6.283); ctx.fill(); ctx.restore(); }
 }
@@ -464,6 +466,7 @@ const IMPACTS = [
   [O_RUSH, 0.8, OBSC, 'crush', [3], { ring: false }], [O_OUT, 1.0, '#FFC34A', 'finish', [3], { ring: false }], [D_OUT, 1.0, '#FFC34A', 'finish', [2], { ring: false }],
 ];
 
+for (let k = IMPACTS.length - 1; k >= 0; k--) if (IMPACTS[k][0] > 37) IMPACTS.splice(k, 1); // drop the cancelled rebirth beats
 // ------------------------------------------------------------------ scene
 const SC = {
   NAME: 'video_4lanes_sunrise_epic', DUR: 38.0, GRAIN: true, NLANES: 4, NORING: true,
@@ -472,10 +475,10 @@ const SC = {
   LAYOUT: { x: COLX, y: COLY, w: COLW, h: COLH, gap: COLG, r: 12, hud: true, col: true, outer: true },
   RECTS: (i) => ({ x: COLX + i * (COLW + COLG), y: COLY, w: COLW, h: COLH, r: 12, a: 1, ah: COLH }),
   LANES: [{ name: 'EGO', color: EGOC }, { name: 'ENVY', color: ENV }, { name: 'DISCIPLINE', color: ICE }, { name: 'OBSESSION', color: OBSC }],
-  FS_WIN: [[2, -1, 1.6], [2, D_FALL, D_SURF + 0.1]], FS_TR: 0.38, hudAlpha: (i, t) => 1 - fsAt(i, t),
+  FS_WIN: [[2, -1, 1.6], [2, D_FALL, D_GONE]], FS_TR: 0.38, hudAlpha: (i, t) => 1 - fsAt(i, t),
   progress(i, t) {
     const m = clamp(metres(i, t), 0, TOPM);
-    return { label: Math.floor(m + 1e-6) + 'M', frac: m / TOPM, name: i === 3 && t > O_POSS ? 'POSSESSED' : null,
+    return { label: Math.floor(m + 1e-6) + 'M', frac: m / TOPM, fail: i === 2 ? sine(ramp(t, D_GONE, D_GONE + 0.6)) : 0, tag: 'DROWNED', name: i === 3 && t > O_POSS ? 'POSSESSED' : null,
       flash: (i === 3 && t >= O_OUT ? Math.exp(-(t - O_OUT) * 2) : 0) + (i === 2 && t >= D_OUT ? Math.exp(-(t - D_OUT) * 2) : 0) };
   },
   cam(i, t) {
@@ -499,7 +502,7 @@ const SC = {
     return [sunrise ? '#FFD27A' : '#E6F0FF', a];
   },
   border(i, t) { if ((i === 3 && t > O_OUT) || (i === 2 && t > D_OUT)) return rgba('#FFC34A', 0.95); return null; },
-  dim(i, t) { return i < 2 ? 0.2 * ramp(t, 23, 26) : 0; },
+  dim(i, t) { return i < 2 ? 0.2 * ramp(t, 23, 26) : i === 2 ? 0.5 * ramp(t, D_GONE, D_GONE + 1) : 0; },
   drawWorld(i, t, cam, v) {
     const vis = visRect(cam, v), St = laneState(i, t);
     drawShaft(i, t, cam, v, vis);
@@ -539,7 +542,7 @@ const SC = {
         for (let k = 0; k < 40; k++) { const x = v.x + v.w * hash(k * 3.7), y = v.y + ((hash(k * 1.3) * v.h - S2(t) * 2600 * (0.6 + 0.4 * hash(k))) % v.h + v.h) % v.h, l = (80 + 220 * hash(k * 5.1)) * sp;
           ctx.strokeStyle = `rgba(225,242,255,${0.3 * sp})`; ctx.lineWidth = 1.5 + 2.5 * hash(k); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + l); ctx.stroke(); }
         ctx.restore(); }
-      if (t > D_SPLASH && t < D_SURF + 0.2) { const k = ramp(t, D_SPLASH, D_SPLASH + 0.2) * (1 - ramp(t, D_SURF - 0.05, D_SURF + 0.2)); ctx.fillStyle = `rgba(4,19,28,${0.4 * k})`; ctx.fillRect(v.x, v.y, v.w, v.h); drawTunnel(v, t, 0.6 * k, 1.1); }
+      if (t > D_SPLASH && t < D_GONE + 0.4) { const k = ramp(t, D_SPLASH, D_SPLASH + 0.2) * (1 - ramp(t, D_GONE - 0.1, D_GONE + 0.4)); ctx.fillStyle = `rgba(4,19,28,${0.4 * k})`; ctx.fillRect(v.x, v.y, v.w, v.h); drawTunnel(v, t, 0.6 * k, 1.1); }
     }
     const R = laneState(i, t).R;
     for (const [a, b, s, side] of SAY[i]) { const k = win(t, a, b, 0.12); if (k > 0.01) callout(cam, R, s, k, LCOL[i], side); }
@@ -547,7 +550,7 @@ const SC = {
   },
   drawTop2(t) {
     { const a = Math.max(0.92 * (1 - ramp(t, 0, 0.16)), 0.92 * (t >= 3.0 ? 1 - ramp(t, 3.0, 3.16) : 0)); if (a > 0.01) { ctx.fillStyle = `rgba(255,255,255,${a})`; ctx.fillRect(0, 0, W, H); } }
-    { let a = Math.max(0.6 * win(t, 22.45, 25.6, 0.3), 0.45 * win(t, O_POSS, O_POSS + 1.2, 0.3), 0.45 * win(t, 29.2, 30.5, 0.35), 0.4 * ramp(t, T_HEAD - 0.6, T_HEAD));
+    { let a = Math.max(0.6 * win(t, 22.45, D_GONE + 0.3, 0.3), 0.45 * win(t, O_POSS, O_POSS + 1.2, 0.3), 0.45 * win(t, 29.2, 30.5, 0.35), 0.4 * ramp(t, T_HEAD - 0.6, T_HEAD));
       for (const [, th] of ROCKS) if (t >= th && t < th + 0.6) a = Math.max(a, 0.5 * Math.exp(-(t - th) / 0.18));
       if (a > 0.01) { const g = ctx.createRadialGradient(W / 2, 960, 300, W / 2, 960, 1000); g.addColorStop(0, 'rgba(120,0,8,0)'); g.addColorStop(0.6, `rgba(140,0,10,${0.45 * a})`); g.addColorStop(1, `rgba(200,0,20,${a})`); ctx.fillStyle = g; ctx.fillRect(0, 180, W, 1560); } }
     const mo = sine(ramp(t, T_HEAD, T_HEAD + 0.45)), y = 235;
@@ -571,7 +574,7 @@ const SC = {
       add(s, 'kick', 0, 0.75 * build); add(s, 'bass', 0, 0.55 * build, { f: hz(ch[0] - 24), dur: B * 0.45 }); add(s + B / 2, 'bass', 0, 0.4 * build, { f: hz(ch[0] - 24), dur: B * 0.35 });
       for (let q = 0; q < 4; q++) { const n = PAT[(b * 4 + q) % 8], note = (n === 3 ? ch[0] + 12 : n === 4 ? ch[1] + 12 : ch[n]) + bright; add(s + q * B / 4, 'arp', (q % 2 ? 0.25 : -0.25), (q ? 0.7 : 0.95) * build, { f: hz(note) }); } };
     for (let b = 0; b * B < D_SPLASH - 0.05; b++) bar(b * B, DARK, b, 0.6 + 0.3 * ramp(b * B, 1, 8), 0);
-    for (let b = 0; D_WAKE + b * B < SC.DUR - 0.5; b++) { const s = D_WAKE + b * B; bar(s, RISE, b, 0.75 + 0.3 * ramp(s, 29, 33), 12); }
+    for (let b = 0; D_GONE + 0.3 + b * B < SC.DUR - 0.5; b++) { const s = D_GONE + 0.3 + b * B; bar(s, RISE, b, 0.75 + 0.3 * ramp(s, 29, 33), 12); }
     // storm: rain and thunder until 22 s
     for (let s = 0; s < 22; s += 1.5) smp(s, 'rain', 0, 0.62 * (1 - sine(ramp(s, 19.5, 22))), { dur: 1.6 });
     for (const th of THUNDER) { smp(th, 'crack', 0, th < 4 ? 0.8 : 0.55, { dur: 1.3 }); smp(th + 0.15, 'rock_rumble', 0, 0.5, { dur: 2.2 }); }
@@ -581,9 +584,10 @@ const SC = {
     // the fall, the splash, underwater heartbeat only
     add(D_FALL, 'wind', 0, 1.4, { dur: D_SPLASH - D_FALL }); smp(D_FALL + 0.05, 'scream_e', PAN[2], 0.4, { dur: 1.0 }); add(D_FALL, 'whoomp', 0, 0.7);
     for (let k = 0; k < 10; k++) add(D_SPLASH + 0.05 + 0.09 * k, 'drip', 0, 1.4);
-    add(D_SPLASH + 0.1, 'rumble', 0, 1.0, { dur: D_WAKE - D_SPLASH });
-    for (let s = MUTE[0] + 0.1; s < MUTE[1] - 0.2; s += 0.82) add(s, 'heart', 0, 1.4);
-    add(D_WAKE, 'subbam', 0, 1.0); add(D_WAKE, 'heart', 0, 1.6); add(D_SURF, 'whoomp', 0, 0.6); for (let k = 0; k < 6; k++) add(D_SURF + 0.1 + 0.1 * k, 'drip', 0, 1.2);
+    add(D_SPLASH + 0.1, 'rumble', 0, 1.0, { dur: D_GONE - D_SPLASH });
+    { let s = MUTE[0] + 0.1, gap = 0.5; while (s < D_DEAD) { add(s, 'heart', 0, 1.5 - 0.4 * ramp(s, 26.5, D_DEAD)); s += gap; gap *= 1.22; } } // the heart slows and stops
+    add(D_DEAD + 0.05, 'hum', 0, 0.9, { dur: D_GONE - D_DEAD + 0.6 });
+    add(D_GONE, 'subbam', 0, 0.8);
     // climbing foley per lane
     for (let i = 0; i < 4; i++) { let n0 = null; for (let s = 0; s < SC.DUR; s += 1 / 120) { const n = Math.floor(metres(i, s) * PXM / STEPL[i]); if (n0 !== null && n > n0 && !muted(s)) add(s, 'step', PAN[i], 0.2); n0 = n; } }
     DEBRIS.forEach((L, i) => L.forEach(([th]) => smp(th - 0.6, 'whistle_fall', PAN[i], 0.1, { dur: 0.6 })));
@@ -591,7 +595,7 @@ const SC = {
     smp(G_PUNCH + 0.3, 'rock_rumble', PAN[0], 0.9, { dur: 2 }); smp(G_SLIDE, 'rock_crash', PAN[0], 0.6, { dur: 1.4 });
     for (let s = 1; s < O_TOP; s += 1.9) if (!muted(s)) smp(s, s > 12 ? 'strain' : 'panting', PAN[3], 0.16 + 0.1 * ramp(s, 15, 30), { dur: 1.2 });
     smp(O_SNAP, 'scream_a', PAN[3], 0.3, { dur: 0.6 }); smp(O_RUSH, 'scream_e', PAN[3], 0.4, { dur: 1.0 }); add(O_RUSH, 'riser', 0, 0.5, { dur: 1.2 });
-    add(O_OUT, 'subbam', 0, 1.0); smp(O_OUT, 'victory_hit', 0, 0.5, { dur: 2 }); add(D_OUT, 'subbam', 0, 1.0); smp(D_OUT, 'victory_hit', 0, 0.55, { dur: 2 });
+    add(O_OUT, 'subbam', 0, 1.0); smp(O_OUT, 'victory_hit', 0, 0.5, { dur: 2 }); 
     add(31, 'hum', 0, 0.5, { dur: SC.DUR - 31.2 });
     add(T_HEAD, 'subbam', 0, 0.9); add(T_HEAD, 'bam', 0, 0.6);
     return ev.filter((e) => !(muted(e.t) && ['kick', 'arp', 'bass'].includes(e.k)));
