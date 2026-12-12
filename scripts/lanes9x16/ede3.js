@@ -539,8 +539,8 @@ function drawBolt(v, t) { // jagged lightning in the storm sky behind the shaft
 }
 
 // ------------------------------------------------------------------ eliminations: a dead climber's column collapses and the others widen
-const OUTT = [G_DEAD + 1.3, N_DEAD + 1.2, 999, 999], AVAIL = 1080 - 2 * COLX;
-const alive = (k, t) => Math.max(1 - sine(ramp(t, OUTT[k], OUTT[k] + 0.6)), sine(ramp(t, T_HEAD, T_HEAD + 0.5))); // all four return for the final comparison
+const OUTT = [G_DEAD + 1.3, N_DEAD + 1.2, 999, O_OUT + 1.2], AVAIL = 1080 - 2 * COLX;
+const alive = (k, t) => Math.max(1 - sine(ramp(t, OUTT[k], OUTT[k] + 0.6)), k === 3 ? 0 : sine(ramp(t, T_HEAD, T_HEAD + 0.5))); // the winner leaves; the rest return for the final comparison
 function colRects(i, t) {
   const a = [0, 1, 2, 3].map((k) => alive(k, t)), n = a.reduce((s2, x) => s2 + x, 0), wFull = (AVAIL - COLG * (n - 1)) / n;
   let x = COLX; for (let k = 0; k < i; k++) x += a[k] * (wFull + COLG);
