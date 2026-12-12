@@ -23,7 +23,7 @@ const HL = HITS[HITS.length - 1], D_TOPM = 84; // the last stone knocks DISCIPLI
 const G_CROWN = 14.5, G_HIT = 15.2, G_LOOP = 21.75, G_PUNCH = 22.45, G_DEAD = 22.6, G_SLIDE = G_DEAD, G_LAND = 23.0; // EGO
 const N_HIT = 12.4, N_LEAP = 14.6, N_CATCH = 15.2, N_LAUGH = 23.4, N_KICK = 24.8, N_FALL = 26.0, N_LAND = 26.55, N_DEAD = 27.6; // ENVY
 const D_FALL = HL + 0.12, D_SPLASH = 29.2, D_DEAD = 30.6, D_WAKE = 31.3, D_SURF = 31.8, D_CHIP = 35.2, D_TOP = 36.0, D_OUT = 36.5, D_GONE = D_SURF; // DISCIPLINE
-const O_SNAP = 8.0, O_HIT = 19.6, O_SLAM = 26.8, O_POSS = 27.5, O_RUSH = 27.5, O_TOP = 31.0, O_OUT = 31.5; // OBSESSION
+const O_SNAP = 8.0, O_HIT = 19.6, O_SLAM = 25.6, O_POSS = 26.2, O_RUSH = 26.2, O_TOP = 28.0, O_OUT = 28.4; // OBSESSION
 const T_HEAD = 38.0, MUTE = [D_SPLASH, D_SURF];
 const WD = WL(D_SPLASH), WN = WL(N_LAND), WE = WL(G_LAND); // water level when each one hits it
 const SLOW = 1, GF = 2 * ((D_TOPM - WD) * PXM + 30) / Math.pow(D_SPLASH - D_FALL, 2);
@@ -70,7 +70,7 @@ const SAY = [
   [[3.3, 4.8, 'TOO EASY!', 1], [G_CROWN + 0.05, G_HIT - 0.05, 'STILL ON\nTOP.', 1], [G_LOOP, G_LAND + 0.6, 'I REFUSE\nTO LOSE!', 1, G_DEAD - 0.05]],
   [[3.3, 4.8, 'WAIT UP!', -1], [N_LEAP - 0.2, N_CATCH + 0.4, 'MY TURN\nNOW!', -1], [N_LAUGH, N_LAUGH + 0.85, 'HAHA!\nWEAK!', -1], [N_KICK, N_FALL - 0.05, 'STAY\nBEHIND!', 1], [N_FALL, N_DEAD + 0.5, 'NOOO!\nNOT FAIR!', -1, N_LAND]],
   [[3.3, 4.8, 'EYES UP.', -1], [32.2, 33.6, 'AGAIN.', -1], [D_CHIP + 0.02, D_TOP - 0.05, 'ALMOST\nTHERE.', -1], [D_OUT + 0.1, 37.9, 'UNBREAKABLE.', -1]],
-  [[3.3, 4.8, 'KEEP\nPUSHING.', -1], [O_SNAP, 9.4, 'NOT DONE\nYET!', -1], [O_POSS, 28.8, 'NO LIMITS.', -1], [O_OUT, 32.6, 'EARNED.', -1]],
+  [[3.3, 4.8, 'KEEP\nPUSHING.', -1], [O_SNAP, 9.4, 'NOT DONE\nYET!', -1], [O_POSS, O_TOP - 0.1, 'NO LIMITS.', -1], [O_OUT, D_SPLASH, 'EARNED.', -1]],
 ];
 // three slow glide zooms (1.24x, quintic 1.4 s); the focus blends between neighbouring windows
 const CUS = [[3, 7.6, 9.8, 1.24], [2, 9.8, 11.2, 1.24], [0, 21.6, 23.2, 1.24], [1, 23.2, 26.8, 1.24], [2, 35.0, 38.0, 1.24]];
@@ -539,7 +539,7 @@ function drawBolt(v, t) { // jagged lightning in the storm sky behind the shaft
 }
 
 // ------------------------------------------------------------------ eliminations: a dead climber's column collapses and the others widen
-const OUTT = [G_DEAD + 1.3, N_DEAD + 1.2, 999, O_OUT + 0.9], AVAIL = 1080 - 2 * COLX;
+const OUTT = [G_DEAD + 1.3, N_DEAD + 1.2, 999, D_SPLASH], AVAIL = 1080 - 2 * COLX;
 const alive = (k, t) => Math.max(1 - sine(ramp(t, OUTT[k], OUTT[k] + 0.6)), sine(ramp(t, T_HEAD, T_HEAD + 0.5))); // OBSESSION leaves so the screen is DISCIPLINE's climb alone; all four return for the final comparison
 function colRects(i, t) {
   const a = [0, 1, 2, 3].map((k) => alive(k, t)), n = a.reduce((s2, x) => s2 + x, 0), wFull = (AVAIL - COLG * (n - 1)) / n;
@@ -614,7 +614,7 @@ const SC = {
     drawPicto(i, St, t);
     drawStains(St.R, St.mud, St.blood, t, i);
     drawHandBlood(St.R, t, i === 3 ? St.blood : i === 2 ? 0.3 * bloodStage(t) / 4 : i === 0 && t > G_LOOP + 0.3 ? 0.5 : 0);
-    if (i === 3) { const OH = [O_SNAP, 8.5, O_HIT, O_SLAM, 28.0, 30.0]; drawHeadBlood(St.R, t, OH.filter((th) => t >= th).length, OH); }
+    if (i === 3) { const OH = [O_SNAP, 8.5, O_HIT, O_SLAM, O_POSS + 0.6, O_TOP - 0.4]; drawHeadBlood(St.R, t, OH.filter((th) => t >= th).length, OH); }
     if (i === 3 && t > O_POSS) for (let k = 0; k < 14; k++) { const R = St.R, src = [R.head, R.hand[0], R.hand[1], R.sc][k % 4], ph = (t * (1.6 + 0.5 * hash(k)) + hash(k * 3.3)) % 1, sg = hash(k * 7.1) > 0.5 ? 1 : -1; // blood flicks off him as he tears upward
       ctx.fillStyle = rgba(k % 3 ? BL1 : BL2, 1 - ph); ctx.beginPath(); ctx.ellipse(src[0] + sg * 70 * ph, src[1] + 40 * ph + 260 * ph * ph, 2.2, 3.4, sg * 0.6, 0, 6.283); ctx.fill(); }
     if (i === 2) { drawHeadBlood(St.R, t, bloodStage(t)); drawDrips(St.R, t, St.wet, '#BFEFFF'); }
