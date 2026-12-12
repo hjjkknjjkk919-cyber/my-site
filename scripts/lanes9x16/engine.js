@@ -65,6 +65,7 @@ function drawLaneHud(i, t, v, fs) {
       if (p.tag) { glow(RED, 8, 0.8); ltxt(p.tag, cx + vw + 10 * sc, cy + 36 * sc, 20 * sc, rgba(RED, p.fail), 1.5); noGlow(); } }
     const by = cy + 62 * sc, bx1 = v.x + v.w - 14 * sc, bw = (bx1 - cx) * clamp(p.frac, 0, 1);
     ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.beginPath(); ctx.roundRect(cx, by, bx1 - cx, 6 * sc, 3 * sc); ctx.fill();
+    if (p.water) { ctx.fillStyle = 'rgba(40,150,255,0.75)'; ctx.beginPath(); ctx.roundRect(cx, by + 1, Math.max(4, (bx1 - cx) * clamp(p.water, 0, 1)), 4 * sc, 2 * sc); ctx.fill(); }
     glow(col, 10 + 14 * fl, 0.9); ctx.fillStyle = rgba(mixc(col, '#FFFFFF', 0.4 * fl), 1); ctx.beginPath(); ctx.roundRect(cx, by, Math.max(6, bw), 6 * sc, 3 * sc); ctx.fill(); noGlow();
     ctx.restore(); return;
   }

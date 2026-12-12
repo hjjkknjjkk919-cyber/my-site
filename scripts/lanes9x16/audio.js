@@ -201,6 +201,12 @@
         noise(e.t, 0.025, 0.5 * e.g, 0.0005, 0.018, 'highpass', 2000, 0.8, d);
         noise(e.t, 0.4, 0.32 * e.g, 0.002, 0.34, 'lowpass', 380, 0.7, d);
       },
+      headbam(e) { // point-origin bass flash: 90 Hz -> 26 Hz drop with a hard transient
+        const d = out(0, 0.25);
+        osc('sine', e.t, 90, 26, 0.55, 1.5, 1.0 * e.g, 0.002, 1.3, d);
+        osc('triangle', e.t, 180, 60, 0.08, 0.2, 0.35 * e.g, 0.001, 0.14, d);
+        noise(e.t, 0.05, 0.5 * e.g, 0.0005, 0.04, 'bandpass', 2400, 0.9, d);
+      },
       kick(e) { // synth kick: 85 Hz -> 30 Hz sub sweep with a short click
         const d = out(e.pan || 0, 0.04);
         osc('sine', e.t, 85, 30, 0.22, 0.42, 0.95 * e.g, 0.002, 0.38, d);

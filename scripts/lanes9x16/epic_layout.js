@@ -25,7 +25,7 @@ const epBorder = (i, t) => { const k = EP.ORD.indexOf(i); if (k < 0) return null
 function impactAudio(add, smp) {
   for (const [ti, int, col, type, mask, opt] of SC.IMPACTS) {
     if (opt && opt.silent) continue;
-    const g = 0.55 + 0.45 * int, pan = mask && mask.length === 1 ? [-0.25, 0.25, 0.1][mask[0]] : 0;
+    const g = 0.55 + 0.45 * int, pan = mask && mask.length === 1 ? [-0.25, 0.25, 0.1, 0.3][mask[0]] : 0;
     add(ti, 'bam', pan, g);
     if (type === 'thunder') { smp(ti, 'crack', 0, 0.55 + 0.4 * int, { dur: 1.3 }); smp(ti + 0.1, 'rock_rumble', 0, 0.45, { dur: 2.2 }); }
     else if (type === 'mud') { add(ti + 0.02, 'thud', pan, 0.8); add(ti + 0.03, 'puff', pan, 0.9); }
