@@ -6,7 +6,7 @@
 'use strict';
 const ICE = '#00F0FF', ENV = '#39FF14', EGOC = '#FFD700', OBSC = '#FF2424', BL1 = '#E60026', BL2 = '#8A0303';
 const COLW = 232, COLG = 14, COLX = (1080 - 4 * 232 - 3 * 14) / 2, COLY = 425, COLH = 1095;
-const PF = FLOOR, S = 0.85, PXM = 8, FOOTD = 86, H0 = FOOTD, PW = 104, HX = 34, FX = 22;
+const DISP = 5 / 3, PF = FLOOR, S = 0.85, PXM = 8 * DISP, FOOTD = 86, H0 = FOOTD, PW = 104, HX = 34, FX = 22;
 const STEPL = [34, 30, 32, 27], REACHL = [78, 80, 80, 80];
 const TOPM = 120, RIM_G = PF - H0 - TOPM * PXM - 92, WATER_M = 60, EL = 62; // EGO's rubble ledge sits just above the final water line
 function WL(t) { return t < 28 ? 60 * (1 - Math.pow(1 - Math.max(0, t) / 28, 1.4)) : 60 + 2 * sine(ramp(t, 28, 40)); } // the water chases them
@@ -287,7 +287,7 @@ function drawShaft(i, t, cam, v, vis) {
   if (i === 3) { const y = mY(42) - REACHL[3] - 26; ctx.fillStyle = '#2A2724'; ctx.beginPath(); ctx.moveTo(-PW - 10, y - 6); ctx.lineTo(-HX + 2, y - 3); ctx.lineTo(-HX - 4, y + 8); ctx.lineTo(-PW - 10, y + 16); ctx.closePath(); ctx.fill(); }
   // depth ticks
   ctx.font = '700 11px Outfit'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-  for (let m = 10; m <= TOPM; m += 10) { const y = mY(m); if (y < y0 - 20 || y > y1 + 20) continue; ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(-PW + 2, y); ctx.lineTo(-PW + 14, y); ctx.stroke(); ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.fillText(m + 'M', -PW + 17, y); }
+  for (let md = 20; md <= TOPM * DISP; md += 20) { const m = md / DISP, y = mY(m); if (y < y0 - 20 || y > y1 + 20) continue; ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(-PW + 2, y); ctx.lineTo(-PW + 14, y); ctx.stroke(); ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.fillText(md + 'M', -PW + 17, y); }
   for (const sg of [-1, 1]) {
     const ex = (y) => wallX(i, sg, y);
     ctx.beginPath(); ctx.moveTo(sg * 700, y0 - 10); for (let y = Math.max(RIM_G, y0 - 10); y <= y1 + 10; y += 12) ctx.lineTo(ex(y), y); ctx.lineTo(sg * 700, y1 + 10); ctx.closePath();
@@ -582,7 +582,7 @@ const SC = {
   FS_WIN: [], FS_TR: 0.38, hudAlpha: () => 0, WCLIP: [425, 1095], // the scoreboard lives in fixed screen space
   progress(i, t) {
     const m = clamp(metres(i, t), 0, TOPM);
-    return { label: Math.floor(m + 1e-6) + 'M', frac: m / TOPM, fail: i === 1 ? sine(ramp(t, N_DEAD + 0.2, N_DEAD + 0.8)) : i === 0 ? sine(ramp(t, G_DEAD + 0.25, G_DEAD + 0.85)) : 0, tag: ['CRUSHED', 'DROWNED', '', ''][i], name: i === 3 && t > O_POSS ? 'POSSESSED' : null,
+    return { label: Math.floor(m * DISP + 1e-6) + 'M', frac: m / TOPM, fail: i === 1 ? sine(ramp(t, N_DEAD + 0.2, N_DEAD + 0.8)) : i === 0 ? sine(ramp(t, G_DEAD + 0.25, G_DEAD + 0.85)) : 0, tag: ['CRUSHED', 'DROWNED', '', ''][i], name: i === 3 && t > O_POSS ? 'POSSESSED' : null,
       flash: (i === 3 && t >= O_OUT ? Math.exp(-(t - O_OUT) * 2) : 0) + (i === 2 && t >= D_OUT ? Math.exp(-(t - D_OUT) * 2) : 0) };
   },
   cam(i, t) {
@@ -669,7 +669,7 @@ const SC = {
       for (let i = 0; i < 4; i++) { const r = colRects(i, t); if (r.w < 40) continue; const col = RIMC[i], dead = i < 2 && t > DEADT[i], won = (i === 3 && t > O_OUT) || (i === 2 && t > D_OUT);
         ctx.save(); ctx.globalAlpha = Math.min(1, r.w / 120); ctx.fillStyle = 'rgba(8,10,14,0.94)'; ctx.beginPath(); ctx.roundRect(r.x, 315, r.w, 105, 10); ctx.fill();
         ctx.strokeStyle = rgba(dead ? '#FF2424' : won ? '#FFC34A' : col, 0.9); ctx.lineWidth = 2; ctx.stroke(); ctx.textBaseline = 'middle'; ctx.letterSpacing = '1px';
-        const val = (dead ? DEADH[i] : Math.max(0, Math.floor(peakM(i, t) + 1e-6))) + 'M';
+        const val = Math.round(dead ? DEADH[i] * DISP : Math.max(0, Math.floor(peakM(i, t) * DISP + 1e-6))) + 'M';
         if (fin) { const k = sine(ramp(t, T_HEAD, T_HEAD + 0.4)); ctx.globalAlpha *= k; ctx.textAlign = 'center'; const cx = r.x + r.w / 2;
           ctx.font = '26px Anton'; ctx.fillStyle = dead ? '#FF5A5A' : '#FFFFFF'; ctx.fillText(val, cx, 349, r.w - 16);
           ctx.font = '22px Anton'; ctx.fillStyle = dead ? '#FF2424' : '#FFC34A'; ctx.fillText(TAG[i], cx, 388, r.w - 16); }
@@ -684,7 +684,7 @@ const SC = {
     const line = (parts, a, sz) => { if (a <= 0.01) return; ctx.save(); ctx.globalAlpha = a; ctx.font = `${Math.round(sz * 1.12)}px Anton`; ctx.translate(W / 2, y);
       const ws = parts.map((p) => ctx.measureText(p[0]).width), tot = ws.reduce((s2, w) => s2 + w, 0), sc = Math.min(1, 1000 / tot); ctx.scale(sc, sc); let x = -tot / 2; ctx.textAlign = 'left';
       parts.forEach(([s2, c], j) => { ctx.strokeStyle = 'rgba(0,0,0,0.92)'; ctx.lineWidth = sz * 0.17; ctx.strokeText(s2, x, 0); glow(c, 10, 0.5); ctx.fillStyle = c; ctx.fillText(s2, x, 0); noGlow(); x += ws[j]; }); ctx.restore(); };
-    line([['4 MINDSETS. ', '#FF2424'], ['WHO SURVIVES ', '#F3F5F8'], ['120M?', '#FFD700']], 1 - ramp(t, 37.6, 37.8), 54);
+    line([['4 MINDSETS. ', '#FF2424'], ['WHO SURVIVES ', '#F3F5F8'], ['200M?', '#FFD700']], 1 - ramp(t, 37.6, 37.8), 54);
     line([['WHICH ONE ARE ', '#F3F5F8'], ['YOU?', '#FFD700']], sine(ramp(t, 38.0, 38.45)), lerp(70, 62, eout(ramp(t, 38.0, 38.4))));
     ctx.letterSpacing = '0px'; ctx.restore();
   },
