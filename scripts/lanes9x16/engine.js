@@ -166,7 +166,7 @@ function drawFrame(t) {
   const fs = LI.map((i) => fsAt(i, t)), top = fs.indexOf(Math.max(...fs));
   drawTitle(t, 1 - fs[top]);
   const gc = SC.GCAM ? SC.GCAM(t) : null, gz = gc && (gc[0] > 1.001 || Math.abs(gc[4] || 0) > 1e-4); // global camera over the whole lane layout: [zoom, focusX, focusY]
-  if (gz) { ctx.save(); ctx.beginPath(); ctx.rect(0, 180, W, 1560); ctx.clip(); ctx.translate(W / 2, gc[3] || 955); if (gc[4]) ctx.rotate(gc[4]); ctx.scale(gc[0], gc[0]); ctx.translate(-gc[1], -gc[2]); }
+  if (gz) { ctx.save(); ctx.beginPath(); { const wc = SC.WCLIP || [180, 1560]; ctx.rect(0, wc[0], W, wc[1]); } ctx.clip(); ctx.translate(W / 2, gc[3] || 955); if (gc[4]) ctx.rotate(gc[4]); ctx.scale(gc[0], gc[0]); ctx.translate(-gc[1], -gc[2]); }
   for (const i of LI.filter((k) => k !== top).concat([top])) if (i === top || fs[top] < 0.999) drawLane(i, t);
   if (gz) ctx.restore();
   if (SC.drawTop) SC.drawTop(t);

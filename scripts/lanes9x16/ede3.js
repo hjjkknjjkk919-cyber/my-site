@@ -5,11 +5,12 @@
    onto each character's epic moments. Scene object SC is read by engine.js. */
 'use strict';
 const ICE = '#00F0FF', ENV = '#39FF14', EGOC = '#FFD700', OBSC = '#FF2424', BL1 = '#E60026', BL2 = '#8A0303';
-const COLW = 232, COLG = 14, COLX = (1080 - 4 * 232 - 3 * 14) / 2, COLY = 410, COLH = 1090;
+const COLW = 232, COLG = 14, COLX = (1080 - 4 * 232 - 3 * 14) / 2, COLY = 410, COLH = 1110;
 const PF = FLOOR, S = 0.85, PXM = 8, FOOTD = 86, H0 = FOOTD, PW = 104, HX = 34, FX = 22;
 const STEPL = [34, 30, 32, 27], REACHL = [78, 80, 80, 80];
-const TOPM = 120, RIM_G = PF - H0 - TOPM * PXM - 92, WATER_M = 20;
-const LCOL = [EGOC, ENV, ICE, OBSC];
+const TOPM = 120, RIM_G = PF - H0 - TOPM * PXM - 92, WATER_M = 60, EL = 62; // EGO's rubble ledge sits just above the final water line
+function WL(t) { return t < 25 ? 60 * (1 - Math.pow(1 - Math.max(0, t) / 25, 1.4)) : 60 + 4 * sine(ramp(t, 25, 36)); } // the water chases them
+const LCOL = [EGOC, ENV, ICE, OBSC], LL_NAMES = ['EGO', 'ENVY', 'DISCIPLINE', 'OBSESSION'];
 const LL = [0, 1, 2, 3].map((i) => ({ i, C: [CH[2], CH[2], CH[1], CH[0]][i], x: 0, color: LCOL[i] }));
 const PAN = [-0.3, -0.1, 0.1, 0.3];
 const mY = (m) => PF - H0 - m * PXM;
@@ -17,47 +18,51 @@ const WY = mY(WATER_M) + 30; // final water surface (world y)
 const WYt = (t) => mY(WL(t)) + 30; // the pit fills like a glass
 
 // ------------------------------------------------------------------ beat sheet
-const HITS = [4.62, 10.92, 16.22, 24.5, 31.6], DROP = 0.42, PHRASE = ['NOT ENOUGH', 'NOBODY CARES', 'TOO WEAK', 'TOO LATE', 'GIVE UP'];
+const HITS = [0.8, 10.5, 15.8, 24.5, 31.6], DROP = 0.42, PHRASE = ['NOT ENOUGH', 'NOBODY CARES', 'TOO WEAK', 'TOO LATE', 'GIVE UP'];
 const HL = HITS[HITS.length - 1], D_TOPM = 100; // the last stone kills DISCIPLINE 20 M below the rim
 const G_CROWN = 8.6, G_SLIP = 9.4, G_PUNCH = 20.6, G_SLIDE = 21.1, G_LAND = 21.8;
 const N_LAUGH = 9.4, N_LEAP = 13.75, N_CATCH = 14.35, N_KICK = 19.3, N_FALL = 20.85, N_LAND = 22.2;
 const D_FALL = HL + 0.15, D_SPLASH = HL + 1.35, D_WAKE = 999, D_SURF = 999, D_TOP = 999, D_OUT = 999, D_DEAD = HL + 0.05, D_GONE = HL + 2.1;
 const G_DEAD = 22.05, N_DEAD = 23.6; // EGO crushed by the boulder, ENVY drowned // he never comes back up
 const O_SNAP = 11.4, O_SLAM = 16.7, O_POSS = 24.5, O_RUSH = 29.2, O_TOP = 33.85, O_OUT = 34.3;
-const T_HEAD = 34.8, MUTE = [HL + 0.05, D_GONE];
-const SLOW = 0.35, GF = 2 * ((D_TOPM - WATER_M) * PXM + 30) / Math.pow((D_SPLASH - D_FALL) * SLOW, 2); // gravity so the slow fall lands at 25.5 s
+const T_HEAD = 34.0, MUTE = [HL + 0.05, D_GONE];
+const WD = WL(HL + 1.35), WN = WL(22.2); // water level when DISCIPLINE / ENVY hit it
+const SLOW = 0.35, GF = 2 * ((D_TOPM - WD) * PXM + 30) / Math.pow((D_SPLASH - D_FALL) * SLOW, 2); // gravity so the slow fall lands at 25.5 s
 const S2 = (t) => (t < D_FALL ? t : t < D_SPLASH ? D_FALL + SLOW * (t - D_FALL) : t - (1 - SLOW) * (D_SPLASH - D_FALL)); // DISCIPLINE's slow-motion clock
 const lin = (K, t) => { if (t <= K[0][0]) return K[0][1]; for (let k = 1; k < K.length; k++) if (t < K[k][0]) { const a = K[k - 1], b = K[k]; return lerp(a[1], b[1], (t - a[0]) / (b[0] - a[0])); } return K[K.length - 1][1]; };
 const fallM = (h0, h1, t0, t, g = 2400) => { const u = t - t0; return Math.max(h1, h0 - 0.5 * (g / PXM) * u * u); };
 const GK = [[0, 0], [3, 34], [G_CROWN, 48], [99, 48]], GK2 = [[10.1, 41], [G_PUNCH - 0.3, 79], [99, 79]];
 const NK = [[0, 0], [3, 28], [N_LAUGH, 44], [99, 44]], NK2 = [[10.2, 44], [N_LEAP, 56], [99, 56]], NK3 = [[N_CATCH + 0.5, 66], [N_KICK, 76], [99, 76]];
-const DK = [[0, 0], [3, 24], [HITS[0], 28], [HITS[1], 46], [HITS[2], 64], [19.2, 70], [HITS[3], 80], [28.6, 93], [HL, D_TOPM], [99, D_TOPM]], DK2 = [[D_SURF + 0.3, WATER_M + 1], [D_TOP, 120], [99, 120]];
+const DK = [[0, 0], [HITS[0], 5], [3, 24], [6, 32], [HITS[1], 46], [HITS[2], 64], [19.2, 70], [HITS[3], 80], [28.6, 93], [HL, D_TOPM], [99, D_TOPM]], DK2 = [[D_SURF + 0.3, WATER_M + 1], [D_TOP, 120], [99, 120]];
 const OK_ = [[0, 0], [3, 26], [O_SNAP, 45], [O_SNAP + 0.25, 42], [O_SNAP + 1.2, 42], [O_SLAM, 62], [O_SLAM + 0.2, 60], [O_SLAM + 0.9, 60], [O_RUSH, 74], [O_TOP, 120], [99, 120]];
-function metres(i, t) {
+const BEAT = 60 / 132, PER = [BEAT, BEAT / 2, BEAT, BEAT / 2];
+const bw = (t, i) => { const P = PER[i], q = t / P, k = Math.floor(q), f = q - k; return (k + (f < 0.4 ? 0.12 * sine(f / 0.4) : 0.12 + 0.88 * sine((f - 0.4) / 0.6))) * P; };
+function metres(i, t0, raw) {
+  const t = t0, tb = raw ? t0 : bw(t0, i);
   if (i === 0) {
-    if (t < G_SLIP) return lin(GK, t);
+    if (t < G_SLIP) return lin(GK, tb);
     if (t < 10.1) return lerp(48, 41, ein(ramp(t, G_SLIP, G_SLIP + 0.35)));
-    if (t < G_SLIDE) return lin(GK2, t);
-    if (t < G_LAND) return lerp(79, 34, ein(ramp(t, G_SLIDE, G_LAND)));
-    return 34;
+    if (t < G_SLIDE) return lin(GK2, tb);
+    if (t < G_LAND) return lerp(79, EL, ein(ramp(t, G_SLIDE, G_LAND)));
+    return EL;
   }
   if (i === 1) {
-    if (t < N_LAUGH) return lin(NK, t);
-    if (t < N_LEAP) return lin(NK2, t);
+    if (t < N_LAUGH) return lin(NK, tb);
+    if (t < N_LEAP) return lin(NK2, tb);
     if (t < N_CATCH) { const u = ramp(t, N_LEAP, N_CATCH); return lerp(56, 66, u) + 9 * Math.sin(Math.PI * u); }
     if (t < N_CATCH + 0.5) return 66 - 0.6 * Math.sin(Math.PI * ramp(t, N_CATCH, N_CATCH + 0.5));
-    if (t < N_FALL) return lin(NK3, t);
-    if (t < N_LAND) return lerp(76, WATER_M - 1, ein(ramp(t, N_FALL, N_LAND)));
-    return WATER_M - 1 - 9 * eout(ramp(t, N_LAND, N_LAND + 0.9)) - 7 * sine(ramp(t, N_DEAD, N_DEAD + 3)) + 0.6 * Math.sin(t * 1.6) * (1 - ramp(t, N_DEAD, N_DEAD + 1.5));
+    if (t < N_FALL) return lin(NK3, tb);
+    if (t < N_LAND) return lerp(76, WN - 1, ein(ramp(t, N_FALL, N_LAND)));
+    return WN - 1 - 9 * eout(ramp(t, N_LAND, N_LAND + 0.9)) - 7 * sine(ramp(t, N_DEAD, N_DEAD + 3)) + 0.6 * Math.sin(t * 1.6) * (1 - ramp(t, N_DEAD, N_DEAD + 1.5));
   }
   if (i === 2) {
-    if (t < D_FALL) return lin(DK, t);
-    if (t < D_SPLASH) return Math.max(WATER_M - 4, D_TOPM - 0.5 * (GF / PXM) * Math.pow(S2(t) - D_FALL, 2));
-    if (t < D_WAKE) return WATER_M - 4 - 11 * eout(ramp(t, D_SPLASH, D_SPLASH + 1.6)) - 4 * sine(ramp(t, D_SPLASH + 0.6, D_SPLASH + 4));
+    if (t < D_FALL) return lin(DK, tb);
+    if (t < D_SPLASH) return Math.max(WD - 4, D_TOPM - 0.5 * (GF / PXM) * Math.pow(S2(t) - D_FALL, 2));
+    if (t < D_WAKE) return WD - 4 - 11 * eout(ramp(t, D_SPLASH, D_SPLASH + 1.6)) - 4 * sine(ramp(t, D_SPLASH + 0.6, D_SPLASH + 4));
     if (t < D_SURF + 0.3) return lerp(WATER_M - 11, WATER_M + 1, eout(ramp(t, D_WAKE, D_SURF + 0.3)));
     return lin(DK2, t);
   }
-  return lin(OK_, t);
+  return lin(OK_, tb);
 }
 
 // rocks without words (storm debris) and ENVY's sabotage boulders
@@ -69,8 +74,7 @@ const SAY = [
   [[2.1, 3.6, 'KEEP GOING.', -1], [O_SNAP + 0.1, 12.5, 'NOT DONE\nYET!', -1], [O_SLAM + 0.05, 17.6, 'PAIN MEANS\nNOTHING!', -1], [O_RUSH, 30.5, 'NO LIMITS.', -1], [33.95, 34.9, 'EARNED.', -1]],
 ];
 // global camera close-ups: [lane, start, end, zoom]
-const CUS = [[2, 4.2, 5.2, 2.25], [0, 8.6, 9.3, 2.4], [1, 9.4, 10.2, 2.4], [2, 10.5, 11.3, 2.25], [3, 11.4, 12.5, 2.4], [1, 13.6, 14.6, 2.3], [2, 15.8, 16.6, 2.25],
-  [3, 16.7, 17.6, 2.4], [1, 19.2, 20.1, 2.4], [0, 20.2, 20.95, 2.4], [1, 20.95, 22.0, 2.3], [0, 22.0, 22.9, 2.4], [1, 22.95, 23.95, 2.3], [2, 24.1, 24.9, 2.25], [3, 29.2, 30.5, 2.4, -0.07], [2, 31.1, HL + 0.25, 2.3, 0.05], [3, 33.75, 34.75, 2.3, -0.05]];
+const CUS = [[2, 0.5, 1.7, 1.8], [3, 11.4, 12.8, 1.8, -0.05], [0, 20.2, 22.2, 1.8], [2, 30.9, HL + 0.25, 1.8, 0.04], [3, 32.2, 33.95, 1.8, -0.04]];
 
 // ------------------------------------------------------------------ poses
 const hangV = (C, j) => hangOff(C, j ? 1 : -1);
@@ -139,7 +143,7 @@ function laneState(i, t) {
       const u = ramp(t, G_PUNCH - 0.3, G_PUNCH), hit = [24, 52, -4];
       sp.hands[1] = { v: t >= G_PUNCH ? hit : arcLerp(arcLerp([18, 40, 30], [30, 20, -10], sine(ramp(u, 0, 0.6))), hit, ein(ramp(u, 0.6, 1))) };
     } else if (t < G_LAND) sp = fallSpec(t, m, { rot: 0.4 * Math.sin(t * 7) });
-    else { const d = sine(ramp(t, G_DEAD - 0.05, G_DEAD + 0.25)); sp = sitSpec(L, 34, t, { hp: lerp(0.5, 0.9, d), lean: lerp(0.25, 0.5, d), eyes: t < G_DEAD ? 'scream' : 'dull', blink: t < G_DEAD ? 0 : 1, mouth: t < G_DEAD ? 0.6 : 0.15 }); }
+    else { const d = sine(ramp(t, G_DEAD - 0.05, G_DEAD + 0.25)); sp = sitSpec(L, EL, t, { hp: lerp(0.5, 0.9, d), lean: lerp(0.25, 0.5, d), eyes: t < G_DEAD ? 'scream' : 'dull', blink: t < G_DEAD ? 0 : 1, mouth: t < G_DEAD ? 0.6 : 0.15 }); }
     if (t > G_PUNCH) blood = 0.6;
     tears = 0;
   } else if (i === 1) { // ENVY: head turned toward the others
@@ -205,29 +209,38 @@ function laneState(i, t) {
 // ------------------------------------------------------------------ weather
 const RAINK = (t) => (0.35 + 0.65 * sine(ramp(t, 0, 7))) * (1 - sine(ramp(t, 20, 25))); // the downpour builds, then dies at dawn
 // the water level is the accumulated rain: it climbs fastest in the heaviest downpour and stops when the rain stops
-const WTAB = (() => { const a = [0]; for (let k = 1; k <= 800; k++) a.push(a[k - 1] + Math.pow(RAINK((k - 0.5) * 0.05), 1.6)); return a; })();
-const WL = (t) => { const k = clamp(t / 0.05, 0, 800), k0 = Math.floor(k), I = lerp(WTAB[k0], WTAB[Math.min(800, k0 + 1)], k - k0); return 1 + (WATER_M - 1) * I / WTAB[500]; };
+
+
 const wallX = (i, sg, y) => sg * (PW + 10 * noise(y * 0.021 + sg * 5 + i) + 6 * noise(y * 0.09 + sg)); // jagged stone tunnel walls
 const DAWN = (t) => sine(ramp(t, 24, 31));
 const THUNDER = [0, 3.0, 7.4, 12.3, 17.6];
 const SUNC = [[60, '#2A2350'], [80, '#C84B31'], [100, '#FFB347'], [124, '#FFF1D0']];
 function sunAt(m) { if (m <= SUNC[0][0]) return toRgb(SUNC[0][1]); for (let k = 1; k < SUNC.length; k++) if (m <= SUNC[k][0]) return mixc(SUNC[k - 1][1], SUNC[k][1], (m - SUNC[k - 1][0]) / (SUNC[k][0] - SUNC[k - 1][0])); return toRgb('#FFF1D0'); }
 const mOf = (y) => (PF - H0 - y) / PXM;
+const ROWB = [], ROWH = []; { let y = PF; for (let r = 0; y > RIM_G - 60; r++) { const h = 28 + 30 * hash(r * 4.37 + 1.3); ROWB.push(y); ROWH.push(h); y -= h; } } // uneven rock courses
 function wallTone(y, t, col) { // storm-dark wet rock that warms into the sunrise from 60 M up
   const m = mOf(y), dw = DAWN(t), up = sat((m - 55) / 30);
   return mixc(mixc(mixc('#070A10', '#101820', 0.4), mixc('#0E0E14', sunAt(m), 0.55), dw * up), col, 0.04);
 }
 
 // ------------------------------------------------------------------ drawing
+function drawSplat(x, y, r, seed, a, drip = 0) { // irregular 9-13 point splat, satellite droplets, tapered drips
+  const n = 9 + Math.floor(5 * hash(seed)); ctx.fillStyle = rgba(BL2, 0.9 * a); ctx.beginPath();
+  for (let k = 0; k < n * 2; k++) { const an = k / (n * 2) * 6.283 + hash(seed + k) * 0.2, rr = r * (k % 2 ? 0.45 + 0.25 * hash(seed * 3 + k) : 0.85 + 0.6 * hash(seed * 7 + k)); ctx.lineTo(x + Math.cos(an) * rr, y + Math.sin(an) * rr * 0.85); }
+  ctx.closePath(); ctx.fill(); ctx.fillStyle = rgba(BL1, 0.55 * a); ctx.beginPath(); ctx.ellipse(x - r * 0.15, y - r * 0.1, r * 0.45, r * 0.35, 0.3, 0, 6.283); ctx.fill();
+  for (let k = 0; k < 6; k++) { const an = hash(seed * 5 + k) * 6.283, d = r * (1.3 + 1.1 * hash(seed + k * 2.3)); ctx.fillStyle = rgba(k % 2 ? BL1 : BL2, 0.85 * a); ctx.beginPath(); ctx.arc(x + Math.cos(an) * d, y + Math.sin(an) * d * 0.8, r * (0.07 + 0.15 * hash(seed + k * 4.1)), 0, 6.283); ctx.fill(); }
+  for (let k = 0; k < 2; k++) { const L = drip * r * (2 + 4 * hash(seed + k * 9)); if (L < 1) continue; const dx = x + (hash(seed + k * 6.6) - 0.5) * r, w = r * (0.22 - 0.06 * k);
+    ctx.fillStyle = rgba(BL2, 0.85 * a); ctx.beginPath(); ctx.moveTo(dx - w, y); ctx.quadraticCurveTo(dx - w * 0.4, y + L * 0.6, dx - w * 0.35, y + L); ctx.arc(dx, y + L, w * 0.55, Math.PI, 0, true); ctx.quadraticCurveTo(dx + w * 0.4, y + L * 0.6, dx + w, y); ctx.closePath(); ctx.fill(); }
+}
 function stonePoly(r, seed, n = 9) { ctx.beginPath(); for (let k = 0; k < n; k++) { const an = k / n * 6.283, rr = r * (0.72 + 0.4 * hash(seed + k * 1.7)); ctx.lineTo(Math.cos(an) * rr * 1.12, Math.sin(an) * rr * 0.86); } ctx.closePath(); }
 const splats = []; HITS.forEach((th, h) => { for (let k = 0; k < 9; k++) splats.push({ t: th + 0.08 + 0.04 * hash(k + h * 9), m: lin(DK, th) + (hash(k * 3.1 + h) - 0.3) * 4, x: (hash(k * 7.7 + h * 2) - 0.5) * 2 * (PW - 6), r: 2 + 4 * hash(k * 5.3 + h) }); });
 function drawShaft(i, t, cam, v, vis) {
   const col = LCOL[i], y0 = vis.y0, y1 = vis.y1;
   let g = ctx.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, rgba(wallTone(y0, t, col), 1)); g.addColorStop(1, rgba(wallTone(y1, t, col), 1));
   ctx.fillStyle = g; ctx.fillRect(vis.x0 - 5, y0 - 5, vis.x1 - vis.x0 + 10, y1 - y0 + 10);
-  const RH = 40, r0 = Math.floor((PF - y1) / RH) - 1, r1 = Math.ceil((PF - y0) / RH) + 1, dw = DAWN(t);
-  for (let r = r0; r <= r1; r++) {
-    const yb = PF - r * RH; if (yb - RH > PF + 40 || yb < RIM_G) continue;
+  const dw = DAWN(t);
+  for (let r = 0; r < ROWB.length; r++) {
+    const yb = ROWB[r], RH = ROWH[r]; if (yb - RH > y1 + 5 || yb < y0 - 5 || yb < RIM_G) continue;
     const base = mixc(wallTone(yb, t, col), '#FFFFFF', 0.05), lit = dw * sat((mOf(yb) - 70) / 40);
     let x = Math.floor((vis.x0 + PW) / 60) * 60 - PW - 30 * hash(r * 3.3);
     for (let c = 0; x < vis.x1; c++) {
@@ -235,8 +248,16 @@ function drawShaft(i, t, cam, v, vis) {
       ctx.fillStyle = rgba(mixc(base, '#000000', 0.25 * (1 - sh)), 0.95);
       ctx.beginPath(); ctx.moveTo(x + 3, yb - 2); ctx.lineTo(x + 1 + 4 * hash(sd), yb - h * 0.6); ctx.lineTo(x + 6, yb - h); ctx.lineTo(x + w - 5, yb - h + 3 * hash(sd * 2)); ctx.lineTo(x + w - 2, yb - h * 0.4); ctx.lineTo(x + w - 4, yb - 2); ctx.closePath(); ctx.fill();
       ctx.fillStyle = rgba(lit > 0.15 ? '#FFE3B0' : '#A8D4E6', (0.06 + 0.08 * hash(sd * 3)) * (1 + 0.6 * RAINK(t))); ctx.fillRect(x + 7, yb - h + 2, w - 16, 2);
+      if (lit > 0.1) { ctx.fillStyle = rgba('#FFC870', 0.45 * lit); ctx.fillRect(x + 5, yb - h, w - 10, 2.5); } // golden rim on the ledge tops
+      ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(x + 4, yb - 5, w - 8, 3); // occlusion under each block
       x += w;
     }
+  }
+  for (let k = 0; k < 7; k++) { // dark vertical crevices running through several courses
+    const cx = (hash(k * 5.3 + i * 1.7) - 0.5) * 2 * (PW - 14), cy = PF - 60 - hash(k * 2.9 + i) * (PF - RIM_G - 200), L = 160 + 260 * hash(k * 7.7 + i);
+    if (cy < y0 - 20 || cy - L > y1 + 20) continue;
+    ctx.strokeStyle = 'rgba(0,0,0,0.7)'; ctx.lineWidth = 3; ctx.beginPath(); for (let y = 0; y <= L; y += 14) ctx.lineTo(cx + 7 * noise(y * 0.05 + k * 3), cy - y); ctx.stroke();
+    ctx.strokeStyle = rgba(mixc('#6A7A88', '#FFC870', dw * sat((mOf(cy - L / 2) - 55) / 30)), 0.25); ctx.lineWidth = 1; ctx.beginPath(); for (let y = 0; y <= L; y += 14) ctx.lineTo(cx + 2 + 7 * noise(y * 0.05 + k * 3), cy - y); ctx.stroke();
   }
   if (RAINK(t) > 0.05) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; const a = RAINK(t);
     for (let k = 0; k < 8; k++) { const x = (hash(k * 4.1 + i) - 0.5) * 2 * (PW - 10), ph = (t * (50 + 30 * hash(k)) + hash(k * 9) * 300) % 300;
@@ -250,11 +271,11 @@ function drawShaft(i, t, cam, v, vis) {
     ctx.fillStyle = rgba(mixc(mixc('#3E3D3A', sunAt(mOf(y)), 0.5 * dw * sat((mOf(y) - 60) / 30)), '#FFFFFF', 0.04), 1); stonePoly(hand ? 8 : 9, n * 3.1 + hand, 7); ctx.fill();
     ctx.fillStyle = 'rgba(220,240,255,0.25)'; ctx.fillRect(-4, -5, 6, 1.6); ctx.restore();
   }
-  if (i === 2) for (const s of splats) if (t > s.t) { const y = mY(s.m) - 70, a = ramp(t, s.t, s.t + 0.1); ctx.fillStyle = rgba(BL2, 0.85 * a); ctx.beginPath(); ctx.ellipse(s.x, y, s.r * 1.3, s.r, 0.4, 0, 6.283); ctx.fill(); ctx.fillStyle = rgba(BL1, 0.6 * a); ctx.fillRect(s.x - 1, y, 2, 6 + 30 * ramp(t, s.t, s.t + 4) * hash(s.x)); }
-  if (i === 3) for (let k = 0; k < 26; k++) { const m = 6 + k * 4.4; if (metres(3, t) < m + 2) continue; const y = mY(m) - 80, x = (k % 2 ? 1 : -1) * HX + 3 * hash(k); ctx.fillStyle = rgba(BL2, 0.7); ctx.beginPath(); ctx.ellipse(x, y, 4, 3, 0, 0, 6.283); ctx.fill(); ctx.fillRect(x - 1, y, 2, 14 + 10 * hash(k)); }
+  if (i === 2) for (const s of splats) if (t > s.t) drawSplat(s.x, mY(s.m) - 70, s.r * 1.7, s.x * 3.1 + s.t, ramp(t, s.t, s.t + 0.08), ramp(t, s.t, s.t + 4) * (0.4 + hash(s.x)));
+  if (i === 3) for (let k = 0; k < 26; k++) { const m = 6 + k * 4.4; if (metres(3, t, 1) < m + 2) continue; drawSplat((k % 2 ? 1 : -1) * HX + 3 * hash(k), mY(m) - 80, 5 + 2 * hash(k * 3), k * 7.7, 1, 1); }
   // ledges: ENVY's at 24 M, EGO's rubble at 34 M, the overhang that blocks EGO at 79 M, OBSESSION's jagged ledge at 42 M
   const shelf = (m, x0, x1, c) => { const y = ledgeY(m); ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(x0, y - 4); ctx.lineTo(x1, y - 2); ctx.quadraticCurveTo(x1 + 8, y + 6, x1 - 6, y + 16); ctx.lineTo(x0, y + 34); ctx.closePath(); ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,0.12)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x0, y - 4); ctx.lineTo(x1, y - 2); ctx.stroke(); };
-  if (i === 0) { shelf(34, -PW - 10, 12, '#24221F'); if (t > G_LAND - 0.1) for (let k = 0; k < 9; k++) { ctx.save(); ctx.translate(-PW + 10 + k * 12, ledgeY(34) - 6 - 5 * hash(k)); ctx.fillStyle = '#3A3733'; stonePoly(6 + 5 * hash(k * 2), k * 3.3); ctx.fill(); ctx.restore(); }
+  if (i === 0) { shelf(EL, -PW - 10, 12, '#24221F'); if (t > G_LAND - 0.1) for (let k = 0; k < 9; k++) { ctx.save(); ctx.translate(-PW + 10 + k * 12, ledgeY(EL) - 6 - 5 * hash(k)); ctx.fillStyle = '#3A3733'; stonePoly(6 + 5 * hash(k * 2), k * 3.3); ctx.fill(); ctx.restore(); }
     if (t < G_SLIDE + 0.2) { const y = mY(79) - 150; ctx.fillStyle = '#16171A'; ctx.beginPath(); ctx.moveTo(-PW - 10, y - 30); ctx.lineTo(PW + 10, y - 40); ctx.lineTo(PW + 10, y + 6); ctx.quadraticCurveTo(10, y + 26, -PW - 10, y + 4); ctx.closePath(); ctx.fill(); } }
   if (i === 3) { const y = mY(42) - REACHL[3] - 26; ctx.fillStyle = '#2A2724'; ctx.beginPath(); ctx.moveTo(-PW - 10, y - 6); ctx.lineTo(-HX + 2, y - 3); ctx.lineTo(-HX - 4, y + 8); ctx.lineTo(-PW - 10, y + 16); ctx.closePath(); ctx.fill(); }
   // depth ticks
@@ -289,7 +310,7 @@ function drawWater(i, t, vis, St) {
   const dw = DAWN(t);
   ctx.save();
   ctx.beginPath(); ctx.moveTo(vis.x0 - 10, vis.y1 + 60); for (let x = vis.x0 - 10; x <= vis.x1 + 10; x += 6) ctx.lineTo(x, sy(x)); ctx.lineTo(vis.x1 + 10, vis.y1 + 60); ctx.closePath();
-  const g = ctx.createLinearGradient(0, WY, 0, WY + 600); g.addColorStop(0, rgba(mixc('#10303A', '#3A5A60', 0.5 * dw), 0.66)); g.addColorStop(0.25, 'rgba(4,19,28,0.74)'); g.addColorStop(1, 'rgba(2,8,12,0.9)');
+  const g = ctx.createLinearGradient(0, WY, 0, WY + 600); g.addColorStop(0, rgba(mixc('#10303A', '#3A5A60', 0.5 * dw), 0.5)); g.addColorStop(0.25, 'rgba(6,40,52,0.62)'); g.addColorStop(1, 'rgba(3,18,26,0.78)');
   ctx.fillStyle = g; ctx.fill(); ctx.clip();
   ctx.globalCompositeOperation = 'lighter';
   for (let k = 0; k < 5; k++) { const x = -80 + k * 40 + 20 * Math.sin(t * 0.5 + k); const lg = ctx.createLinearGradient(0, WY, 0, WY + 420); lg.addColorStop(0, rgba(mixc('#4FA8C0', '#FFD08A', dw), 0.16)); lg.addColorStop(1, 'rgba(0,0,0,0)');
@@ -317,10 +338,9 @@ function drawPicto(i, St, t) {
     for (let j = 0; j < 2; j++) { seg(R.hp[j], R.kn[j], pc.lw * s + o, col); seg(R.kn[j], R.an[j], (pc.lw - 0.6) * s + o, col); seg(R.an[j], R.toe[j], 4.6 * s + o, col); }
     seg(top, R.pel, pc.tw * s + o, col);
     for (let j = 0; j < 2; j++) { seg(R.sh[j], R.el[j], pc.aw * s + o, col); seg(R.el[j], R.hand[j], (pc.aw - 0.4) * s + o, col); ctx.fillStyle = col; ctx.beginPath(); ctx.arc(R.hand[j][0], R.hand[j][1], 3.6 * s + o / 2, 0, 6.283); ctx.fill(); } };
-  body(3, 'rgba(255,255,255,0.92)');
-  ctx.fillStyle = 'rgba(255,255,255,0.92)'; ctx.beginPath(); ctx.arc(R.head[0], R.head[1], r + 3, 0, 6.283); ctx.fill();
+
   const cc = i === 3 && t > O_POSS ? mixc(c, '#1A0003', 0.25 + 0.15 * Math.sin(t * 10)) : c;
-  glow(c, 9, 0.55); body(0, rgba(cc, 1)); noGlow();
+  glow(c, 10, 0.7); body(5, rgba(cc, 1)); ctx.fillStyle = rgba(cc, 1); ctx.beginPath(); ctx.arc(R.head[0], R.head[1], r + 2.5, 0, 6.283); ctx.fill(); noGlow(); body(0, '#0A0D12'); // matte charcoal body inside a 2.5 px rim
   const redEye = i === 3 ? sine(ramp(t, T_HEAD - 0.6, T_HEAD - 0.1)) : 0; // the survivor's eyes turn red
   drawHead(R, redEye > 0.5 && i !== 2 ? '#FF1A1A' : c, 1, P);
   if ((i === 2 && (t > D_WAKE && t < D_WAKE + 1.2)) || (i === 3 && t > O_POSS) || (redEye > 0.01 && i !== 2)) { // blazing eyes
@@ -387,7 +407,7 @@ function splash(x, y, t0, t, n = 22, big = 1) {
 }
 function drawDebris(i, t) {
   if (i === 0 && t > G_DEAD - 0.45) { const R0 = laneState(0, G_DEAD + 0.3).R, tx = R0.sc[0] + 6, ty = R0.sc[1] + 4, u = t - (G_DEAD - 0.45), y = Math.min(ty, ty - 560 + 0.5 * 5600 * u * u);
-    if (t > G_DEAD + 0.1) { const a = ramp(t, G_DEAD + 0.1, G_DEAD + 2.5); ctx.fillStyle = rgba(BL2, 0.9); ctx.beginPath(); ctx.ellipse(tx - 6, ledgeY(34) - 3, 10 + 46 * a, 3 + 4 * a, 0, 0, 6.283); ctx.fill(); }
+    if (t > G_DEAD + 0.1) { const a = ramp(t, G_DEAD + 0.1, G_DEAD + 2.5); ctx.fillStyle = rgba(BL2, 0.9); ctx.beginPath(); ctx.ellipse(tx - 6, ledgeY(EL) - 3, 10 + 46 * a, 3 + 4 * a, 0, 0, 6.283); ctx.fill(); }
     drawStone(tx, y, 30, 0.4 + (y < ty ? u * 3 : 0), 77.7); crimsonText('PRIDE', tx, y + 2, 15); } // the chunk of the overhang his own punch broke loose
   for (const [th, side, r] of DEBRIS[i]) { const dt = th - t; if (dt > 1.4 || dt < -1.6) continue; const S1 = laneState(i, th).R, tx = S1.sh[side > 0 ? 1 : 0][0] + side * 36, ty = S1.sh[0][1];
     const x = dt > 0 ? tx - side * 20 * dt : tx + side * 6 * dt, y = dt > 0 ? ty - 700 * dt - 700 * dt * dt : ty - 700 * dt + 1300 * dt * dt; drawStone(x, y, r, t * 5 * side, th * 7.3); }
@@ -395,7 +415,7 @@ function drawDebris(i, t) {
   if (i === 2 && t > N_KICK + 0.3 && t < 21.6) for (let k = 0; k < 4; k++) { const u = t - N_KICK - 0.3 - 0.12 * k, R0 = laneState(2, N_KICK + 0.5).R; if (u < 0) continue; // ENVY's kicked boulders crash across the divider
     drawStone(-PW + 140 * u + 10 * k, R0.head[1] - 60 + 30 * k + 900 * u * u, 9 + 4 * hash(k), u * 8, k * 4.4 + 2); }
   if (i === 0 && t > G_PUNCH && t < 22.6) for (let k = 0; k < 16; k++) { const u = t - G_PUNCH - 0.1 * hash(k * 2.2); if (u < 0) continue;
-    const x = (hash(k * 4.4) - 0.5) * 170, y = Math.min(mY(79) - 160 + 160 * u + 700 * u * u * (0.6 + 0.4 * hash(k)), ledgeY(34) - 10 - 40 * hash(k * 2.9)); drawStone(x, y, 6 + 9 * hash(k * 1.7), u * 5 * (hash(k) - 0.5), k * 3.3); }
+    const x = (hash(k * 4.4) - 0.5) * 170, y = Math.min(mY(79) - 160 + 160 * u + 700 * u * u * (0.6 + 0.4 * hash(k)), ledgeY(EL) - 10 - 40 * hash(k * 2.9)); drawStone(x, y, 6 + 9 * hash(k * 1.7), u * 5 * (hash(k) - 0.5), k * 3.3); }
 }
 function drawCrown(R, t) {
   const h = R.head, r = R.C.R * R.s, crook = sine(ramp(t, G_SLIDE, G_LAND)), wob = win(t, G_CROWN, G_SLIP, 0.15) * 0.25 * Math.sin(t * 9);
@@ -409,7 +429,7 @@ function drawCrown(R, t) {
 function headTop(cam, t, i = 2) { const R = laneState(i, t).R, r = R.C.R * R.s; return camXY(cam, R.head[0], R.head[1] - r); }
 function drawPhraseStones(i, cam, v, t) {
   ROCKS.forEach(([l, th, ph], h) => { if (l !== i) return; const PHRASE = { [h]: ph };
-    const t0 = th - DROP, z = cam.z, rr = 17 * Math.sqrt(z / 1.5), fs = Math.round(14 * Math.sqrt(z / 1.5));
+    const t0 = th - DROP, z = cam.z, rr = 20 * Math.sqrt(z / 1.5), fs = Math.round(19 * Math.sqrt(z / 1.5));
     if (t >= t0 && t < th) { const u = (t - t0) / DROP, [hx, hy] = headTop(cam, th, i), y = lerp(v.y + 15, hy - rr * 0.8, u * u);
       for (let g = 4; g >= 1; g--) { const ug = Math.max(0, u - g * 0.045), yg = lerp(v.y + 15, hy - rr * 0.8, ug * ug); drawStone(hx, yg, rr, h * 1.3, h * 9.7 + 1, 0.12 * (5 - g)); crimsonText(PHRASE[h], hx, yg + rr + fs * 0.7, fs, 0.1 * (5 - g)); }
       drawStone(hx, y, rr, h * 1.3, h * 9.7 + 1); crimsonText(PHRASE[h], hx, y + rr + fs * 0.7, fs); }
@@ -451,25 +471,25 @@ function bloodText(lines, bx, by, lh, fs, bp, t, seed) { // text that fills with
     b.fillStyle = 'rgba(255,170,170,0.6)'; b.beginPath(); b.ellipse(x - r * 0.35, yb + L - r * 0.2, r * 0.3, r * 0.45, 0, 0, 6.283); b.fill(); }
   ctx.drawImage(BOFF, 0, 0, w, hh, bx - pad, by - pad, w, hh);
 }
-function callout(cam, R, s, t, a, b, col, side, bs) { // snap in, glitch out; death lines bleed
-  const [hx, hy] = camXY(cam, R.head[0], R.head[1]), lines = s.split('\n'), fs = Math.round(29 * Math.min(1.6, Math.sqrt(cam.z / 1.5)));
+let GZC = [-1, 1];
+const gzoom = (t) => { if (GZC[0] !== t) GZC = [t, SC.GCAM(t)[0]]; return GZC[1]; };
+function callout(cam, R, s, t, a, b, col, side, bs) { // pill badge: snap in, glitch out; death lines bleed
+  const v = cam.v; if (v.w < 120) return;
+  const gz = cam.fs > 0.5 ? 1 : gzoom(t), u = 1 / gz, [hx, hy] = camXY(cam, R.head[0], R.head[1]), lines = s.split('\n'), fs = 30 * u, padX = 10 * u, padY = 7 * u, maxW = Math.min(205 * u, v.w - 16 * u);
   const age = t - a, left = b - t, kin = eout(sat(age / 0.14)), gout = bs === undefined ? sat(1 - left / 0.2) : 0, sc = 1 + 0.35 * (1 - kin) - 0.04 * Math.sin(Math.PI * sat(age / 0.22));
   ctx.save(); ctx.font = `${fs}px Anton`; ctx.letterSpacing = '1px'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
-  const tw = Math.max(...lines.map((l) => ctx.measureText(l).width)), lh = fs * 1.05, bh = lines.length * lh;
-  const bx = clamp(hx + side * 30 - (side < 0 ? tw : 0), cam.v.x + 8, cam.v.x + cam.v.w - 8 - tw), by = clamp(hy - 60 * Math.min(2, cam.z / 1.5) - bh, cam.v.y + 96, cam.v.y + cam.v.h - bh - 10);
-  const ax = clamp(hx, bx, bx + tw), ay = by + bh + 4;
-  ctx.globalAlpha = sat(age / 0.06) * (1 - sat((gout - 0.6) / 0.4)) * (bs === undefined ? 1 : sat(left / 0.3)); // bloodied lines fade slowly
-  ctx.strokeStyle = rgba(col, 0.9); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(hx + (ax - hx) * 0.15, hy - 16 * cam.z / 1.5); ctx.lineTo(ax, ay); ctx.lineTo(ax + (side > 0 ? 1 : -1) * Math.min(tw * 0.5, 30), ay); ctx.stroke();
-  const cx = bx + tw / 2, cy = by + bh / 2; ctx.translate(cx, cy); ctx.scale(sc, sc); ctx.translate(-cx, -cy);
-  const body = (ox, fill) => { ctx.textAlign = 'left'; lines.forEach((ln, j) => { const y = by + lh * (j + 0.5); if (fill === null) { ctx.strokeStyle = 'rgba(0,0,0,0.95)'; ctx.lineWidth = 7; ctx.strokeText(ln, bx + ox, y); } else { ctx.fillStyle = fill; ctx.fillText(ln, bx + ox, y); } }); };
-  if (gout > 0) { // glitch exit: RGB split + sliced, jittering scanlines
-    const dx = 3 + 16 * gout, f = Math.floor(t * 60);
-    for (let q = 0; q < 6; q++) { const y0 = by - 6 + (bh + 12) * q / 6, sh = (hash(f * 1.7 + q) - 0.5) * 40 * gout; ctx.save(); ctx.beginPath(); ctx.rect(bx - 60, y0, tw + 120, (bh + 12) / 6); ctx.clip(); ctx.translate(sh, 0);
-      ctx.globalCompositeOperation = 'lighter'; body(-dx, 'rgba(255,0,40,0.8)'); body(dx, 'rgba(0,230,255,0.8)'); ctx.globalCompositeOperation = 'source-over'; body(0, null); body(0, '#FFFFFF'); ctx.restore(); }
-  } else {
-    body(0, null); body(0, '#FFFFFF');
-    if (bs !== undefined && t > bs) bloodText(lines, bx, by, lh, fs, sat((t - bs) / 0.9), t, s.length * 1.3);
-  }
+  const tw = Math.min(maxW - 2 * padX, Math.max(...lines.map((l) => ctx.measureText(l).width))), lh = fs * 1.05, bh = lines.length * lh, bw = tw + 2 * padX, bhh = bh + 2 * padY;
+  const lc = v.x + v.w / 2, x0 = clamp(hx + side * 20 * u - (side < 0 ? bw : 0), Math.max(v.x + 6 * u, lc - 95 * u * (v.w > 260 ? 2 : 1)), Math.min(v.x + v.w - 6 * u, lc + 95 * u * (v.w > 260 ? 2 : 1)) - bw);
+  const y0 = clamp(hy - 46 * u - bhh, v.y + 8 * u, v.y + v.h - bhh - 8 * u), bx = x0 + padX, by = y0 + padY;
+  ctx.globalAlpha = sat(age / 0.06) * (1 - sat((gout - 0.6) / 0.4)) * (bs === undefined ? 1 : sat(left / 0.3));
+  const ax = clamp(hx, x0 + 10 * u, x0 + bw - 10 * u); ctx.strokeStyle = rgba(col, 0.9); ctx.lineWidth = 2 * u; ctx.beginPath(); ctx.moveTo(hx, hy - 14 * u); ctx.lineTo(ax, y0 + bhh); ctx.stroke();
+  const cx = x0 + bw / 2, cy = y0 + bhh / 2; ctx.translate(cx, cy); ctx.scale(sc, sc); ctx.translate(-cx, -cy);
+  ctx.fillStyle = 'rgba(8,10,14,0.88)'; ctx.beginPath(); ctx.roundRect(x0, y0, bw, bhh, 9 * u); ctx.fill(); ctx.strokeStyle = rgba(col, 1); ctx.lineWidth = 2 * u; glow(col, 8, 0.6); ctx.stroke(); noGlow();
+  const body = (ox, fill) => { ctx.textAlign = 'left'; lines.forEach((ln, j) => { const y = by + lh * (j + 0.5); ctx.fillStyle = fill; ctx.fillText(ln, bx + ox, y, tw); }); };
+  if (gout > 0) { const dx = (3 + 16 * gout) * u, f = Math.floor(t * 60);
+    for (let q = 0; q < 6; q++) { const yq = y0 + bhh * q / 6, sh = (hash(f * 1.7 + q) - 0.5) * 40 * gout * u; ctx.save(); ctx.beginPath(); ctx.rect(x0 - 60 * u, yq, bw + 120 * u, bhh / 6); ctx.clip(); ctx.translate(sh, 0);
+      ctx.globalCompositeOperation = 'lighter'; body(-dx, 'rgba(255,0,40,0.8)'); body(dx, 'rgba(0,230,255,0.8)'); ctx.globalCompositeOperation = 'source-over'; body(0, '#FFFFFF'); ctx.restore(); }
+  } else { body(0, '#FFFFFF'); if (bs !== undefined && t > bs) bloodText(lines, bx, by, lh, fs, sat((t - bs) / 0.9), t, s.length * 1.3); }
   ctx.restore();
 }
 function drawRain28(v, t, a) { // torrential rain slanted 28 degrees
@@ -489,7 +509,7 @@ function drawBolt(v, t) { // jagged lightning in the storm sky behind the shaft
 
 // ------------------------------------------------------------------ eliminations: a dead climber's column collapses and the others widen
 const OUTT = [G_DEAD + 1.3, N_DEAD + 1.2, D_GONE + 0.2, 999], AVAIL = 1080 - 2 * COLX;
-const alive = (k, t) => 1 - sine(ramp(t, OUTT[k], OUTT[k] + 0.6));
+const alive = (k, t) => Math.max(1 - sine(ramp(t, OUTT[k], OUTT[k] + 0.6)), sine(ramp(t, T_HEAD, T_HEAD + 0.5))); // all four return for the final comparison
 function colRects(i, t) {
   const a = [0, 1, 2, 3].map((k) => alive(k, t)), n = a.reduce((s2, x) => s2 + x, 0), wFull = (AVAIL - COLG * (n - 1)) / n;
   let x = COLX; for (let k = 0; k < i; k++) x += a[k] * (wFull + COLG);
@@ -502,11 +522,11 @@ function overviewXY(i, t, wx, wy) { const c = SC.cam(i, t), r = SC.RECTS(i, t), 
 function gcam(t) {
   let z = 1, fx = W / 2, fy = 955, best = 0;
   let roll = 0;
-  for (const [i, a, b, zc, rl] of CUS) { const k = win(t, a, b, 0.35); if (k <= best) continue; best = k; roll = (rl || 0) * k; const R = laneState(i, t).R, p = overviewXY(i, t, R.head[0], (R.head[1] + R.pel[1]) / 2);
+  for (const [i, a, b, zc, rl] of CUS) { const k = Math.min(eio(sat((t - a) / 0.6)), eio(sat((b - t) / 0.6))); if (k <= best) continue; best = k; roll = (rl || 0) * k; const R = laneState(i, t).R, p = overviewXY(i, t, R.head[0], (R.head[1] + R.pel[1]) / 2);
     z = lerp(1, zc, k); fx = lerp(W / 2, p[0], k); fy = lerp(955, p[1], k); }
   // keep the zoomed view inside the lane block
   const hw = W / 2 / z, hh = 780 / z; fx = clamp(fx, COLX - 20 + hw, W - COLX + 20 - hw); fy = clamp(fy, COLY - 60 + hh, COLY + COLH + 60 - hh);
-  const B = 60 / 132; if (t > O_RUSH && t < O_OUT) z *= 1 + 0.035 * Math.exp(-(((t - 25) % B + B) % B) / 0.09); // pulse on every kick
+  const B = 60 / 132; if (t > O_RUSH && t < O_OUT) z *= 1 + 0.015 * Math.exp(-(((t - 25) % B + B) % B) / 0.09); // pulse on every kick
   return [z, fx, fy, 960, roll];
 }
 
@@ -530,14 +550,14 @@ const SC = {
   LAYOUT: { x: COLX, y: COLY, w: COLW, h: COLH, gap: COLG, r: 12, hud: true, col: true, outer: true },
   RECTS: colRects,
   LANES: [{ name: 'EGO', color: EGOC }, { name: 'ENVY', color: ENV }, { name: 'DISCIPLINE', color: ICE }, { name: 'OBSESSION', color: OBSC }],
-  FS_WIN: [[2, -1, 1.6], [2, D_FALL, D_GONE]], FS_TR: 0.38, hudAlpha: (i, t) => 1 - fsAt(i, t),
+  FS_WIN: [[2, D_FALL, D_GONE]], FS_TR: 0.38, hudAlpha: () => 0, WCLIP: [410, 1110], // the scoreboard lives in fixed screen space
   progress(i, t) {
     const m = clamp(metres(i, t), 0, TOPM);
     return { label: Math.floor(m + 1e-6) + 'M', frac: m / TOPM, fail: i === 2 ? sine(ramp(t, D_GONE, D_GONE + 0.6)) : i === 1 ? sine(ramp(t, N_DEAD + 0.2, N_DEAD + 0.8)) : i === 0 ? sine(ramp(t, G_DEAD + 0.25, G_DEAD + 0.85)) : 0, tag: ['CRUSHED', 'DROWNED', 'KILLED', ''][i], name: i === 3 && t > O_POSS ? 'POSSESSED' : null,
       flash: (i === 3 && t >= O_OUT ? Math.exp(-(t - O_OUT) * 2) : 0) + (i === 2 && t >= D_OUT ? Math.exp(-(t - D_OUT) * 2) : 0) };
   },
   cam(i, t) {
-    const py = (mY(metres(i, t)) + mY(metres(i, t - 0.07)) + mY(metres(i, t - 0.14))) / 3;
+    const py = (mY(metres(i, t, 1)) + mY(metres(i, t - 0.07, 1)) + mY(metres(i, t - 0.14, 1))) / 3;
     let kick = 0; for (const [l, th] of ROCKS) if (l === i && t >= th && t < th + 0.3) kick = Math.max(kick, 14 * Math.exp(-(t - th) / 0.07));
     const top = i === 3 ? sine(ramp(t, O_TOP - 0.3, O_OUT + 0.6)) : i === 2 ? sine(ramp(t, D_TOP - 0.3, D_OUT + 0.6)) : 0;
     return [colZoom(t) * (1 - 0.12 * top), 0, lerp(py - 20, RIM_G - 70, top) - kick / 1.5, 0.6];
@@ -545,8 +565,8 @@ const SC = {
   fcam(i, t) { // full-screen DISCIPLINE: the hook, then the camera falls with him and dives under the water
     const R = laneState(2, t).R;
     if (t < 3) return [2.6, 0, R.sc[1] + 10, 0.66];
-    if (t < D_SPLASH) return [2.5, R.pel[0] * 0.4, R.pel[1], 0.45];
-    return [2.4, 0, Math.max(R.pel[1], WY - 60) + 30 * ramp(t, D_SPLASH, D_SPLASH + 0.6), 0.45];
+    if (t < D_SPLASH) return [1.7, R.pel[0] * 0.4, R.pel[1], 0.5];
+    return [1.7, 0, Math.max(R.pel[1], WYt(t) - 60) + 30 * ramp(t, D_SPLASH, D_SPLASH + 0.6), 0.5];
   },
   ZPUNCH: (age) => 0.05 * Math.sin(Math.PI * clamp(age / 0.2, 0, 1)),
   shake(i, t) { return 1.2 * RAINK(t) + (i === 3 && t > O_RUSH ? 1.5 * (1 - ramp(t, O_TOP, O_OUT)) : 0); },
@@ -578,9 +598,10 @@ const SC = {
     if (i === 3) { sparks(-HX - 6, mY(42) - REACHL[3] - 30, O_SNAP, t, OBSC, 18, 2); sparks(St.R.sc[0], St.R.sc[1], O_SLAM + 0.15, t, OBSC, 14, 4); }
     if (i === 1) sparks(St.R.hand[1][0], St.R.hand[1][1], N_CATCH, t, ENV, 12, 6);
     drawWater(i, t, vis, St);
-    if (i === 2) { splash(0, WY, D_SPLASH, t, 60, 1.8); splash(0, WY, D_SURF, t, 40, 1.3);
+    if ((i === 1 && t > N_LAND) || (i === 2 && t > D_SPLASH) || (i === 0 && St.R.pel[1] > WYt(t))) { ctx.save(); ctx.globalAlpha = 0.8; drawPicto(i, St, t); ctx.restore(); } // keep the underwater struggle readable
+    if (i === 2) { splash(0, WYt(D_SPLASH), D_SPLASH, t, 60, 1.8);
       if (t > D_FALL && t < D_SPLASH) for (let k = 0; k < 12; k++) { const R = St.R, ph = (S2(t) * 3 + hash(k)) % 1; ctx.fillStyle = rgba(k % 2 ? BL1 : BL2, 1 - ph); ctx.beginPath(); ctx.ellipse(R.head[0] + (hash(k * 3) - 0.5) * 20, R.head[1] - 80 * ph, 1.8, 4 + 6 * ph, 0, 0, 6.283); ctx.fill(); } }
-    if (i === 1) splash(0, WY, N_LAND, t, 40, 1.3);
+    if (i === 1) splash(0, WYt(N_LAND), N_LAND, t, 40, 1.3);
     for (const [ti, , , , mk] of IMPACTS) if (mk && mk.includes(i) && (ti === O_OUT || ti === D_OUT) && t > ti && t < ti + 0.9) { const u = (t - ti) / 0.9; ctx.save(); ctx.strokeStyle = rgba('#FFC34A', 1 - u); ctx.lineWidth = 6 * (1 - u) + 1; glow('#FFC34A', 20, 0.9); ctx.beginPath(); ctx.ellipse(0, RIM_G, 30 + 260 * eout(u), (30 + 260 * eout(u)) * 0.35, 0, 0, 6.283); ctx.stroke(); noGlow(); ctx.restore(); }
     drawMotes(vis, t, DAWN(t) > 0.3 ? '#FFC56A' : LCOL[i], 0.6 + 0.9 * DAWN(t), i * 5 + 1);
   },
@@ -615,7 +636,19 @@ const SC = {
     { let a = Math.max(0.6 * win(t, HL - 0.05, D_GONE + 0.3, 0.3), 0.45 * win(t, G_DEAD - 0.1, G_DEAD + 0.9, 0.2), 0.4 * win(t, N_LAND, N_DEAD + 0.6, 0.3), 0.45 * win(t, O_POSS, O_POSS + 1.2, 0.3), 0.45 * win(t, 29.2, 30.5, 0.35), 0.4 * ramp(t, T_HEAD - 0.6, T_HEAD));
       for (const [, th] of ROCKS) if (t >= th && t < th + 0.6) a = Math.max(a, 0.5 * Math.exp(-(t - th) / 0.18));
       if (a > 0.01) { const g = ctx.createRadialGradient(W / 2, 960, 300, W / 2, 960, 1000); g.addColorStop(0, 'rgba(120,0,8,0)'); g.addColorStop(0.6, `rgba(140,0,10,${0.45 * a})`); g.addColorStop(1, `rgba(200,0,20,${a})`); ctx.fillStyle = g; ctx.fillRect(0, 180, W, 1560); } }
-    const mo = sine(ramp(t, T_HEAD, T_HEAD + 0.45)), y = 235;
+    ctx.fillStyle = '#000000'; ctx.fillRect(0, 0, W, 410); ctx.fillRect(0, 1520, W, H - 1520); // world never leaks over the HUD or the safe zones
+    { const DEADH = [79, 76, D_TOPM], DEADT = [G_DEAD + 0.25, N_DEAD + 0.2, HL + 0.1], TAG = ['CRUSHED', 'DROWNED', 'KILLED'];
+      for (let i = 0; i < 4; i++) { const r = colRects(i, t); if (r.w < 40) continue; const col = LCOL[i], dead = i < 3 && t > DEADT[i], win3 = i === 3 && t > O_OUT;
+        ctx.save(); ctx.globalAlpha = Math.min(1, r.w / 120); ctx.fillStyle = 'rgba(8,10,14,0.92)'; ctx.beginPath(); ctx.roundRect(r.x, 325, r.w, 80, 10); ctx.fill();
+        ctx.strokeStyle = rgba(dead ? '#FF2424' : win3 ? '#FFC34A' : col, 0.9); ctx.lineWidth = 2; ctx.stroke();
+        ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.font = '19px Anton'; ctx.letterSpacing = '1px'; ctx.fillStyle = col; ctx.beginPath(); ctx.arc(r.x + 14, 344, 4.5, 0, 6.283); ctx.fill();
+        ctx.fillText(i === 3 && t > O_POSS ? 'POSSESSED' : LL_NAMES[i], r.x + 24, 345, r.w - 32);
+        const val = dead ? DEADH[i] + 'M' : Math.max(0, Math.floor(metres(i, t, 1) + 1e-6)) + 'M'; ctx.font = '32px Anton'; ctx.fillStyle = dead ? '#FF5A5A' : '#FFFFFF'; ctx.fillText(val, r.x + 12, 381);
+        const vw = ctx.measureText(val).width;
+        if (dead) { const k = sat((t - DEADT[i]) / 0.4); ctx.strokeStyle = '#FF2424'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(r.x + 10, 383); ctx.lineTo(r.x + 10 + (vw + 6) * eout(k), 377); ctx.stroke(); }
+        const tag = dead ? '— ' + TAG[i] : win3 ? '— RELENTLESS' : ''; if (tag) { ctx.font = '17px Anton'; ctx.fillStyle = dead ? '#FF2424' : '#FFC34A'; ctx.fillText(tag, r.x + 18 + vw, 383, r.w - vw - 26); }
+        ctx.restore(); } }
+    const mo = sine(ramp(t, T_HEAD, T_HEAD + 0.45)), y = 220;
     ctx.save(); ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; ctx.letterSpacing = '1px';
     const line = (parts, a, sz) => { if (a <= 0.01) return; ctx.save(); ctx.globalAlpha = a; ctx.font = `${Math.round(sz * 1.12)}px Anton`; ctx.translate(W / 2, y);
       const ws = parts.map((p) => ctx.measureText(p[0]).width), tot = ws.reduce((s2, w) => s2 + w, 0), sc = Math.min(1, 1000 / tot); ctx.scale(sc, sc); let x = -tot / 2; ctx.textAlign = 'left';
@@ -642,7 +675,7 @@ const SC = {
     for (const th of THUNDER) { smp(th, 'crack', 0, th < 4 ? 0.8 : 0.55, { dur: 1.3 }); smp(th + 0.15, 'rock_rumble', 0, 0.5, { dur: 2.2 }); }
     add(0, 'subbam', 0, 1.0); add(3.0, 'subbam', 0, 1.0);
     // head stones: whistle in, bass BAM 90 -> 26 Hz, crack and grunt
-    ROCKS.forEach(([l, th]) => { const gg = l === 2 ? 1 : 0.7; smp(th - DROP, 'whistle_fall', PAN[l], 0.55 * gg, { dur: DROP }); add(th, 'headbam', PAN[l], gg); smp(th, 'rock_crash', PAN[l], 0.55, { dur: 1.0 }); smp(th + 0.05, 'strain', PAN[2], 0.5, { dur: 0.7 }); });
+    ROCKS.forEach(([l, th]) => { const gg = l === 2 ? 1 : 0.7; smp(th - DROP, 'whistle_fall', PAN[l], 0.55 * gg, { dur: DROP }); add(th, 'headbam', PAN[l], gg); smp(th, 'rock_crash', PAN[l], 0.55, { dur: 1.0 }); });
     // the fall, the splash, underwater heartbeat only
     add(D_FALL, 'wind', 0, 1.4, { dur: D_SPLASH - D_FALL }); add(D_FALL, 'whoomp', 0, 0.7);
     for (let k = 0; k < 10; k++) add(D_SPLASH + 0.05 + 0.09 * k, 'drip', 0, 1.4);
@@ -657,11 +690,13 @@ const SC = {
     DEBRIS.forEach((L, i) => L.forEach(([th]) => smp(th - 0.6, 'whistle_fall', PAN[i], 0.1, { dur: 0.6 })));
     smp(N_LAUGH, 'laugh_bros', PAN[1], 0.5, { dur: 1.0 }); smp(N_FALL + 0.05, 'scream_a', PAN[1], 0.4, { dur: 0.9 }); smp(G_SLIP, 'scream_e', PAN[0], 0.25, { dur: 0.5 });
     smp(G_PUNCH + 0.3, 'rock_rumble', PAN[0], 0.9, { dur: 2 }); smp(G_SLIDE, 'rock_crash', PAN[0], 0.6, { dur: 1.4 });
-    for (let s = 1; s < O_TOP; s += 1.9) if (!muted(s)) smp(s, s > 12 ? 'strain' : 'panting', PAN[3], 0.16 + 0.1 * ramp(s, 15, 30), { dur: 1.2 });
+    smp(HITS[2] + 0.05, 'strain', PAN[2], 0.45, { dur: 0.7 }); smp(O_SLAM + 0.1, 'strain', PAN[3], 0.45, { dur: 0.7 }); smp(O_RUSH + 0.2, 'wheeze', PAN[3], 0.4, { dur: 0.8 }); // three effort breaths in total
     smp(O_SNAP, 'scream_a', PAN[3], 0.3, { dur: 0.6 }); smp(O_RUSH, 'scream_e', PAN[3], 0.4, { dur: 1.0 }); add(O_RUSH, 'riser', 0, 0.5, { dur: 1.2 });
     add(O_OUT, 'subbam', 0, 1.0); smp(O_OUT, 'victory_hit', 0, 0.5, { dur: 2 }); 
     add(31, 'hum', 0, 0.5, { dur: SC.DUR - 31.2 });
     add(T_HEAD, 'subbam', 0, 0.9); add(T_HEAD, 'bam', 0, 0.6);
-    return ev.filter((e) => !(muted(e.t) && ['kick', 'arp', 'bass'].includes(e.k)));
+    const MUS = ['kick', 'arp', 'bass'], bams = ev.filter((e) => e.k === 'headbam' || e.k === 'subbam').map((e) => e.t);
+    for (const e of ev) { if (MUS.includes(e.k)) { e.g *= 0.42; if (bams.some((b) => e.t >= b && e.t < b + 0.14)) e.g *= 0.5; } if (e.k === 'headbam') e.g *= 0.9; } // music bus -16 dB, ducked 6 dB under each BAM
+    return ev.filter((e) => !(muted(e.t) && MUS.includes(e.k)));
   },
 };
