@@ -192,3 +192,5 @@
 2026-12-12T02:42:51Z ede3 4-lanes sunrise scene built, render running; observations: none logged (task-observer skill not in listing — ran skill-load.sh only)
 2026-12-12T04:31:02Z ede3 rendered (36s, PASS) and sent; observations: none logged; user corrections this session (DISC must die from last stone, losers die, columns collapse, render only on user's command) recorded as project rules in CLAUDE.md, not skill observations
 2026-12-12T04:49:34Z ede3 directive pass (HUD/hook/zooms/water/rig/audio) rendered PASS and sent; observations: none logged; directive conflict (DISC rebirth vs pinned death rule) resolved by keeping the user's pinned rule — project rule, not a skill observation
+2026-12-12 05:20 loaded task-observer — 0 open observations
+2026-12-12T05:25:01Z ede3 42s directive: none logged; user directive overrode DISC-death rule (CLAUDE.md updated, not an observation — explicit user instruction)
