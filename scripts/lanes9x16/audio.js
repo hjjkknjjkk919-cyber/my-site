@@ -201,6 +201,20 @@
         noise(e.t, 0.025, 0.5 * e.g, 0.0005, 0.018, 'highpass', 2000, 0.8, d);
         noise(e.t, 0.4, 0.32 * e.g, 0.002, 0.34, 'lowpass', 380, 0.7, d);
       },
+      kick(e) { // synth kick: 85 Hz -> 30 Hz sub sweep with a short click
+        const d = out(e.pan || 0, 0.04);
+        osc('sine', e.t, 85, 30, 0.22, 0.42, 0.95 * e.g, 0.002, 0.38, d);
+        noise(e.t, 0.02, 0.22 * e.g, 0.0005, 0.015, 'highpass', 2500, 0.7, d);
+      },
+      arp(e) { // dark-synth pluck: detuned saws through a closing low-pass
+        const d = out(e.pan || 0, 0.3), lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 6;
+        lp.frequency.setValueAtTime(2600, e.t); lp.frequency.exponentialRampToValueAtTime(380, e.t + 0.16); lp.connect(d);
+        for (const dt of [-0.006, 0.006]) osc('sawtooth', e.t, e.f * (1 + dt), 0, 0, 0.26, 0.11 * e.g, 0.003, 0.2, lp);
+      },
+      bass(e) { // pulsing saw bass under the arpeggio
+        const d = out(0, 0.05), lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 220; lp.Q.value = 2; lp.connect(d);
+        osc('sawtooth', e.t, e.f, 0, 0, e.dur + 0.05, 0.3 * e.g, 0.01, e.dur, lp); osc('sine', e.t, e.f / 2, 0, 0, e.dur + 0.05, 0.35 * e.g, 0.01, e.dur, d);
+      },
       wind(e) { // howling wind: two resonant noise bands that rise and fall
         const d = out(e.pan || 0, 0.3);
         for (const [f0, f1, q, a] of [[320, 620, 6, 0.16], [700, 420, 4, 0.1], [180, 260, 2, 0.12]]) noise(e.t, e.dur, a * e.g, e.dur * 0.25, e.dur * 0.3, 'bandpass', f0, q, d, f1);

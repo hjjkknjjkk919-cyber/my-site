@@ -4,9 +4,10 @@
 // Shorts safe area: title from y 200, lanes 330..1534; the right edge (like/comment buttons) only holds background
 const LANE_Y0 = 330, LANE_H = 392, LANE_GAP = 14, LANE_X0 = 24, LANE_W = 1032;
 const LAY = SC.LAYOUT || null; // optional custom layout: {x, y, w, h, gap, r, hud: true, outer: true}
-const LANE_RECT = [0, 1, 2].map((i) => (LAY ? { x: LAY.x, y: LAY.y + i * (LAY.h + LAY.gap), w: LAY.w, h: LAY.h, r: LAY.r }
+const NL = SC.NLANES || 3, LI = Array.from({ length: NL }, (_, k) => k);
+const LANE_RECT = LI.map((i) => (LAY ? { x: LAY.x, y: LAY.y + i * (LAY.h + LAY.gap), w: LAY.w, h: LAY.h, r: LAY.r }
   : { x: LANE_X0, y: LANE_Y0 + i * (LANE_H + LANE_GAP), w: LANE_W, h: LANE_H, r: 14 }));
-const DUR = SC.DUR, NF = Math.round(DUR * FPS), END_T = SC.END_T, FS_TR = 0.45;
+const DUR = SC.DUR, NF = Math.round(DUR * FPS), END_T = SC.END_T, FS_TR = SC.FS_TR || 0.45;
 
 // lane rectangle at time t: static, or animated by the scene (SC.RECTS) for lane elimination: {x, y, w, h, r, a (opacity), ah (content anchor height)}
 const rectAt = (i, t) => (SC.RECTS ? SC.RECTS(i, t) : Object.assign({ a: 1, ah: LANE_RECT[i].h }, LANE_RECT[i]));
@@ -19,8 +20,8 @@ function fsAt(i, t) {
   for (const [c, a, b] of SC.FS_WIN) if (c === i) f = Math.max(f, sine(ramp(t, a, a + FS_TR)) * (1 - sine(ramp(t, b, b + FS_TR))));
   return f;
 }
-function camAt(i, t) {
-  const f = fsAt(i, t), a = SC.cam(i, t), b = f > 0 ? SC.fcam(i, t) : a;
+function camAt(i, t, tr = t) {
+  const f = fsAt(i, tr), a = SC.cam(i, t), b = f > 0 ? SC.fcam(i, t) : a;
   return { z: Math.exp(lerp(Math.log(a[0]), Math.log(b[0]), f)), fx: lerp(a[1], b[1], f), fy: lerp(a[2], b[2], f), ar: lerp(a[3], b[3], f), fs: f };
 }
 // world point -> screen point for a lane camera (after drawLane filled cam.v / ox / oy)
@@ -52,6 +53,21 @@ function drawLaneHud(i, t, v, fs) {
   if (a <= 0.01) return;
   let col = toRgb(L.color);
   if (p.fail) col = mixc(col, RED, p.fail);
+  if (LAY && LAY.col) { // narrow column HUD: name, big value under it, bar under that
+    const cx = v.x + 14 * sc, cy = v.y + lerp(26, 236, fs);
+    ctx.save(); ctx.globalAlpha = a;
+    ctx.fillStyle = rgba(col, 1); ctx.beginPath(); ctx.arc(cx + 4, cy, 4 * sc, 0, 6.283); ctx.fill();
+    ltxt(L.name, cx + 14 * sc, cy, 18 * sc, rgba(mixc(col, '#FFFFFF', 0.35), 1), 1.5);
+    const fl = p.flash || 0; glow(col, 6 + 16 * fl, 0.5 + 0.4 * fl);
+    const vw = ltxt(p.label, cx, cy + 34 * sc, 38 * sc, rgba(mixc(mixc('#FFFFFF', col, 0.1 + 0.5 * fl), RED, 0.7 * (p.fail || 0)), 1)); noGlow();
+    if (p.fail) { ctx.strokeStyle = rgba(RED, p.fail); ctx.lineWidth = 4 * sc; ctx.lineCap = 'round'; glow(RED, 8, 0.9);
+      ctx.beginPath(); ctx.moveTo(cx - 4, cy + 38 * sc); ctx.lineTo(cx - 4 + (vw + 8) * eout(p.fail), cy + 30 * sc); ctx.stroke(); noGlow();
+      if (p.tag) { glow(RED, 8, 0.8); ltxt(p.tag, cx + vw + 10 * sc, cy + 36 * sc, 20 * sc, rgba(RED, p.fail), 1.5); noGlow(); } }
+    const by = cy + 62 * sc, bx1 = v.x + v.w - 14 * sc, bw = (bx1 - cx) * clamp(p.frac, 0, 1);
+    ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.beginPath(); ctx.roundRect(cx, by, bx1 - cx, 6 * sc, 3 * sc); ctx.fill();
+    glow(col, 10 + 14 * fl, 0.9); ctx.fillStyle = rgba(mixc(col, '#FFFFFF', 0.4 * fl), 1); ctx.beginPath(); ctx.roundRect(cx, by, Math.max(6, bw), 6 * sc, 3 * sc); ctx.fill(); noGlow();
+    ctx.restore(); return;
+  }
   const cu = LAY && LAY.hud, x0 = v.x + (cu ? 24 : 26) * sc, y0 = v.y + (cu ? lerp(38, 236, fs) : lerp(34, 236, fs));
   ctx.save(); ctx.globalAlpha = a;
   glow(col, 10, 0.7); const nw = ltxt(L.name, x0, y0, 25 * sc, rgba(col, 1), 3); noGlow();
@@ -96,7 +112,7 @@ function impactFx(i, tr) { // directional damped shake, zoom punch, horizon tilt
 }
 function drawLane(i, tr) {
   const t = SC.TWARP ? SC.TWARP(i, tr) : tr, fx = impactFx(i, tr);
-  const cam = camAt(i, t), v = viewOf(i, cam.fs, tr), amp = SC.shake(i, t) * (1 + 0.4 * cam.fs);
+  const cam = camAt(i, t, tr), v = viewOf(i, cam.fs, tr), amp = SC.shake(i, t) * (1 + 0.4 * cam.fs);
   if (v.h < 3 || v.a < 0.01) return;
   cam.z *= fx.zoom;
   cam.v = v; cam.ay = v.y + v.h / 2 + (cam.ar - 0.5) * v.ah; cam.ox = amp * noise(t * 31 + i * 7) + fx.ox; cam.oy = amp * noise(t * 29 + i * 3 + 50) + fx.oy;
@@ -146,9 +162,9 @@ function drawFrame(t) {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; noGlow();
   ctx.fillStyle = '#000000'; ctx.fillRect(0, 0, W, H);
-  const fs = [0, 1, 2].map((i) => fsAt(i, t)), top = fs.indexOf(Math.max(...fs));
+  const fs = LI.map((i) => fsAt(i, t)), top = fs.indexOf(Math.max(...fs));
   drawTitle(t, 1 - fs[top]);
-  for (const i of [0, 1, 2].filter((k) => k !== top).concat([top])) if (i === top || fs[top] < 0.999) drawLane(i, t);
+  for (const i of LI.filter((k) => k !== top).concat([top])) if (i === top || fs[top] < 0.999) drawLane(i, t);
   if (SC.drawTop) SC.drawTop(t);
   if (SC.NOEND) { /* no end card */ }
   for (const [a0, a1, s, cy, fsz] of (SC.CAPTIONS || [])) { // clean spaced-out caption at the emotional beat (optional y, multi-line with \n)
