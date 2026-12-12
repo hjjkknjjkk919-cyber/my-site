@@ -190,3 +190,4 @@
 2026-12-12T02:10:55Z ede render: none logged (user correction: style -> example columns; incident: elbow 141.7 fixed before delivery, rig check now PASS)
 2026-12-12 02:41 loaded task-observer — 0 open observations
 2026-12-12T02:42:51Z ede3 4-lanes sunrise scene built, render running; observations: none logged (task-observer skill not in listing — ran skill-load.sh only)
+2026-12-12T04:31:02Z ede3 rendered (36s, PASS) and sent; observations: none logged; user corrections this session (DISC must die from last stone, losers die, columns collapse, render only on user's command) recorded as project rules in CLAUDE.md, not skill observations
