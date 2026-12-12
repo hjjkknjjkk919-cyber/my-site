@@ -23,6 +23,8 @@ import { SCENES as HYPER_TL } from "./compositions/Hyper/engine";
 import { REMAKE_FRAMES, Remake90s } from "./compositions/Remake90s/Remake90s";
 import { NUANS2_FRAMES, NuansEp2 } from "./compositions/NuansEp2/NuansEp2";
 import { AVITO_DEFAULT_FRAMES, AvitoWardrobe, calcAvitoMetadata } from "./compositions/AvitoWardrobe/AvitoWardrobe";
+import { ChannelAvatarES, ChannelBannerES } from "./compositions/Fuertes/Brand";
+import { FuertesHook, HOOK_FRAMES } from "./compositions/Fuertes/Hook";
 import { Choice3D, Pov3D, Station3D } from "./train/Pov3D";
 
 // Серия 1 «Улыбка»: длина = сумма сцен (~2:20)
@@ -59,6 +61,9 @@ export const Root = () => (
     <Composition id="AvitoWardrobe" component={AvitoWardrobe} width={1080} height={1920} fps={30} durationInFrames={AVITO_DEFAULT_FRAMES} defaultProps={{ durs: [] as number[] }} calculateMetadata={calcAvitoMetadata} />
     <Composition id="Pelmeni43" component={Pelmeni43} width={1080} height={1920} fps={30} durationInFrames={PEL_FRAMES} />
     <Composition id="DontOpen1" component={DontOpen1} width={1080} height={1920} fps={30} durationInFrames={DO1_FRAMES} />
+    <Still id="ChannelAvatarES" component={ChannelAvatarES} width={800} height={800} />
+    <Still id="ChannelBannerES" component={ChannelBannerES} width={2560} height={1440} />
+    <Composition id="FuertesHook" component={FuertesHook} width={1920} height={1080} fps={30} durationInFrames={HOOK_FRAMES} />
     <Composition id="Ep1" component={Ep1} width={1080} height={1920} fps={30} durationInFrames={EP1_FRAMES} />
   </>
 );
