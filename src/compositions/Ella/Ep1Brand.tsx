@@ -49,11 +49,36 @@ export const EllaEp1Thumb: React.FC = () => {
             <clipPath id="leftHalf"><path d="M0,0 L830,0 L760,300 L820,520 L730,900 L0,900 Z" /></clipPath>
             <clipPath id="rightHalf"><path d="M830,0 L1600,0 L1600,900 L730,900 L820,520 L760,300 Z" /></clipPath>
           </defs>
-          {/* lado de él: frío */}
+          {/* lado de él: fiesta, ríe con otros; ella no le importa */}
           <g clipPath="url(#rightHalf)">
-            <rect width={w} height={h} fill="url(#coldSide)" />
-            <ellipse cx="1260" cy="660" rx="260" ry="200" fill={C.coldRim} opacity="0.22" filter="url(#soft)" />
-            <g filter="url(#grey)"><ManBust t={T} x={1250} y={450} s={1.0} smile={0} look={[-2, 9]} rim="rimCold" /></g>
+            <rect width={w} height={h} fill="#1A1230" />
+            <ellipse cx="1300" cy="200" rx="520" ry="320" fill="#B0408A" opacity="0.35" filter="url(#soft)" />
+            <ellipse cx="900" cy="700" rx="420" ry="260" fill="#2FA4C8" opacity="0.22" filter="url(#soft)" />
+            {/* bokeh de luces de fiesta */}
+            {Array.from({ length: 26 }, (_, i) => (
+              <circle key={i} cx={760 + ((i * 137) % 840)} cy={40 + ((i * 89) % 520)} r={10 + (i % 5) * 8} fill={["#FF6FB5", "#6FD8FF", C.gold, "#B78CFF"][i % 4]} opacity={0.3} filter="url(#soft6)" />
+            ))}
+            {/* guirnalda de luces */}
+            {Array.from({ length: 16 }, (_, i) => {
+              const x = 780 + i * 56, y = 40 + Math.sin((i / 15) * Math.PI) * 70;
+              return <circle key={"g" + i} cx={x} cy={y} r="7" fill={[C.gold, "#FF6FB5", "#6FD8FF"][i % 3]} filter="url(#goldGlow)" />;
+            })}
+            {/* gente alrededor (siluetas sin contorno, luz de color en el borde) */}
+            {[[900, 300, 0.95, "#FF6FB5"], [1540, 280, 1.0, "#6FD8FF"], [1010, 420, 0.8, "#B78CFF"], [1470, 430, 0.8, C.gold]].map(([px, py, ps, col]: any, i) => (
+              <g key={"p" + i} transform={`translate(${px} ${py}) scale(${ps})`}>
+                <path d="M-150,420 C-150,250 -90,170 0,170 C90,170 150,250 150,420 Z" fill="#2A2040" />
+                <path d="M-26,110 L-30,180 L30,180 L26,110 Z" fill="#2A2040" />
+                <ellipse cx="0" cy="60" rx="70" ry="84" fill="#2A2040" />
+                <path d="M-60,-6 C-30,-34 30,-34 60,-6 C40,-20 -40,-20 -60,-6 Z" fill="#1A1428" />
+                <path d="M60,0 C86,30 88,96 60,130 C80,90 80,40 60,0 Z" fill={col} opacity="0.7" />
+                <path d="M120,220 C140,260 148,320 150,420 L136,420 C134,330 128,270 110,230 Z" fill={col} opacity="0.45" />
+              </g>
+            ))}
+            <ManBust t={T} x={1230} y={430} s={1.0} laugh={1} rim="rimWarm" />
+            {/* confeti */}
+            {Array.from({ length: 34 }, (_, i) => (
+              <rect key={"c" + i} x={780 + ((i * 211) % 820)} y={((i * 97) % 700)} width="12" height="6" rx="2" fill={["#FF6FB5", "#6FD8FF", C.gold, C.cream][i % 4]} opacity="0.75" transform={`rotate(${(i * 47) % 180} ${780 + ((i * 211) % 820)} ${(i * 97) % 700})`} />
+            ))}
           </g>
           {/* lado de ella: cálido, brilla */}
           <g clipPath="url(#leftHalf)">
@@ -78,7 +103,7 @@ export const EllaEp1Thumb: React.FC = () => {
             <div key={i} style={{ ...glass, marginBottom: 12, padding: "12px 18px", fontSize: 26, background: "rgba(201,130,142,0.25)", border: "1px solid rgba(243,179,76,0.35)", transform: `rotate(${-2 + i * 1.5}deg)` }}>{m}</div>
           ))}
         </div>
-        <div style={{ ...glass, position: "absolute", left: 1350, top: 300, padding: "10px 30px", fontSize: 92, fontFamily: SERIF, color: C.cream, background: "rgba(42,51,80,0.75)", transform: "rotate(5deg)", boxShadow: "0 0 40px rgba(201,214,255,0.25)" }}>ok</div>
+        <div style={{ ...glass, position: "absolute", left: 1170, top: 250, padding: "12px 26px", fontSize: 64, fontFamily: SERIF, color: C.cream, background: "rgba(40,30,70,0.8)", transform: "rotate(5deg)", boxShadow: "0 0 40px rgba(255,111,181,0.35)", whiteSpace: "nowrap" }}><span style={{ display: "block", fontFamily: SANS, fontSize: 18, letterSpacing: ".1em", opacity: 0.6 }}>ÉL · 23:40</span>jajaja ok 🤣</div>
         {/* titular */}
         <div style={{ position: "absolute", left: 50, top: 712, fontFamily: SERIF, color: C.cream, fontSize: 112, lineHeight: 1, letterSpacing: "-0.02em", whiteSpace: "nowrap" }}>
           ¿Te elige o te <span style={{ color: C.gold, fontStyle: "italic", textShadow: `0 0 34px ${C.gold}aa` }}>confunde?</span>

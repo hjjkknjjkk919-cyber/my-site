@@ -821,7 +821,7 @@ export function Grain({ t }) {
 
 
 /* ═════════ ANDRÉS: busto frontal masculino, mismo lenguaje (sin contornos, rim, ojos en clipPath) ═════════ */
-export function ManBust({ t, x = 0, y = 0, s = 1, rim = "rimWarm", smile = 0.6, look = [0, 0] }) {
+export function ManBust({ t, x = 0, y = 0, s = 1, rim = "rimWarm", smile = 0.6, look = [0, 0], laugh = 0 }) {
   const br = Math.sin(t * 1.5);
   const b = blinkAt(t, 4.1, 1.1);
   const eyes = [[-40, -6, 34, 13], [40, -6, 34, 13]];
@@ -837,7 +837,7 @@ export function ManBust({ t, x = 0, y = 0, s = 1, rim = "rimWarm", smile = 0.6, 
           <path d="M-200,320 C-186,370 -182,420 -186,460 L-170,460 C-168,420 -172,370 -200,320 Z" fill="#232840" />
           {/* cuello → cabeza */}
           <path d="M-36,130 L-40,226 L40,226 L36,130 Z" fill={C.skinSh} />
-          <g transform={`rotate(${Math.sin(t * 0.6) * 1.5} 0 200)`}>
+          <g transform={`rotate(${Math.sin(t * 0.6) * 1.5 - laugh * 5} 0 200)`}>
             <ellipse cx="-104" cy="0" rx="16" ry="26" fill={C.skinSh} />
             <ellipse cx="104" cy="0" rx="16" ry="26" fill={C.skinSh} />
             <path d="M0,-150 C-70,-150 -106,-100 -106,-20 C-106,60 -70,140 0,148 C70,140 106,60 106,-20 C106,-100 70,-150 0,-150 Z" fill={C.skin} />
@@ -845,7 +845,10 @@ export function ManBust({ t, x = 0, y = 0, s = 1, rim = "rimWarm", smile = 0.6, 
             {/* pelo corto */}
             <path d="M-108,-30 C-118,-120 -60,-178 4,-176 C76,-174 120,-120 108,-30 C96,-80 70,-110 20,-112 C-30,-114 -84,-96 -108,-30 Z" fill="#1E171C" />
             <path d="M-40,-150 C0,-166 50,-160 80,-136 C40,-150 0,-150 -40,-150 Z" fill="#3A2C33" />
-            {eyes.map(([ex, ey, w, h], i) => (
+            {laugh > 0.5 && eyes.map(([ex, ey, w, h], i) => (
+              <path key={"l" + i} d={`M${ex - w / 2 - 2},${ey + 4} C${ex - w / 4},${ey - h * 1.1} ${ex + w / 4},${ey - h * 1.1} ${ex + w / 2 + 2},${ey + 4} C${ex + w / 4},${ey - h * 0.45} ${ex - w / 4},${ey - h * 0.45} ${ex - w / 2 - 2},${ey + 4} Z`} fill="#2A1C24" />
+            ))}
+            {laugh <= 0.5 && eyes.map(([ex, ey, w, h], i) => (
               <g key={i}>
                 <clipPath id={`manEye${i}`}><path d={almond(ex, ey, w, h)} /></clipPath>
                 <path d={almond(ex, ey, w, h)} fill="#EADFD8" />
@@ -860,7 +863,15 @@ export function ManBust({ t, x = 0, y = 0, s = 1, rim = "rimWarm", smile = 0.6, 
             <path d="M-62,-36 C-50,-46 -28,-46 -18,-40 C-32,-38 -48,-36 -62,-30 Z" fill="#1E171C" />
             <path d="M62,-36 C50,-46 28,-46 18,-40 C32,-38 48,-36 62,-30 Z" fill="#1E171C" />
             <path d="M-6,6 C-10,30 -14,44 -4,50 C4,52 12,50 14,44 C4,44 0,36 4,20 Z" fill={C.skinSh} />
-            <path d={`M-30,84 C-14,${84 + 14 * smile} 14,${84 + 14 * smile} 30,84 C14,${90 + 8 * smile} -14,${90 + 8 * smile} -30,84 Z`} fill="#7E4450" />
+            {laugh > 0.5 ? (
+              <g>
+                <path d="M-38,76 C-14,72 14,72 38,76 C34,124 -34,124 -38,76 Z" fill="#4A2232" />
+                <path d="M-32,78 C-12,75 12,75 32,78 L30,88 C10,86 -10,86 -30,88 Z" fill={C.cream} />
+                <ellipse cx="0" cy="106" rx="18" ry="9" fill="#B65E66" />
+              </g>
+            ) : (
+              <path d={`M-30,84 C-14,${84 + 14 * smile} 14,${84 + 14 * smile} 30,84 C14,${90 + 8 * smile} -14,${90 + 8 * smile} -30,84 Z`} fill="#7E4450" />
+            )}
             <path d="M-70,90 C-60,130 -30,146 0,148 C30,146 60,130 70,90 C50,118 26,130 0,132 C-26,130 -50,118 -70,90 Z" fill="#3A2C33" opacity="0.35" />
           </g>
         </g>
