@@ -46,7 +46,7 @@ const Hand = ({ x, y, dir }: any) => (
     <ellipse cx="2" cy="4" rx="12" ry="8" fill={C.skinSh} opacity="0.35" />
   </g>
 );
-const Arm = ({ sh, el, wr, dir }: any) => (
+const Arm = ({ sh, el, wr, dir, noHand }: any) => (
   <g style={{ transformOrigin: `${sh[0]}px ${sh[1]}px` }}>
     <path d={capsule(sh[0], sh[1], el[0], el[1], 31, 27)} fill={C.knit} />
     <path d={capsule(sh[0] - dir * 12, sh[1] + 10, el[0] - dir * 10, el[1], 9, 8)} fill={C.knitSh} opacity="0.6" />
@@ -55,7 +55,7 @@ const Arm = ({ sh, el, wr, dir }: any) => (
       <path d={capsule(el[0], el[1] + 12, wr[0], wr[1] + 10, 12, 8)} fill={C.knitSh} opacity="0.75" />
       <path d={capsule(el[0], el[1] - 10, wr[0], wr[1] - 9, 6, 5)} fill={C.knitHi} opacity="0.6" />
       <path d={capsule(wr[0] - dir * 14, wr[1], wr[0] - dir * 2, wr[1], 23, 22)} fill={C.knitSh} />
-      <g style={{ transformOrigin: `${wr[0]}px ${wr[1]}px` }}><Hand x={wr[0] + dir * 6} y={wr[1]} dir={dir} /></g>
+      {!noHand && <g style={{ transformOrigin: `${wr[0]}px ${wr[1]}px` }}><Hand x={wr[0] + dir * 6} y={wr[1]} dir={dir} /></g>}
     </g>
   </g>
 );
@@ -69,6 +69,22 @@ const Sofa = () => (
     <rect x="-40" y="576" width="880" height="12" rx="6" fill="#5A3648" opacity="0.8" />
     <path d="M590,470 C620,420 720,430 740,488 C752,548 700,588 640,588 C590,582 566,532 590,470 Z" fill="#7E4A5C" />
     <path d="M610,470 C640,440 700,446 716,480 C690,462 650,460 610,470 Z" fill={C.rose} opacity="0.5" />
+    {/* repisa con libros y su foto */}
+    <g transform="translate(0 50)">
+    <rect x="40" y="150" width="380" height="14" rx="5" fill="#24161F" />
+    {[[60, 34, 78, "#5C6A86"], [96, 26, 70, C.terra], [124, 30, 84, "#7E4A5C"], [156, 22, 64, "#3E4A66"], [180, 28, 74, C.gold]].map(([x, wd, ht, col]: any, i) => (
+      <g key={i}><rect x={x} y={150 - ht} width={wd} height={ht} rx="3" fill={col} opacity="0.85" /><rect x={x + 4} y={150 - ht + 10} width={wd - 8} height="4" fill={C.cream} opacity="0.25" /></g>
+    ))}
+    <rect x="212" y="90" width="26" height="60" rx="3" fill="#4A3A52" transform="rotate(14 225 150)" />
+    <g transform="translate(300 98) rotate(4)">
+      <rect x="-50" y="-58" width="100" height="112" rx="6" fill="#2A1A22" />
+      <rect x="-42" y="-50" width="84" height="96" rx="3" fill="#2E3550" />
+      <clipPath id="photoClip"><rect x="-42" y="-50" width="84" height="96" rx="3" /></clipPath>
+      <g clipPath="url(#photoClip)"><ManBust t={T} x={0} y={-6} s={0.26} smile={0.9} look={[0, 0]} rim="rimWarm" /></g>
+      <rect x="-42" y="-50" width="84" height="40" fill={C.cream} opacity="0.06" />
+    </g>
+    <ellipse cx="380" cy="126" rx="22" ry="26" fill="#2E4A3A" /><rect x="368" y="130" width="24" height="20" rx="4" fill={C.terra} />
+    </g>
     {/* manta doblada */}
     <path d="M40,560 C120,530 220,540 260,575 L250,600 C200,580 120,575 40,590 Z" fill="#5C6A86" opacity="0.8" />
   </g>
@@ -80,7 +96,8 @@ const SofaGirl = ({ t }: any) => (
     <path d="M470,380 C490,420 498,500 504,596 L486,596 C484,500 478,430 470,380 Z" fill={C.knitSh} opacity="0.7" />
     <path d="M330,600 C340,520 360,460 400,440 C380,500 370,560 372,600 Z" fill={C.knitSh} opacity="0.6" />
     {/* cabeza apoyada en las rodillas (inclinada hacia él) */}
-    <g transform="translate(410 300) rotate(-7) scale(0.66)"><HeadCloseup t={t} tear={1} mood="hurt" look={[10, 3]} /></g>
+    <g transform="translate(406 318) rotate(-4) scale(0.52)"><HeadCloseup t={t} tear={1} mood="sad" look={[3, 12]} /></g>
+    <ellipse cx="404" cy="350" rx="70" ry="54" fill={C.coldRim} opacity="0.16" filter="url(#soft6)" />
     {/* piernas: muslos → rodillas → espinillas → pies (rodillas hacia la cámara) */}
     {[[365, -1], [452, 1]].map(([kx, d]: any, i) => (
       <g key={i}>
@@ -95,8 +112,23 @@ const SofaGirl = ({ t }: any) => (
       </g>
     ))}
     {/* brazos rodeando las espinillas: codos hacia delante, antebrazos cruzados */}
-    <Arm sh={[318, 398]} el={[296, 512]} wr={[418, 506]} dir={1} />
-    <Arm sh={[492, 398]} el={[520, 524]} wr={[396, 540]} dir={-1} />
+    <Arm sh={[318, 398]} el={[298, 506]} wr={[374, 492]} dir={1} noHand />
+    <Arm sh={[492, 398]} el={[514, 508]} wr={[436, 492]} dir={-1} noHand />
+    {/* agarre sándwich: palmas detrás → teléfono → pulgares y puntas de dedos delante */}
+    <ellipse cx="380" cy="470" rx="19" ry="24" fill={C.skinSh} />
+    <ellipse cx="430" cy="470" rx="19" ry="24" fill={C.skinSh} />
+    <g transform="rotate(-3 405 452)">
+      <rect x="372" y="398" width="66" height="116" rx="12" fill="#0E0D14" />
+      <rect x="377" y="404" width="56" height="104" rx="9" fill="#2A3350" />
+      <rect x="383" y="414" width="36" height="12" rx="6" fill={C.coldRim} opacity="0.55" />
+      <rect x="391" y="432" width="36" height="12" rx="6" fill={C.rose} opacity="0.6" />
+      <rect x="383" y="450" width="24" height="12" rx="6" fill={C.coldRim} opacity="0.55" />
+    </g>
+    <ellipse cx="405" cy="456" rx="90" ry="70" fill={C.coldRim} opacity="0.12" filter="url(#soft6)" />
+    {[0, 1, 2].map((i) => <path key={"fl" + i} d={capsule(368, 446 + i * 14, 358, 450 + i * 15, 5, 4.3)} fill={C.skin} />)}
+    {[0, 1, 2].map((i) => <path key={"fr" + i} d={capsule(442, 446 + i * 14, 452, 450 + i * 15, 5, 4.3)} fill={C.skin} />)}
+    <path d={capsule(374, 492, 392, 470, 7, 6)} fill={C.skin} />
+    <path d={capsule(436, 492, 418, 470, 7, 6)} fill={C.skin} />
   </g>
 );
 
