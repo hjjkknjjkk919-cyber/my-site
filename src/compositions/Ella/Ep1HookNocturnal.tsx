@@ -6,6 +6,7 @@ import { AbsoluteFill, Audio, continueRender, delayRender, staticFile, useCurren
 import * as Lib from "../../nocturnal/lib.jsx";
 import { WinZoom, AtlBg, RoomBg, SceneIdx, ProfileHead, Desk, PhoneHero } from "./Ep1Bg";
 import { HAS_VOICE, LINES } from "./ep1Timings";
+import { stage } from "./Ep1Shell";
 
 const N: any = Lib;
 const { C, W, H, SERIF, SANS, Defs, Parallax, Bedroom, Graphite, NightWindow, Closeup, OverShoulder, Atlas, Spheres,
@@ -245,21 +246,14 @@ export const EllaEp1HookNocturnal: React.FC<{ noAudio?: boolean }> = ({ noAudio 
   const frame = useCurrentFrame();
   const { fps, width } = useVideoConfig();
   const t = frame / fps;
-  let k = HOOK.findIndex((l, i) => t < (HOOK[i + 1] ? HOOK[i + 1].start : Infinity));
-  if (k < 0) k = HOOK.length - 1;
-  const start = k === 0 ? 0 : HOOK[k].start - 0.2;
-  const end = HOOK[k + 1] ? HOOK[k + 1].start - 0.2 : HOOK[k].end + 1.4;
-  const lt = t - start, dur = end - start;
-  const cam = { x: Math.sin(t * 0.21) * 10, y: Math.cos(t * 0.17) * 6, push: seg(lt, 0, dur) * 0.06 };
-  const fade = k === 0 ? 1 - seg(lt, dur - 0.25, dur) : Math.min(seg(lt, 0, 0.3), 1 - seg(lt, dur - 0.25, dur));
+  const bounds = HOOK.map((l, i) => ({ s: i === 0 ? 0 : l.start - 0.2, e: HOOK[i + 1] ? HOOK[i + 1].start - 0.2 : HOOK[i].end + 1.4 }));
+  const camOf = (lt: number, dur: number) => ({ x: Math.sin(t * 0.21) * 10, y: Math.cos(t * 0.17) * 6, push: seg(lt, 0, dur) * 0.06 });
   const scale = width / W;
   return (
     <AbsoluteFill style={{ background: C.ink }}>
       {HAS_VOICE && !noAudio && <Audio src={staticFile("audio/ella/ep1/voice.mp3")} endAt={Math.ceil((HOOK[HOOK.length - 1].end + 1.4) * fps)} />}
       <div style={{ position: "absolute", left: 0, top: 0, width: W, height: H, transform: `scale(${scale})`, transformOrigin: "0 0", overflow: "hidden" }}>
-        <div style={{ position: "absolute", inset: 0, opacity: k === HOOK.length - 1 ? Math.min(seg(lt, 0, 0.3), 1 - seg(lt, dur - 0.6, dur)) : fade }}>
-          <SceneIdx.Provider value={LINES.indexOf(HOOK[k])}><Beat k={k} t={t} lt={lt} dur={dur} cam={cam} /></SceneIdx.Provider>
-        </div>
+        {stage(t, bounds, (k, lt, dur) => <Beat key={k} k={k} t={t} lt={lt} dur={dur} cam={camOf(lt, dur)} />, (k) => LINES.indexOf(HOOK[k]), 0, 0.6)}
         <div style={{ position: "absolute", inset: 0, pointerEvents: "none", background: "radial-gradient(ellipse at 50% 45%, transparent 55%, rgba(5,6,10,.55) 100%)" }} />
         <Grain t={t} />
       </div>

@@ -7,6 +7,7 @@ import { Duo } from "./Ep1Shell";
 import { Butterflies } from "./Ep1Bg";
 import { WinZoom, AtlBg, RoomBg, SceneIdx } from "./Ep1Bg";
 import { HAS_VOICE, LINES } from "./ep1Timings";
+import { stage } from "./Ep1Shell";
 import { Label, Svg } from "./Ep1HookNocturnal";
 
 const N: any = Lib;
@@ -247,20 +248,13 @@ export const EllaEp1Part3: React.FC<{ noAudio?: boolean }> = ({ noAudio }) => {
   const frame = useCurrentFrame();
   const { fps, width } = useVideoConfig();
   const t = T0 + frame / fps;
-  let k = PART.findIndex((l, i) => t < (PART[i + 1] ? PART[i + 1].start - 0.2 : Infinity));
-  if (k < 0) k = PART.length - 1;
-  const start = k === 0 ? T0 : PART[k].start - 0.2;
-  const end = PART[k + 1] ? PART[k + 1].start - 0.2 : T1;
-  const lt = t - start, dur = end - start;
-  const cam = { x: Math.sin(t * 0.21) * 10, y: Math.cos(t * 0.17) * 6, push: seg(lt, 0, dur) * 0.06 };
-  const fade = Math.min(k === 0 ? 1 : seg(lt, 0, 0.3), 1 - seg(lt, dur - (k === PART.length - 1 ? 0.6 : 0.25), dur));
+  const bounds = PART.map((l, i) => ({ s: i === 0 ? T0 : l.start - 0.2, e: PART[i + 1] ? PART[i + 1].start - 0.2 : T1 }));
+  const camOf = (lt: number, dur: number) => ({ x: Math.sin(t * 0.21) * 10, y: Math.cos(t * 0.17) * 6, push: seg(lt, 0, dur) * 0.06 });
   return (
     <AbsoluteFill style={{ background: C.ink }}>
       {HAS_VOICE && !noAudio && <Audio src={staticFile("audio/ella/ep1/voice.mp3")} startFrom={Math.round(T0 * fps)} endAt={Math.round(T1 * fps)} />}
       <div style={{ position: "absolute", left: 0, top: 0, width: W, height: H, transform: `scale(${width / W})`, transformOrigin: "0 0", overflow: "hidden" }}>
-        <div style={{ position: "absolute", inset: 0, opacity: fade }}>
-          <SceneIdx.Provider value={LINES.indexOf(PART[k])}><Beat k={k} t={t} lt={lt} dur={dur} cam={cam} /></SceneIdx.Provider>
-        </div>
+        {stage(t, bounds, (k, lt, dur) => <Beat key={k} k={k} t={t} lt={lt} dur={dur} cam={camOf(lt, dur)} />, (k) => LINES.indexOf(PART[k]), 0.4, 0.6)}
         <div style={{ position: "absolute", inset: 0, pointerEvents: "none", background: "radial-gradient(ellipse at 50% 45%, transparent 55%, rgba(5,6,10,.55) 100%)" }} />
         <Grain t={t} />
       </div>

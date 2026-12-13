@@ -58,6 +58,38 @@ export const HBar = ({ x, y, w, p, color, label, value }: any) => (
 export type BeatFn = (p: { k: number; t: number; lt: number; dur: number; cam: any }) => React.ReactNode;
 
 // corta las líneas de las secciones dadas y monta los «beats» (uno por línea), con su tramo de voice.mp3
+
+// Transiciones entre beats: se superponen el beat anterior y el nuevo durante TR s.
+// Tipo por índice de línea: 0 fundido, 1 empuje lateral, 2 zoom con desenfoque, 3 destello dorado.
+const TR = 0.55;
+const ease = (x: number) => (x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2);
+export function stage(t: number, bounds: { s: number; e: number }[], render: (k: number, lt: number, dur: number) => React.ReactNode, idx: (k: number) => number, inFirst: number, outLast: number) {
+  let k = bounds.findIndex((b) => t < b.e);
+  if (k < 0) k = bounds.length - 1;
+  const b = bounds[k], lt = t - b.s, dur = b.e - b.s;
+  const p = k > 0 ? Math.min(1, Math.max(0, lt / TR)) : 1, e = ease(p);
+  const type = idx(k) % 4;
+  const base = k === 0 ? seg(lt, 0, inFirst || 0.0001) : 1;
+  const tail = k === bounds.length - 1 ? 1 - seg(lt, dur - outLast, dur) : 1;
+  let cur: React.CSSProperties = { opacity: Math.min(base, tail) }, prev: React.CSSProperties = {};
+  if (p < 1) {
+    if (type === 1) { prev = { transform: `translateX(${-e * 160}px)`, filter: `blur(${e * 6}px)` }; cur = { transform: `translateX(${(1 - e) * 160}px)`, opacity: e }; }
+    else if (type === 2) { prev = { transform: `scale(${1 + 0.12 * e})`, filter: `blur(${e * 10}px)` }; cur = { transform: `scale(${0.94 + 0.06 * e})`, opacity: e }; }
+    else { prev = {}; cur = { opacity: e }; }
+  }
+  const L = (st: React.CSSProperties, kk: number, node: React.ReactNode) => (
+    <div key={kk} style={{ position: "absolute", inset: 0, transformOrigin: "50% 50%", ...st }}><SceneIdx.Provider value={idx(kk)}>{node}</SceneIdx.Provider></div>
+  );
+  const pb = k > 0 ? bounds[k - 1] : null;
+  return (
+    <>
+      {p < 1 && pb && L(prev, k - 1, render(k - 1, t - pb.s, pb.e - pb.s))}
+      {L(cur, k, render(k, lt, dur))}
+      {p < 1 && type === 3 && <div style={{ position: "absolute", inset: 0, pointerEvents: "none", mixBlendMode: "screen", opacity: Math.sin(Math.PI * p) * 0.55, background: "radial-gradient(ellipse at 70% 35%, rgba(243,179,76,.9), rgba(217,123,102,.35) 40%, transparent 70%)" }} />}
+    </>
+  );
+}
+
 export function makePart(re: RegExp, Beat: BeatFn, tailPad = 1.2) {
   const PART = LINES.filter((l) => re.test(l.section));
   const T0 = PART[0].start - 0.4, T1 = PART[PART.length - 1].end + tailPad;
@@ -65,18 +97,13 @@ export function makePart(re: RegExp, Beat: BeatFn, tailPad = 1.2) {
     const frame = useCurrentFrame();
     const { fps, width } = useVideoConfig();
     const t = T0 + frame / fps;
-    let k = PART.findIndex((l, i) => t < (PART[i + 1] ? PART[i + 1].start - 0.2 : Infinity));
-    if (k < 0) k = PART.length - 1;
-    const start = k === 0 ? T0 : PART[k].start - 0.2;
-    const end = PART[k + 1] ? PART[k + 1].start - 0.2 : T1;
-    const lt = t - start, dur = end - start;
-    const cam = { x: Math.sin(t * 0.21) * 10, y: Math.cos(t * 0.17) * 6, push: seg(lt, 0, dur) * 0.06 };
-    const fade = Math.min(k === 0 ? 1 : seg(lt, 0, 0.3), 1 - seg(lt, dur - (k === PART.length - 1 ? 0.6 : 0.25), dur));
+    const bounds = PART.map((l, i) => ({ s: i === 0 ? T0 : l.start - 0.2, e: PART[i + 1] ? PART[i + 1].start - 0.2 : T1 }));
+    const camOf = (lt: number, dur: number) => ({ x: Math.sin(t * 0.21) * 10, y: Math.cos(t * 0.17) * 6, push: seg(lt, 0, dur) * 0.06 });
     return (
       <AbsoluteFill style={{ background: C.ink }}>
         {HAS_VOICE && !noAudio && <Audio src={staticFile("audio/ella/ep1/voice.mp3")} startFrom={Math.round(T0 * fps)} endAt={Math.round(T1 * fps)} />}
         <div style={{ position: "absolute", left: 0, top: 0, width: W, height: H, transform: `scale(${width / W})`, transformOrigin: "0 0", overflow: "hidden" }}>
-          <div style={{ position: "absolute", inset: 0, opacity: fade }}><SceneIdx.Provider value={LINES.indexOf(PART[k])}>{Beat({ k, t, lt, dur, cam })}</SceneIdx.Provider></div>
+          {stage(t, bounds, (k, lt, dur) => Beat({ k, t, lt, dur, cam: camOf(lt, dur) }), (k) => LINES.indexOf(PART[k]), 0.4, 0.6)}
           <div style={{ position: "absolute", inset: 0, pointerEvents: "none", background: "radial-gradient(ellipse at 50% 45%, transparent 55%, rgba(5,6,10,.55) 100%)" }} />
           <Grain t={t} />
         </div>
