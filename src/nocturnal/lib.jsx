@@ -219,12 +219,13 @@ export function HeadCloseup({ t, look = [-6, 6], fear = 0, tear = 0, mood = "sad
   return (
     <g>
       {/* pelo trasero + moño */}
-      <path d="M-150,-40 C-165,-150 -60,-205 35,-195 C140,-185 182,-95 166,10 C156,85 124,126 92,136 L104,40 C112,-40 62,-112 -8,-116 C-80,-119 -130,-92 -150,-40 Z" fill={C.hair} />
+      <path d="M-150,-40 C-165,-150 -60,-205 35,-195 C140,-185 178,-112 162,-34 C154,-4 134,8 114,0 C116,-50 66,-112 -8,-116 C-80,-119 -130,-92 -150,-40 Z" fill={C.hair} />
       <g transform={`rotate(${sway * 0.4} 95 -150)`}>
         <ellipse cx="96" cy="-188" rx="66" ry="58" fill={C.hair} />
         <path d="M60,-215 C90,-250 140,-232 150,-196 C130,-220 96,-226 60,-215 Z" fill={C.hairHi} />
-        <path d={strand(140, -170, 196, -128, 176, -160, 5)} fill={C.hair} />
-        <path d={strand(118, -236, 150, -272, 140, -258, 4)} fill={C.hair} />
+        {/* mechón corto que se escapa del moño + coletero rosa en la base */}
+        <path d="M150,-176 C170,-160 176,-134 164,-112 C160,-130 152,-148 138,-160 Z" fill={C.hair} />
+        <path d="M86,-236 C110,-244 138,-232 150,-210 C130,-222 108,-226 86,-236 Z" fill={C.hairHi} opacity="0.7" />
       </g>
       {/* cuello */}
       <path d="M-46,110 C-40,150 -44,200 -58,240 L66,250 C52,210 46,160 52,112 Z" fill={C.skinSh} />
@@ -263,9 +264,17 @@ export function HeadCloseup({ t, look = [-6, 6], fear = 0, tear = 0, mood = "sad
       {/* flequillo, línea del pelo y mechones sueltos con vaivén */}
       <path d="M-150,-40 C-150,-120 -80,-160 0,-155 C60,-150 100,-118 112,-70 C80,-110 30,-124 -20,-112 C-60,-104 -100,-82 -150,-40 Z" fill={C.hair} />
       <path d="M-60,-128 C-20,-140 30,-136 70,-112 C30,-124 -10,-124 -60,-128 Z" fill={C.hairHi} opacity="0.8" />
-      <g transform={`rotate(${sway} -138 -60)`}><path d={strand(-138, -60, -160, 70, -168, 0, 6)} fill={C.hair} /></g>
-      <g transform={`rotate(${-sway * 0.8} -40 -112)`}><path d={strand(-40, -112, -70, -10, -78, -70, 4)} fill={C.hair} /></g>
-      <g transform={`rotate(${sway * 0.6} 96 -40)`}><path d={strand(96, -40, 122, 110, 128, 30, 5)} fill={C.hair} /></g>
+      {/* chica: dos mechones tipo cortina desde la raya, con raíz bajo la línea del pelo */}
+      <g transform={`rotate(${-sway * 0.4} -40 -140)`}>
+        <path d="M-34,-152 C-92,-146 -138,-112 -152,-62 C-136,-86 -112,-98 -86,-102 C-100,-92 -112,-80 -118,-64 C-96,-92 -62,-112 -34,-124 Z" fill={C.hair} />
+        <path d="M-60,-136 C-96,-124 -120,-104 -134,-80 C-116,-100 -94,-112 -64,-124 Z" fill={C.hairHi} opacity="0.6" />
+      </g>
+      <g transform={`rotate(${sway * 0.4} -20 -140)`}>
+        <path d="M-30,-152 C32,-152 96,-122 112,-62 C92,-92 52,-106 12,-108 C42,-98 62,-84 74,-62 C42,-94 2,-112 -30,-120 Z" fill={C.hair} />
+      </g>
+      {/* mechones laterales que enmarcan la cara */}
+      <g transform={`rotate(${sway} -146 -50)`}><path d={strand(-146, -50, -158, 76, -170, 10, 11)} fill={C.hair} /></g>
+      <g transform={`rotate(${sway * 0.6} 110 -60)`}><path d={strand(110, -60, 118, 18, 124, -24, 6)} fill={C.hair} /></g>
     </g>
   );
 }
