@@ -96,7 +96,9 @@ const SofaGirl = ({ t }: any) => (
     <path d="M470,380 C490,420 498,500 504,596 L486,596 C484,500 478,430 470,380 Z" fill={C.knitSh} opacity="0.7" />
     <path d="M330,600 C340,520 360,460 400,440 C380,500 370,560 372,600 Z" fill={C.knitSh} opacity="0.6" />
     {/* cabeza apoyada en las rodillas (inclinada hacia él) */}
-    <g transform="translate(405 322) rotate(-3) scale(0.42)"><HeadCloseup t={t} tear={1} mood="sad" look={[3, 12]} /></g>
+    <path d="M376,352 C380,390 384,404 404,410 C424,404 430,388 432,352 Z" fill={C.skinSh} />
+    <path d="M378,372 C392,386 418,386 430,372 L430,392 C416,404 392,404 378,392 Z" fill={C.skinDk} opacity="0.35" />
+    <g transform="translate(398 340) rotate(-13) scale(0.4)"><HeadCloseup t={t} tear={1} mood="sad" look={[4, 13]} /></g>
     <ellipse cx="398" cy="338" rx="56" ry="46" fill={C.coldRim} opacity="0.2" filter="url(#soft6)" />
     {/* piernas: muslos → rodillas → espinillas → pies (rodillas hacia la cámara) */}
     {[[365, -1], [452, 1]].map(([kx, d]: any, i) => (
