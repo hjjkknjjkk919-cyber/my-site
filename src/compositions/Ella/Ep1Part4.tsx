@@ -3,6 +3,7 @@ import React from "react";
 import { AbsoluteFill, Audio, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 // @ts-ignore: biblioteca JSX compartida con el prototipo
 import * as Lib from "../../nocturnal/lib.jsx";
+import { WinZoom, AtlBg, RoomBg, Rooftop, SceneIdx } from "./Ep1Bg";
 import { HAS_VOICE, LINES } from "./ep1Timings";
 import { Label, Svg, arc, ring } from "./Ep1HookNocturnal";
 
@@ -17,14 +18,14 @@ export const EP1_PART4_FRAMES = Math.ceil((T1 - T0) * 30);
 
 const Room = ({ t, cam, children, warm }: any) => (
   <Svg>
-    <Parallax depth={0.25} cam={cam}><Bedroom t={t} />{warm && <ellipse cx="1350" cy="160" rx="460" ry="340" fill="url(#amber)" opacity="0.5" />}</Parallax>
+    <Parallax depth={0.25} cam={cam}><RoomBg t={t} />{warm && <ellipse cx="1350" cy="160" rx="460" ry="340" fill="url(#amber)" opacity="0.5" />}</Parallax>
     <Parallax depth={0.6} cam={cam}>{children}</Parallax>
     <Parallax depth={1.3} cam={cam}><Plant x={-60} y={930} s={1.4} t={t} /><Dust t={t} n={10} op={0.25} seed={9} /></Parallax>
   </Svg>
 );
 const Atl = ({ t, lt, cam, children }: any) => (
   <Svg>
-    <Parallax depth={0.2} cam={cam}><Graphite t={t} lt={lt} /></Parallax>
+    <Parallax depth={0.2} cam={cam}><AtlBg t={t} lt={lt} /></Parallax>
     <Parallax depth={0.6} cam={cam}>{children}</Parallax>
     <Parallax depth={1.3} cam={cam}><Dust t={t} n={18} op={0.28} seed={5} /></Parallax>
   </Svg>
@@ -113,7 +114,7 @@ function Beat({ k, t, lt, dur, cam }: { k: number; t: number; lt: number; dur: n
     case 4: // te baja la alarma
       return (
         <>
-          <Room t={t} cam={cam} warm><Closeup t={t} glow={0.1} rim="rimWarm" mood="calm" mug pose={{ x: 980, y: 480, s: 1.15, tilt: 8 }} /></Room>
+          <Svg><Parallax depth={0.3} cam={cam}><Rooftop t={t} cx={1080} /></Parallax></Svg>
           <Words text="Te baja la alarma." t={lt} start={0.6} x={100} y={110} size={84} width={900} gold={[2, 3]} />
         </>
       );
@@ -121,8 +122,8 @@ function Beat({ k, t, lt, dur, cam }: { k: number; t: number; lt: number; dur: n
       return (
         <>
           <Svg>
-            <Parallax depth={0.25} cam={cam}><NightWindow t={t} /></Parallax>
-            <Parallax depth={0.6} cam={cam}><WindowSilhouette t={t} pulse={0.5} /><Dust t={t} n={30} box={[600, 200, 700, 650]} color={C.warmRim} op={0.45} seed={11} /></Parallax>
+            <Parallax depth={0.25} cam={cam}><WinZoom><NightWindow t={t} /></WinZoom></Parallax>
+            <Parallax depth={0.6} cam={cam}><WinZoom><WindowSilhouette t={t} pulse={0.5} /></WinZoom><Dust t={t} n={30} box={[600, 200, 700, 650]} color={C.warmRim} op={0.45} seed={11} /></Parallax>
           </Svg>
           <Words text="Sue Johnson, terapeuta" t={lt} start={0.3} x={104} y={90} size={26} font={SANS} color="rgba(244,239,234,0.65)" />
           <Words text="«¿Estás ahí para mí?»" t={lt} start={dur * 0.5} x={100} y={150} size={74} italic width={760} gold={[1, 2]} />
@@ -192,7 +193,7 @@ export const EllaEp1Part4: React.FC<{ noAudio?: boolean }> = ({ noAudio }) => {
       {HAS_VOICE && !noAudio && <Audio src={staticFile("audio/ella/ep1/voice.mp3")} startFrom={Math.round(T0 * fps)} endAt={Math.round(T1 * fps)} />}
       <div style={{ position: "absolute", left: 0, top: 0, width: W, height: H, transform: `scale(${width / W})`, transformOrigin: "0 0", overflow: "hidden" }}>
         <div style={{ position: "absolute", inset: 0, opacity: fade }}>
-          <Beat k={k} t={t} lt={lt} dur={dur} cam={cam} />
+          <SceneIdx.Provider value={LINES.indexOf(PART[k])}><Beat k={k} t={t} lt={lt} dur={dur} cam={cam} /></SceneIdx.Provider>
         </div>
         <div style={{ position: "absolute", inset: 0, pointerEvents: "none", background: "radial-gradient(ellipse at 50% 45%, transparent 55%, rgba(5,6,10,.55) 100%)" }} />
         <Grain t={t} />

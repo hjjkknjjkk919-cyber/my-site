@@ -3,6 +3,7 @@ import React from "react";
 import { AbsoluteFill, Audio, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 // @ts-ignore: biblioteca JSX compartida con el prototipo
 import * as Lib from "../../nocturnal/lib.jsx";
+import { WinZoom, AtlBg, RoomBg, SceneIdx } from "./Ep1Bg";
 import { HAS_VOICE, LINES } from "./ep1Timings";
 import { Label, Svg } from "./Ep1HookNocturnal";
 
@@ -17,22 +18,22 @@ export const EP1_PART3_FRAMES = Math.ceil((T1 - T0) * 30);
 
 const Room = ({ t, cam, children }: any) => (
   <Svg>
-    <Parallax depth={0.25} cam={cam}><Bedroom t={t} /></Parallax>
+    <Parallax depth={0.25} cam={cam}><RoomBg t={t} /></Parallax>
     <Parallax depth={0.6} cam={cam}>{children}</Parallax>
     <Parallax depth={1.3} cam={cam}><Plant x={-60} y={930} s={1.4} t={t} /><Dust t={t} n={10} op={0.25} seed={9} /></Parallax>
   </Svg>
 );
 const Atl = ({ t, lt, cam, children }: any) => (
   <Svg>
-    <Parallax depth={0.2} cam={cam}><Graphite t={t} lt={lt} /></Parallax>
+    <Parallax depth={0.2} cam={cam}><AtlBg t={t} lt={lt} /></Parallax>
     <Parallax depth={0.6} cam={cam}>{children}</Parallax>
     <Parallax depth={1.3} cam={cam}><Dust t={t} n={18} op={0.28} seed={5} /></Parallax>
   </Svg>
 );
 const Win = ({ t, cam, pulse = 0.4, children }: any) => (
   <Svg>
-    <Parallax depth={0.25} cam={cam}><NightWindow t={t} /></Parallax>
-    <Parallax depth={0.6} cam={cam}><WindowSilhouette t={t} pulse={pulse} /><Dust t={t} n={30} box={[600, 200, 700, 650]} color={C.warmRim} op={0.45} seed={11} />{children}</Parallax>
+    <Parallax depth={0.25} cam={cam}><WinZoom><NightWindow t={t} /></WinZoom></Parallax>
+    <Parallax depth={0.6} cam={cam}><WinZoom><WindowSilhouette t={t} pulse={pulse} /></WinZoom><Dust t={t} n={30} box={[600, 200, 700, 650]} color={C.warmRim} op={0.45} seed={11} />{children}</Parallax>
   </Svg>
 );
 const Bar = ({ x, y, w, p, color, label, value }: any) => (
@@ -256,7 +257,7 @@ export const EllaEp1Part3: React.FC<{ noAudio?: boolean }> = ({ noAudio }) => {
       {HAS_VOICE && !noAudio && <Audio src={staticFile("audio/ella/ep1/voice.mp3")} startFrom={Math.round(T0 * fps)} endAt={Math.round(T1 * fps)} />}
       <div style={{ position: "absolute", left: 0, top: 0, width: W, height: H, transform: `scale(${width / W})`, transformOrigin: "0 0", overflow: "hidden" }}>
         <div style={{ position: "absolute", inset: 0, opacity: fade }}>
-          <Beat k={k} t={t} lt={lt} dur={dur} cam={cam} />
+          <SceneIdx.Provider value={LINES.indexOf(PART[k])}><Beat k={k} t={t} lt={lt} dur={dur} cam={cam} /></SceneIdx.Provider>
         </div>
         <div style={{ position: "absolute", inset: 0, pointerEvents: "none", background: "radial-gradient(ellipse at 50% 45%, transparent 55%, rgba(5,6,10,.55) 100%)" }} />
         <Grain t={t} />

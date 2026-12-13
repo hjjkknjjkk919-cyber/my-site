@@ -4,6 +4,7 @@ import React from "react";
 import { AbsoluteFill, Audio, continueRender, delayRender, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 // @ts-ignore: biblioteca JSX compartida con el prototipo
 import * as Lib from "../../nocturnal/lib.jsx";
+import { WinZoom, AtlBg, RoomBg, SceneIdx } from "./Ep1Bg";
 import { HAS_VOICE, LINES } from "./ep1Timings";
 
 const N: any = Lib;
@@ -54,7 +55,7 @@ function Beat({ k, t, lt, dur, cam }: { k: number; t: number; lt: number; dur: n
       return (
         <>
           <Svg>
-            <Parallax depth={0.25} cam={cam}><Bedroom t={t} /></Parallax>
+            <Parallax depth={0.25} cam={cam}><RoomBg t={t} /></Parallax>
             <Parallax depth={0.6} cam={cam}><OverShoulder t={t} crackP={0} crackPulse={0} /><Dust t={t} n={24} box={[300, 100, 900, 600]} op={0.4} seed={2} /></Parallax>
             <Parallax depth={1.3} cam={cam}><Plant x={-60} y={930} s={1.4} t={t} /></Parallax>
           </Svg>
@@ -71,7 +72,7 @@ function Beat({ k, t, lt, dur, cam }: { k: number; t: number; lt: number; dur: n
       return (
         <>
           <Svg>
-            <Parallax depth={0.2} cam={cam}><Graphite t={t} lt={lt} /></Parallax>
+            <Parallax depth={0.2} cam={cam}><AtlBg t={t} lt={lt} /></Parallax>
             <Parallax depth={0.6} cam={cam}>
               <Atlas t={t} lt={lt + 3.5} />
               <g opacity={seg(lt, 0.2, 1)} transform={`rotate(${t * 6} 800 330)`}>
@@ -101,13 +102,15 @@ function Beat({ k, t, lt, dur, cam }: { k: number; t: number; lt: number; dur: n
       return (
         <>
           <Svg>
-            <Parallax depth={0.2} cam={cam}><Graphite t={t} lt={lt} /></Parallax>
+            <Parallax depth={0.2} cam={cam}><AtlBg t={t} lt={lt} /></Parallax>
             <Parallax depth={0.6} cam={cam}>
-              <Atlas t={t} lt={lt + 3.5} />
-              <circle cx="800" cy="300" r={70 + 10 * pulse} fill={C.gold} opacity={0.45 * g * pulse} filter="url(#soft)" />
-              <circle cx="800" cy="300" r="16" fill={C.gold} opacity={g} filter="url(#goldGlow)" />
-              <rect x="816" y="299" width={320 * seg(lt, 1, 1.6)} height="1.5" fill={C.cream} opacity="0.35" />
-              <rect x={484 + (1 - seg(lt, 2.2, 2.8)) * 300} y="299" width={300 * seg(lt, 2.2, 2.8)} height="1.5" fill={C.cream} opacity="0.35" />
+              <g transform={`translate(800 330) scale(${1.7 + 0.15 * seg(lt, 0, dur)}) translate(-800 -300)`}>
+                <Atlas t={t} lt={lt + 3.5} />
+                <circle cx="800" cy="300" r={70 + 10 * pulse} fill={C.gold} opacity={0.45 * g * pulse} filter="url(#soft)" />
+                <circle cx="800" cy="300" r="16" fill={C.gold} opacity={g} filter="url(#goldGlow)" />
+              </g>
+              <rect x="900" y="299" width={320 * seg(lt, 1, 1.6)} height="1.5" fill={C.cream} opacity="0.35" />
+              <rect x={400 + (1 - seg(lt, 2.2, 2.8)) * 300} y="299" width={300 * seg(lt, 2.2, 2.8)} height="1.5" fill={C.cream} opacity="0.35" />
             </Parallax>
           </Svg>
           <Label x={1150} y={250} p={seg(lt, 1.2, 1.8)} kicker="AMOR NO CORRESPONDIDO" text="Sistema de recompensa" />
@@ -119,7 +122,7 @@ function Beat({ k, t, lt, dur, cam }: { k: number; t: number; lt: number; dur: n
       return (
         <>
           <Svg>
-            <Parallax depth={0.25} cam={cam}><Bedroom t={t} /><ellipse cx="1350" cy="160" rx="460" ry="340" fill="url(#amber)" opacity="0.5" /></Parallax>
+            <Parallax depth={0.25} cam={cam}><RoomBg t={t} /><ellipse cx="1350" cy="160" rx="460" ry="340" fill="url(#amber)" opacity="0.5" /></Parallax>
             <Parallax depth={0.6} cam={cam}><Closeup t={t} glow={0.2} rim="rimWarm" mood="soft" mug pose={{ x: 900, y: 500, s: 1.1, tilt: 5 }} /><Dust t={t} n={26} box={[500, 60, 800, 600]} color={C.warmRim} op={0.5} seed={7} /></Parallax>
             <Parallax depth={1.3} cam={cam}><Cup x={1320} y={700} /></Parallax>
           </Svg>
@@ -133,7 +136,7 @@ function Beat({ k, t, lt, dur, cam }: { k: number; t: number; lt: number; dur: n
       return (
         <>
           <Svg>
-            <Parallax depth={0.2} cam={cam}><Graphite t={t} lt={lt} /></Parallax>
+            <Parallax depth={0.2} cam={cam}><AtlBg t={t} lt={lt} /></Parallax>
             <Parallax depth={0.6} cam={cam}>
               <path d={ring(1060, 450, 250, 214)} fillRule="evenodd" fill={C.indigo} opacity="0.55" />
               {p > 0.001 && <path d={arc(1060, 450, 214, 250, -Math.PI / 2, -Math.PI / 2 + p * Math.PI * 2)} fill={C.gold} filter="url(#goldGlow)" opacity={0.75 + 0.25 * pulse} />}
@@ -156,7 +159,7 @@ function Beat({ k, t, lt, dur, cam }: { k: number; t: number; lt: number; dur: n
       return (
         <>
           <Svg>
-            <Parallax depth={0.2} cam={cam}><Graphite t={t} lt={lt} /></Parallax>
+            <Parallax depth={0.2} cam={cam}><AtlBg t={t} lt={lt} /></Parallax>
             <Parallax depth={0.6} cam={cam}>
               {items.map((s, i) => <g key={i} opacity={seg(lt, 0.4 + i * 0.25, 1 + i * 0.25)}><Spheres t={t} items={[s]} /></g>)}
               <circle cx={1120 + Math.sin(t * 0.7 + 4 * 1.7) * 10} cy={470 + Math.cos(t * 0.6 + 4) * 12} r="56" fill={C.gold} opacity={0.5 * glow * pulse} filter="url(#soft)" />
@@ -173,7 +176,7 @@ function Beat({ k, t, lt, dur, cam }: { k: number; t: number; lt: number; dur: n
       return (
         <>
           <Svg>
-            <Parallax depth={0.25} cam={cam}><Bedroom t={t} /></Parallax>
+            <Parallax depth={0.25} cam={cam}><RoomBg t={t} /></Parallax>
             <Parallax depth={0.6} cam={cam}><Closeup t={t} glow={0.9} mood="sad" pose={{ x: 760, y: 520, s: 1.35 }} /><Dust t={t} n={24} box={[300, 100, 900, 600]} op={0.4} seed={3} /></Parallax>
             <Parallax depth={1.3} cam={cam}><Plant x={-60} y={930} s={1.4} t={t} /></Parallax>
           </Svg>
@@ -187,7 +190,7 @@ function Beat({ k, t, lt, dur, cam }: { k: number; t: number; lt: number; dur: n
       return (
         <>
           <Svg>
-            <Parallax depth={0.2} cam={cam}><Graphite t={t} lt={lt} /></Parallax>
+            <Parallax depth={0.2} cam={cam}><AtlBg t={t} lt={lt} /></Parallax>
             <Parallax depth={0.6} cam={cam}>
               <Spheres t={t} items={[[420, 300, 40], [1180, 260, 30], [1240, 620, 46], [380, 640, 24]]} />
               <text x="800" y="680" textAnchor="middle" fontFamily={SERIF} fontSize="620" fill={C.cream} opacity={0.92 * seg(lt, 0, 0.8)}>4</text>
@@ -206,8 +209,8 @@ function Beat({ k, t, lt, dur, cam }: { k: number; t: number; lt: number; dur: n
       return (
         <>
           <Svg>
-            <Parallax depth={0.25} cam={cam}><NightWindow t={t} /></Parallax>
-            <Parallax depth={0.6} cam={cam}><WindowSilhouette t={t} pulse={0.4} /><Dust t={t} n={30} box={[600, 200, 700, 650]} color={C.warmRim} op={0.45} seed={11} /></Parallax>
+            <Parallax depth={0.25} cam={cam}><WinZoom><NightWindow t={t} /></WinZoom></Parallax>
+            <Parallax depth={0.6} cam={cam}><WinZoom><WindowSilhouette t={t} pulse={0.4} /></WinZoom><Dust t={t} n={30} box={[600, 200, 700, 650]} color={C.warmRim} op={0.45} seed={11} /></Parallax>
           </Svg>
           <Card t={lt} start={0.4} x={110} y={140} from="Comentario" text="15 años casada y aquí estoy, viendo esto igual" w={430} reply />
           <div style={{ position: "absolute", left: 130, top: 300, fontFamily: SANS, fontSize: 20, color: C.gold, opacity: seg(lt, 1.6, 2.1) }}>♥ 2,4 mil</div>
@@ -219,9 +222,8 @@ function Beat({ k, t, lt, dur, cam }: { k: number; t: number; lt: number; dur: n
       return (
         <>
           <Svg>
-            <Parallax depth={0.25} cam={cam}><Bedroom t={t} /></Parallax>
-            <Parallax depth={0.6} cam={cam}><OverShoulder t={t} crackP={seg(lt, 2.4, 3.6)} crackPulse={pulse} /></Parallax>
-            <Parallax depth={1.3} cam={cam}><Plant x={-60} y={930} s={1.4} t={t} /></Parallax>
+            <Parallax depth={0.25} cam={cam}><AtlBg t={t} lt={lt} /></Parallax>
+            <Parallax depth={1.3} cam={cam}><Dust t={t} n={18} op={0.3} seed={5} /></Parallax>
           </Svg>
           <Card t={lt} start={0.3} x={1260} y={120} from="Vale · escribiendo…" text={"• • •"} w={200} reply />
           <Words text="¿Qué hizo Vale esa noche?" t={lt} start={0.8} x={90} y={90} size={72} width={680} gold={[2, 3]} />
@@ -249,7 +251,7 @@ export const EllaEp1HookNocturnal: React.FC<{ noAudio?: boolean }> = ({ noAudio 
       {HAS_VOICE && !noAudio && <Audio src={staticFile("audio/ella/ep1/voice.mp3")} endAt={Math.ceil((HOOK[HOOK.length - 1].end + 1.4) * fps)} />}
       <div style={{ position: "absolute", left: 0, top: 0, width: W, height: H, transform: `scale(${scale})`, transformOrigin: "0 0", overflow: "hidden" }}>
         <div style={{ position: "absolute", inset: 0, opacity: k === HOOK.length - 1 ? Math.min(seg(lt, 0, 0.3), 1 - seg(lt, dur - 0.6, dur)) : fade }}>
-          <Beat k={k} t={t} lt={lt} dur={dur} cam={cam} />
+          <SceneIdx.Provider value={LINES.indexOf(HOOK[k])}><Beat k={k} t={t} lt={lt} dur={dur} cam={cam} /></SceneIdx.Provider>
         </div>
         <div style={{ position: "absolute", inset: 0, pointerEvents: "none", background: "radial-gradient(ellipse at 50% 45%, transparent 55%, rgba(5,6,10,.55) 100%)" }} />
         <Grain t={t} />

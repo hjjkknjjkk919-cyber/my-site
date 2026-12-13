@@ -3,6 +3,7 @@ import React from "react";
 // @ts-ignore: biblioteca JSX compartida con el prototipo
 import * as Lib from "../../nocturnal/lib.jsx";
 import { Label, Svg, arc, ring } from "./Ep1HookNocturnal";
+import { Rooftop } from "./Ep1Bg";
 import { Atl, BeatFn, BigNum, Chip, HBar, Kicker, Room, Win, makePart } from "./Ep1Shell";
 
 const N: any = Lib;
@@ -59,7 +60,7 @@ const beats5: BeatFn = ({ k, t, lt, dur, cam }) => {
         <Words text="Drigotas y Rusbult · 1999" t={lt} start={2.4} x={114} y={170} size={24} font={SANS} color="rgba(244,239,234,0.65)" width={600} /></>);
     }
     case 6:
-      return (<><Atl t={t} lt={lt} cam={cam}><Atlas t={t} lt={lt + 6} /></Atl>
+      return (<><Svg><Parallax depth={0.3} cam={cam}><Rooftop t={t} cx={800} /></Parallax></Svg>
         <Label x={150} y={360} p={seg(lt, 1, 1.5)} kicker="SE SENTÍAN ASÍ" text="Más contentas" w={300} />
         <Label x={1150} y={360} p={seg(lt, 3, 3.5)} kicker="Y ADEMÁS" text="Más probable seguir juntos" w={300} /></>);
     case 7: {
@@ -193,10 +194,10 @@ const beats7: BeatFn = ({ k, t, lt, dur, cam }) => {
       const active = k - 7;
       const BG = [
         <Room key="w" t={t} cam={cam} warm><Closeup t={t} glow={0.1} rim="rimWarm" mood="neutral" look={[-6, 2]} pose={{ x: 1180, y: 560, s: 0.95, tilt: -2 }} /></Room>,
-        <Room key="a" t={t} cam={cam}><Closeup t={t} glow={0.9} mood="thinking" look={[-8, 6]} pose={{ x: 1150, y: 520, s: 1.1, tilt: 5 }} /></Room>,
+        <Atl key="a" t={t} lt={lt} cam={cam}><g /></Atl>,
         <Room key="b" t={t} cam={cam} warm><Closeup t={t} glow={0.1} rim="rimWarm" mood="soft" pose={{ x: 1180, y: 520, s: 1.05 }} /></Room>,
         <Atl key="c" t={t} lt={lt} cam={cam}><g transform="translate(380 0)"><Atlas t={t} lt={lt + 4} /></g></Atl>,
-        <Room key="d" t={t} cam={cam} warm><Closeup t={t} glow={0.1} rim="rimWarm" mood="calm" mug pose={{ x: 1180, y: 500, s: 1.1, tilt: 6 }} /></Room>,
+        <Svg key="d"><Parallax depth={0.3} cam={cam}><Rooftop t={t} cx={1120} /></Parallax></Svg>,
       ];
       return (<>{BG[k - 6]}
         <div style={{ ...glass, position: "absolute", left: 100, top: 120, width: 640, padding: "24px 28px", fontFamily: SANS, opacity: k === 6 ? seg(lt, 0.2, 0.7) : 1 }}>
