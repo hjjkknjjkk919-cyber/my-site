@@ -29,7 +29,7 @@ Los datos son estudios reales (fuentes al final).
 **ES:** En los comentarios de videos como este, la palabra que más se repite es «paz». Con el hombre correcto no te pasas la noche descifrando un «ok».
 
 [Plano abierto: ella en la cama con el celular; las capas de papel del cuarto se mueven lento.]
-**ES:** Por eso hoy no te voy a decir «déjalo». Te voy a dar cinco cosas que pasan cuando un hombre de verdad es para ti, para que puedas comparar sin adivinar.
+**ES:** Hoy te doy cinco cosas que pasan cuando un hombre de verdad es para ti, para que compares sin adivinar.
 
 **ES:** La cuarta casi nadie la nota, y es la que más dice.
 
@@ -57,25 +57,25 @@ Los datos son estudios reales (fuentes al final).
 [Un «1» grande en coral; medidor de «convencer» en cero.]
 **ES:** Uno. No tienes que convencerlo de que le importas.
 
-**ES:** Con el hombre correcto no hay campaña. No subes historias con indirectas a ver si las ve. No cuentas cuántos minutos tardó en contestar.
+**ES:** Con el hombre correcto no subes historias con indirectas a ver si las ve, ni cuentas cuántos minutos tardó en contestar.
 
 [«Laboratorio del amor» de papel: departamento con cámaras, 130 parejas.]
 **ES:** El psicólogo John Gottman siguió durante seis años a ciento treinta parejas de recién casados. Se fijó en algo muy chico: qué pasa cuando uno le hace un comentario al otro, tipo «mira ese pájaro».
 
 [Dos barras: 86 % y 33 %.]
-**ES:** Las parejas que seguían juntas respondían a esos pequeños llamados el 86 por ciento de las veces. Las que se divorciaron, el 33.
+**ES:** ¿Cuántas veces crees que respondían las parejas que seguían juntas? ¿Siempre? El 86 por ciento. Las que se divorciaron, el 33.
 
 [Él: «¿Cómo te fue en la entrevista?»; calendario: «jueves».]
 **ES:** Él te pregunta cómo te fue en la entrevista porque se acordaba de que era el jueves. Nadie se lo recordó.
 
 [Ella cuenta una buena noticia; dos respuestas: «¡¿en serio?! cuéntame todo» contra «qué bien» + él habla de lo suyo.]
-**ES:** Hay otro estudio que me encanta, de Shelly Gable, de 2004. Ella miró qué hacen las parejas cuando el otro cuenta algo bueno.
+**ES:** Shelly Gable, en 2004, miró qué hacen las parejas cuando el otro cuenta algo bueno.
 
 **ES:** Las parejas en las que el otro se alegraba de verdad, con preguntas y ganas, estaban más contentas con la relación. Y les iba mejor con el tiempo.
 
 **ES:** Haz la prueba la próxima vez que te pase algo bueno. ¿Te pregunta cómo fue, o te dice «qué bien» y te cuenta lo suyo?
 
-**ES:** Parece poca cosa. Haz la cuenta de cuánta energía se te va hoy en sostener algo que debería sostenerse solo.
+**ES:** Parece poca cosa. Haz la cuenta de cuánta energía se te va hoy en sostener algo que debería sostenerse solo. Y ojo, que te conteste no alcanza. En la dos vas a ver por qué contestar a veces es peor que no contestar.
 
 ## [4:00] SEÑAL 2
 [Lun / Mié / Vie: «nunca me había sentido así» → nada → un meme.]
@@ -95,7 +95,7 @@ Los datos son estudios reales (fuentes al final).
 **ES:** Si creciste en una casa donde había que adivinar el humor de alguien, esa calma te va a parecer falta de química.
 
 [Puente colgante de Vancouver que se mece; una chica con una encuesta y un papelito con su número.]
-**ES:** En 1974, dos psicólogos hicieron un experimento en un puente colgante de Vancouver, de esos que se mueven con el viento. Una chica les pedía a los hombres que llenaran una encuesta y al final les daba su número.
+**ES:** En 1974, Donald Dutton y Arthur Aron hicieron un experimento en un puente colgante de Vancouver, de esos que se mueven con el viento. Una chica les pedía a los hombres que llenaran una encuesta y al final les daba su número.
 
 [Dos barras: «puente que se mueve: casi la mitad» · «puente firme: 1 de cada 8».]
 **ES:** De los que cruzaron el puente que se movía, casi la mitad la llamó después. De los que cruzaron un puente firme, uno de cada ocho.
@@ -105,7 +105,7 @@ Los datos son estudios reales (fuentes al final).
 **ES:** Leí a una mujer que contaba justo eso: conoció a un hombre tranquilo, no reconoció lo que sentía y lo dejó ir. Seis meses después entendió qué era.
 
 [Caja de comentarios: una sola letra parpadea.]
-**ES:** Si hasta aquí ya pensaste en alguien, escribe su inicial en los comentarios. Solo la inicial. Nadie va a saber quién es.
+**ES:** Si hasta aquí ya pensaste en alguien, escribe su inicial en los comentarios. Solo la inicial. Nadie va a saber quién es. Y guárdala, porque en la tres vas a ver si esa persona te tiene en sus planes.
 
 ## [6:00] SEÑAL 3
 [Dos calendarios: «martes → sábado» contra «sábado 22:00 ¿qué haces?».]
@@ -116,9 +116,9 @@ Los datos son estudios reales (fuentes al final).
 **ES:** Una invitación de último minuto la tiene cualquiera. El problema es cuando todas son así.
 
 [Cerebro de papel, manos tomadas; la zona del miedo se apaga.]
-**ES:** Hay un estudio que me gusta mucho. En 2006, James Coan puso a mujeres casadas en un escáner y les avisó que podían recibir una pequeña descarga. Si su esposo les tomaba la mano, la zona del miedo se calmaba. Y se calmaba más cuanto mejor era el matrimonio.
+**ES:** En 2006, James Coan puso a mujeres casadas en un escáner y les avisó que podían recibir una pequeña descarga. Si su esposo les tomaba la mano, la zona del miedo se calmaba. Y se calmaba más cuanto mejor era el matrimonio.
 
-**ES:** Eso es lo que hace alguien que cuenta contigo. Te baja la alarma.
+**ES:** Con Andrés, Vale revisaba el celular cada diez minutos.
 
 [Celular sobre la mesa a las 7:02 de la mañana; un carro con el capó abierto.]
 **ES:** La terapeuta Sue Johnson dice que en casi toda pelea de pareja, por debajo, se pregunta lo mismo: «¿estás ahí para mí?».
@@ -140,10 +140,10 @@ Los datos son estudios reales (fuentes al final).
 **ES:** Un día te miras y estás cuidando una casa que no es tuya, con un hombre que todavía no habla de anillo, y ya no te acuerdas de qué te gustaba.
 
 [Círculos de papel «yo» y «él»: en una buena pareja, el «yo» crece.]
-**ES:** Arthur Aron, un psicólogo de Nueva York, lo estudia hace décadas. Él lo llama autoexpansión: en una buena relación tu mundo se agranda. Aprendes cosas, conoces gente, te animas a lo que antes no hacías.
+**ES:** Arthur Aron, el mismo del puente, lleva décadas estudiando esto. Él lo llama autoexpansión: en una buena relación tu mundo se agranda. Conoces gente nueva y te animas a lo que antes no hacías.
 
 [Bloque de mármol; una figura de ella va apareciendo con grietas doradas.]
-**ES:** Hay un nombre bonito para esto: el efecto Miguel Ángel. Lo estudiaron Stephen Drigotas y Caryl Rusbult en mil novecientos noventa y nueve. Así como el escultor sacaba la figura de la piedra, una buena pareja te ayuda a parecerte a la persona que tú quieres ser.
+**ES:** Stephen Drigotas y Caryl Rusbult, en mil novecientos noventa y nueve, le pusieron nombre: el efecto Miguel Ángel. Así como el escultor sacaba la figura de la piedra, una buena pareja te ayuda a parecerte a la persona que tú quieres ser.
 
 **ES:** En sus estudios, las personas que sentían eso con su pareja estaban más contentas, y era más probable que siguieran juntas.
 
@@ -153,7 +153,7 @@ Los datos son estudios reales (fuentes al final).
 **ES:** Esta señal cuesta verla porque no hace ruido. Vas desapareciendo de a poquito y nadie grita.
 
 [Dos preguntas en tarjetas de vidrio.]
-**ES:** Te dejo una prueba de dos preguntas. ¿Hay algo que dejaste de hacer desde que estás con él? ¿Y te lo pidió, o lo dejaste tú para no tener problemas?
+**ES:** Te dejo una prueba de dos preguntas. ¿Hay algo que dejaste de hacer desde que estás con él? ¿Y te lo pidió, o lo dejaste tú para no tener problemas? Vale dejó la salsa por su cuenta. Al final te cuento si volvió.
 
 ## [8:50] SEÑAL 5
 [Camino con escalones: su mamá → ahorro → Navidad. Al lado, una figura congelada: «situationship».]
@@ -184,9 +184,9 @@ Los datos son estudios reales (fuentes al final).
 **ES:** En el año dos mil tres, Naomi Eisenberger demostró que el rechazo social activa zonas del cerebro que también se encienden con el dolor físico. Así que si te duele como un golpe, es porque para tu cerebro se parece bastante.
 
 [Caja de paracetamol de papel; calendario de tres semanas.]
-**ES:** Hay un dato casi gracioso. En 2010, un equipo de la Universidad de Kentucky le dio paracetamol a un grupo durante tres semanas, y a otro un placebo. Los del paracetamol contaron menos dolor por los rechazos de todos los días.
+**ES:** En 2010, Nathan DeWall, de la Universidad de Kentucky, le dio paracetamol a un grupo durante tres semanas, y a otro un placebo. Los del paracetamol contaron menos dolor por los rechazos de todos los días.
 
-**ES:** Ojo, no te estoy recetando nada. Te lo cuento porque demuestra que ese dolor es real. Y que también se pasa.
+**ES:** Ojo, no te estoy recetando nada. Te lo cuento porque demuestra que ese dolor es real.
 
 **ES:** Duele, y no hay una explicación bonita. A veces no te quiere y ya. No te faltó nada.
 
@@ -200,7 +200,7 @@ Los datos son estudios reales (fuentes al final).
 
 **ES:** Dos. La próxima vez que te pase algo bueno, cuéntaselo y fíjate en qué hace con eso.
 
-**ES:** Tres. Recupera una cosa de antes. La clase, la amiga, el domingo. Una sola.
+**ES:** Tres. Recupera una cosa de antes. La clase o la amiga. Una sola.
 
 **ES:** Cuatro. Si llevan más de un año, haz la pregunta que vienes posponiendo. Un día tranquilo, en persona. A las once de la noche por chat, no.
 

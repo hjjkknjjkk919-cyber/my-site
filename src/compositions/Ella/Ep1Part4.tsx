@@ -4,7 +4,7 @@ import { AbsoluteFill, Audio, staticFile, useCurrentFrame, useVideoConfig } from
 // @ts-ignore: biblioteca JSX compartida con el prototipo
 import * as Lib from "../../nocturnal/lib.jsx";
 import { Duo } from "./Ep1Shell";
-import { WinZoom, AtlBg, RoomBg, Rooftop, SceneIdx, ProfileHead } from "./Ep1Bg";
+import { WinZoom, AtlBg, RoomBg, Rooftop, SceneIdx, ProfileHead, PhoneHero, Desk } from "./Ep1Bg";
 import { HAS_VOICE, LINES } from "./ep1Timings";
 import { Label, Svg, arc, ring } from "./Ep1HookNocturnal";
 
@@ -112,11 +112,12 @@ function Beat({ k, t, lt, dur, cam }: { k: number; t: number; lt: number; dur: n
         </>
       );
     }
-    case 4: // te baja la alarma
+    case 4: // Vale revisa el celular cada diez minutos
       return (
         <>
-          <Svg><Parallax depth={0.3} cam={cam}><Rooftop t={t} cx={1080} /></Parallax></Svg>
-          <Words text="Te baja la alarma." t={lt} start={0.6} x={100} y={110} size={84} width={900} gold={[2, 3]} />
+          <Svg><Parallax depth={0.2} cam={cam}><Desk t={t} /></Parallax><Parallax depth={0.6} cam={cam}><PhoneHero t={t} x={1140} y={460} rot={-6} s={0.95} msgs={{ title: "Andrés", list: [{ text: "¿Llegaste bien?", me: true, p: seg(lt, 0.4, 0.9) }, { text: "Visto 23:52", p: seg(lt, 1.6, 2.1) }] }} typing={false} /></Parallax></Svg>
+          <Words text="El celular, cada diez minutos." t={lt} start={0.6} x={100} y={110} size={84} width={900} gold={[2, 3]} />
+          <Label x={104} y={420} p={seg(lt, 1.8, 2.3)} kicker="VALE" text="23:41 · 23:52 · 00:03 · 00:14" w={520} />
         </>
       );
     case 5: // Sue Johnson: ¿estás ahí para mí?

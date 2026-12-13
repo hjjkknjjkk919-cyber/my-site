@@ -175,13 +175,13 @@ const beats7: BeatFn = ({ k, t, lt, dur, cam }) => {
           {Array.from({ length: 21 }, (_, i) => <rect key={i} x={800 + (i % 7) * 80} y={330 + Math.floor(i / 7) * 80} width="64" height="64" rx="12" fill={i < days ? C.gold : C.cream} opacity={i < days ? 0.75 : 0.08} />)}
         </Atl>
         <Words text="Paracetamol, tres semanas." t={lt} start={0.6} x={110} y={90} size={56} width={1000} />
-        <Words text="Universidad de Kentucky · 2010" t={lt} start={1.6} x={114} y={180} size={24} font={SANS} color="rgba(244,239,234,0.65)" width={700} />
+        <Words text="Nathan DeWall · Kentucky · 2010" t={lt} start={1.6} x={114} y={180} size={24} font={SANS} color="rgba(244,239,234,0.65)" width={700} />
         <Words text="Menos dolor por los rechazos de todos los días." t={lt} start={dur - 3.6} x={110} y={640} size={38} italic width={1200} gold={[1]} /></>);
     }
     case 3:
       return (<><Room t={t} cam={cam} warm><Closeup t={t} glow={0.1} rim="rimWarm" mood="soft" tear={1} pose={{ x: 600, y: 520, s: 1.1, flip: true }} /></Room>
         <Words text="Ese dolor es real." t={lt} start={2.4} x={960} y={200} size={64} width={600} gold={[2, 3]} />
-        <Words text="Y también se pasa." t={lt} start={dur - 1.8} x={964} y={320} size={40} italic width={560} /></>);
+        <Words text="El dolor es real." t={lt} start={dur - 1.8} x={964} y={320} size={40} italic width={560} /></>);
     case 4:
       return (<><Win t={t} cam={cam} pulse={0.9} />
         <Words text="A veces no te quiere y ya." t={lt} start={1.6} x={100} y={100} size={62} width={760} />

@@ -72,3 +72,5 @@
 2026-12-13 02:50:57 checkpoint (installed task-observer v3.14.0 into .claude/skills + hook fallback): observations listed: 0001-examples-before-keyword-search.md 0002-assumed-artifact-from-metric.md 0003-render-without-approval-phrase.md 0004-cloud-container-plugin-cache-lost.md — new 0004; user corrections this session (head quality, repeats, tears) are content fixes for EP1, no generalisable rule
 2026-12-13 03:17:06 title/description task: observations 0001-0004 open, none new this task
 2026-12-13 04:13:02 final render delivered: observations 0001-0004 open, none new
+2026-12-13 13:47 loaded task-observer — 1 open observations
+2026-12-13 13:47 [my-site] session-start scan: files=4 parsed=4 principles=0

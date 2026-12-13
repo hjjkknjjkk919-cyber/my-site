@@ -187,7 +187,7 @@ function Beat({ k, t, lt, dur, cam }: { k: number; t: number; lt: number; dur: n
             <Parallax depth={0.6} cam={cam}><Closeup t={t} glow={0.9} mood="sad" tear={seg(lt, 0.8, 2)} pose={{ x: 760, y: 520, s: 1.35 }} /><Dust t={t} n={24} box={[300, 100, 900, 600]} op={0.4} seed={3} /></Parallax>
             <Parallax depth={1.3} cam={cam}><Plant x={-60} y={930} s={1.4} t={t} /></Parallax>
           </Svg>
-          <Words text="No te voy a decir «déjalo»." t={lt} start={0.5} x={100} y={100} size={72} width={640} gold={[5]} />
+          <Words text="Cinco cosas para comparar sin adivinar." t={lt} start={0.5} x={100} y={100} size={72} width={640} gold={[5]} />
           <Words text="5 cosas que pasan cuando un hombre es para ti" t={lt} start={3} x={104} y={290} size={26} font={SANS} color="rgba(244,239,234,0.7)" width={560} stagger={0.05} />
         </>
       );
