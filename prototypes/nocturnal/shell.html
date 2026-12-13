@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="claude:search" content="Prototipo Nocturnal Editorial & Kintsugi: 3 escenas animadas sobre la psicología de «las fuertes» (teléfono nocturno, atlas escudo/flor, ventana con lluvia).">
+<title>Nocturnal Editorial · Las Fuertes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..600;1,9..144,300..500&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root { color-scheme: dark; --ink:#12141D; --cream:#F4EFEA; --gold:#F3B34C; }
+  html, body { margin:0; background:#0C0D13; color:var(--cream); font-family:'Inter',system-ui,sans-serif; }
+  .shell { max-width:1280px; margin:0 auto; padding:24px 16px 32px; }
+  .frame { position:relative; width:100%; aspect-ratio:16/9; overflow:hidden; border-radius:14px; background:var(--ink); }
+  .stage { position:absolute; left:0; top:0; transform-origin:0 0; overflow:hidden; }
+  .vignette { position:absolute; inset:0; pointer-events:none; background:radial-gradient(ellipse at 50% 45%, transparent 55%, rgba(5,6,10,.55) 100%); }
+  .cam { position:absolute; right:28px; bottom:22px; font:500 14px/1 'Inter',sans-serif; letter-spacing:.14em; text-transform:uppercase; color:rgba(244,239,234,.4); }
+  .controls { display:flex; gap:10px; margin-top:14px; flex-wrap:wrap; }
+  .g { background:rgba(255,255,255,0.06); backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px); border:1px solid rgba(255,255,255,0.12); color:var(--cream); border-radius:14px; cursor:pointer; font-family:inherit; }
+  .g:hover { background:rgba(255,255,255,0.1); }
+  .g:focus-visible { outline:2px solid var(--gold); outline-offset:2px; }
+  .play { width:54px; font-size:16px; }
+  .scene { flex:1; min-width:180px; text-align:left; padding:12px 14px; display:grid; grid-template-columns:auto 1fr; gap:4px 10px; align-items:center; }
+  .scene .n { font-family:'Fraunces',Georgia,serif; font-size:20px; opacity:.6; }
+  .scene .tt { font-size:14px; opacity:.85; }
+  .scene .bar { grid-column:1/-1; height:2px; background:rgba(255,255,255,.1); border-radius:2px; overflow:hidden; }
+  .scene .bar span { display:block; height:100%; background:var(--gold); }
+  .scene.on { border-color:rgba(243,179,76,.45); }
+  .scene.on .n { color:var(--gold); opacity:1; }
+  @media (prefers-reduced-motion: reduce) { * { transition:none !important; animation:none !important; } }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>/*BUNDLE*/</script>
+</body>
+</html>
