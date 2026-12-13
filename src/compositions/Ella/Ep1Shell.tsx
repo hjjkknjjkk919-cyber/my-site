@@ -69,7 +69,7 @@ export function stage(t: number, bounds: { s: number; e: number }[], render: (k:
   const b = bounds[k], lt = t - b.s, dur = b.e - b.s;
   const p = k > 0 ? Math.min(1, Math.max(0, lt / TR)) : 1, e = ease(p);
   const type = idx(k) % 4;
-  const base = k === 0 ? seg(lt, 0, inFirst || 0.0001) : 1;
+  const base = k === 0 && inFirst > 0 ? seg(lt, 0, inFirst) : 1;
   const tail = k === bounds.length - 1 ? 1 - seg(lt, dur - outLast, dur) : 1;
   let cur: React.CSSProperties = { opacity: Math.min(base, tail) }, prev: React.CSSProperties = {};
   if (p < 1) {
