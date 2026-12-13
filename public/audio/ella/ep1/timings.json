@@ -1,6 +1,6 @@
 {
  "voice": "voz3 (Chatterbox clone)",
- "total": 686.392,
+ "total": 681.4,
  "lines": [
   {
    "i": 0,
@@ -40,520 +40,520 @@
   {
    "i": 5,
    "section": "[0:00] GANCHO (hasta 1:30)",
-   "text": "Y otro dato. En 1987, Cindy Hazan y Phillip Shaver hicieron uno de los primeros estudios grandes sobre apego en adultos. Más o menos una de cada cinco personas salió con apego ansioso. Si eres de ese grupo, lo que viene te va a sonar mucho.",
+   "text": "Otro dato: en mil novecientos ochenta y siete, Cindy Hazan y Phillip Shaver hicieron uno de los primeros estudios grandes sobre apego en adultos. Más o menos una de cada cinco personas salió con apego ansioso. Si eres de ese grupo, lo que viene te va a sonar mucho.",
    "start": 43.678,
-   "end": 61.582
+   "end": 60.574
   },
   {
    "i": 6,
    "section": "[0:00] GANCHO (hasta 1:30)",
    "text": "Por eso hoy no te voy a decir «déjalo». Te voy a dar cinco cosas que pasan cuando un hombre de verdad es para ti, para que puedas comparar sin adivinar.",
-   "start": 61.932,
-   "end": 70.572
+   "start": 60.924,
+   "end": 69.564
   },
   {
    "i": 7,
    "section": "[0:00] GANCHO (hasta 1:30)",
    "text": "La cuarta casi nadie la nota, y es la que más dice.",
-   "start": 70.922,
-   "end": 74.21
+   "start": 69.914,
+   "end": 73.202
   },
   {
    "i": 8,
    "section": "[0:00] GANCHO (hasta 1:30)",
    "text": "Y si llevas quince años casada y lo estás viendo igual, bienvenida. Aquí nadie pregunta.",
-   "start": 74.56,
-   "end": 80.2
+   "start": 73.552,
+   "end": 79.192
   },
   {
    "i": 9,
    "section": "[0:00] GANCHO (hasta 1:30)",
    "text": "Al final te cuento qué hizo Vale esa noche. Te adelanto que no fue lo que hacía siempre.",
-   "start": 80.55,
-   "end": 86.43
+   "start": 79.542,
+   "end": 85.422
   },
   {
    "i": 10,
    "section": "[1:40] HISTORIA",
    "text": "Vale tiene 26 años y lleva ocho meses saliendo con Andrés. Un sábado él le contesta a las 11:40 de la noche: «perdón, se me pasó, ¿mañana?».",
-   "start": 87.33,
-   "end": 98.346
+   "start": 86.322,
+   "end": 97.338
   },
   {
    "i": 11,
    "section": "[1:40] HISTORIA",
    "text": "Vale abre el chat de sus amigas y escribe un párrafo entero explicando por qué seguro él estaba cansado. Lo borra. Escribe otro.",
-   "start": 98.696,
-   "end": 106.28
+   "start": 97.688,
+   "end": 105.272
   },
   {
    "i": 12,
    "section": "[1:40] HISTORIA",
    "text": "Andrés no es malo. Es simpático, la invita a comer, ya le presentó a dos amigos. Y aun así Vale anda con el estómago apretado, como cuando esperas un correo del trabajo que no llega.",
-   "start": 106.63,
-   "end": 117.694
+   "start": 105.622,
+   "end": 116.686
   },
   {
    "i": 13,
    "section": "[1:40] HISTORIA",
    "text": "Esa noche, antes de borrar el párrafo, le preguntó a su amiga Caro si estaba exagerando. Caro le mandó un audio de cuatro minutos. Al final te cuento qué le dijo, porque fue una sola pregunta.",
-   "start": 118.044,
-   "end": 130.332
+   "start": 117.036,
+   "end": 129.324
   },
   {
    "i": 14,
    "section": "[1:40] HISTORIA",
    "text": "Si alguna vez armaste la defensa de un hombre que ni te la pidió, esta lista es para ti.",
-   "start": 130.682,
-   "end": 135.338
+   "start": 129.674,
+   "end": 134.33
   },
   {
    "i": 15,
    "section": "[2:30] SEÑAL 1",
    "text": "Uno. No tienes que convencerlo de que le importas.",
-   "start": 136.238,
-   "end": 139.286
+   "start": 135.23,
+   "end": 138.278
   },
   {
    "i": 16,
    "section": "[2:30] SEÑAL 1",
    "text": "Con el hombre correcto no hay campaña. No subes historias con indirectas a ver si las ve. No cuentas cuántos minutos tardó en contestar.",
-   "start": 139.636,
-   "end": 146.932
+   "start": 138.628,
+   "end": 145.924
   },
   {
    "i": 17,
    "section": "[2:30] SEÑAL 1",
-   "text": "El psicólogo John Gottman siguió durante seis años a 130 parejas de recién casados. Se fijó en algo muy chico: qué pasa cuando uno le hace un comentario al otro, tipo «mira ese pájaro».",
-   "start": 147.282,
-   "end": 159.714
+   "text": "El psicólogo John Gottman siguió durante seis años a ciento treinta parejas de recién casados. Se fijó en algo muy chico: qué pasa cuando uno le hace un comentario al otro, tipo «mira ese pájaro».",
+   "start": 146.274,
+   "end": 158.442
   },
   {
    "i": 18,
    "section": "[2:30] SEÑAL 1",
    "text": "Las parejas que seguían juntas respondían a esos pequeños llamados el 86 por ciento de las veces. Las que se divorciaron, el 33.",
-   "start": 160.064,
-   "end": 168.512
+   "start": 158.792,
+   "end": 167.24
   },
   {
    "i": 19,
    "section": "[2:30] SEÑAL 1",
    "text": "Él te pregunta cómo te fue en la entrevista porque se acordaba de que era el jueves. Nadie se lo recordó.",
-   "start": 168.862,
-   "end": 175.462
+   "start": 167.59,
+   "end": 174.19
   },
   {
    "i": 20,
    "section": "[2:30] SEÑAL 1",
    "text": "Hay otro estudio que me encanta, de Shelly Gable, de 2004. Ella miró qué hacen las parejas cuando el otro cuenta algo bueno.",
-   "start": 175.812,
-   "end": 183.588
+   "start": 174.54,
+   "end": 182.316
   },
   {
    "i": 21,
    "section": "[2:30] SEÑAL 1",
    "text": "Las parejas en las que el otro se alegraba de verdad, con preguntas y ganas, estaban más contentas con la relación. Y les iba mejor con el tiempo.",
-   "start": 183.938,
-   "end": 192.818
+   "start": 182.666,
+   "end": 191.546
   },
   {
    "i": 22,
    "section": "[2:30] SEÑAL 1",
    "text": "Haz la prueba la próxima vez que te pase algo bueno. ¿Te pregunta cómo fue, o te dice «qué bien» y te cuenta lo suyo?",
-   "start": 193.168,
-   "end": 199.624
+   "start": 191.896,
+   "end": 198.352
   },
   {
    "i": 23,
    "section": "[2:30] SEÑAL 1",
    "text": "Parece poca cosa. Haz la cuenta de cuánta energía se te va hoy en sostener algo que debería sostenerse solo.",
-   "start": 199.974,
-   "end": 207.03
+   "start": 198.702,
+   "end": 205.758
   },
   {
    "i": 24,
    "section": "[4:00] SEÑAL 2",
    "text": "Dos. Con él no tienes que adivinar.",
-   "start": 207.93,
-   "end": 211.194
+   "start": 206.658,
+   "end": 209.922
   },
   {
    "i": 25,
    "section": "[4:00] SEÑAL 2",
    "text": "El lunes te dice que nunca se había sentido así. El miércoles desaparece. El viernes te manda un meme como si nada, y tú te pasas el fin de semana analizando el meme.",
-   "start": 211.544,
-   "end": 221.36
+   "start": 210.272,
+   "end": 220.088
   },
   {
    "i": 26,
    "section": "[4:00] SEÑAL 2",
    "text": "Eso se llama refuerzo intermitente. B. F. Skinner lo vio con palomas en los años cincuenta: si el premio llega a veces, la paloma picotea más que si llega siempre. Las tragamonedas funcionan igual.",
-   "start": 221.71,
-   "end": 234.094
+   "start": 220.438,
+   "end": 232.822
   },
   {
    "i": 27,
    "section": "[4:00] SEÑAL 2",
    "text": "Y hay un detalle más. Los psicólogos Amir Levine y Rachel Heller escribieron que a las personas con apego ansioso la incertidumbre les dispara todo el sistema de alarma. Y esa alarma se siente muchísimo como química.",
-   "start": 234.444,
-   "end": 246.108
+   "start": 233.172,
+   "end": 244.836
   },
   {
    "i": 28,
    "section": "[4:00] SEÑAL 2",
    "text": "Con alguien que es para ti, al principio todo es un poco aburrido. Te contesta. Llega a la hora que dijo.",
-   "start": 246.458,
-   "end": 253.634
+   "start": 245.186,
+   "end": 252.362
   },
   {
    "i": 29,
    "section": "[4:00] SEÑAL 2",
    "text": "Si creciste en una casa donde había que adivinar el humor de alguien, esa calma te va a parecer falta de química.",
-   "start": 253.984,
-   "end": 259.864
+   "start": 252.712,
+   "end": 258.592
   },
   {
    "i": 30,
    "section": "[4:00] SEÑAL 2",
    "text": "En 1974, dos psicólogos hicieron un experimento en un puente colgante de Vancouver, de esos que se mueven con el viento. Una chica les pedía a los hombres que llenaran una encuesta y al final les daba su número.",
-   "start": 260.214,
-   "end": 273.942
+   "start": 258.942,
+   "end": 272.67
   },
   {
    "i": 31,
    "section": "[4:00] SEÑAL 2",
    "text": "De los que cruzaron el puente que se movía, casi la mitad la llamó después. De los que cruzaron un puente firme, uno de cada ocho.",
-   "start": 274.292,
-   "end": 281.756
+   "start": 273.02,
+   "end": 280.484
   },
   {
    "i": 32,
    "section": "[4:00] SEÑAL 2",
    "text": "El cuerpo confundió el miedo con atracción. Con un hombre que te tiene con el estómago apretado te puede pasar lo mismo. Vale le decía a Caro que con Andrés sentía mariposas. Eran nervios.",
-   "start": 282.106,
-   "end": 294.514
+   "start": 280.834,
+   "end": 293.242
   },
   {
    "i": 33,
    "section": "[4:00] SEÑAL 2",
    "text": "Leí a una mujer que contaba justo eso: conoció a un hombre tranquilo, no reconoció lo que sentía y lo dejó ir. Seis meses después entendió qué era.",
-   "start": 294.864,
-   "end": 304.008
+   "start": 293.592,
+   "end": 302.736
   },
   {
    "i": 34,
    "section": "[4:00] SEÑAL 2",
    "text": "Si hasta aquí ya pensaste en alguien, escribe su inicial en los comentarios. Solo la inicial. Nadie va a saber quién es.",
-   "start": 304.358,
-   "end": 310.814
+   "start": 303.086,
+   "end": 309.542
   },
   {
    "i": 35,
    "section": "[6:00] SEÑAL 3",
    "text": "Tres. Decide contando contigo.",
-   "start": 311.714,
-   "end": 315.314
+   "start": 310.442,
+   "end": 314.042
   },
   {
    "i": 36,
    "section": "[6:00] SEÑAL 3",
    "text": "Se ve en cosas chicas. Te escribe el martes para el sábado, no el sábado a las diez de la noche. Si le sale un viaje de trabajo, te lo cuenta antes de comprar el pasaje.",
-   "start": 315.664,
-   "end": 324.856
+   "start": 314.392,
+   "end": 323.584
   },
   {
    "i": 37,
    "section": "[6:00] SEÑAL 3",
    "text": "Una invitación de último minuto la tiene cualquiera. El problema es cuando todas son así.",
-   "start": 325.206,
-   "end": 330.102
+   "start": 323.934,
+   "end": 328.83
   },
   {
    "i": 38,
    "section": "[6:00] SEÑAL 3",
    "text": "Hay un estudio que me gusta mucho. En 2006, James Coan puso a mujeres casadas en un escáner y les avisó que podían recibir una pequeña descarga. Si su esposo les tomaba la mano, la zona del miedo se calmaba. Y se calmaba más cuanto mejor era el matrimonio.",
-   "start": 330.452,
-   "end": 345.716
+   "start": 329.18,
+   "end": 344.444
   },
   {
    "i": 39,
    "section": "[6:00] SEÑAL 3",
    "text": "Eso es lo que hace alguien que cuenta contigo. Te baja la alarma.",
-   "start": 346.066,
-   "end": 349.762
+   "start": 344.794,
+   "end": 348.49
   },
   {
    "i": 40,
    "section": "[6:00] SEÑAL 3",
    "text": "La terapeuta Sue Johnson dice que en casi toda pelea de pareja, por debajo, se pregunta lo mismo: «¿estás ahí para mí?».",
-   "start": 350.112,
-   "end": 358.488
+   "start": 348.84,
+   "end": 357.216
   },
   {
    "i": 41,
    "section": "[6:00] SEÑAL 3",
    "text": "Piénsalo así. Se te descompone el carro un martes a las siete de la mañana. ¿A quién llamas? Y lo más importante: ¿contesta?",
-   "start": 358.838,
-   "end": 366.182
+   "start": 357.566,
+   "end": 364.91
   },
   {
    "i": 42,
    "section": "[6:00] SEÑAL 3",
    "text": "Prueba con esta pregunta: en sus planes de los próximos tres meses, ¿dónde estás tú? Si no sabes contestar, probablemente él tampoco lo pensó.",
-   "start": 366.532,
-   "end": 377.02
+   "start": 365.26,
+   "end": 375.748
   },
   {
    "i": 43,
    "section": "[7:20] SEÑAL 4 (la principal)",
    "text": "Cuatro, la que casi nadie nota. Al lado de él sigues siendo tú. Incluso un poco más.",
-   "start": 377.92,
-   "end": 383.536
+   "start": 376.648,
+   "end": 382.264
   },
   {
    "i": 44,
    "section": "[7:20] SEÑAL 4 (la principal)",
    "text": "Haz memoria. Antes de esta relación, ¿qué hacías los domingos?",
-   "start": 383.886,
-   "end": 387.918
+   "start": 382.614,
+   "end": 386.646
   },
   {
    "i": 45,
    "section": "[7:20] SEÑAL 4 (la principal)",
    "text": "Hay relaciones que te van quitando cosas sin una sola pelea. La clase de salsa se va porque a él le queda lejos. Caro se va porque «le cae pesada». Las fotos tuyas se van porque él dice «¿para qué?». Y en las cenas ya casi no opinas, porque él se pone serio.",
-   "start": 388.268,
-   "end": 400.7
+   "start": 386.996,
+   "end": 399.428
   },
   {
    "i": 46,
    "section": "[7:20] SEÑAL 4 (la principal)",
    "text": "Un día te miras y estás cuidando una casa que no es tuya, con un hombre que todavía no habla de anillo, y ya no te acuerdas de qué te gustaba.",
-   "start": 401.05,
-   "end": 409.642
+   "start": 399.778,
+   "end": 408.37
   },
   {
    "i": 47,
    "section": "[7:20] SEÑAL 4 (la principal)",
    "text": "Arthur Aron, un psicólogo de Nueva York, lo estudia hace décadas. Él lo llama autoexpansión: en una buena relación tu mundo se agranda. Aprendes cosas, conoces gente, te animas a lo que antes no hacías.",
-   "start": 409.992,
-   "end": 422.28
+   "start": 408.72,
+   "end": 421.008
   },
   {
    "i": 48,
    "section": "[7:20] SEÑAL 4 (la principal)",
-   "text": "Hay un nombre bonito para esto: el efecto Miguel Ángel. Lo estudiaron Stephen Drigotas y Caryl Rusbult en 1999. Así como el escultor sacaba la figura de la piedra, una buena pareja te ayuda a parecerte a la persona que tú quieres ser.",
-   "start": 422.63,
-   "end": 438.038
+   "text": "Hay un nombre bonito para esto: el efecto Miguel Ángel. Lo estudiaron Stephen Drigotas y Caryl Rusbult en mil novecientos noventa y nueve. Así como el escultor sacaba la figura de la piedra, una buena pareja te ayuda a parecerte a la persona que tú quieres ser.",
+   "start": 421.358,
+   "end": 437.678
   },
   {
    "i": 49,
    "section": "[7:20] SEÑAL 4 (la principal)",
    "text": "En sus estudios, las personas que sentían eso con su pareja estaban más contentas, y era más probable que siguieran juntas.",
-   "start": 438.388,
-   "end": 445.588
+   "start": 438.028,
+   "end": 445.228
   },
   {
    "i": 50,
    "section": "[7:20] SEÑAL 4 (la principal)",
    "text": "El hombre que es para ti va a verte a la clase de salsa aunque baile como refrigerador. Le pregunta a Caro cómo le fue en el trabajo.",
-   "start": 445.938,
-   "end": 454.842
+   "start": 445.578,
+   "end": 454.482
   },
   {
    "i": 51,
    "section": "[7:20] SEÑAL 4 (la principal)",
    "text": "Esta señal cuesta verla porque no hace ruido. Vas desapareciendo de a poquito y nadie grita.",
-   "start": 455.192,
-   "end": 461.144
+   "start": 454.832,
+   "end": 460.784
   },
   {
    "i": 52,
    "section": "[7:20] SEÑAL 4 (la principal)",
    "text": "Te dejo una prueba de dos preguntas. ¿Hay algo que dejaste de hacer desde que estás con él? ¿Y te lo pidió, o lo dejaste tú para no tener problemas?",
-   "start": 461.494,
-   "end": 469.99
+   "start": 461.134,
+   "end": 469.63
   },
   {
    "i": 53,
    "section": "[8:50] SEÑAL 5",
    "text": "Cinco. La relación avanza.",
-   "start": 470.89,
-   "end": 474.586
+   "start": 470.53,
+   "end": 474.226
   },
   {
    "i": 54,
    "section": "[8:50] SEÑAL 5",
    "text": "Ocho meses, un año, dos. Ya conociste a su mamá, o por lo menos sabes cómo se llama. Se habla de ahorrar juntos y de dónde pasar la Navidad. No todo va al mismo ritmo, y está bien. Pero se mueve.",
-   "start": 474.936,
-   "end": 486.672
+   "start": 474.576,
+   "end": 486.312
   },
   {
    "i": 55,
    "section": "[8:50] SEÑAL 5",
    "text": "En una situationship todo se queda congelado en «nos estamos conociendo». Y cada vez que preguntas, la que presiona eres tú.",
-   "start": 487.022,
-   "end": 495.062
+   "start": 486.662,
+   "end": 494.702
   },
   {
    "i": 56,
    "section": "[8:50] SEÑAL 5",
    "text": "Scott Stanley, investigador de la Universidad de Denver, separa a las parejas que deciden de las que se deslizan. Se van a vivir juntos porque a alguien se le vencía el contrato, y nunca lo hablaron.",
-   "start": 495.412,
-   "end": 506.236
+   "start": 495.052,
+   "end": 505.876
   },
   {
    "i": 57,
    "section": "[8:50] SEÑAL 5",
    "text": "En sus estudios, las parejas que se deslizaron a vivir juntas antes de comprometerse tenían más problemas después que las que lo decidieron.",
-   "start": 506.586,
-   "end": 514.842
+   "start": 506.226,
+   "end": 514.482
   },
   {
    "i": 58,
    "section": "[8:50] SEÑAL 5",
-   "text": "La Universidad de Harvard sigue a un grupo de personas desde 1938. Robert Waldinger, que dirige el estudio, contó que la satisfacción con la pareja a los 50 años predecía la salud a los 80 mejor que el colesterol.",
-   "start": 515.192,
-   "end": 528.584
+   "text": "La Universidad de Harvard sigue a un grupo de personas desde mil novecientos treinta y ocho. Robert Waldinger, que dirige el estudio, contó que la satisfacción con la pareja a los 50 años predecía la salud a los 80 mejor que el colesterol.",
+   "start": 514.832,
+   "end": 529.592
   },
   {
    "i": 59,
    "section": "[8:50] SEÑAL 5",
    "text": "Así que no, no estás exagerando cuando quieres saber a dónde va esto.",
-   "start": 528.934,
-   "end": 533.374
+   "start": 529.942,
+   "end": 534.382
   },
   {
    "i": 60,
    "section": "[8:50] SEÑAL 5",
    "text": "Preguntar después de un año qué son es una pregunta normal.",
-   "start": 533.724,
-   "end": 537.276
+   "start": 534.732,
+   "end": 538.284
   },
   {
    "i": 61,
    "section": "[10:00] LO INCÓMODO",
    "text": "Ahora lo incómodo. Puedes ser tranquila y tener tu vida, y aun así él puede no elegirte.",
-   "start": 538.176,
-   "end": 543.864
+   "start": 539.184,
+   "end": 544.872
   },
   {
    "i": 62,
    "section": "[10:00] LO INCÓMODO",
-   "text": "En 2003, Naomi Eisenberger demostró que el rechazo social activa zonas del cerebro que también se encienden con el dolor físico. Así que si te duele como un golpe, es porque para tu cerebro se parece bastante.",
-   "start": 544.214,
-   "end": 564.182
+   "text": "En el año dos mil tres, Naomi Eisenberger demostró que el rechazo social activa zonas del cerebro que también se encienden con el dolor físico. Así que si te duele como un golpe, es porque para tu cerebro se parece bastante.",
+   "start": 545.222,
+   "end": 559.19
   },
   {
    "i": 63,
    "section": "[10:00] LO INCÓMODO",
    "text": "Hay un dato casi gracioso. En 2010, un equipo de la Universidad de Kentucky le dio paracetamol a un grupo durante tres semanas, y a otro un placebo. Los del paracetamol contaron menos dolor por los rechazos de todos los días.",
-   "start": 564.532,
-   "end": 579.076
+   "start": 559.54,
+   "end": 574.084
   },
   {
    "i": 64,
    "section": "[10:00] LO INCÓMODO",
    "text": "Ojo, no te estoy recetando nada. Te lo cuento porque demuestra que ese dolor es real. Y que también se pasa.",
-   "start": 579.426,
-   "end": 586.29
+   "start": 574.434,
+   "end": 581.298
   },
   {
    "i": 65,
    "section": "[10:00] LO INCÓMODO",
    "text": "Duele, y no hay una explicación bonita. A veces no te quiere y ya. No te faltó nada.",
-   "start": 586.64,
-   "end": 592.616
+   "start": 581.648,
+   "end": 587.624
   },
   {
    "i": 66,
    "section": "[10:00] LO INCÓMODO",
    "text": "Lo que sí decides tú es cuánto tiempo te quedas esperando que cambie de opinión.",
-   "start": 592.966,
-   "end": 598.27
+   "start": 587.974,
+   "end": 593.278
   },
   {
    "i": 67,
    "section": "[10:50] ESTA SEMANA",
    "text": "Si quieres hacer algo con esto esta semana, aquí van cuatro cosas chicas.",
-   "start": 599.17,
-   "end": 603.298
+   "start": 594.178,
+   "end": 598.306
   },
   {
    "i": 68,
    "section": "[10:50] ESTA SEMANA",
    "text": "Una. Cuenta cuántas veces le explicaste algo que te dolió, y cuántas veces él preguntó primero.",
-   "start": 603.648,
-   "end": 609.216
+   "start": 598.656,
+   "end": 604.224
   },
   {
    "i": 69,
    "section": "[10:50] ESTA SEMANA",
    "text": "Dos. La próxima vez que te pase algo bueno, cuéntaselo y fíjate en qué hace con eso.",
-   "start": 609.566,
-   "end": 615.614
+   "start": 604.574,
+   "end": 610.622
   },
   {
    "i": 70,
    "section": "[10:50] ESTA SEMANA",
    "text": "Tres. Recupera una cosa de antes. La clase, la amiga, el domingo. Una sola.",
-   "start": 615.964,
-   "end": 621.004
+   "start": 610.972,
+   "end": 616.012
   },
   {
    "i": 71,
    "section": "[10:50] ESTA SEMANA",
    "text": "Cuatro. Si llevan más de un año, haz la pregunta que vienes posponiendo. Un día tranquilo, en persona. A las once de la noche por chat, no.",
-   "start": 621.354,
-   "end": 629.97
+   "start": 616.362,
+   "end": 624.978
   },
   {
    "i": 72,
    "section": "[11:20] VOLVEMOS CON VALE",
    "text": "Te debo lo del audio de Caro. Fue una sola pregunta: «¿cuándo fue la última vez que estuviste tranquila con él?». Vale no supo contestar.",
-   "start": 630.87,
-   "end": 639.174
+   "start": 625.878,
+   "end": 634.182
   },
   {
    "i": 73,
    "section": "[11:20] VOLVEMOS CON VALE",
    "text": "Esa noche Vale no mandó el párrafo. Le escribió «Ok» y se fue a dormir. No sé si Andrés se dio cuenta. Ella sí.",
-   "start": 639.524,
-   "end": 647.828
+   "start": 634.532,
+   "end": 642.836
   },
   {
    "i": 74,
    "section": "[11:20] VOLVEMOS CON VALE",
    "text": "Dos semanas después le preguntó a Andrés qué eran. Él dijo que no le gustaban las etiquetas. Ella le dijo que a ella sí.",
-   "start": 648.178,
-   "end": 656.29
+   "start": 643.186,
+   "end": 651.298
   },
   {
    "i": 75,
    "section": "[11:20] VOLVEMOS CON VALE",
    "text": "No sé cómo termina, porque todavía no terminó. Lo que sí sé es que Vale volvió a la clase de salsa.",
-   "start": 656.64,
-   "end": 663.744
+   "start": 651.648,
+   "end": 658.752
   },
   {
    "i": 76,
    "section": "[11:50] RESUMEN + LLAMADO",
    "text": "Por si la quieres guardar: no tienes que convencerlo, no tienes que adivinar, decide contando contigo, sigues siendo tú, la relación avanza.",
-   "start": 664.644,
-   "end": 674.076
+   "start": 659.652,
+   "end": 669.084
   },
   {
    "i": 77,
    "section": "[11:50] RESUMEN + LLAMADO",
    "text": "Y la próxima vez que un hombre te pregunte «¿y tú qué buscas?», mándale este video.",
-   "start": 674.426,
-   "end": 679.49
+   "start": 669.434,
+   "end": 674.498
   },
   {
    "i": 78,
    "section": "[11:50] RESUMEN + LLAMADO",
    "text": "Cuéntame abajo cuál de las cinco te faltó en tu última relación. Si fue la cuarta, escribe solo «4». Te leo.",
-   "start": 679.84,
-   "end": 686.392
+   "start": 674.848,
+   "end": 681.4
   }
  ]
 }
