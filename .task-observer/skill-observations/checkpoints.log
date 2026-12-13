@@ -194,3 +194,5 @@
 2026-12-12T04:49:34Z ede3 directive pass (HUD/hook/zooms/water/rig/audio) rendered PASS and sent; observations: none logged; directive conflict (DISC rebirth vs pinned death rule) resolved by keeping the user's pinned rule — project rule, not a skill observation
 2026-12-12 05:20 loaded task-observer — 0 open observations
 2026-12-12T05:25:01Z ede3 42s directive: none logged; user directive overrode DISC-death rule (CLAUDE.md updated, not an observation — explicit user instruction)
+2026-12-13 20:12 loaded task-observer — 0 open observations
+2026-12-13T20:16:47Z money scene built: none logged (no user corrections this task)
