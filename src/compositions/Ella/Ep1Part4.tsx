@@ -68,7 +68,7 @@ function Beat({ k, t, lt, dur, cam }: { k: number; t: number; lt: number; dur: n
     case 1: // martes para el sábado; el viaje contado antes
       return (
         <>
-          <Room t={t} cam={cam} warm><Closeup t={t} glow={0.4} rim="rimWarm" look={[-6, 5]} /></Room>
+          <Room t={t} cam={cam} warm><Closeup t={t} glow={0.2} rim="rimWarm" mood="neutral" look={[7, 0]} pose={{ x: 640, y: 560, s: 0.95, flip: true }} /></Room>
           <Cal x={1120} y={90} p={seg(lt, 0.6, 1.1)} day="MARTES" time="14:10" text="¿Vamos al cine el sábado?" />
           <Cal x={1170} y={270} p={seg(lt, 2.4, 2.9)} day="SÁBADO" time="22:04" text="¿Qué haces?" dim w={300} />
           <Cal x={1120} y={420} p={seg(lt, dur - 3.4, dur - 2.9)} day="ANTES DE COMPRAR" time="✈" text="«Me sale un viaje, ¿te parece?»" />
@@ -112,7 +112,7 @@ function Beat({ k, t, lt, dur, cam }: { k: number; t: number; lt: number; dur: n
     case 4: // te baja la alarma
       return (
         <>
-          <Room t={t} cam={cam} warm><Closeup t={t} glow={0.3} rim="rimWarm" look={[3, 0]} /></Room>
+          <Room t={t} cam={cam} warm><Closeup t={t} glow={0.1} rim="rimWarm" mood="calm" mug pose={{ x: 980, y: 480, s: 1.15, tilt: 8 }} /></Room>
           <Words text="Te baja la alarma." t={lt} start={0.6} x={100} y={110} size={84} width={900} gold={[2, 3]} />
         </>
       );

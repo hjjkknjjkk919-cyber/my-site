@@ -154,8 +154,30 @@ export function Parallax({ depth, cam, children }) {
 /* ═════════ PERSONAJE: 4 ángulos de cámara ═════════ */
 
 // cabeza 3/4 (mira hacia su teléfono, abajo-izquierda). Ojos dentro de clipPath.
-export function HeadCloseup({ t, look = [-6, 6], fear = 0, tear = 0 }) {
-  const b = blinkAt(t, 3.6, 0.3);
+// estados de ánimo: cejas (interior/exterior), párpado, boca, pupilas
+const MOODS = {
+  sad: { bi: -10, bo: 2, lid: 0.55, mouth: "flat" },
+  neutral: { bi: 0, bo: 0, lid: 0.45, mouth: "flat" },
+  soft: { bi: -4, bo: -2, lid: 0.5, mouth: "smile", blush: 0.5 },
+  calm: { bi: -2, bo: 0, lid: 0.5, mouth: "smile", closed: true, blush: 0.45 },
+  tired: { bi: -6, bo: 4, lid: 0.95, mouth: "down" },
+  surprised: { bi: -16, bo: -14, lid: 0.2, mouth: "o", fear: 0.6 },
+  thinking: { bi: -12, bo: -10, biN: 0, boN: 2, lid: 0.45, mouth: "side" },
+};
+const MOUTHS = {
+  flat: "M-82,88 C-70,84 -48,84 -36,90 C-50,96 -70,96 -82,88 Z",
+  down: "M-82,92 C-70,85 -48,85 -36,93 C-50,95 -70,95 -82,92 Z",
+  smile: "M-86,84 C-72,96 -48,96 -32,82 C-46,104 -74,104 -86,84 Z",
+  side: "M-80,92 C-66,90 -50,86 -36,80 C-48,92 -66,97 -80,92 Z",
+};
+function brow(xo, yo, xi, yi, th) {
+  const mx = (xo + xi) / 2, my = (yo + yi) / 2 - 6;
+  return `M${xo},${yo} Q${mx},${my} ${xi},${yi} L${xi},${yi + th} Q${mx},${my + th} ${xo},${yo + th * 0.5} Z`;
+}
+export function HeadCloseup({ t, look = [-6, 6], fear = 0, tear = 0, mood = "sad" }) {
+  const M = MOODS[mood] || MOODS.sad;
+  fear = Math.max(fear, M.fear || 0);
+  const b = M.closed ? 1 : blinkAt(t, 3.6, 0.3);
   const sway = Math.sin(t * 1.3) * 3;
   const eyes = [[-112, -10, 36, 17], [-28, -10, 52, 21]];
   return (
@@ -188,19 +210,20 @@ export function HeadCloseup({ t, look = [-6, 6], fear = 0, tear = 0 }) {
             <circle cx={x + look[0]} cy={y + look[1]} r={h * 0.26 * (1 - fear * 0.4)} fill="#120C10" />
             <circle cx={x + look[0] - 3} cy={y + look[1] - 4} r="2.6" fill={C.cream} />
             {/* párpado superior: baja con el parpadeo y con el cansancio */}
-            <rect x={x - w} y={y - h * 1.2} width={w * 2} height={h * (0.55 + b * 1.4)} fill={C.skinSh} />
+            <rect x={x - w} y={y - h * 1.2} width={w * 2} height={h * (M.lid + b * 1.6)} fill={C.skinSh} />
           </g>
           {/* pestañas: media luna rellena */}
           <path d={`M${x - w / 2 - 3},${y + 1} C${x - w / 4},${y - h * (1.05 - b * 0.9)} ${x + w / 4},${y - h * (1.05 - b * 0.9)} ${x + w / 2 + 4},${y - 2} C${x + w / 4},${y - h * (0.8 - b * 0.9)} ${x - w / 4},${y - h * (0.8 - b * 0.9)} ${x - w / 2 - 3},${y + 1} Z`} fill={C.hair} />
         </g>
       ))}
       {/* cejas tristes (interior arriba) */}
-      <path d="M-128,-44 C-118,-56 -100,-58 -90,-52 C-104,-50 -116,-46 -128,-40 Z" fill={C.hair} />
-      <path d="M-52,-56 C-34,-60 -6,-56 8,-44 C-10,-50 -34,-50 -50,-46 Z" fill={C.hair} />
+      <path d={brow(-128, -42 + M.bo, -90, -46 + M.bi, 6)} fill={C.hair} />
+      <path d={brow(8, -44 + (M.boN ?? M.bo), -52, -48 + (M.biN ?? M.bi), 7)} fill={C.hair} />
       {tear > 0 && <g opacity={tear}><path d="M-34,4 C-28,18 -24,30 -30,38 C-38,44 -46,36 -42,26 C-40,18 -36,10 -34,4 Z" fill="#DDE6FF" opacity="0.85" /><circle cx="-36" cy="30" r="2.5" fill="#fff" /></g>}
       {/* nariz y boca */}
       <path d="M-78,4 C-82,26 -92,42 -84,50 C-76,54 -66,50 -62,46 C-72,46 -78,40 -72,28 Z" fill={C.skinSh} />
-      <path d="M-82,88 C-70,84 -48,84 -36,90 C-50,96 -70,96 -82,88 Z" fill="#7E4450" />
+      {M.mouth === "o" ? <ellipse cx="-59" cy="92" rx="10" ry="13" fill="#5E3040" /> : <path d={MOUTHS[M.mouth]} fill="#7E4450" />}
+      {M.blush && <><ellipse cx="-104" cy="40" rx="24" ry="13" fill={C.rose} opacity={M.blush} /><ellipse cx="-6" cy="44" rx="32" ry="15" fill={C.rose} opacity={M.blush * 0.9} /></>}
       {/* flequillo, línea del pelo y mechones sueltos con vaivén */}
       <path d="M-150,-40 C-150,-120 -80,-160 0,-155 C60,-150 100,-118 112,-70 C80,-110 30,-124 -20,-112 C-60,-104 -100,-82 -150,-40 Z" fill={C.hair} />
       <path d="M-60,-128 C-20,-140 30,-136 70,-112 C30,-124 -10,-124 -60,-128 Z" fill={C.hairHi} opacity="0.8" />
@@ -225,17 +248,40 @@ export function SweaterFront() {
   );
 }
 
-// ángulo closeup_3_4: cabeza → cuello → torso anidados, respiración y vaivén
-export function Closeup({ t, glow, rim = "rimCold", tear = 0, look }) {
-  const br = Math.sin(t * 1.7);
+// taza en la mano (agarre sándwich: palma detrás → taza → dedos delante), brazo: hombro → antebrazo → mano
+function MugArm({ t }) {
+  const lift = Math.sin(t * 0.8) * 4;
   return (
-    <g transform="translate(830 470) scale(1.22)">
+    <g transform={`translate(0 ${lift})`}>
+      <path d={capsule(190, 480, 40, 340, 52, 40)} fill={C.knitHi} />
+      <path d={capsule(150, 460, 60, 372, 10, 8)} fill={C.knitSh} opacity="0.7" />
+      <ellipse cx="-6" cy="318" rx="44" ry="38" fill={C.skinSh} />
+      <rect x="-118" y="238" width="104" height="124" rx="16" fill={C.terra} />
+      <rect x="-118" y="238" width="104" height="18" rx="9" fill="#B85E4E" />
+      <path d="M-118,268 C-150,268 -156,330 -118,334 L-118,318 C-138,316 -136,284 -118,284 Z" fill={C.terra} />
+      <rect x="-104" y="262" width="14" height="80" rx="7" fill={C.cream} opacity="0.18" />
+      {[0, 1].map((i) => <path key={i} d={strand(-80 + i * 34, 230, -70 + i * 34 + Math.sin(t * 1.2 + i) * 10, 170 - i * 10, -84 + i * 34, 200, 5)} fill={C.cream} opacity={0.12 + 0.06 * Math.sin(t * 2 + i)} />)}
+      <path d={[0, 1, 2, 3].map((i) => capsule(4 - i * 2, 282 + i * 20, -52 + i * 4, 286 + i * 21, 8, 7)).join(" ")} fill={C.skin} />
+      <path d={capsule(-4, 262, -46, 254, 9, 7)} fill={C.skin} />
+    </g>
+  );
+}
+
+// ángulo closeup_3_4: cabeza → cuello → torso anidados, respiración y vaivén.
+// pose: { x, y, s, flip, tilt } para variar encuadre; mood: sad | neutral | soft | calm | tired | surprised | thinking
+export function Closeup({ t, glow, rim = "rimCold", tear = 0, look, mood = "sad", pose = {}, mug = false }) {
+  const br = Math.sin(t * 1.7);
+  const { x = 830, y = 470, s = 1.22, flip = false, tilt = 0 } = pose;
+  const lk = look || (mood === "thinking" ? [8, -7] : mood === "soft" || mood === "neutral" ? [-2, 1] : undefined);
+  return (
+    <g transform={`translate(${x} ${y}) scale(${flip ? -s : s} ${s})`}>
       <g filter={`url(#${rim})`}>
         <g transform={`translate(0 ${br * 2}) scale(1 ${1 + br * 0.008})`} style={{ transformOrigin: "0px 470px" }}>
           <SweaterFront />
-          <g transform={`rotate(${Math.sin(t * 0.7) * 1.2 - 4} 0 200)`}>
-            <g transform="translate(0 -14)"><HeadCloseup t={t} tear={tear} look={look} /></g>
+          <g transform={`rotate(${Math.sin(t * 0.7) * 1.2 - 4 + tilt} 0 200)`}>
+            <g transform="translate(0 -14)"><HeadCloseup t={t} tear={tear} look={lk} mood={mood} /></g>
           </g>
+          {mug && <MugArm t={t} />}
         </g>
       </g>
       {/* luz del teléfono desde abajo-izquierda */}

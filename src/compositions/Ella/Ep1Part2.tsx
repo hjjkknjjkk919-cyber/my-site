@@ -55,7 +55,7 @@ function Beat({ k, t, lt, dur, cam }: { k: number; t: number; lt: number; dur: n
       if (lt > tB) txt = typed(p2, lt, tB, 30);
       return (
         <>
-          <Room t={t} cam={cam}><Closeup t={t} glow={1} look={[-7, 7]} /></Room>
+          <Room t={t} cam={cam}><Closeup t={t} glow={1} look={[-7, 8]} mood="tired" pose={{ x: 720, y: 520, s: 1.35, tilt: -3 }} /></Room>
           <div style={{ ...glass, position: "absolute", left: 1080, top: 200, width: 420, padding: "18px 22px", opacity: seg(lt, 0.2, 0.6) }}>
             <div style={{ fontFamily: SANS, fontSize: 15, letterSpacing: ".1em", opacity: 0.55, marginBottom: 8 }}>LAS DE SIEMPRE</div>
             <div style={{ fontFamily: SANS, fontSize: 24, lineHeight: 1.35, minHeight: 100, background: "rgba(201,130,142,0.18)", borderRadius: 14, padding: "12px 14px" }}>{txt}<Cursor t={t} on /></div>
@@ -196,7 +196,7 @@ function Beat({ k, t, lt, dur, cam }: { k: number; t: number; lt: number; dur: n
     case 9: { // la entrevista del jueves
       return (
         <>
-          <Room t={t} cam={cam}><ellipse cx="1350" cy="160" rx="460" ry="340" fill="url(#amber)" opacity="0.5" /><Closeup t={t} glow={0.4} rim="rimWarm" look={[-6, 5]} /></Room>
+          <Room t={t} cam={cam}><ellipse cx="1350" cy="160" rx="460" ry="340" fill="url(#amber)" opacity="0.5" /><Closeup t={t} glow={0.2} rim="rimWarm" mood="surprised" look={[6, -2]} pose={{ x: 620, y: 500, s: 1.05, flip: true, tilt: 4 }} /></Room>
           <Card t={lt} start={0.4} x={1150} y={160} from="Él · 19:02" text="¿Cómo te fue en la entrevista?" w={340} />
           <div style={{ ...glass, position: "absolute", left: 1240, top: 330, width: 170, padding: "12px 14px", fontFamily: SANS, textAlign: "center", opacity: seg(lt, 1.6, 2.1) }}>
             <div style={{ fontSize: 14, letterSpacing: ".12em", opacity: 0.6 }}>JUEVES</div>
@@ -246,7 +246,7 @@ function Beat({ k, t, lt, dur, cam }: { k: number; t: number; lt: number; dur: n
       const lvl = 0.85 - 0.6 * seg(lt, 1.6, dur - 0.6);
       return (
         <>
-          <Room t={t} cam={cam} fg={false}><Closeup t={t} glow={0.9} look={[-6, 6]} /><Cup x={1320} y={700} /></Room>
+          <Room t={t} cam={cam} fg={false}><Closeup t={t} glow={0.6} mood="tired" mug pose={{ x: 920, y: 520, s: 1.05 }} /></Room>
           <div style={{ position: "absolute", left: 120, top: 330, width: 300, height: 120, borderRadius: 22, ...glass, padding: 10, boxSizing: "border-box" }}>
             <div style={{ width: `${lvl * 100}%`, height: "100%", borderRadius: 14, background: lvl > 0.45 ? C.gold : C.terra, boxShadow: `0 0 24px ${lvl > 0.45 ? C.gold : C.terra}88` }} />
           </div>

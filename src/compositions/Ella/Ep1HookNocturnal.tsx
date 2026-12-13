@@ -120,7 +120,7 @@ function Beat({ k, t, lt, dur, cam }: { k: number; t: number; lt: number; dur: n
         <>
           <Svg>
             <Parallax depth={0.25} cam={cam}><Bedroom t={t} /><ellipse cx="1350" cy="160" rx="460" ry="340" fill="url(#amber)" opacity="0.5" /></Parallax>
-            <Parallax depth={0.6} cam={cam}><Closeup t={t} glow={0.3} rim="rimWarm" look={[3, 0]} /><Dust t={t} n={26} box={[500, 60, 800, 600]} color={C.warmRim} op={0.5} seed={7} /></Parallax>
+            <Parallax depth={0.6} cam={cam}><Closeup t={t} glow={0.2} rim="rimWarm" mood="soft" mug pose={{ x: 900, y: 500, s: 1.1, tilt: 5 }} /><Dust t={t} n={26} box={[500, 60, 800, 600]} color={C.warmRim} op={0.5} seed={7} /></Parallax>
             <Parallax depth={1.3} cam={cam}><Cup x={1320} y={700} /></Parallax>
           </Svg>
           <Words text="Tonta no eres." t={lt} start={0.6} x={100} y={110} size={96} width={900} gold={[1, 2]} />
@@ -174,7 +174,7 @@ function Beat({ k, t, lt, dur, cam }: { k: number; t: number; lt: number; dur: n
         <>
           <Svg>
             <Parallax depth={0.25} cam={cam}><Bedroom t={t} /></Parallax>
-            <Parallax depth={0.6} cam={cam}><Closeup t={t} glow={0.9} look={[-6, 6]} /><Dust t={t} n={24} box={[300, 100, 900, 600]} op={0.4} seed={3} /></Parallax>
+            <Parallax depth={0.6} cam={cam}><Closeup t={t} glow={0.9} mood="sad" pose={{ x: 760, y: 520, s: 1.35 }} /><Dust t={t} n={24} box={[300, 100, 900, 600]} op={0.4} seed={3} /></Parallax>
             <Parallax depth={1.3} cam={cam}><Plant x={-60} y={930} s={1.4} t={t} /></Parallax>
           </Svg>
           <Words text="No te voy a decir «déjalo»." t={lt} start={0.5} x={100} y={100} size={72} width={640} gold={[5]} />

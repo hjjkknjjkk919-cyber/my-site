@@ -60,7 +60,7 @@ function Beat({ k, t, lt, dur, cam }: { k: number; t: number; lt: number; dur: n
       const days = [["LUNES", "«Nunca me había sentido así»", 0.3], ["MIÉRCOLES", "…", 2.6], ["VIERNES", "", 4.6]] as const;
       return (
         <>
-          <Room t={t} cam={cam}><Closeup t={t} glow={1} look={[-7, 7]} /></Room>
+          <Room t={t} cam={cam}><Closeup t={t} glow={1} mood="thinking" look={[-8, 6]} pose={{ x: 700, y: 540, s: 1.3, tilt: 6 }} /></Room>
           {days.map(([d, txt, a], i) => {
             const p = seg(lt, a as number, (a as number) + 0.5);
             return (
@@ -144,7 +144,7 @@ function Beat({ k, t, lt, dur, cam }: { k: number; t: number; lt: number; dur: n
     case 4: // al principio, un poco aburrido
       return (
         <>
-          <Room t={t} cam={cam}><ellipse cx="1350" cy="160" rx="460" ry="340" fill="url(#amber)" opacity="0.5" /><Closeup t={t} glow={0.5} rim="rimWarm" look={[-6, 5]} /></Room>
+          <Room t={t} cam={cam}><ellipse cx="1350" cy="160" rx="460" ry="340" fill="url(#amber)" opacity="0.5" /><Closeup t={t} glow={0.2} rim="rimWarm" mood="soft" mug pose={{ x: 820, y: 500, s: 1.05, tilt: 3 }} /></Room>
           <Card t={lt} start={0.6} x={1160} y={120} from="Él · 19:31" text="Ya salí. Llego 8:05." w={320} />
           <Card t={lt} start={2.4} x={1200} y={270} from="Él · 20:04" text="Estoy abajo." w={280} />
           <Words text="Un poco aburrido." t={lt} start={1} x={100} y={110} size={78} width={900} gold={[2]} />
