@@ -77,7 +77,7 @@ const beats5: BeatFn = ({ k, t, lt, dur, cam }) => {
         <Words text="No hace ruido." t={lt} start={0.4} x={100} y={100} size={72} width={700} />
         <Words text="Vas desapareciendo de a poquito y nadie grita." t={lt} start={2.2} x={104} y={220} size={32} font={SANS} color="rgba(244,239,234,0.75)" width={640} /></>);
     default:
-      return (<><Win t={t} cam={cam} pulse={0.6} />
+      return (<><Atl t={t} lt={lt} cam={cam}><g transform="translate(400 0)"><Atlas t={t} lt={lt + 4} /></g></Atl>
         <Words text="Prueba de dos preguntas" t={lt} start={0.2} x={100} y={90} size={56} width={760} />
         <Label x={104} y={230} p={seg(lt, 1.2, 1.7)} kicker="UNO" text="¿Qué dejaste de hacer desde que estás con él?" w={460} />
         <Label x={104} y={380} p={seg(lt, 4, 4.5)} kicker="DOS" text="¿Te lo pidió, o lo dejaste tú para no tener problemas?" w={460} /></>);
@@ -192,7 +192,7 @@ const beats7: BeatFn = ({ k, t, lt, dur, cam }) => {
     default: { // 6..10 · esta semana
       const active = k - 7;
       const BG = [
-        <Win key="w" t={t} cam={cam} pulse={0.5} />,
+        <Room key="w" t={t} cam={cam} warm><Closeup t={t} glow={0.1} rim="rimWarm" mood="neutral" look={[-6, 2]} pose={{ x: 1180, y: 560, s: 0.95, tilt: -2 }} /></Room>,
         <Room key="a" t={t} cam={cam}><Closeup t={t} glow={0.9} mood="thinking" look={[-8, 6]} pose={{ x: 1150, y: 520, s: 1.1, tilt: 5 }} /></Room>,
         <Room key="b" t={t} cam={cam} warm><Closeup t={t} glow={0.1} rim="rimWarm" mood="soft" pose={{ x: 1180, y: 520, s: 1.05 }} /></Room>,
         <Atl key="c" t={t} lt={lt} cam={cam}><g transform="translate(380 0)"><Atlas t={t} lt={lt + 4} /></g></Atl>,
@@ -221,7 +221,7 @@ const beats8: BeatFn = ({ k, t, lt, dur, cam }) => {
   const pulse = pulseOf(t);
   switch (k) {
     case 0:
-      return (<><Win t={t} cam={cam} pulse={0.4} />
+      return (<><Room t={t} cam={cam}><Closeup t={t} glow={0.9} mood="surprised" look={[-7, 7]} pose={{ x: 1150, y: 520, s: 1.15, tilt: -4 }} /></Room>
         <Chip x={100} y={100} w={430} p={seg(lt, 0.2, 0.6)}><Kicker>CARO · AUDIO · 4:12</Kicker><div style={{ height: 6, borderRadius: 3, background: `linear-gradient(90deg, ${C.gold} ${seg(lt, 0.5, dur) * 100}%, rgba(255,255,255,0.15) 0)` }} /></Chip>
         <Words text="«¿Cuándo fue la última vez que estuviste tranquila con él?»" t={lt} start={2.4} x={100} y={260} size={50} italic width={760} gold={[7]} /></>);
     case 1: {
