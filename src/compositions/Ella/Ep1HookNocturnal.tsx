@@ -9,7 +9,7 @@ import { HAS_VOICE, LINES } from "./ep1Timings";
 
 const N: any = Lib;
 const { C, W, H, SERIF, SANS, Defs, Parallax, Bedroom, Graphite, NightWindow, Closeup, OverShoulder, Atlas, Spheres,
-  WindowSilhouette, Dust, Plant, Cup, Words, Card, Grain, glass, seg, clamp, crack } = N;
+  WindowSilhouette, ManBust, Dust, Plant, Cup, Words, Card, Grain, glass, seg, clamp, crack } = N;
 
 /* fuentes locales (Google Fonts no carga dentro del Chromium del render) */
 if (typeof document !== "undefined") {
@@ -63,11 +63,29 @@ function Beat({ k, t, lt, dur, cam }: { k: number; t: number; lt: number; dur: n
           <Card t={lt} start={0.9} x={1230} y={240} from="Tú · 23:06" text="Y no te lo digo para pelear, de verdad, solo quiero entender qué pasó" w={340} reply />
           <Card t={lt} start={1.6} x={1330} y={400} from="Tú · 23:19" text="¿Sigues ahí?" w={220} reply />
           <Card t={lt} start={2.6} x={1400} y={520} from="Él · 23:40" text="ok" w={150} />
-          <Words text="La respuesta ya la tienes." t={lt} start={3.4} x={90} y={90} size={70} width={700} gold={[3, 4]} />
+          <Card t={lt} start={dur * 0.62} x={1180} y={650} from="Tú · 23:41" text="Perdón, no quise ser intensa" w={330} reply />
+          <Words text="¿Y la que pide perdón eres tú?" t={lt} start={dur * 0.66} x={90} y={90} size={70} width={720} gold={[3, 4]} />
         </>
       );
     }
-    case 1: { // Helen Fisher 2010: escáner + foto del ex
+    case 1: { // explicarle tres veces
+      const n = lt < 1.2 ? 0 : lt < 2.4 ? 1 : lt < 3.6 ? 2 : 3;
+      return (
+        <>
+          <Svg>
+            <Parallax depth={0.2} cam={cam}><AtlBg t={t} lt={lt} /></Parallax>
+            <Parallax depth={1.3} cam={cam}><Dust t={t} n={18} op={0.3} seed={4} /></Parallax>
+          </Svg>
+          {[0, 1, 2].map((i) => (
+            <Card key={i} t={lt} start={0.3 + i * 1.2} x={980 + i * 34} y={170 + i * 150} from={`Tú · intento ${i + 1}`} text={["Te lo explico otra vez…", "Lo que quise decir es…", "No es por pelear, pero…"][i]} w={420} reply />
+          ))}
+          <div style={{ position: "absolute", left: 1460, top: 90, fontFamily: SERIF, fontSize: 120, color: C.gold, opacity: n ? 1 : 0, textShadow: `0 0 30px ${C.gold}88` }}>{n || ""}</div>
+          <Words text="La respuesta ya la tienes." t={lt} start={dur * 0.55} x={100} y={300} size={76} width={720} gold={[3, 4]} />
+          <Words text="Lo que pasa es que no te gusta." t={lt} start={dur - 2.4} x={104} y={500} size={36} italic width={700} />
+        </>
+      );
+    }
+    case 2: { // Helen Fisher 2010: escáner + foto del ex
       const scan = (lt * 0.45) % 1;
       return (
         <>
@@ -97,14 +115,14 @@ function Beat({ k, t, lt, dur, cam }: { k: number; t: number; lt: number; dur: n
         </>
       );
     }
-    case 2: { // la misma zona que la cocaína
+    case 3: { // la misma zona que la cocaína
       const g = seg(lt, 0.3, 1.4);
       return (
         <>
           <Svg>
             <Parallax depth={0.2} cam={cam}><AtlBg t={t} lt={lt} /></Parallax>
             <Parallax depth={0.6} cam={cam}>
-              <g transform={`translate(800 330) scale(${1.7 + 0.15 * seg(lt, 0, dur)}) translate(-800 -300)`}>
+              <g transform={`translate(800 360) scale(${1.3 + 0.1 * seg(lt, 0, dur)}) translate(-800 -300)`}>
                 <ProfileHead t={t} x={760} y={410} s={1} spotP={0} scan={0.8} />
                 <circle cx="800" cy="300" r={70 + 10 * pulse} fill={C.gold} opacity={0.45 * g * pulse} filter="url(#soft)" />
                 <circle cx="800" cy="300" r="16" fill={C.gold} opacity={g} filter="url(#goldGlow)" />
@@ -115,19 +133,7 @@ function Beat({ k, t, lt, dur, cam }: { k: number; t: number; lt: number; dur: n
           </Svg>
           <Label x={1150} y={250} p={seg(lt, 1.2, 1.8)} kicker="AMOR NO CORRESPONDIDO" text="Sistema de recompensa" />
           <Label x={170} y={250} p={seg(lt, 2.6, 3.2)} kicker="LA MISMA ZONA" text="Adicción a la cocaína" w={300} />
-        </>
-      );
-    }
-    case 3: { // tonta no eres
-      return (
-        <>
-          <Svg>
-            <Parallax depth={0.25} cam={cam}><RoomBg t={t} /><ellipse cx="1350" cy="160" rx="460" ry="340" fill="url(#amber)" opacity="0.5" /></Parallax>
-            <Parallax depth={0.6} cam={cam}><Closeup t={t} glow={0.2} rim="rimWarm" mood="soft" mug pose={{ x: 900, y: 500, s: 1.1, tilt: 5 }} /><Dust t={t} n={26} box={[500, 60, 800, 600]} color={C.warmRim} op={0.5} seed={7} /></Parallax>
-            <Parallax depth={1.3} cam={cam}><Cup x={1320} y={700} /></Parallax>
-          </Svg>
-          <Words text="Tonta no eres." t={lt} start={0.6} x={100} y={110} size={96} width={900} gold={[1, 2]} />
-          <Words text="Tu cerebro hace lo que hace con cualquier cosa que da placer a ratos." t={lt} start={2.6} x={104} y={250} size={28} font={SANS} color="rgba(244,239,234,0.7)" width={560} stagger={0.05} />
+          <Words text="Tonta no eres." t={lt} start={dur - 2} x={110} y={740} size={76} width={900} gold={[1, 2]} />
         </>
       );
     }
@@ -150,25 +156,26 @@ function Beat({ k, t, lt, dur, cam }: { k: number; t: number; lt: number; dur: n
           <div style={{ position: "absolute", left: 960, top: 380, width: 200, textAlign: "center", fontFamily: SERIF, fontSize: 92, color: C.cream }}>{Math.round(p * 100)}%</div>
           <Words text="del día despiertas, pensando en su ex." t={lt} start={1.2} x={110} y={330} size={54} width={640} gold={[5, 6]} />
           <Words text="Fisher et al. · 2010" t={lt} start={2.2} x={114} y={540} size={20} font={SANS} color="rgba(244,239,234,0.5)" />
+          <Words text="Bienvenida al club más grande del mundo." t={lt} start={dur - 3.2} x={110} y={720} size={40} italic width={1100} gold={[3, 4, 5]} />
         </>
       );
     }
-    case 5: { // Hazan & Shaver 1987: una de cada cinco, apego ansioso
-      const items = [0, 1, 2, 3, 4].map((i) => [480 + i * 160, 470, 48]);
-      const glow = seg(lt, 3, 3.8);
+    case 5: { // «paz»: la palabra que más se repite en los comentarios
+      const th = seg(lt, 1.6, 3);
       return (
         <>
           <Svg>
-            <Parallax depth={0.2} cam={cam}><AtlBg t={t} lt={lt} /></Parallax>
+            <Parallax depth={0.25} cam={cam}><RoomBg t={t} /><ellipse cx="1350" cy="160" rx="460" ry="340" fill="url(#amber)" opacity="0.5" /></Parallax>
             <Parallax depth={0.6} cam={cam}>
-              {items.map((s, i) => <g key={i} opacity={seg(lt, 0.4 + i * 0.25, 1 + i * 0.25)}><Spheres t={t} items={[s]} /></g>)}
-              <circle cx={1120 + Math.sin(t * 0.7 + 4 * 1.7) * 10} cy={470 + Math.cos(t * 0.6 + 4) * 12} r="56" fill={C.gold} opacity={0.5 * glow * pulse} filter="url(#soft)" />
-              <circle cx={1120 + Math.sin(t * 0.7 + 4 * 1.7) * 10} cy={470 + Math.cos(t * 0.6 + 4) * 12} r="48" fill={C.gold} opacity={0.85 * glow} filter="url(#goldGlow)" />
+              <ManBust t={t} x={1330} y={450} s={0.85} smile={0.4 + 0.4 * th} look={[-7, 0]} />
+              <Closeup t={t} glow={0.15} rim="rimWarm" mood={th > 0.5 ? "soft" : "neutral"} look={[8, 0]} pose={{ x: 860, y: 540, s: 0.9 }} />
+              <g filter="url(#goldGlow)" opacity={th}><path d={crack([[960, 640], [1040, 600], [1090, 640], [1170, 590], [1220, 620]], 2.6)} fill={C.gold} /></g>
+              <Dust t={t} n={26} box={[700, 200, 800, 500]} color={C.warmRim} op={0.5} seed={13} />
             </Parallax>
           </Svg>
-          <Words text="1 de cada 5" t={lt} start={2.6} x={110} y={90} size={96} width={700} gold={[0]} />
-          <Words text="tiene apego ansioso · Hazan y Shaver, 1987" t={lt} start={3.4} x={114} y={210} size={26} font={SANS} color="rgba(244,239,234,0.65)" width={700} />
-          <Words text="Si eres de ese grupo, lo que viene te va a sonar." t={lt} start={dur - 3.2} x={110} y={690} size={40} font={SERIF} italic width={1000} />
+          <div style={{ position: "absolute", left: 90, top: 150, fontFamily: SERIF, fontStyle: "italic", fontSize: 190, color: C.gold, opacity: seg(lt, 1.2, 2), transform: `scale(${0.9 + 0.1 * seg(lt, 1.2, 2.4)})`, transformOrigin: "0 50%", textShadow: `0 0 40px ${C.gold}99` }}>paz</div>
+          <Words text="la palabra que más se repite en los comentarios" t={lt} start={0.3} x={100} y={100} size={26} font={SANS} color="rgba(244,239,234,0.7)" width={560} stagger={0.04} />
+          <Words text="Sin descifrar un «ok» a medianoche." t={lt} start={dur - 2.8} x={100} y={420} size={36} italic width={560} />
         </>
       );
     }
@@ -226,8 +233,8 @@ function Beat({ k, t, lt, dur, cam }: { k: number; t: number; lt: number; dur: n
             <Parallax depth={0.6} cam={cam}><PhoneHero t={t} x={1110} y={470} rot={-8} s={0.98} msgs={{ title: "Andrés", list: [{ text: "Ok" }, { text: "Ya llegué, gracias por hoy", me: true, p: seg(lt, 0.4, 0.8) }] }} typing={lt > 1} /></Parallax>
             <Parallax depth={1.3} cam={cam}><Dust t={t} n={18} op={0.3} seed={5} /></Parallax>
           </Svg>
-          <Words text="¿Qué hizo Vale esa noche?" t={lt} start={0.8} x={90} y={90} size={72} width={680} gold={[2, 3]} />
-          <Words text="Al final te lo cuento." t={lt} start={2.2} x={94} y={280} size={28} font={SANS} color="rgba(244,239,234,0.7)" />
+          <Words text="La historia de Vale" t={lt} start={0.6} x={90} y={90} size={72} width={680} gold={[3]} />
+          <Words text="y lo que hizo con un mensaje de las 23:40" t={lt} start={2.4} x={94} y={280} size={28} font={SANS} color="rgba(244,239,234,0.7)" />
         </>
       );
     }

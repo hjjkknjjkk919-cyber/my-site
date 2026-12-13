@@ -10,21 +10,23 @@ Los datos son estudios reales (fuentes al final).
 
 ## [0:00] GANCHO (hasta 1:30)
 [Primer plano del chat: tres mensajes largos de ella, una palabra de él: «ok».]
+**ES:** ¿Te pasó alguna vez? Le escribes un párrafo entero, él te contesta «ok», y la que termina pidiendo perdón eres tú.
+
+[Tres tarjetas iguales «Te lo explico otra vez…» se apilan: 1, 2, 3.]
 **ES:** Si tienes que explicarle tres veces por qué te dolió algo, la respuesta ya la tienes. Lo que pasa es que no te gusta.
 
 [Resonador de papel con una chica adentro; en la pantalla, la foto del «ex».]
 **ES:** En 2010, la antropóloga Helen Fisher metió en un escáner a personas a las que acababan de dejar. Les mostró una foto de su ex.
 
 [En un cerebro de papel se enciende una zona; al lado, la etiqueta «cocaína».]
-**ES:** Se les encendió la misma zona del cerebro que se activa en la adicción a la cocaína.
+**ES:** Se les encendió la misma zona del cerebro que se activa en la adicción a la cocaína. Por eso cuesta tanto soltar a alguien que te quiere a ratos. Tonta no eres.
 
-**ES:** O sea, si no puedes soltar a alguien que te trata a medias, tonta no eres. Tu cerebro hace lo que hace con cualquier cosa que da placer a ratos.
 
 [Reloj de 24 horas; casi todo el círculo se llena de dorado.]
-**ES:** Las personas de ese estudio contaban que pasaban más del 85 % del tiempo despiertas pensando en esa persona. Más del 85. Eso ya es tener el cerebro ocupado.
+**ES:** Contaban que pasaban más del ochenta y cinco por ciento del día pensando en esa persona. Si te reconoces, bienvenida al club más grande del mundo.
 
-[Gráfico de anillos: 56 % · 25 % · 19 %; el 19 se ilumina.]
-**ES:** Otro dato: en mil novecientos ochenta y siete, Cindy Hazan y Phillip Shaver hicieron uno de los primeros estudios grandes sobre apego en adultos. Más o menos una de cada cinco personas salió con apego ansioso. Si eres de ese grupo, lo que viene te va a sonar mucho.
+[Ella y él; entre los dos se enciende un hilo dorado y la palabra «paz».]
+**ES:** En los comentarios de videos como este, la palabra que más se repite es «paz». Con el hombre correcto no te pasas la noche descifrando un «ok».
 
 [Plano abierto: ella en la cama con el celular; las capas de papel del cuarto se mueven lento.]
 **ES:** Por eso hoy no te voy a decir «déjalo». Te voy a dar cinco cosas que pasan cuando un hombre de verdad es para ti, para que puedas comparar sin adivinar.
@@ -34,7 +36,7 @@ Los datos son estudios reales (fuentes al final).
 [Cartel «15 años casada»: señora con palomitas.]
 **ES:** Y si llevas quince años casada y lo estás viendo igual, bienvenida. Aquí nadie pregunta.
 
-**ES:** Al final te cuento qué hizo Vale esa noche. Te adelanto que no fue lo que hacía siempre.
+**ES:** También te cuento la historia de Vale, y al final, qué hizo con un mensaje de las once y cuarenta. Te adelanto que no fue lo que hacía siempre.
 
 ## [1:40] HISTORIA
 [Vale y Andrés, figuras de papel con su nombre.]
@@ -232,7 +234,6 @@ Los datos son estudios reales (fuentes al final).
 - Aron A., modelo de autoexpansión (Aron & Aron, 1986).
 - Harvard Study of Adult Development (desde 1938), R. Waldinger.
 - Eisenberger N. et al., 2003, *Science* — «Does rejection hurt?».
-- Hazan C., Shaver P., 1987, *Journal of Personality and Social Psychology* — apego en adultos.
 - Gable S. et al., 2004, *JPSP* — «What do you do when things go right?».
 - Dutton D., Aron A., 1974, *JPSP* — puente de Capilano.
 - Johnson S., *Hold Me Tight*, 2008.

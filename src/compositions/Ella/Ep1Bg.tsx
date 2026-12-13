@@ -5,7 +5,7 @@ import React, { useContext } from "react";
 import * as Lib from "../../nocturnal/lib.jsx";
 
 const N: any = Lib;
-const { C, W, H, Bedroom, Graphite, Dust, capsule, strand, crack, rnd } = N;
+const { C, W, H, Bedroom, Graphite, Dust, capsule, strand, crack, rnd, blinkAt } = N;
 
 export const SceneIdx = React.createContext(0);
 
@@ -284,38 +284,71 @@ export const WinZoom = ({ children }: any) => {
 export { Desk };
 export const SalsaShoes = () => <Shoes />;
 
-/* perfil opaco con cerebro «en escáner»: sustituye al busto de cristal en los datos de neurociencia */
-export const ProfileHead = ({ t, x = 800, y = 470, s = 1, spot = [40, -110], spotColor = C.gold, spotP = 1, scan = 1 }: any) => {
-  const head = "M-90,260 C-170,180 -200,40 -180,-60 C-160,-180 -60,-240 40,-230 C140,-220 190,-140 196,-60 C200,-20 236,36 244,58 C247,70 228,75 212,77 C219,92 222,104 214,112 C220,122 218,134 208,141 C206,162 194,182 168,190 C140,196 112,192 98,202 L92,290 C160,320 262,352 300,420 L300,480 L-330,480 L-330,420 C-290,340 -170,310 -90,260 Z";
+/* perfil de ella (mismo estilo que el primer plano: piel, moño, jersey) con el cerebro en «modo escáner».
+   Mira a la derecha. Origen ≈ centro del cráneo; spot en coordenadas locales. */
+export const ProfileHead = ({ t, x = 800, y = 470, s = 1, spot = [44, -122], spotColor = C.gold, spotP = 1, scan = 1, rim = "rimCold" }: any) => {
+  const face = "M30,-218 C112,-214 162,-164 170,-96 C172,-74 170,-58 175,-46 C182,-30 198,-6 208,16 C212,27 206,35 193,37 C188,39 185,44 187,50 C191,57 197,62 195,70 C193,76 187,78 187,82 C193,88 193,99 185,105 C179,112 177,124 181,134 C182,152 170,168 146,174 C118,180 92,178 70,186 L56,300 L-74,300 C-62,244 -92,194 -122,162 C-172,112 -182,0 -162,-82 C-142,-170 -62,-222 30,-218 Z";
+  const hair = "M150,-150 C120,-212 40,-238 -40,-224 C-130,-206 -184,-120 -180,-20 C-178,60 -150,130 -112,176 C-96,120 -78,90 -52,70 C-70,20 -64,-40 -30,-80 C10,-126 80,-140 150,-150 Z";
+  const skull = "M30,-212 C110,-208 158,-160 162,-104 C164,-80 140,-58 100,-48 C40,-30 -60,-26 -120,-46 C-176,-70 -170,-150 -110,-196 C-74,-214 -20,-216 30,-212 Z";
   const pulse = 0.6 + 0.4 * Math.sin(t * 2.4);
-  const sweep = ((t * 0.35) % 1);
+  const sweep = (t * 0.32) % 1;
+  const b = blinkAt(t, 3.3, 0.9);
+  const lobes: any[] = [[70, -124, 80, 58, -10], [-30, -164, 84, 48, 8], [-116, -110, 50, 52, 0], [10, -78, 96, 32, -4], [-96, -56, 40, 22, 10]];
+  const grooves: any[] = [[40, -150, 46, -30], [-10, -118, 52, 20], [-70, -150, 40, -40], [96, -84, 34, 30], [-40, -70, 50, -8], [-120, -60, 26, 70], [60, -40, 40, 10], [0, -190, 40, 6]];
   return (
-    <g transform={`translate(${x} ${y}) scale(${s}) translate(0 ${Math.sin(t * 1.5) * 3})`}>
-      <defs><clipPath id="phClip"><path d={head} /></clipPath></defs>
-      <g filter="url(#rimCold)"><path d={head} fill="#262A40" /></g>
-      <g clipPath="url(#phClip)">
-        {/* cabello: casquete + moño */}
-        <path d="M176,-120 C150,-220 40,-250 -60,-226 C-170,-196 -214,-60 -190,60 C-178,130 -140,190 -110,236 C-120,150 -130,60 -110,-30 C-80,-120 40,-150 176,-120 Z" fill={C.hair} />
-        {/* cerebro translúcido sobre el cabello (modo escáner) */}
-        <g opacity={0.9 * scan}>
-          <ellipse cx="10" cy="-100" rx="160" ry="112" fill="#3A3552" opacity="0.85" />
-          {[[-80, -150, 70, 34], [10, -170, 80, 30], [90, -140, 60, 32], [-100, -80, 60, 36], [0, -95, 70, 34], [95, -80, 50, 30], [-40, -30, 80, 26], [60, -30, 60, 22]].map(([cx, cy, rx, ry], i) => (
-            <ellipse key={i} cx={cx} cy={cy} rx={rx} ry={ry} fill={i % 2 ? "#4A4366" : "#433C5E"} transform={`rotate(${(i % 3 - 1) * 12} ${cx} ${cy})`} />
-          ))}
-          <ellipse cx="-110" cy="10" rx="56" ry="34" fill="#352F4A" />
-          <circle cx={spot[0]} cy={spot[1]} r={46 + 10 * pulse} fill={spotColor} opacity={0.4 * spotP * pulse} filter="url(#soft)" />
-          <circle cx={spot[0]} cy={spot[1]} r={13} fill={spotColor} opacity={spotP} filter="url(#goldGlow)" />
+    <g transform={`translate(${x} ${y}) scale(${s})`}>
+      <defs>
+        <clipPath id="phSkull"><path d={skull} /></clipPath>
+        <clipPath id="phFace"><path d={face} /></clipPath>
+        <radialGradient id="phBrain" cx="45%" cy="40%" r="70%"><stop offset="0" stopColor="#F2C6C9" /><stop offset="1" stopColor={C.rose} /></radialGradient>
+      </defs>
+      <g transform={`translate(0 ${Math.sin(t * 1.5) * 3}) rotate(${Math.sin(t * 0.6) * 1.2} 0 120)`}>
+        <g filter={`url(#${rim})`}>
+          {/* jersey + cuello */}
+          <path d="M-330,480 C-330,380 -250,322 -120,300 L100,300 C230,322 300,380 300,480 Z" fill={C.knit} />
+          <path d="M-120,300 C-80,336 60,340 100,300 L94,326 C46,362 -76,360 -124,326 Z" fill={C.knitSh} />
+          {Array.from({ length: 9 }, (_, i) => <rect key={i} x={-100 + i * 22} y="306" width="5" height="26" rx="2.5" fill={C.knitHi} opacity="0.35" />)}
+          {/* moño y pelo detrás */}
+          <circle cx="-150" cy="-176" r="64" fill={C.hair} />
+          <path d={strand(-196, -150, -224, -84, -230, -120, 7)} fill={C.hair} />
+          {/* cara */}
+          <path d={face} fill={C.skin} />
+          <g clipPath="url(#phFace)">
+            <path d="M54,190 L54,300 L-74,300 C-60,250 -80,206 -100,180 Z" fill={C.skinSh} opacity="0.55" />
+            <ellipse cx="128" cy="40" rx="42" ry="24" fill={C.rose} opacity="0.35" />
+            <path d="M188,84 C178,82 170,86 164,90 C172,96 182,96 188,92 Z" fill="#7A3E46" />
+            <path d="M195,70 C190,76 186,80 186,82 C180,80 172,78 166,80 C176,72 186,68 195,70 Z" fill="#A8505A" />
+            <path d="M185,105 C176,110 168,108 162,102 C170,96 180,94 186,98 Z" fill="#B65E66" />
+          </g>
+          {/* oreja */}
+          {/* pelo: casquete con raya y mechón en la sien */}
+          <path d={hair} fill={C.hair} />
+          <path d="M120,-170 C70,-160 10,-130 -20,-80 C10,-118 60,-146 128,-156 Z" fill={C.hairHi} opacity="0.7" />
+          <path d={strand(96, -150, 104, -60, 120, -110, 6)} fill={C.hair} />
+          <ellipse cx="-30" cy="22" rx="24" ry="36" fill="#B57A6E" />
+          <ellipse cx="-27" cy="22" rx="17" ry="28" fill={C.skin} />
+          <path d="M-32,4 C-20,8 -18,30 -28,42 C-36,34 -38,14 -32,4 Z" fill={C.skinSh} opacity="0.6" />
+          <circle cx="-28" cy="60" r="5" fill={C.gold} filter="url(#goldGlow)" />
+          {/* ojo (clip almendra) + ceja + pestañas */}
+          <path d="M108,-72 C126,-82 150,-82 164,-72 C150,-76 128,-76 108,-68 Z" fill={C.hair} />
+          <clipPath id="phEye"><path d="M118,-40 C128,-50 146,-52 160,-42 C150,-30 132,-28 118,-40 Z" /></clipPath>
+          <g clipPath="url(#phEye)">
+            <rect x="110" y="-60" width="60" height="40" fill={C.cream} />
+            <circle cx={150 + 2 * Math.sin(t * 0.7)} cy="-41" r="8" fill="#3A2630" />
+            <circle cx={152 + 2 * Math.sin(t * 0.7)} cy="-43" r="2.4" fill={C.cream} />
+            <rect x="110" y="-62" width="60" height={8 + 22 * b} fill={C.skinSh} />
+          </g>
+          <path d="M116,-42 C128,-54 148,-56 164,-44 L168,-48 C150,-60 126,-58 114,-46 Z" fill={C.hair} />
         </g>
-        {/* barrido del escáner */}
-        <rect x={-340 + sweep * 680} y="-260" width="6" height="760" fill={C.coldRim} opacity={0.35 * scan} filter="url(#soft6)" />
-        {/* oreja, ojo, mejilla */}
-        <ellipse cx="-16" cy="30" rx="24" ry="38" fill="#1E2134" />
-        <g><clipPath id="phEye"><ellipse cx="150" cy="-8" rx="15" ry="7" /></clipPath>
-          <g clipPath="url(#phEye)"><rect x="132" y="-16" width="36" height="16" fill={C.cream} opacity="0.75" /><circle cx="158" cy="-8" r="6" fill="#120F18" /></g></g>
-        <ellipse cx="150" cy="40" rx="30" ry="16" fill={C.rose} opacity="0.18" />
-        {/* jersey */}
-        <path d="M-330,400 C-260,330 -150,300 -80,290 L100,300 C180,320 270,350 300,420 L300,480 L-330,480 Z" fill={C.knit} />
-        <path d="M-80,290 C-40,320 60,326 100,300 L96,320 C50,346 -40,342 -84,312 Z" fill={C.knitSh} />
+        {/* cerebro en modo escáner: luz que atraviesa cabello y cráneo */}
+        <g opacity={scan} clipPath="url(#phSkull)">
+          <path d={skull} fill={C.ink} opacity="0.32" />
+          {lobes.map(([cx, cy, rx, ry, r], i) => <ellipse key={i} cx={cx} cy={cy} rx={rx} ry={ry} transform={`rotate(${r} ${cx} ${cy})`} fill="url(#phBrain)" opacity={0.28 + 0.06 * (i % 2)} style={{ mixBlendMode: "screen" }} />)}
+          {grooves.map(([cx, cy, len, r], i) => <path key={i} d={capsule(cx - len / 2, cy, cx + len / 2, cy + 4, 3.5, 2)} transform={`rotate(${r} ${cx} ${cy})`} fill={C.ink} opacity="0.35" />)}
+          <circle cx={spot[0]} cy={spot[1]} r={50 + 10 * pulse} fill={spotColor} opacity={0.45 * spotP * pulse} filter="url(#soft)" />
+          <circle cx={spot[0]} cy={spot[1]} r="12" fill={spotColor} opacity={spotP} filter="url(#goldGlow)" />
+          <rect x={-200 + sweep * 400} y="-240" width="26" height="300" fill={C.coldRim} opacity="0.22" filter="url(#soft6)" />
+        </g>
       </g>
     </g>
   );
