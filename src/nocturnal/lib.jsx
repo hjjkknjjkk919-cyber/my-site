@@ -311,7 +311,17 @@ export function OverShoulder({ t, crackP, crackPulse }) {
                   <rect x={wr[0] - 20} y={wr[1] - 100} width={160 * crackP + 40} height="42" rx="16" fill={C.rose} opacity="0.55" />
                   {/* 3) dedos delante: pulgar por el borde izquierdo, 4 yemas abrazan el borde derecho */}
                   <path d={capsule(wr[0] - 46, wr[1] + 14, wr[0] - 64, wr[1] - 148, 18, 14)} fill={C.skin} />
-                  <path d={[-196, -146, -96, -46].map((y) => capsule(wr[0] + 138, wr[1] + y, wr[0] + 158, wr[1] + y + 10, 13, 12)).join(" ")} fill={C.skin} />
+                  <path d={(() => {
+                    // 4 dedos en un solo path: nacen de la palma bajo el teléfono y se curvan sobre el bisel derecho
+                    const fx = wr[0] + 140, ys = [-206, -156, -106, -56];
+                    let d = `M${fx},${wr[1] + 30} L${fx},${wr[1] + ys[0] - 14}`;
+                    ys.forEach((y) => {
+                      const top = wr[1] + y - 14, bot = wr[1] + y + 14;
+                      d += ` C${fx + 14},${top - 4} ${fx + 30},${top + 2} ${fx + 30},${wr[1] + y} C${fx + 30},${bot - 2} ${fx + 18},${bot + 2} ${fx + 6},${bot + 6}`;
+                    });
+                    return d + ` L${fx + 18},${wr[1] + 18} C${fx + 14},${wr[1] + 40} ${fx + 4},${wr[1] + 44} ${fx},${wr[1] + 30} Z`;
+                  })()} fill={C.skin} />
+                  {[-181, -131, -81].map((y) => <path key={y} d={`M${wr[0] + 146},${wr[1] + y - 2} C${wr[0] + 156},${wr[1] + y} ${wr[0] + 162},${wr[1] + y + 2} ${wr[0] + 166},${wr[1] + y + 6} C${wr[0] + 158},${wr[1] + y + 4} ${wr[0] + 152},${wr[1] + y + 3} ${wr[0] + 146},${wr[1] + y + 3} Z`} fill={C.skinSh} />)}
                 </g>
               </g>
             </g>
@@ -631,12 +641,12 @@ export function Scene1({ t, lt, cam }) {
         </>
       ) : (
         <>
-          <Card t={lt} start={3.8} x={1130} y={50} from="Caro" text="¿Me ayudas con la mudanza el sábado? Te debo una" />
-          <Card t={lt} start={4.5} x={1180} y={178} from="Mamá" text="¿Le pasaste la plata a tu hermano?" w={330} />
-          <Card t={lt} start={5.2} x={1150} y={306} from="Jefe" text="¿Puedes cubrir el turno de mañana?" />
-          <Card t={lt} start={5.9} x={1190} y={434} from="Dani" text="Necesito hablar. ¿Tienes un rato?" w={320} />
+          <Card t={lt} start={3.8} x={1210} y={50} from="Caro" text="¿Me ayudas con la mudanza el sábado? Te debo una" w={350} />
+          <Card t={lt} start={4.5} x={1240} y={178} from="Mamá" text="¿Le pasaste la plata a tu hermano?" w={330} />
+          <Card t={lt} start={5.2} x={1220} y={306} from="Jefe" text="¿Puedes cubrir el turno de mañana?" w={350} />
+          <Card t={lt} start={5.9} x={1250} y={434} from="Dani" text="Necesito hablar. ¿Tienes un rato?" w={320} />
           {lt > 6.5 && (
-            <div style={{ ...glass, position: "absolute", left: 1140, top: 572, width: 360, padding: "16px 20px", fontFamily: SANS, background: "rgba(201,130,142,0.2)", border: "1px solid rgba(243,179,76,0.3)", opacity: seg(lt, 6.5, 6.9) }}>
+            <div style={{ ...glass, position: "absolute", left: 1210, top: 572, width: 350, padding: "16px 20px", fontFamily: SANS, background: "rgba(201,130,142,0.2)", border: "1px solid rgba(243,179,76,0.3)", opacity: seg(lt, 6.5, 6.9) }}>
               <div style={{ fontSize: 15, letterSpacing: "0.08em", textTransform: "uppercase", opacity: 0.55, marginBottom: 6 }}>Tú · a todos</div>
               <div style={{ fontSize: 25 }}>{typed}<span style={{ opacity: lt < 7.8 ? (Math.sin(t * 10) > 0 ? 1 : 0) : 0 }}>|</span></div>
               <div style={{ fontSize: 13, marginTop: 6, color: C.gold, opacity: seg(lt, 7.85, 8.1) }}>Enviado ✓✓</div>

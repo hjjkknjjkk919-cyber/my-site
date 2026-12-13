@@ -58,10 +58,10 @@ function Beat({ k, t, lt, dur, cam }: { k: number; t: number; lt: number; dur: n
             <Parallax depth={0.6} cam={cam}><OverShoulder t={t} crackP={0} crackPulse={0} /><Dust t={t} n={24} box={[300, 100, 900, 600]} op={0.4} seed={2} /></Parallax>
             <Parallax depth={1.3} cam={cam}><Plant x={-60} y={930} s={1.4} t={t} /></Parallax>
           </Svg>
-          <Card t={lt} start={0.2} x={1120} y={60} from="Tú · 22:58" text="Oye, no sé si me expliqué bien, lo que me dolió no fue que no vinieras, fue que no avisaras…" w={400} reply />
-          <Card t={lt} start={0.9} x={1150} y={230} from="Tú · 23:06" text="Y no te lo digo para pelear, de verdad, solo quiero entender qué pasó" w={370} reply />
-          <Card t={lt} start={1.6} x={1120} y={380} from="Tú · 23:19" text="¿Sigues ahí?" w={220} reply />
-          <Card t={lt} start={2.6} x={1300} y={500} from="Él · 23:40" text="ok" w={150} />
+          <Card t={lt} start={0.2} x={1210} y={50} from="Tú · 22:58" text="Oye, no sé si me expliqué bien, lo que me dolió no fue que no vinieras, fue que no avisaras…" w={360} reply />
+          <Card t={lt} start={0.9} x={1230} y={240} from="Tú · 23:06" text="Y no te lo digo para pelear, de verdad, solo quiero entender qué pasó" w={340} reply />
+          <Card t={lt} start={1.6} x={1330} y={400} from="Tú · 23:19" text="¿Sigues ahí?" w={220} reply />
+          <Card t={lt} start={2.6} x={1400} y={520} from="Él · 23:40" text="ok" w={150} />
           <Words text="La respuesta ya la tienes." t={lt} start={3.4} x={90} y={90} size={70} width={700} gold={[3, 4]} />
         </>
       );
@@ -223,7 +223,7 @@ function Beat({ k, t, lt, dur, cam }: { k: number; t: number; lt: number; dur: n
             <Parallax depth={0.6} cam={cam}><OverShoulder t={t} crackP={seg(lt, 2.4, 3.6)} crackPulse={pulse} /></Parallax>
             <Parallax depth={1.3} cam={cam}><Plant x={-60} y={930} s={1.4} t={t} /></Parallax>
           </Svg>
-          <Card t={lt} start={0.3} x={1150} y={120} from="Vale · escribiendo…" text={"• • •"} w={200} reply />
+          <Card t={lt} start={0.3} x={1260} y={120} from="Vale · escribiendo…" text={"• • •"} w={200} reply />
           <Words text="¿Qué hizo Vale esa noche?" t={lt} start={0.8} x={90} y={90} size={72} width={680} gold={[2, 3]} />
           <Words text="Al final te lo cuento." t={lt} start={2.2} x={94} y={280} size={28} font={SANS} color="rgba(244,239,234,0.7)" />
         </>
