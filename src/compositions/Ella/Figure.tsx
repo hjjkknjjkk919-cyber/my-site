@@ -11,6 +11,7 @@ export type FigureProps = {
   glow?: number; smile?: number; lid?: number; look?: [number, number]; blush?: number;
   armL?: [number, number, number?]; armR?: [number, number, number?]; tilt?: number; opacity?: number;
   phoneL?: boolean; brows?: number; tear?: number; cold?: number; screenGlow?: number;
+  holdL?: "phone" | "popcorn"; hairColor?: string; glasses?: boolean; mouthOpen?: number;
 };
 const W = 5;
 
@@ -22,7 +23,7 @@ const Limb: React.FC<{ a: [number, number]; b: [number, number]; w: number; fill
 );
 
 /** Left arm. Shoulder (-46,-170), elbow (-58,-92), wrist (-62,-14). [shoulderDeg, elbowDeg] */
-const Arm: React.FC<{ a: [number, number, number?]; sleeve: string; pass: 0 | 1; phone?: boolean }> = ({ a, sleeve, pass, phone }) => (
+const Arm: React.FC<{ a: [number, number, number?]; sleeve: string; pass: 0 | 1; phone?: boolean; popcorn?: boolean }> = ({ a, sleeve, pass, phone, popcorn }) => (
   <g style={{ transformOrigin: "-46px -170px", transform: `rotate(${a[0]}deg)` }}>
     <Limb a={[-42, -176]} b={[-58, -92]} w={24} fill={sleeve} pass={pass} />
     <g style={{ transformOrigin: "-58px -92px", transform: `rotate(${-Math.max(0, Math.min(115, a[1]))}deg)` }}>
@@ -32,6 +33,17 @@ const Arm: React.FC<{ a: [number, number, number?]; sleeve: string; pass: 0 | 1;
           <>
             {/* sandwich grip: palm (back) → phone → fingers (front) */}
             <circle cx={-62} cy={-6} r={15} fill={P.body} stroke={P.line} strokeWidth={W} />
+            {popcorn && (
+              <>
+                <path d="M -100 -78 L -24 -78 L -32 4 L -92 4 Z" fill="#FFF6EE" stroke={P.line} strokeWidth={3} />
+                <path d="M -96 -60 L -28 -60 M -94 -40 L -30 -40 M -76 -78 L -78 4 M -50 -78 L -48 4" stroke={P.coral} strokeWidth={6} />
+                {[-92, -76, -60, -44, -30, -84, -52].map((cx, k) => (
+                  <circle key={k} cx={cx} cy={-84 - (k > 4 ? 12 : 0)} r={11} fill="#FFF3C9" stroke={P.line} strokeWidth={2.5} />
+                ))}
+                <path d="M -78 -2 Q -62 8 -46 -2" fill="none" stroke={P.line} strokeWidth={14} strokeLinecap="round" />
+                <path d="M -78 -2 Q -62 8 -46 -2" fill="none" stroke={P.body} strokeWidth={8} strokeLinecap="round" />
+              </>
+            )}
             {phone && (
               <>
                 <rect x={-80} y={-52} width={36} height={62} rx={7} fill={P.plum} stroke={P.line} strokeWidth={3} />
@@ -72,11 +84,11 @@ export const handAt = (x: number, y: number, s: number, flip: boolean, side: "L"
 
 export const Figure: React.FC<FigureProps> = ({
   id, x, y, s = 1, kind, flip, glow = 0, smile = 0.6, lid = 0, look = [0, 0], blush = 0.5, armL = [8, 0], armR = [8, 0], tilt = 0, opacity = 1,
-  phoneL = false, brows = 0, tear = 0, cold = 0, screenGlow = 0,
+  phoneL = false, brows = 0, tear = 0, cold = 0, screenGlow = 0, holdL, hairColor, glasses = false, mouthOpen = 0,
 }) => {
   const f = kind === "f";
   const cloth = f ? P.dress : P.shirt;
-  const hair = f ? P.hairF : P.hairM;
+  const hair = hairColor ?? (f ? P.hairF : P.hairM);
   const m = 12 * smile;
   return (
     <g transform={`translate(${x} ${y}) scale(${flip ? -s : s} ${s})`} opacity={opacity}
@@ -108,9 +120,9 @@ export const Figure: React.FC<FigureProps> = ({
         ) : (
           <path d="M -50 -196 Q 0 -208 50 -196 Q 58 -100 50 6 Q 0 16 -50 6 Q -58 -100 -50 -196 Z" fill={cloth} stroke={P.line} strokeWidth={W} strokeLinejoin="round" />
         )}
-        <Arm a={armL} sleeve={cloth} pass={0} phone={phoneL} />
+        <Arm a={armL} sleeve={cloth} pass={0} phone={phoneL || holdL === "phone"} popcorn={holdL === "popcorn"} />
         <g transform="scale(-1 1)"><Arm a={armR} sleeve={cloth} pass={0} /></g>
-        <Arm a={armL} sleeve={cloth} pass={1} phone={phoneL} />
+        <Arm a={armL} sleeve={cloth} pass={1} phone={phoneL || holdL === "phone"} popcorn={holdL === "popcorn"} />
         <g transform="scale(-1 1)"><Arm a={armR} sleeve={cloth} pass={1} /></g>
         {/* neck → head */}
         <g style={{ transformOrigin: "0px -196px", transform: `rotate(${tilt * 0.3}deg)` }}>
@@ -132,7 +144,12 @@ export const Figure: React.FC<FigureProps> = ({
             {screenGlow > 0 && <ellipse cx={0} cy={-250} rx={60} ry={40} fill="#BFD6F2" opacity={0.35 * screenGlow} style={{ mixBlendMode: "screen" }} />}
             <ellipse cx={-36} cy={-262} rx={11} ry={6} fill={P.coral} opacity={0.35 * blush} />
             <ellipse cx={36} cy={-262} rx={11} ry={6} fill={P.coral} opacity={0.35 * blush} />
-            <path d={`M -14 -252 Q 0 ${-252 + m} 14 -252`} fill="none" stroke={P.line} strokeWidth={4} strokeLinecap="round" />
+            {mouthOpen > 0.05 ? (
+              <ellipse cx={0} cy={-250} rx={10} ry={3 + 8 * mouthOpen} fill={P.plum} stroke={P.line} strokeWidth={3} />
+            ) : (
+              <path d={`M -14 -252 Q 0 ${-252 + m} 14 -252`} fill="none" stroke={P.line} strokeWidth={4} strokeLinecap="round" />
+            )}
+            {glasses && <path d="M -38 -285 a 16 14 0 1 0 32 0 a 16 14 0 1 0 -32 0 M 6 -285 a 16 14 0 1 0 32 0 a 16 14 0 1 0 -32 0 M -6 -287 Q 0 -292 6 -287" fill="none" stroke={P.line} strokeWidth={3.5} />}
             {f ? (
               <path d="M -72 -282 C -78 -340 -30 -366 6 -360 C 50 -354 80 -322 72 -276 C 58 -306 30 -322 0 -318 C -26 -314 -54 -302 -72 -270 Z" fill={hair} stroke={P.line} strokeWidth={W} strokeLinejoin="round" />
             ) : (

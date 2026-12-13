@@ -1,6 +1,7 @@
 import { Composition, Still } from "remotion";
 import { ChannelAvatarES, ChannelBannerES } from "./Brand";
 import { EllaAvatar, EllaBanner, EllaThumb } from "../Ella/Brand";
+import { EllaEp1Hook, EP1_HOOK_FRAMES } from "../Ella/Ep1Hook";
 import { FuertesHook, HOOK_FRAMES } from "./Hook";
 
 /** Spanish channel «Grietas de Oro»: own entry (src/fuertes-entry.ts), no network fonts. */
@@ -12,5 +13,6 @@ export const FuertesRoot = () => (
     <Still id="EllaThumb" component={EllaThumb} width={1280} height={720} />
     <Still id="EllaAvatar" component={EllaAvatar} width={800} height={800} />
     <Still id="EllaBanner" component={EllaBanner} width={2560} height={1440} />
+    <Composition id="EllaEp1Hook" component={EllaEp1Hook} width={1920} height={1080} fps={30} durationInFrames={EP1_HOOK_FRAMES} />
   </>
 );
