@@ -24,7 +24,7 @@ Los datos son estudios reales (fuentes al final).
 **ES:** Las personas de ese estudio contaban que pasaban más del 85 % del tiempo despiertas pensando en esa persona. Más del 85. Eso ya es tener el cerebro ocupado.
 
 [Gráfico de anillos: 56 % · 25 % · 19 %; el 19 se ilumina.]
-**ES:** Y otro dato. En 1987, Cindy Hazan y Phillip Shaver hicieron uno de los primeros estudios grandes sobre apego en adultos. Más o menos una de cada cinco personas salió con apego ansioso. Si eres de ese grupo, lo que viene te va a sonar mucho.
+**ES:** Otro dato: en mil novecientos ochenta y siete, Cindy Hazan y Phillip Shaver hicieron uno de los primeros estudios grandes sobre apego en adultos. Más o menos una de cada cinco personas salió con apego ansioso. Si eres de ese grupo, lo que viene te va a sonar mucho.
 
 [Plano abierto: ella en la cama con el celular; las capas de papel del cuarto se mueven lento.]
 **ES:** Por eso hoy no te voy a decir «déjalo». Te voy a dar cinco cosas que pasan cuando un hombre de verdad es para ti, para que puedas comparar sin adivinar.
@@ -58,7 +58,7 @@ Los datos son estudios reales (fuentes al final).
 **ES:** Con el hombre correcto no hay campaña. No subes historias con indirectas a ver si las ve. No cuentas cuántos minutos tardó en contestar.
 
 [«Laboratorio del amor» de papel: departamento con cámaras, 130 parejas.]
-**ES:** El psicólogo John Gottman siguió durante seis años a 130 parejas de recién casados. Se fijó en algo muy chico: qué pasa cuando uno le hace un comentario al otro, tipo «mira ese pájaro».
+**ES:** El psicólogo John Gottman siguió durante seis años a ciento treinta parejas de recién casados. Se fijó en algo muy chico: qué pasa cuando uno le hace un comentario al otro, tipo «mira ese pájaro».
 
 [Dos barras: 86 % y 33 %.]
 **ES:** Las parejas que seguían juntas respondían a esos pequeños llamados el 86 por ciento de las veces. Las que se divorciaron, el 33.
@@ -141,7 +141,7 @@ Los datos son estudios reales (fuentes al final).
 **ES:** Arthur Aron, un psicólogo de Nueva York, lo estudia hace décadas. Él lo llama autoexpansión: en una buena relación tu mundo se agranda. Aprendes cosas, conoces gente, te animas a lo que antes no hacías.
 
 [Bloque de mármol; una figura de ella va apareciendo con grietas doradas.]
-**ES:** Hay un nombre bonito para esto: el efecto Miguel Ángel. Lo estudiaron Stephen Drigotas y Caryl Rusbult en 1999. Así como el escultor sacaba la figura de la piedra, una buena pareja te ayuda a parecerte a la persona que tú quieres ser.
+**ES:** Hay un nombre bonito para esto: el efecto Miguel Ángel. Lo estudiaron Stephen Drigotas y Caryl Rusbult en mil novecientos noventa y nueve. Así como el escultor sacaba la figura de la piedra, una buena pareja te ayuda a parecerte a la persona que tú quieres ser.
 
 **ES:** En sus estudios, las personas que sentían eso con su pareja estaban más contentas, y era más probable que siguieran juntas.
 
@@ -167,7 +167,7 @@ Los datos son estudios reales (fuentes al final).
 **ES:** En sus estudios, las parejas que se deslizaron a vivir juntas antes de comprometerse tenían más problemas después que las que lo decidieron.
 
 [Archivo de papel de Harvard: carpetas 1938 → 2024.]
-**ES:** La Universidad de Harvard sigue a un grupo de personas desde 1938. Robert Waldinger, que dirige el estudio, contó que la satisfacción con la pareja a los 50 años predecía la salud a los 80 mejor que el colesterol.
+**ES:** La Universidad de Harvard sigue a un grupo de personas desde mil novecientos treinta y ocho. Robert Waldinger, que dirige el estudio, contó que la satisfacción con la pareja a los 50 años predecía la salud a los 80 mejor que el colesterol.
 
 **ES:** Así que no, no estás exagerando cuando quieres saber a dónde va esto.
 
@@ -179,7 +179,7 @@ Los datos son estudios reales (fuentes al final).
 **ES:** Ahora lo incómodo. Puedes ser tranquila y tener tu vida, y aun así él puede no elegirte.
 
 [Cerebro de papel: se enciende la misma zona que con un golpe.]
-**ES:** En 2003, Naomi Eisenberger demostró que el rechazo social activa zonas del cerebro que también se encienden con el dolor físico. Así que si te duele como un golpe, es porque para tu cerebro se parece bastante.
+**ES:** En el año dos mil tres, Naomi Eisenberger demostró que el rechazo social activa zonas del cerebro que también se encienden con el dolor físico. Así que si te duele como un golpe, es porque para tu cerebro se parece bastante.
 
 [Caja de paracetamol de papel; calendario de tres semanas.]
 **ES:** Hay un dato casi gracioso. En 2010, un equipo de la Universidad de Kentucky le dio paracetamol a un grupo durante tres semanas, y a otro un placebo. Los del paracetamol contaron menos dolor por los rechazos de todos los días.
