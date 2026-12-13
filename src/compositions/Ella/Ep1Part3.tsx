@@ -12,6 +12,7 @@ const { C, W, H, SERIF, SANS, Parallax, Bedroom, Graphite, NightWindow, Closeup,
 
 const PART = LINES.filter((l) => /^\[4:00\]/.test(l.section));
 const T0 = PART[0].start - 0.4, T1 = PART[PART.length - 1].end + 1.2;
+export const P3_T0 = T0;
 export const EP1_PART3_FRAMES = Math.ceil((T1 - T0) * 30);
 
 const Room = ({ t, cam, children }: any) => (
@@ -239,7 +240,7 @@ function Beat({ k, t, lt, dur, cam }: { k: number; t: number; lt: number; dur: n
 }
 const rnd2 = (i: number, t: number) => (Math.sin(t * 6 + i) > 0.2 ? 0.9 : 0.2);
 
-export const EllaEp1Part3: React.FC = () => {
+export const EllaEp1Part3: React.FC<{ noAudio?: boolean }> = ({ noAudio }) => {
   const frame = useCurrentFrame();
   const { fps, width } = useVideoConfig();
   const t = T0 + frame / fps;
@@ -252,7 +253,7 @@ export const EllaEp1Part3: React.FC = () => {
   const fade = Math.min(k === 0 ? 1 : seg(lt, 0, 0.3), 1 - seg(lt, dur - (k === PART.length - 1 ? 0.6 : 0.25), dur));
   return (
     <AbsoluteFill style={{ background: C.ink }}>
-      {HAS_VOICE && <Audio src={staticFile("audio/ella/ep1/voice.mp3")} startFrom={Math.round(T0 * fps)} endAt={Math.round(T1 * fps)} />}
+      {HAS_VOICE && !noAudio && <Audio src={staticFile("audio/ella/ep1/voice.mp3")} startFrom={Math.round(T0 * fps)} endAt={Math.round(T1 * fps)} />}
       <div style={{ position: "absolute", left: 0, top: 0, width: W, height: H, transform: `scale(${width / W})`, transformOrigin: "0 0", overflow: "hidden" }}>
         <div style={{ position: "absolute", inset: 0, opacity: fade }}>
           <Beat k={k} t={t} lt={lt} dur={dur} cam={cam} />

@@ -232,7 +232,7 @@ function Beat({ k, t, lt, dur, cam }: { k: number; t: number; lt: number; dur: n
   }
 }
 
-export const EllaEp1HookNocturnal: React.FC = () => {
+export const EllaEp1HookNocturnal: React.FC<{ noAudio?: boolean }> = ({ noAudio }) => {
   const frame = useCurrentFrame();
   const { fps, width } = useVideoConfig();
   const t = frame / fps;
@@ -246,7 +246,7 @@ export const EllaEp1HookNocturnal: React.FC = () => {
   const scale = width / W;
   return (
     <AbsoluteFill style={{ background: C.ink }}>
-      {HAS_VOICE && <Audio src={staticFile("audio/ella/ep1/voice.mp3")} endAt={Math.ceil((HOOK[HOOK.length - 1].end + 1.4) * fps)} />}
+      {HAS_VOICE && !noAudio && <Audio src={staticFile("audio/ella/ep1/voice.mp3")} endAt={Math.ceil((HOOK[HOOK.length - 1].end + 1.4) * fps)} />}
       <div style={{ position: "absolute", left: 0, top: 0, width: W, height: H, transform: `scale(${scale})`, transformOrigin: "0 0", overflow: "hidden" }}>
         <div style={{ position: "absolute", inset: 0, opacity: k === HOOK.length - 1 ? Math.min(seg(lt, 0, 0.3), 1 - seg(lt, dur - 0.6, dur)) : fade }}>
           <Beat k={k} t={t} lt={lt} dur={dur} cam={cam} />
