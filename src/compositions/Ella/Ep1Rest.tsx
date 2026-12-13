@@ -30,7 +30,7 @@ const beats5: BeatFn = ({ k, t, lt, dur, cam }) => {
         <Words text="Sin una sola pelea." t={lt} start={0.6} x={170} y={90} size={58} width={900} /></>);
     }
     case 3:
-      return (<><Duo t={t} cam={cam} her={{ mood: "tired", look: [8, 2] }} him={{ smile: 0.7, look: [2, 0] }} herOp={1 - 0.6 * seg(lt, 1, dur - 1)} />
+      return (<><Duo t={t} cam={cam} her={{ mood: "tired", look: [8, 2], tear: 0.5 }} him={{ smile: 0.7, look: [2, 0] }} herOp={1 - 0.6 * seg(lt, 1, dur - 1)} />
         <Words text="Una casa que no es tuya." t={lt} start={0.4} x={110} y={90} size={52} width={700} />
         <Words text="Y ya no te acuerdas de qué te gustaba." t={lt} start={dur - 3.2} x={110} y={720} size={44} italic width={1200} gold={[6, 7, 8]} /></>);
     case 4: {
@@ -74,7 +74,7 @@ const beats5: BeatFn = ({ k, t, lt, dur, cam }) => {
         <Chip x={1060} y={560} w={360} p={seg(lt, dur - 3, dur - 2.5)}><Kicker>A CARO</Kicker>«¿Y cómo te fue en el trabajo?»</Chip></>);
     }
     case 8:
-      return (<><Room t={t} cam={cam}><g opacity={1 - 0.7 * seg(lt, 1, dur)}><Closeup t={t} glow={0.5} mood="tired" look={[-4, 4]} pose={{ x: 1120, y: 520, s: 1.05, tilt: -3 }} /></g></Room>
+      return (<><Room t={t} cam={cam}><g opacity={1 - 0.7 * seg(lt, 1, dur)}><Closeup t={t} glow={0.5} mood="tired" tear={0.8} look={[-4, 4]} pose={{ x: 1120, y: 520, s: 1.05, tilt: -3 }} /></g></Room>
         <Words text="No hace ruido." t={lt} start={0.4} x={100} y={100} size={72} width={700} />
         <Words text="Vas desapareciendo de a poquito y nadie grita." t={lt} start={2.2} x={104} y={220} size={32} font={SANS} color="rgba(244,239,234,0.75)" width={640} /></>);
     default:
@@ -137,7 +137,7 @@ const beats6: BeatFn = ({ k, t, lt, dur, cam }) => {
         <Chip x={200} y={700} w={760} p={seg(lt, dur - 5, dur - 4.4)} gold>Pareja feliz a los 50 → mejor salud a los 80. Mejor predictor que el colesterol.</Chip></>);
     }
     case 6:
-      return (<><Room t={t} cam={cam} warm><Closeup t={t} glow={0.1} rim="rimWarm" mood="neutral" look={[-4, 0]} pose={{ x: 1000, y: 500, s: 1.15, tilt: -3 }} /></Room>
+      return (<><Room t={t} cam={cam} warm><Closeup t={t} glow={0.1} rim="rimWarm" mood="neutral" tear={0.6} look={[-4, 0]} pose={{ x: 1000, y: 500, s: 1.15, tilt: -3 }} /></Room>
         <Words text="No estás exagerando." t={lt} start={0.3} x={100} y={120} size={74} width={700} gold={[2]} /></>);
     default:
       return (<><Atl t={t} lt={lt} cam={cam}><g /></Atl>
@@ -179,7 +179,7 @@ const beats7: BeatFn = ({ k, t, lt, dur, cam }) => {
         <Words text="Menos dolor por los rechazos de todos los días." t={lt} start={dur - 3.6} x={110} y={640} size={38} italic width={1200} gold={[1]} /></>);
     }
     case 3:
-      return (<><Room t={t} cam={cam} warm><Closeup t={t} glow={0.1} rim="rimWarm" mood="soft" pose={{ x: 600, y: 520, s: 1.1, flip: true }} /></Room>
+      return (<><Room t={t} cam={cam} warm><Closeup t={t} glow={0.1} rim="rimWarm" mood="soft" tear={1} pose={{ x: 600, y: 520, s: 1.1, flip: true }} /></Room>
         <Words text="Ese dolor es real." t={lt} start={2.4} x={960} y={200} size={64} width={600} gold={[2, 3]} />
         <Words text="Y también se pasa." t={lt} start={dur - 1.8} x={964} y={320} size={40} italic width={560} /></>);
     case 4:
@@ -222,7 +222,7 @@ const beats8: BeatFn = ({ k, t, lt, dur, cam }) => {
   const pulse = pulseOf(t);
   switch (k) {
     case 0:
-      return (<><Room t={t} cam={cam}><Closeup t={t} glow={0.9} mood="surprised" look={[-7, 7]} pose={{ x: 1150, y: 520, s: 1.15, tilt: -4 }} /></Room>
+      return (<><Room t={t} cam={cam}><Closeup t={t} glow={0.9} mood="surprised" tear={seg(lt, 3, 4.5) * 0.7} look={[-7, 7]} pose={{ x: 1150, y: 520, s: 1.15, tilt: -4 }} /></Room>
         <Chip x={100} y={100} w={430} p={seg(lt, 0.2, 0.6)}><Kicker>CARO · AUDIO · 4:12</Kicker><div style={{ height: 6, borderRadius: 3, background: `linear-gradient(90deg, ${C.gold} ${seg(lt, 0.5, dur) * 100}%, rgba(255,255,255,0.15) 0)` }} /></Chip>
         <Words text="«¿Cuándo fue la última vez que estuviste tranquila con él?»" t={lt} start={2.4} x={100} y={260} size={50} italic width={760} gold={[7]} /></>);
     case 1: {

@@ -221,7 +221,7 @@ function Beat({ k, t, lt, dur, cam }: { k: number; t: number; lt: number; dur: n
     case 9: // lo dejó ir; seis meses después entendió
       return (
         <>
-          <Duo t={t} cam={cam} her={{ mood: "sad", look: [9, 1] }} him={{ smile: 0.5, look: [-5, 0] }} himX={seg(lt, 1.2, dur - 1) * 420} himOp={1 - seg(lt, 1.2, dur - 1)} />
+          <Duo t={t} cam={cam} her={{ mood: "sad", look: [9, 1], tear: seg(lt, 2, 3.5) }} him={{ smile: 0.5, look: [-5, 0] }} himX={seg(lt, 1.2, dur - 1) * 420} himOp={1 - seg(lt, 1.2, dur - 1)} />
           <Words text="Un hombre tranquilo. Lo dejó ir." t={lt} start={0.6} x={100} y={100} size={60} width={760} />
           <Words text="Seis meses después entendió qué era." t={lt} start={dur - 3} x={104} y={260} size={34} font={SERIF} italic width={760} gold={[4, 5]} />
         </>

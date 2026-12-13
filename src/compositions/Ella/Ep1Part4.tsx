@@ -122,7 +122,7 @@ function Beat({ k, t, lt, dur, cam }: { k: number; t: number; lt: number; dur: n
     case 5: // Sue Johnson: ¿estás ahí para mí?
       return (
         <>
-          <Duo t={t} cam={cam} her={{ mood: "sad", look: [9, -3] }} him={{ smile: 0.3 + 0.5 * seg(lt, dur * 0.6, dur * 0.6 + 1), look: [-8, 0] }} thread={seg(lt, dur * 0.6, dur * 0.6 + 1.2)} />
+          <Duo t={t} cam={cam} her={{ mood: "sad", look: [9, -3], tear: 0.5 * (1 - seg(lt, dur * 0.6, dur * 0.6 + 1.5)) }} him={{ smile: 0.3 + 0.5 * seg(lt, dur * 0.6, dur * 0.6 + 1), look: [-8, 0] }} thread={seg(lt, dur * 0.6, dur * 0.6 + 1.2)} />
           <Words text="Sue Johnson, terapeuta" t={lt} start={0.3} x={104} y={90} size={26} font={SANS} color="rgba(244,239,234,0.65)" />
           <Words text="«¿Estás ahí para mí?»" t={lt} start={dur * 0.5} x={100} y={150} size={74} italic width={760} gold={[1, 2]} />
         </>

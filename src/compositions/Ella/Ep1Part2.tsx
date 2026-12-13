@@ -58,7 +58,7 @@ function Beat({ k, t, lt, dur, cam }: { k: number; t: number; lt: number; dur: n
       if (lt > tB) txt = typed(p2, lt, tB, 30);
       return (
         <>
-          <Room t={t} cam={cam}><Closeup t={t} glow={1} look={[-7, 8]} mood="tired" pose={{ x: 720, y: 520, s: 1.35, tilt: -3 }} /></Room>
+          <Room t={t} cam={cam}><Closeup t={t} glow={1} look={[-7, 8]} mood="tired" tear={0.55 * seg(lt, 2, 3)} pose={{ x: 720, y: 520, s: 1.35, tilt: -3 }} /></Room>
           <div style={{ ...glass, position: "absolute", left: 1080, top: 200, width: 420, padding: "18px 22px", opacity: seg(lt, 0.2, 0.6) }}>
             <div style={{ fontFamily: SANS, fontSize: 15, letterSpacing: ".1em", opacity: 0.55, marginBottom: 8 }}>LAS DE SIEMPRE</div>
             <div style={{ fontFamily: SANS, fontSize: 24, lineHeight: 1.35, minHeight: 100, background: "rgba(201,130,142,0.18)", borderRadius: 14, padding: "12px 14px" }}>{txt}<Cursor t={t} on /></div>
@@ -246,7 +246,7 @@ function Beat({ k, t, lt, dur, cam }: { k: number; t: number; lt: number; dur: n
       const lvl = 0.85 - 0.6 * seg(lt, 1.6, dur - 0.6);
       return (
         <>
-          <Room t={t} cam={cam} fg={false}><Closeup t={t} glow={0.6} mood="tired" mug pose={{ x: 920, y: 520, s: 1.05 }} /></Room>
+          <Room t={t} cam={cam} fg={false}><Closeup t={t} glow={0.6} mood="tired" tear={0.5} mug pose={{ x: 920, y: 520, s: 1.05 }} /></Room>
           <div style={{ position: "absolute", left: 120, top: 330, width: 300, height: 120, borderRadius: 22, ...glass, padding: 10, boxSizing: "border-box" }}>
             <div style={{ width: `${lvl * 100}%`, height: "100%", borderRadius: 14, background: lvl > 0.45 ? C.gold : C.terra, boxShadow: `0 0 24px ${lvl > 0.45 ? C.gold : C.terra}88` }} />
           </div>

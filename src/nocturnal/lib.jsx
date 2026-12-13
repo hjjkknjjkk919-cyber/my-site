@@ -174,6 +174,42 @@ function brow(xo, yo, xi, yi, th) {
   const mx = (xo + xi) / 2, my = (yo + yi) / 2 - 6;
   return `M${xo},${yo} Q${mx},${my} ${xi},${yi} L${xi},${yi + th} Q${mx},${my + th} ${xo},${yo + th * 0.5} Z`;
 }
+/* lágrimas animadas: ojo húmedo + gota que se forma en el párpado, baja por la mejilla y deja un rastro brillante.
+   tear 0..1 = intensidad; con tear > 0.6 lloran los dos ojos. */
+const dropPath = (cx, cy, r) => `M${cx},${cy - r * 1.9} C${cx + r * 0.55},${cy - r * 0.7} ${cx + r},${cy - r * 0.15} ${cx + r},${cy + r * 0.3} A${r},${r} 0 1 1 ${cx - r},${cy + r * 0.3} C${cx - r},${cy - r * 0.15} ${cx - r * 0.55},${cy - r * 0.7} ${cx},${cy - r * 1.9} Z`;
+export function Tears({ t, tear, eyes }) {
+  const list = tear > 0.6 ? [1, 0] : [1];
+  return (
+    <g>
+      {list.map((i) => {
+        const [x, y, w, h] = eyes[i];
+        const P = 3.4, u = ((t + i * 1.7) % P) / P;
+        const sx = x - w * 0.22, sy = y + h * 0.85, len = i ? 72 : 60;
+        const form = Math.min(1, u / 0.22);
+        const fall = u < 0.22 ? 0 : Math.min(1, (u - 0.22) / 0.6);
+        const fade = u > 0.86 ? 1 - (u - 0.86) / 0.14 : 1;
+        const dx = sx - 7 * fall, dy = sy + len * (fall * fall * 0.6 + fall * 0.4);
+        const r = 3.6 + 2.6 * form - 1.2 * fall;
+        return (
+          <g key={i} opacity={tear}>
+            {/* ojo húmedo: brillo sobre el párpado inferior */}
+            <path d={`M${x - w * 0.5},${y + h * 0.55} C${x - w * 0.2},${y + h * 0.95} ${x + w * 0.25},${y + h * 0.95} ${x + w * 0.5},${y + h * 0.5} C${x + w * 0.2},${y + h * 0.78} ${x - w * 0.2},${y + h * 0.8} ${x - w * 0.5},${y + h * 0.55} Z`} fill="#E8F0FF" opacity="0.55" />
+            <circle cx={x + w * 0.18} cy={y - h * 0.15} r="2" fill="#fff" opacity="0.8" />
+            {/* rastro húmedo en la mejilla */}
+            <path d={`M${sx - 2},${sy} C${sx - 4},${sy + len * 0.4} ${sx - 6},${sy + len * 0.7} ${sx - 7.5},${sy + len} L${sx - 4.5},${sy + len} C${sx - 3},${sy + len * 0.7} ${sx - 1},${sy + len * 0.4} ${sx + 2},${sy} Z`} fill="#DDE6FF" opacity={0.12 + 0.12 * tear} />
+            <path d={`M${sx - 2},${sy} L${sx + 2},${sy} L${dx + 1.6},${dy} L${dx - 1.6},${dy} Z`} fill="#F2F6FF" opacity={0.28 * fade} />
+            {/* gota */}
+            <g opacity={fade}>
+              <path d={dropPath(dx, dy, r)} fill="#D6E2FF" opacity="0.92" />
+              <circle cx={dx - r * 0.35} cy={dy} r={Math.max(1, r * 0.32)} fill="#fff" opacity="0.95" />
+            </g>
+          </g>
+        );
+      })}
+    </g>
+  );
+}
+
 export function HeadCloseup({ t, look = [-6, 6], fear = 0, tear = 0, mood = "sad" }) {
   const M = MOODS[mood] || MOODS.sad;
   fear = Math.max(fear, M.fear || 0);
@@ -219,7 +255,7 @@ export function HeadCloseup({ t, look = [-6, 6], fear = 0, tear = 0, mood = "sad
       {/* cejas tristes (interior arriba) */}
       <path d={brow(-128, -42 + M.bo, -90, -46 + M.bi, 6)} fill={C.hair} />
       <path d={brow(8, -44 + (M.boN ?? M.bo), -52, -48 + (M.biN ?? M.bi), 7)} fill={C.hair} />
-      {tear > 0 && <g opacity={tear}><path d="M-34,4 C-28,18 -24,30 -30,38 C-38,44 -46,36 -42,26 C-40,18 -36,10 -34,4 Z" fill="#DDE6FF" opacity="0.85" /><circle cx="-36" cy="30" r="2.5" fill="#fff" /></g>}
+      {tear > 0 && <Tears t={t} tear={tear} eyes={eyes} />}
       {/* nariz y boca */}
       <path d="M-78,4 C-82,26 -92,42 -84,50 C-76,54 -66,50 -62,46 C-72,46 -78,40 -72,28 Z" fill={C.skinSh} />
       {M.mouth === "o" ? <ellipse cx="-59" cy="92" rx="10" ry="13" fill="#5E3040" /> : <path d={MOUTHS[M.mouth]} fill="#7E4450" />}
