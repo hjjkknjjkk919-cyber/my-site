@@ -217,6 +217,9 @@
         lp.frequency.setValueAtTime(2600, e.t); lp.frequency.exponentialRampToValueAtTime(380, e.t + 0.16); lp.connect(d);
         for (const dt of [-0.006, 0.006]) osc('sawtooth', e.t, e.f * (1 + dt), 0, 0, 0.26, 0.11 * e.g, 0.003, 0.2, lp);
       },
+      keys(e) { // soft lo-fi electric piano: sine + quiet triangle overtone, slow decay
+        const d = out(e.pan || 0, 0.35); osc('sine', e.t, e.f, 0, 0, 0.9, 0.12 * e.g, 0.004, 0.8, d); osc('triangle', e.t, e.f * 2, 0, 0, 0.4, 0.025 * e.g, 0.002, 0.3, d);
+      },
       bass(e) { // pulsing saw bass under the arpeggio
         const d = out(0, 0.05), lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 220; lp.Q.value = 2; lp.connect(d);
         osc('sawtooth', e.t, e.f, 0, 0, e.dur + 0.05, 0.3 * e.g, 0.01, e.dur, lp); osc('sine', e.t, e.f / 2, 0, 0, e.dur + 0.05, 0.35 * e.g, 0.01, e.dur, d);
