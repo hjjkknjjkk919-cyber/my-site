@@ -163,12 +163,14 @@ const MOODS = {
   tired: { bi: -6, bo: 4, lid: 0.95, mouth: "down" },
   surprised: { bi: -16, bo: -14, lid: 0.2, mouth: "o", fear: 0.6 },
   thinking: { bi: -12, bo: -10, biN: 0, boN: 2, lid: 0.45, mouth: "side" },
+  hurt: { bi: 9, bo: -8, lid: 0.32, mouth: "tight", fear: 0.15 },
 };
 const MOUTHS = {
   flat: "M-82,88 C-70,84 -48,84 -36,90 C-50,96 -70,96 -82,88 Z",
   down: "M-82,92 C-70,85 -48,85 -36,93 C-50,95 -70,95 -82,92 Z",
   smile: "M-86,84 C-72,96 -48,96 -32,82 C-46,104 -74,104 -86,84 Z",
   side: "M-80,92 C-66,90 -50,86 -36,80 C-48,92 -66,97 -80,92 Z",
+  tight: "M-84,95 C-70,86 -48,86 -34,96 C-48,91 -70,91 -84,95 Z",
 };
 function brow(xo, yo, xi, yi, th) {
   const mx = (xo + xi) / 2, my = (yo + yi) / 2 - 6;

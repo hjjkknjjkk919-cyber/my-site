@@ -36,26 +36,54 @@ const Pair = ({ her, him, thread }: any) => (
 );
 
 export const EllaEp1Thumb: React.FC = () => {
-  const w = 1600, h = 900; // se dibuja en 1600×900 y se escala a 1280×720
+  const w = 1600, h = 900; // conflicto: ella dolida y cálida, él frío con el celular; grieta dorada entre los dos
+  const split = "M760,0 L900,0 L820,300 L880,520 L790,900 L640,900 L720,520 L660,300 Z";
   return (
     <AbsoluteFill style={{ background: C.ink }}>
       <div style={{ position: "absolute", width: w, height: h, transform: "scale(0.8)", transformOrigin: "0 0", overflow: "hidden" }}>
         <svg viewBox={`0 0 ${w} ${h}`} width={w} height={h} style={{ position: "absolute", inset: 0 }}>
           <Defs /><GreyDefs />
-          <rect width={w} height={h} fill="url(#bgB)" />
-          <ellipse cx="1150" cy="200" rx="560" ry="420" fill="url(#amber)" opacity="0.6" />
-          <Pair her={[1060, 560, 1.12]} him={[1440, 520, 0.82]} thread={[[1240, 830], [1300, 800], [1330, 840], [1390, 812], [1430, 850]]} />
-          <Dust t={T} n={40} box={[760, 60, 800, 700]} color={C.warmRim} op={0.6} seed={4} />
+          <defs>
+            <linearGradient id="warmSide" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#3A2230" /><stop offset="1" stopColor="#1C1420" /></linearGradient>
+            <linearGradient id="coldSide" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#1E2A44" /><stop offset="1" stopColor="#10131D" /></linearGradient>
+            <clipPath id="leftHalf"><path d="M0,0 L830,0 L760,300 L820,520 L730,900 L0,900 Z" /></clipPath>
+            <clipPath id="rightHalf"><path d="M830,0 L1600,0 L1600,900 L730,900 L820,520 L760,300 Z" /></clipPath>
+          </defs>
+          {/* lado de él: frío */}
+          <g clipPath="url(#rightHalf)">
+            <rect width={w} height={h} fill="url(#coldSide)" />
+            <ellipse cx="1260" cy="660" rx="260" ry="200" fill={C.coldRim} opacity="0.22" filter="url(#soft)" />
+            <g filter="url(#grey)"><ManBust t={T} x={1250} y={450} s={1.0} smile={0} look={[-2, 9]} rim="rimCold" /></g>
+          </g>
+          {/* lado de ella: cálido, brilla */}
+          <g clipPath="url(#leftHalf)">
+            <rect width={w} height={h} fill="url(#warmSide)" />
+            <ellipse cx="460" cy="380" rx="420" ry="380" fill={C.gold} opacity="0.22" filter="url(#soft)" />
+            <ellipse cx="300" cy="160" rx="460" ry="300" fill="url(#amber)" opacity="0.6" />
+            <Closeup t={T + 1.75} glow={0.2} rim="rimWarm" mood="hurt" tear={1} look={[10, 0]} pose={{ x: 470, y: 520, s: 1.2, tilt: -4 }} />
+          </g>
+          {/* grieta dorada kintsugi en la división */}
+          <g filter="url(#goldGlow)">
+            <path d={crack([[830, 0], [800, 120], [760, 300], [800, 420], [820, 520], [770, 700], [730, 900]], 7)} fill={C.gold} />
+            <path d={crack([[760, 300], [700, 330], [660, 380]], 4)} fill={C.gold} />
+            <path d={crack([[820, 520], [880, 560], [910, 620]], 4)} fill={C.gold} />
+          </g>
+          <Dust t={T} n={30} box={[0, 0, 800, 900]} color={C.warmRim} op={0.6} seed={4} />
+          <rect y="700" width={w} height="200" fill={C.ink} opacity="0.55" />
         </svg>
         <Vignette />
-        <div style={{ position: "absolute", left: 64, top: 70, width: 700, fontFamily: SERIF, color: C.cream, lineHeight: 0.98, letterSpacing: "-0.02em" }}>
-          <div style={{ fontSize: 140 }}>¿Te elige</div>
-          <div style={{ fontSize: 140 }}>o te <span style={{ color: C.gold, fontStyle: "italic", textShadow: `0 0 34px ${C.gold}aa` }}>confunde?</span></div>
-          <div style={{ marginTop: 34, display: "inline-block", fontFamily: SANS, fontSize: 40, fontWeight: 600, letterSpacing: ".02em", padding: "12px 22px", borderRadius: 14, background: C.terra, color: C.ink }}>5 señales · la 4 duele</div>
+        {/* sus mensajes largos vs. su «ok» */}
+        <div style={{ position: "absolute", left: 830, top: 70, width: 330 }}>
+          {["Te lo explico otra vez…", "Lo que me dolió fue…", "¿Sigues ahí?"].map((m, i) => (
+            <div key={i} style={{ ...glass, marginBottom: 12, padding: "12px 18px", fontSize: 26, background: "rgba(201,130,142,0.25)", border: "1px solid rgba(243,179,76,0.35)", transform: `rotate(${-2 + i * 1.5}deg)` }}>{m}</div>
+          ))}
         </div>
-        <div style={{ ...glass, position: "absolute", left: 1380, top: 140, padding: "14px 22px", fontSize: 34, transform: "rotate(4deg)", opacity: 0.9 }}>
-          <span style={{ opacity: 0.55, fontSize: 18, letterSpacing: ".1em", display: "block" }}>ÉL · 23:40</span>ok
+        <div style={{ ...glass, position: "absolute", left: 1350, top: 300, padding: "10px 30px", fontSize: 92, fontFamily: SERIF, color: C.cream, background: "rgba(42,51,80,0.75)", transform: "rotate(5deg)", boxShadow: "0 0 40px rgba(201,214,255,0.25)" }}>ok</div>
+        {/* titular */}
+        <div style={{ position: "absolute", left: 50, top: 712, fontFamily: SERIF, color: C.cream, fontSize: 112, lineHeight: 1, letterSpacing: "-0.02em", whiteSpace: "nowrap" }}>
+          ¿Te elige o te <span style={{ color: C.gold, fontStyle: "italic", textShadow: `0 0 34px ${C.gold}aa` }}>confunde?</span>
         </div>
+        <div style={{ position: "absolute", left: 50, top: 50, fontFamily: SANS, fontSize: 38, fontWeight: 700, padding: "10px 20px", borderRadius: 14, background: C.terra, color: C.ink, transform: "rotate(-2deg)" }}>5 señales · la 4 duele</div>
       </div>
       <Grain w={1280} h={720} />
     </AbsoluteFill>
