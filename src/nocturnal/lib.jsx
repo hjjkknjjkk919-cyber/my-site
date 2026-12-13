@@ -311,17 +311,7 @@ export function OverShoulder({ t, crackP, crackPulse }) {
                   <rect x={wr[0] - 20} y={wr[1] - 100} width={160 * crackP + 40} height="42" rx="16" fill={C.rose} opacity="0.55" />
                   {/* 3) dedos delante: pulgar por el borde izquierdo, 4 yemas abrazan el borde derecho */}
                   <path d={capsule(wr[0] - 46, wr[1] + 14, wr[0] - 64, wr[1] - 148, 18, 14)} fill={C.skin} />
-                  <path d={(() => {
-                    // 4 dedos en un solo path: nacen de la palma bajo el teléfono y se curvan sobre el bisel derecho
-                    const fx = wr[0] + 140, ys = [-206, -156, -106, -56];
-                    let d = `M${fx},${wr[1] + 30} L${fx},${wr[1] + ys[0] - 14}`;
-                    ys.forEach((y) => {
-                      const top = wr[1] + y - 14, bot = wr[1] + y + 14;
-                      d += ` C${fx + 14},${top - 4} ${fx + 30},${top + 2} ${fx + 30},${wr[1] + y} C${fx + 30},${bot - 2} ${fx + 18},${bot + 2} ${fx + 6},${bot + 6}`;
-                    });
-                    return d + ` L${fx + 18},${wr[1] + 18} C${fx + 14},${wr[1] + 40} ${fx + 4},${wr[1] + 44} ${fx},${wr[1] + 30} Z`;
-                  })()} fill={C.skin} />
-                  {[-181, -131, -81].map((y) => <path key={y} d={`M${wr[0] + 146},${wr[1] + y - 2} C${wr[0] + 156},${wr[1] + y} ${wr[0] + 162},${wr[1] + y + 2} ${wr[0] + 166},${wr[1] + y + 6} C${wr[0] + 158},${wr[1] + y + 4} ${wr[0] + 152},${wr[1] + y + 3} ${wr[0] + 146},${wr[1] + y + 3} Z`} fill={C.skinSh} />)}
+                  <path d={[-196, -146, -96, -46].map((y) => capsule(wr[0] + 138, wr[1] + y, wr[0] + 158, wr[1] + y + 10, 13, 12)).join(" ")} fill={C.skin} />
                 </g>
               </g>
             </g>
@@ -692,7 +682,7 @@ export function Scene2({ t, lt, cam }) {
       <div style={{ position: "absolute", left: 110, bottom: 70, fontFamily: SANS, color: C.cream }}>
         <div style={{ width: 140 * seg(lt, 4.8, 5.4), height: 1, background: "rgba(244,239,234,0.35)", marginBottom: 14 }} />
         <Words text="Hiperindependencia · Mecanismo de defensa" t={lt} start={5} x={0} y={-6} size={22} font={SANS} stagger={0.06} color="rgba(244,239,234,0.8)" width={700} />
-        <Words text="Aprendió pronto que pedir ayuda salía caro." t={lt} start={6.2} x={0} y={-60 - 30} size={34} font={SERIF} italic width={800} />
+        <Words text="Aprendió pronto que pedir ayuda salía caro." t={lt} start={6.2} x={0} y={-130} size={34} font={SERIF} italic width={470} />
       </div>
     </>
   );
