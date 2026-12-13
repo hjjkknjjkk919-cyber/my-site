@@ -217,35 +217,3 @@ export const EllaEp1Thumb: React.FC = () => {
     </AbsoluteFill>
   );
 };
-
-export const EllaEp1Cover: React.FC = () => {
-  const w = 1080, h = 1920;
-  return (
-    <AbsoluteFill style={{ background: C.ink }}>
-      <svg viewBox={`0 0 ${w} ${h}`} width={w} height={h} style={{ position: "absolute", inset: 0 }}>
-        <Defs /><GreyDefs />
-        <rect width={w} height={h} fill="url(#bgB)" />
-        <ellipse cx="760" cy="760" rx="620" ry="560" fill="url(#amber)" opacity="0.55" />
-        <Pair her={[470, 1180, 1.28]} him={[900, 1180, 0.9]} thread={[[640, 1400], [720, 1370], [760, 1410], [830, 1380], [880, 1420]]} />
-        <Dust t={T} n={50} box={[100, 500, 900, 1000]} color={C.warmRim} op={0.6} seed={6} />
-        <rect y="1640" width={w} height="280" fill={C.ink} opacity="0.55" />
-      </svg>
-      <Vignette />
-      <div style={{ position: "absolute", left: 70, top: 170, width: 940, fontFamily: SERIF, color: C.cream, lineHeight: 0.98, letterSpacing: "-0.02em" }}>
-        <div style={{ fontSize: 150 }}>¿Te elige</div>
-        <div style={{ fontSize: 150 }}>o te <span style={{ color: C.gold, fontStyle: "italic", textShadow: `0 0 34px ${C.gold}aa` }}>confunde?</span></div>
-      </div>
-      <div style={{ ...glass, position: "absolute", left: 660, top: 700, padding: "16px 24px", fontSize: 38, transform: "rotate(4deg)" }}>
-        <span style={{ opacity: 0.55, fontSize: 20, letterSpacing: ".1em", display: "block" }}>ÉL · 23:40</span>ok
-      </div>
-      <div style={{ ...glass, position: "absolute", left: 90, top: 680, width: 470, padding: "16px 24px", fontSize: 30, lineHeight: 1.3, transform: "rotate(-3deg)", background: "rgba(201,130,142,0.22)", border: "1px solid rgba(243,179,76,0.35)" }}>
-        <span style={{ opacity: 0.6, fontSize: 20, letterSpacing: ".1em", display: "block" }}>TÚ · 23:41</span>Perdón, no quise ser intensa
-      </div>
-      <div style={{ position: "absolute", left: 0, right: 0, top: 1690, textAlign: "center" }}>
-        <div style={{ display: "inline-block", fontFamily: SANS, fontSize: 52, fontWeight: 600, padding: "16px 30px", borderRadius: 18, background: C.terra, color: C.ink }}>5 señales · la 4 duele</div>
-        <div style={{ marginTop: 22, fontFamily: SERIF, fontStyle: "italic", fontSize: 40, color: "rgba(244,239,234,0.8)" }}>Ella Elige</div>
-      </div>
-      <Grain w={w} h={h} />
-    </AbsoluteFill>
-  );
-};
