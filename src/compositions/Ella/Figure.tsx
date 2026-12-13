@@ -9,7 +9,8 @@ import { P } from "./theme";
 export type FigureProps = {
   id: string; x: number; y: number; s?: number; kind: "f" | "m"; flip?: boolean;
   glow?: number; smile?: number; lid?: number; look?: [number, number]; blush?: number;
-  armL?: [number, number]; armR?: [number, number]; tilt?: number; opacity?: number;
+  armL?: [number, number, number?]; armR?: [number, number, number?]; tilt?: number; opacity?: number;
+  phoneL?: boolean; brows?: number; tear?: number; cold?: number; screenGlow?: number;
 };
 const W = 5;
 
@@ -21,13 +22,26 @@ const Limb: React.FC<{ a: [number, number]; b: [number, number]; w: number; fill
 );
 
 /** Left arm. Shoulder (-46,-170), elbow (-58,-92), wrist (-62,-14). [shoulderDeg, elbowDeg] */
-const Arm: React.FC<{ a: [number, number]; sleeve: string; pass: 0 | 1 }> = ({ a, sleeve, pass }) => (
+const Arm: React.FC<{ a: [number, number, number?]; sleeve: string; pass: 0 | 1; phone?: boolean }> = ({ a, sleeve, pass, phone }) => (
   <g style={{ transformOrigin: "-46px -170px", transform: `rotate(${a[0]}deg)` }}>
     <Limb a={[-42, -176]} b={[-58, -92]} w={24} fill={sleeve} pass={pass} />
-    <g style={{ transformOrigin: "-58px -92px", transform: `rotate(${Math.max(0, Math.min(115, a[1]))}deg)` }}>
+    <g style={{ transformOrigin: "-58px -92px", transform: `rotate(${-Math.max(0, Math.min(115, a[1]))}deg)` }}>
       <Limb a={[-58, -98]} b={[-62, -14]} w={22} pass={pass} />
-      <g style={{ transformOrigin: "-62px -14px" }}>
-        {pass === 1 && <circle cx={-62} cy={-6} r={15} fill={P.body} stroke={P.line} strokeWidth={W} />}
+      <g style={{ transformOrigin: "-62px -14px", transform: `rotate(${a[2] ?? 0}deg)` }}>
+        {pass === 1 && (
+          <>
+            {/* sandwich grip: palm (back) → phone → fingers (front) */}
+            <circle cx={-62} cy={-6} r={15} fill={P.body} stroke={P.line} strokeWidth={W} />
+            {phone && (
+              <>
+                <rect x={-80} y={-52} width={36} height={62} rx={7} fill={P.plum} stroke={P.line} strokeWidth={3} />
+                <rect x={-76} y={-47} width={28} height={50} rx={4} fill="#BFD6F2" />
+                <path d="M -78 -2 Q -62 8 -46 -2" fill="none" stroke={P.line} strokeWidth={14} strokeLinecap="round" />
+                <path d="M -78 -2 Q -62 8 -46 -2" fill="none" stroke={P.body} strokeWidth={8} strokeLinecap="round" />
+              </>
+            )}
+          </>
+        )}
       </g>
     </g>
   </g>
@@ -57,7 +71,8 @@ export const handAt = (x: number, y: number, s: number, flip: boolean, side: "L"
 };
 
 export const Figure: React.FC<FigureProps> = ({
-  id, x, y, s = 1, kind, flip, glow = 0, smile = 0.6, lid = 0, look = [0, 0], blush = 0.5, armL = [8, 10], armR = [8, 10], tilt = 0, opacity = 1,
+  id, x, y, s = 1, kind, flip, glow = 0, smile = 0.6, lid = 0, look = [0, 0], blush = 0.5, armL = [8, 0], armR = [8, 0], tilt = 0, opacity = 1,
+  phoneL = false, brows = 0, tear = 0, cold = 0, screenGlow = 0,
 }) => {
   const f = kind === "f";
   const cloth = f ? P.dress : P.shirt;
@@ -65,7 +80,11 @@ export const Figure: React.FC<FigureProps> = ({
   const m = 12 * smile;
   return (
     <g transform={`translate(${x} ${y}) scale(${flip ? -s : s} ${s})`} opacity={opacity}
-      style={glow ? { filter: `drop-shadow(0 0 ${18 * glow}px ${P.glow}) drop-shadow(0 0 ${40 * glow}px ${P.glow})` } : undefined}>
+      style={{ filter: [
+        "drop-shadow(8px 10px 6px rgba(58,30,44,0.35))",
+        glow ? `drop-shadow(0 0 ${18 * glow}px ${P.glow}) drop-shadow(0 0 ${40 * glow}px ${P.glow})` : "",
+        cold ? `grayscale(${0.7 * cold}) brightness(${1 - 0.25 * cold}) hue-rotate(${-20 * cold}deg)` : "",
+      ].join(" ") }}>
       <defs>
         <clipPath id={`${id}-eL`}><ellipse cx={-22} cy={-285} rx={9} ry={12} /></clipPath>
         <clipPath id={`${id}-eR`}><ellipse cx={22} cy={-285} rx={9} ry={12} /></clipPath>
@@ -89,9 +108,9 @@ export const Figure: React.FC<FigureProps> = ({
         ) : (
           <path d="M -50 -196 Q 0 -208 50 -196 Q 58 -100 50 6 Q 0 16 -50 6 Q -58 -100 -50 -196 Z" fill={cloth} stroke={P.line} strokeWidth={W} strokeLinejoin="round" />
         )}
-        <Arm a={armL} sleeve={cloth} pass={0} />
+        <Arm a={armL} sleeve={cloth} pass={0} phone={phoneL} />
         <g transform="scale(-1 1)"><Arm a={armR} sleeve={cloth} pass={0} /></g>
-        <Arm a={armL} sleeve={cloth} pass={1} />
+        <Arm a={armL} sleeve={cloth} pass={1} phone={phoneL} />
         <g transform="scale(-1 1)"><Arm a={armR} sleeve={cloth} pass={1} /></g>
         {/* neck → head */}
         <g style={{ transformOrigin: "0px -196px", transform: `rotate(${tilt * 0.3}deg)` }}>
@@ -106,6 +125,11 @@ export const Figure: React.FC<FigureProps> = ({
                 <rect x={ex - 10} y={-298} width={20} height={1 + lid * 24} fill={P.body} />
               </g>
             ))}
+            {brows !== 0 && (
+              <path d={`M -36 ${-306 - brows * 4} L -10 ${-304 + brows * 4} M 36 ${-306 - brows * 4} L 10 ${-304 + brows * 4}`} fill="none" stroke={P.line} strokeWidth={4.5} strokeLinecap="round" />
+            )}
+            {tear > 0 && <path d="M -26 -270 Q -32 -254 -26 -246 Q -20 -254 -26 -270 Z" fill="#CFE6FF" stroke={P.line} strokeWidth={2} opacity={tear} />}
+            {screenGlow > 0 && <ellipse cx={0} cy={-250} rx={60} ry={40} fill="#BFD6F2" opacity={0.35 * screenGlow} style={{ mixBlendMode: "screen" }} />}
             <ellipse cx={-36} cy={-262} rx={11} ry={6} fill={P.coral} opacity={0.35 * blush} />
             <ellipse cx={36} cy={-262} rx={11} ry={6} fill={P.coral} opacity={0.35 * blush} />
             <path d={`M -14 -252 Q 0 ${-252 + m} 14 -252`} fill="none" stroke={P.line} strokeWidth={4} strokeLinecap="round" />
