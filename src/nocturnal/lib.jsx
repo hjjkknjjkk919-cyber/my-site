@@ -726,3 +726,52 @@ export function Grain({ t }) {
   );
 }
 
+
+/* ═════════ ANDRÉS: busto frontal masculino, mismo lenguaje (sin contornos, rim, ojos en clipPath) ═════════ */
+export function ManBust({ t, x = 0, y = 0, s = 1, rim = "rimWarm", smile = 0.6, look = [0, 0] }) {
+  const br = Math.sin(t * 1.5);
+  const b = blinkAt(t, 4.1, 1.1);
+  const eyes = [[-40, -6, 34, 13], [40, -6, 34, 13]];
+  return (
+    <g transform={`translate(${x} ${y}) scale(${s})`}>
+      <g filter={`url(#${rim})`}>
+        <g transform={`translate(0 ${br * 2})`}>
+          {/* torso: chaqueta + camiseta */}
+          <path d="M-250,460 C-250,330 -190,250 -90,226 L-40,214 L40,214 L90,226 C190,250 250,330 250,460 Z" fill="#2E3550" />
+          <path d="M-40,214 L0,300 L40,214 Z" fill="#C9A7A8" />
+          <path d="M-90,226 L-40,214 L-6,330 L-60,300 Z" fill="#262C44" />
+          <path d="M90,226 L40,214 L6,330 L60,300 Z" fill="#262C44" />
+          <path d="M-200,320 C-186,370 -182,420 -186,460 L-170,460 C-168,420 -172,370 -200,320 Z" fill="#232840" />
+          {/* cuello → cabeza */}
+          <path d="M-36,130 L-40,226 L40,226 L36,130 Z" fill={C.skinSh} />
+          <g transform={`rotate(${Math.sin(t * 0.6) * 1.5} 0 200)`}>
+            <ellipse cx="-104" cy="0" rx="16" ry="26" fill={C.skinSh} />
+            <ellipse cx="104" cy="0" rx="16" ry="26" fill={C.skinSh} />
+            <path d="M0,-150 C-70,-150 -106,-100 -106,-20 C-106,60 -70,140 0,148 C70,140 106,60 106,-20 C106,-100 70,-150 0,-150 Z" fill={C.skin} />
+            <path d="M60,-130 C96,-96 108,-40 104,10 C98,70 74,118 36,140 C70,80 80,-40 60,-130 Z" fill={C.skinSh} opacity="0.6" />
+            {/* pelo corto */}
+            <path d="M-108,-30 C-118,-120 -60,-178 4,-176 C76,-174 120,-120 108,-30 C96,-80 70,-110 20,-112 C-30,-114 -84,-96 -108,-30 Z" fill="#1E171C" />
+            <path d="M-40,-150 C0,-166 50,-160 80,-136 C40,-150 0,-150 -40,-150 Z" fill="#3A2C33" />
+            {eyes.map(([ex, ey, w, h], i) => (
+              <g key={i}>
+                <clipPath id={`manEye${i}`}><path d={almond(ex, ey, w, h)} /></clipPath>
+                <path d={almond(ex, ey, w, h)} fill="#EADFD8" />
+                <g clipPath={`url(#manEye${i})`}>
+                  <circle cx={ex + look[0]} cy={ey + look[1]} r="8.5" fill="#3A2630" />
+                  <circle cx={ex + look[0]} cy={ey + look[1]} r="3.6" fill="#120C10" />
+                  <circle cx={ex + look[0] - 2.5} cy={ey + look[1] - 3} r="2" fill={C.cream} />
+                  <rect x={ex - w} y={ey - h * 1.2} width={w * 2} height={h * (0.4 + b * 1.6)} fill={C.skinSh} />
+                </g>
+              </g>
+            ))}
+            <path d="M-62,-36 C-50,-46 -28,-46 -18,-40 C-32,-38 -48,-36 -62,-30 Z" fill="#1E171C" />
+            <path d="M62,-36 C50,-46 28,-46 18,-40 C32,-38 48,-36 62,-30 Z" fill="#1E171C" />
+            <path d="M-6,6 C-10,30 -14,44 -4,50 C4,52 12,50 14,44 C4,44 0,36 4,20 Z" fill={C.skinSh} />
+            <path d={`M-30,84 C-14,${84 + 14 * smile} 14,${84 + 14 * smile} 30,84 C14,${90 + 8 * smile} -14,${90 + 8 * smile} -30,84 Z`} fill="#7E4450" />
+            <path d="M-70,90 C-60,130 -30,146 0,148 C30,146 60,130 70,90 C50,118 26,130 0,132 C-26,130 -50,118 -70,90 Z" fill="#3A2C33" opacity="0.35" />
+          </g>
+        </g>
+      </g>
+    </g>
+  );
+}

@@ -23,7 +23,7 @@ if (typeof document !== "undefined") {
 const HOOK = LINES.filter((l) => l.section.startsWith("[0:00]"));
 export const EP1N_HOOK_FRAMES = Math.ceil((HOOK[HOOK.length - 1].end + 1.4) * 30);
 
-const Svg: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+export const Svg: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} style={{ position: "absolute", inset: 0 }}>
     <Defs />
     {children}
@@ -31,15 +31,15 @@ const Svg: React.FC<{ children: React.ReactNode }> = ({ children }) => (
 );
 
 // anillo (annulus) relleno entre ángulos a0→a1, sin trazo
-function arc(cx: number, cy: number, r1: number, r2: number, a0: number, a1: number) {
+export function arc(cx: number, cy: number, r1: number, r2: number, a0: number, a1: number) {
   const p = (r: number, a: number) => `${cx + r * Math.cos(a)},${cy + r * Math.sin(a)}`;
   const large = a1 - a0 > Math.PI ? 1 : 0;
   return `M${p(r2, a0)} A${r2},${r2} 0 ${large} 1 ${p(r2, a1)} L${p(r1, a1)} A${r1},${r1} 0 ${large} 0 ${p(r1, a0)} Z`;
 }
-const ring = (cx: number, cy: number, R: number, r: number) =>
+export const ring = (cx: number, cy: number, R: number, r: number) =>
   `M${cx - R},${cy} a${R},${R} 0 1 0 ${2 * R},0 a${R},${R} 0 1 0 ${-2 * R},0 Z M${cx - r},${cy} a${r},${r} 0 1 0 ${2 * r},0 a${r},${r} 0 1 0 ${-2 * r},0 Z`;
 
-const Label: React.FC<{ x: number; y: number; p: number; kicker: string; text: string; w?: number }> = ({ x, y, p, kicker, text, w = 300 }) => (
+export const Label: React.FC<{ x: number; y: number; p: number; kicker: string; text: string; w?: number }> = ({ x, y, p, kicker, text, w = 300 }) => (
   <div style={{ ...glass, position: "absolute", left: x, top: y, width: w, padding: "14px 18px", fontFamily: SANS, opacity: p, transform: `translateY(${(1 - p) * 14}px)`, filter: `blur(${(1 - p) * 6}px)` }}>
     <div style={{ fontSize: 13, letterSpacing: "0.12em", opacity: 0.55 }}>{kicker}</div>
     <div style={{ fontFamily: SERIF, fontSize: 26, marginTop: 4, lineHeight: 1.2 }}>{text}</div>

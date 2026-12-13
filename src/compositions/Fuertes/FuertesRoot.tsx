@@ -3,6 +3,7 @@ import { ChannelAvatarES, ChannelBannerES } from "./Brand";
 import { EllaAvatar, EllaBanner, EllaThumb } from "../Ella/Brand";
 import { EllaEp1Hook, EP1_HOOK_FRAMES } from "../Ella/Ep1Hook";
 import { EllaEp1HookNocturnal, EP1N_HOOK_FRAMES } from "../Ella/Ep1HookNocturnal";
+import { EllaEp1Part2, EP1_PART2_FRAMES } from "../Ella/Ep1Part2";
 import { FuertesHook, HOOK_FRAMES } from "./Hook";
 
 /** Spanish channel «Grietas de Oro»: own entry (src/fuertes-entry.ts), no network fonts. */
@@ -16,5 +17,6 @@ export const FuertesRoot = () => (
     <Still id="EllaBanner" component={EllaBanner} width={2560} height={1440} />
     <Composition id="EllaEp1Hook" component={EllaEp1Hook} width={1920} height={1080} fps={30} durationInFrames={EP1_HOOK_FRAMES} />
     <Composition id="EllaEp1HookNocturnal" component={EllaEp1HookNocturnal} width={1920} height={1080} fps={30} durationInFrames={EP1N_HOOK_FRAMES} />
+    <Composition id="EllaEp1Part2" component={EllaEp1Part2} width={1920} height={1080} fps={30} durationInFrames={EP1_PART2_FRAMES} />
   </>
 );
