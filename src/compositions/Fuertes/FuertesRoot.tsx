@@ -8,6 +8,7 @@ import { EllaEp1Part3, EP1_PART3_FRAMES } from "../Ella/Ep1Part3";
 import { EllaEp1Part4, EP1_PART4_FRAMES } from "../Ella/Ep1Part4";
 import { P5, P6, P7, P8 } from "../Ella/Ep1Rest";
 import { EllaEp1Full, EP1_FULL_FRAMES } from "../Ella/Ep1Full";
+import { EllaEp1Thumb, EllaEp1Cover } from "../Ella/Ep1Brand";
 import { FuertesHook, HOOK_FRAMES } from "./Hook";
 
 /** Spanish channel «Grietas de Oro»: own entry (src/fuertes-entry.ts), no network fonts. */
@@ -29,5 +30,7 @@ export const FuertesRoot = () => (
     <Composition id="EllaEp1Part7" component={P7.Comp} width={1920} height={1080} fps={30} durationInFrames={P7.frames} />
     <Composition id="EllaEp1Part8" component={P8.Comp} width={1920} height={1080} fps={30} durationInFrames={P8.frames} />
     <Composition id="EllaEp1Full" component={EllaEp1Full} width={1920} height={1080} fps={30} durationInFrames={EP1_FULL_FRAMES} />
+    <Still id="EllaEp1Thumb" component={EllaEp1Thumb} width={1280} height={720} />
+    <Still id="EllaEp1Cover" component={EllaEp1Cover} width={1080} height={1920} />
   </>
 );
