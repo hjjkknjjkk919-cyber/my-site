@@ -3,6 +3,7 @@ import React from "react";
 import { AbsoluteFill, Audio, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 // @ts-ignore: biblioteca JSX compartida con el prototipo
 import * as Lib from "../../nocturnal/lib.jsx";
+import { Duo } from "./Ep1Shell";
 import { WinZoom, AtlBg, RoomBg, SceneIdx } from "./Ep1Bg";
 import { HAS_VOICE, LINES } from "./ep1Timings";
 import { Label, Svg, arc, ring } from "./Ep1HookNocturnal";
@@ -234,10 +235,7 @@ function Beat({ k, t, lt, dur, cam }: { k: number; t: number; lt: number; dur: n
     case 12: { // haz la prueba
       return (
         <>
-          <Svg>
-            <Parallax depth={0.25} cam={cam}><WinZoom><NightWindow t={t} /></WinZoom></Parallax>
-            <Parallax depth={0.6} cam={cam}><WinZoom><WindowSilhouette t={t} pulse={0.5} /></WinZoom><Dust t={t} n={30} box={[600, 200, 700, 650]} color={C.warmRim} op={0.45} seed={11} /></Parallax>
-          </Svg>
+          <Duo t={t} cam={cam} her={{ mood: "soft", look: [8, -1] }} him={{ smile: 0.85 + 0.1 * Math.sin(t * 2), look: [-8, 1] }} thread={seg(lt, 2, 3) * 0.8} />
           <Words text="Haz la prueba." t={lt} start={0.2} x={100} y={100} size={76} width={600} gold={[2]} />
           <Label x={104} y={260} p={seg(lt, 1.8, 2.3)} kicker="A" text="¿Te pregunta cómo fue?" w={380} />
           <Label x={104} y={380} p={seg(lt, 3, 3.5)} kicker="B" text="«Qué bien» y te cuenta lo suyo" w={380} />

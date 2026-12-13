@@ -4,7 +4,7 @@ import React from "react";
 import { AbsoluteFill, Audio, continueRender, delayRender, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 // @ts-ignore: biblioteca JSX compartida con el prototipo
 import * as Lib from "../../nocturnal/lib.jsx";
-import { WinZoom, AtlBg, RoomBg, SceneIdx } from "./Ep1Bg";
+import { WinZoom, AtlBg, RoomBg, SceneIdx, ProfileHead, Desk, PhoneHero } from "./Ep1Bg";
 import { HAS_VOICE, LINES } from "./ep1Timings";
 
 const N: any = Lib;
@@ -74,7 +74,7 @@ function Beat({ k, t, lt, dur, cam }: { k: number; t: number; lt: number; dur: n
           <Svg>
             <Parallax depth={0.2} cam={cam}><AtlBg t={t} lt={lt} /></Parallax>
             <Parallax depth={0.6} cam={cam}>
-              <Atlas t={t} lt={lt + 3.5} />
+              <ProfileHead t={t} x={760} y={410} s={0.9} spotP={seg(lt, 2, 3)} />
               <g opacity={seg(lt, 0.2, 1)} transform={`rotate(${t * 6} 800 330)`}>
                 <path d={ring(800, 330, 250, 228)} fillRule="evenodd" fill={C.cream} opacity="0.1" />
                 <path d={arc(800, 330, 228, 250, 0, 1.2)} fill={C.coldRim} opacity="0.35" />
@@ -105,7 +105,7 @@ function Beat({ k, t, lt, dur, cam }: { k: number; t: number; lt: number; dur: n
             <Parallax depth={0.2} cam={cam}><AtlBg t={t} lt={lt} /></Parallax>
             <Parallax depth={0.6} cam={cam}>
               <g transform={`translate(800 330) scale(${1.7 + 0.15 * seg(lt, 0, dur)}) translate(-800 -300)`}>
-                <Atlas t={t} lt={lt + 3.5} />
+                <ProfileHead t={t} x={760} y={410} s={1} spotP={0} scan={0.8} />
                 <circle cx="800" cy="300" r={70 + 10 * pulse} fill={C.gold} opacity={0.45 * g * pulse} filter="url(#soft)" />
                 <circle cx="800" cy="300" r="16" fill={C.gold} opacity={g} filter="url(#goldGlow)" />
               </g>
@@ -222,10 +222,10 @@ function Beat({ k, t, lt, dur, cam }: { k: number; t: number; lt: number; dur: n
       return (
         <>
           <Svg>
-            <Parallax depth={0.25} cam={cam}><AtlBg t={t} lt={lt} /></Parallax>
+            <Parallax depth={0.2} cam={cam}><Desk t={t} /></Parallax>
+            <Parallax depth={0.6} cam={cam}><PhoneHero t={t} x={1110} y={470} rot={-8} s={0.98} msgs={{ title: "Andrés", list: [{ text: "Ok" }, { text: "Ya llegué, gracias por hoy", me: true, p: seg(lt, 0.4, 0.8) }] }} typing={lt > 1} /></Parallax>
             <Parallax depth={1.3} cam={cam}><Dust t={t} n={18} op={0.3} seed={5} /></Parallax>
           </Svg>
-          <Card t={lt} start={0.3} x={1260} y={120} from="Vale · escribiendo…" text={"• • •"} w={200} reply />
           <Words text="¿Qué hizo Vale esa noche?" t={lt} start={0.8} x={90} y={90} size={72} width={680} gold={[2, 3]} />
           <Words text="Al final te lo cuento." t={lt} start={2.2} x={94} y={280} size={28} font={SANS} color="rgba(244,239,234,0.7)" />
         </>

@@ -3,6 +3,8 @@ import React from "react";
 import { AbsoluteFill, Audio, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 // @ts-ignore: biblioteca JSX compartida con el prototipo
 import * as Lib from "../../nocturnal/lib.jsx";
+import { Duo } from "./Ep1Shell";
+import { Butterflies } from "./Ep1Bg";
 import { WinZoom, AtlBg, RoomBg, SceneIdx } from "./Ep1Bg";
 import { HAS_VOICE, LINES } from "./ep1Timings";
 import { Label, Svg } from "./Ep1HookNocturnal";
@@ -156,7 +158,7 @@ function Beat({ k, t, lt, dur, cam }: { k: number; t: number; lt: number; dur: n
     case 5: // si creciste adivinando el humor de alguien
       return (
         <>
-          <Win t={t} cam={cam} pulse={0.35} />
+          <Duo t={t} cam={cam} warm={false} her={{ mood: "thinking", look: [9, -6] }} him={{ smile: 0.35, look: [-4, 2] }} />
           <Words text="Esa calma te va a parecer falta de química." t={lt} start={dur * 0.45} x={100} y={100} size={60} width={820} gold={[6, 7, 8]} />
         </>
       );
@@ -210,7 +212,7 @@ function Beat({ k, t, lt, dur, cam }: { k: number; t: number; lt: number; dur: n
     case 8: // el cuerpo confundió el miedo con atracción
       return (
         <>
-          <Atl t={t} lt={lt} cam={cam}><Atlas t={t} lt={lt + 3.5} /></Atl>
+          <Atl t={t} lt={lt} cam={cam}><Butterflies t={t} m={seg(lt, dur * 0.45, dur * 0.45 + 1.2)} n={11} /></Atl>
           <Label x={150} y={360} p={seg(lt, 0.6, 1.2)} kicker="LO QUE SIENTE EL CUERPO" text="Miedo, estómago apretado" w={320} />
           <Label x={1140} y={360} p={seg(lt, 1.8, 2.4)} kicker="LO QUE CREE LA CABEZA" text="Atracción" w={300} />
           <Words text="«Mariposas.» Eran nervios." t={lt} start={dur - 3.4} x={150} y={720} size={54} width={1000} gold={[1, 2]} />
@@ -219,7 +221,7 @@ function Beat({ k, t, lt, dur, cam }: { k: number; t: number; lt: number; dur: n
     case 9: // lo dejó ir; seis meses después entendió
       return (
         <>
-          <Win t={t} cam={cam} pulse={0.55} />
+          <Duo t={t} cam={cam} her={{ mood: "sad", look: [9, 1] }} him={{ smile: 0.5, look: [-5, 0] }} himX={seg(lt, 1.2, dur - 1) * 420} himOp={1 - seg(lt, 1.2, dur - 1)} />
           <Words text="Un hombre tranquilo. Lo dejó ir." t={lt} start={0.6} x={100} y={100} size={60} width={760} />
           <Words text="Seis meses después entendió qué era." t={lt} start={dur - 3} x={104} y={260} size={34} font={SERIF} italic width={760} gold={[4, 5]} />
         </>

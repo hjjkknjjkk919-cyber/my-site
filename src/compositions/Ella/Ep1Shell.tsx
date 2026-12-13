@@ -8,7 +8,7 @@ import { HAS_VOICE, LINES } from "./ep1Timings";
 import { Svg } from "./Ep1HookNocturnal";
 
 const N: any = Lib;
-const { C, W, H, SERIF, SANS, Parallax, Bedroom, Graphite, NightWindow, WindowSilhouette, Dust, Plant, Grain, glass, seg, clamp } = N;
+const { C, W, H, SERIF, SANS, Closeup, ManBust, Parallax, Bedroom, Graphite, NightWindow, WindowSilhouette, Dust, Plant, Grain, glass, seg, clamp } = N;
 
 export const Room = ({ t, cam, children, warm }: any) => (
   <Svg>
@@ -16,6 +16,14 @@ export const Room = ({ t, cam, children, warm }: any) => (
     <Parallax depth={0.6} cam={cam}>{children}</Parallax>
     <Parallax depth={1.3} cam={cam}><Plant x={-60} y={930} s={1.4} t={t} /><Dust t={t} n={10} op={0.25} seed={9} /></Parallax>
   </Svg>
+);
+// dos planos: ella (izquierda) y él (derecha); hilo dorado opcional entre los dos
+export const Duo = ({ t, cam, her = {}, him = {}, herOp = 1, himOp = 1, himX = 0, thread = 0, warm = true }: any) => (
+  <Room t={t} cam={cam} warm={warm}>
+    <g opacity={himOp} transform={`translate(${himX} 0)`}><ManBust t={t} x={him.x ?? 1330} y={him.y ?? 450} s={him.s ?? 0.85} smile={him.smile ?? 0.5} look={him.look ?? [-6, 0]} /></g>
+    <g opacity={herOp}><Closeup t={t} glow={0.15} rim="rimWarm" mood={her.mood ?? "soft"} look={her.look ?? [7, 0]} pose={{ x: her.x ?? 860, y: her.y ?? 540, s: her.s ?? 0.9, tilt: her.tilt ?? 0, flip: her.flip }} /></g>
+    {thread > 0 && <g filter="url(#goldGlow)" opacity={thread}><path d={N.crack([[960, 640], [1040, 600], [1090, 640], [1170, 590], [1220, 620]], 2.6)} fill={C.gold} /></g>}
+  </Room>
 );
 export const Atl = ({ t, lt, cam, children }: any) => (
   <Svg>

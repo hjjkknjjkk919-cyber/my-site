@@ -238,3 +238,17 @@ These rules come from the Wikipedia page "Signs of AI writing" plus the humanize
 - **Spanish EP1 voiceover:** the Chatterbox clone of voice 3 is about 34/51 lines done. Afterwards: generate the timings, check them, and make a hook preview with sound.
 - **Remotion port:** the EP1 hook (`src/compositions/Ella/Ep1Hook.tsx`) still uses the old peach style. Port the Nocturnal components from `lib.jsx` into Remotion: replace the rAF `t` with `frame / fps`, keep identical SVG and replace the HTML overlays with absolutely positioned divs.
 - **English channel:** confirm the name, translate the EP1 script under the English anti-AI rules (rewrite it, don't translate literally), pick a voice, and re-render the brand pack.
+
+## Scene kit v2 (EP1 reference, `src/compositions/Ella/Ep1Bg.tsx`)
+Rule: no two consecutive beats share the same scene type or backdrop. Check with a one-frame-per-line contact sheet before any render.
+- `SceneIdx` context: each part wraps its beat in `<SceneIdx.Provider value={LINES.indexOf(line)}>`. Backdrops pick a variant by line index, so neighbours always differ.
+- `AtlBg` (data/text beats, 5 variants by index): graphite grid, top-down desk under lamp, dusk sky + city, wine/terracotta colour field with kintsugi crack, rain on glass with bokeh.
+- `RoomBg` (behind closeups, 4 variants): bedroom, living room with floor lamp + sofa, kitchen with pendant cone, room with rainy window.
+- `WinZoom`: the window-silhouette shot gets 3 framings (wide / close 1.4× / 1.22× + rose tint). Use the silhouette at most ~3 times per episode.
+- `Rooftop({t,cx})`: couple seen from behind holding hands, gold glow on hands (banner figure). For "safety / calm / together" lines.
+- `Duo` (in `Ep1Shell.tsx`): her closeup (left, x≈860) + Andrés `ManBust` (right, x≈1330). Props: `her{mood,look}`, `him{smile,look}`, `herOp` (she fades = losing herself), `himX/himOp` (he leaves), `thread` (gold line between them = connection). Use it so the man shows up regularly, not only in one beat.
+- `ProfileHead`: opaque side profile with a brain in "scan" mode, sweep line and glowing spot (`spot`, `spotColor`, `spotP`). For neuroscience beats. It replaces the old transparent glass bust (Atlas): use Atlas at most once per episode.
+- `Butterflies({m})`: butterflies that turn into gold sparks (for "butterflies were nerves").
+- `Things({fade,glow})`: 4 top-down objects (salsa shoes, polaroid with a friend, sketchbook, calendar) that dim when lost and glow when recovered. `SalsaShoes` for a solo hero object.
+- `PhoneHero({msgs:{title,list:[{text,me,p}]},typing})`: phone lying face-up on the desk, chat or notes on screen, typing dots, no hand (avoids grip rig issues).
+- Marble reveal (Michelangelo effect): the same `Closeup` twice, top copy under a `feColorMatrix` stone filter with opacity 1-r.

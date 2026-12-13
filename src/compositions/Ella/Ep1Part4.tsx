@@ -3,7 +3,8 @@ import React from "react";
 import { AbsoluteFill, Audio, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 // @ts-ignore: biblioteca JSX compartida con el prototipo
 import * as Lib from "../../nocturnal/lib.jsx";
-import { WinZoom, AtlBg, RoomBg, Rooftop, SceneIdx } from "./Ep1Bg";
+import { Duo } from "./Ep1Shell";
+import { WinZoom, AtlBg, RoomBg, Rooftop, SceneIdx, ProfileHead } from "./Ep1Bg";
 import { HAS_VOICE, LINES } from "./ep1Timings";
 import { Label, Svg, arc, ring } from "./Ep1HookNocturnal";
 
@@ -96,7 +97,7 @@ function Beat({ k, t, lt, dur, cam }: { k: number; t: number; lt: number; dur: n
       return (
         <>
           <Atl t={t} lt={lt} cam={cam}>
-            <Atlas t={t} lt={lt + 3.5} />
+            <ProfileHead t={t} x={760} y={410} s={0.9} spotP={0} />
             <g transform={`rotate(${t * 6} 800 330)`} opacity={seg(lt, 0.3, 1)}>
               <path d={ring(800, 330, 250, 228)} fillRule="evenodd" fill={C.cream} opacity="0.08" />
               <path d={arc(800, 330, 228, 250, 0, 1.2)} fill={C.coldRim} opacity="0.3" />
@@ -121,10 +122,7 @@ function Beat({ k, t, lt, dur, cam }: { k: number; t: number; lt: number; dur: n
     case 5: // Sue Johnson: ¿estás ahí para mí?
       return (
         <>
-          <Svg>
-            <Parallax depth={0.25} cam={cam}><WinZoom><NightWindow t={t} /></WinZoom></Parallax>
-            <Parallax depth={0.6} cam={cam}><WinZoom><WindowSilhouette t={t} pulse={0.5} /></WinZoom><Dust t={t} n={30} box={[600, 200, 700, 650]} color={C.warmRim} op={0.45} seed={11} /></Parallax>
-          </Svg>
+          <Duo t={t} cam={cam} her={{ mood: "sad", look: [9, -3] }} him={{ smile: 0.3 + 0.5 * seg(lt, dur * 0.6, dur * 0.6 + 1), look: [-8, 0] }} thread={seg(lt, dur * 0.6, dur * 0.6 + 1.2)} />
           <Words text="Sue Johnson, terapeuta" t={lt} start={0.3} x={104} y={90} size={26} font={SANS} color="rgba(244,239,234,0.65)" />
           <Words text="«¿Estás ahí para mí?»" t={lt} start={dur * 0.5} x={100} y={150} size={74} italic width={760} gold={[1, 2]} />
         </>

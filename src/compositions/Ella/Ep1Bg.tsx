@@ -279,3 +279,164 @@ export const WinZoom = ({ children }: any) => {
   if (v === 2) return <g transform="translate(900 640) scale(1.22) translate(-900 -640)"><g>{children}</g><rect x="-400" y="-400" width="2400" height="1700" fill={C.rose} opacity="0.08" /></g>;
   return <>{children}</>;
 };
+
+/* ═════════ kit de escenas (referencia para próximos episodios) ═════════ */
+export { Desk };
+export const SalsaShoes = () => <Shoes />;
+
+/* perfil opaco con cerebro «en escáner»: sustituye al busto de cristal en los datos de neurociencia */
+export const ProfileHead = ({ t, x = 800, y = 470, s = 1, spot = [40, -110], spotColor = C.gold, spotP = 1, scan = 1 }: any) => {
+  const head = "M-90,260 C-170,180 -200,40 -180,-60 C-160,-180 -60,-240 40,-230 C140,-220 190,-140 196,-60 C200,-20 236,36 244,58 C247,70 228,75 212,77 C219,92 222,104 214,112 C220,122 218,134 208,141 C206,162 194,182 168,190 C140,196 112,192 98,202 L92,290 C160,320 262,352 300,420 L300,480 L-330,480 L-330,420 C-290,340 -170,310 -90,260 Z";
+  const pulse = 0.6 + 0.4 * Math.sin(t * 2.4);
+  const sweep = ((t * 0.35) % 1);
+  return (
+    <g transform={`translate(${x} ${y}) scale(${s}) translate(0 ${Math.sin(t * 1.5) * 3})`}>
+      <defs><clipPath id="phClip"><path d={head} /></clipPath></defs>
+      <g filter="url(#rimCold)"><path d={head} fill="#262A40" /></g>
+      <g clipPath="url(#phClip)">
+        {/* cabello: casquete + moño */}
+        <path d="M176,-120 C150,-220 40,-250 -60,-226 C-170,-196 -214,-60 -190,60 C-178,130 -140,190 -110,236 C-120,150 -130,60 -110,-30 C-80,-120 40,-150 176,-120 Z" fill={C.hair} />
+        {/* cerebro translúcido sobre el cabello (modo escáner) */}
+        <g opacity={0.9 * scan}>
+          <ellipse cx="10" cy="-100" rx="160" ry="112" fill="#3A3552" opacity="0.85" />
+          {[[-80, -150, 70, 34], [10, -170, 80, 30], [90, -140, 60, 32], [-100, -80, 60, 36], [0, -95, 70, 34], [95, -80, 50, 30], [-40, -30, 80, 26], [60, -30, 60, 22]].map(([cx, cy, rx, ry], i) => (
+            <ellipse key={i} cx={cx} cy={cy} rx={rx} ry={ry} fill={i % 2 ? "#4A4366" : "#433C5E"} transform={`rotate(${(i % 3 - 1) * 12} ${cx} ${cy})`} />
+          ))}
+          <ellipse cx="-110" cy="10" rx="56" ry="34" fill="#352F4A" />
+          <circle cx={spot[0]} cy={spot[1]} r={46 + 10 * pulse} fill={spotColor} opacity={0.4 * spotP * pulse} filter="url(#soft)" />
+          <circle cx={spot[0]} cy={spot[1]} r={13} fill={spotColor} opacity={spotP} filter="url(#goldGlow)" />
+        </g>
+        {/* barrido del escáner */}
+        <rect x={-340 + sweep * 680} y="-260" width="6" height="760" fill={C.coldRim} opacity={0.35 * scan} filter="url(#soft6)" />
+        {/* oreja, ojo, mejilla */}
+        <ellipse cx="-16" cy="30" rx="24" ry="38" fill="#1E2134" />
+        <g><clipPath id="phEye"><ellipse cx="150" cy="-8" rx="15" ry="7" /></clipPath>
+          <g clipPath="url(#phEye)"><rect x="132" y="-16" width="36" height="16" fill={C.cream} opacity="0.75" /><circle cx="158" cy="-8" r="6" fill="#120F18" /></g></g>
+        <ellipse cx="150" cy="40" rx="30" ry="16" fill={C.rose} opacity="0.18" />
+        {/* jersey */}
+        <path d="M-330,400 C-260,330 -150,300 -80,290 L100,300 C180,320 270,350 300,420 L300,480 L-330,480 Z" fill={C.knit} />
+        <path d="M-80,290 C-40,320 60,326 100,300 L96,320 C50,346 -40,342 -84,312 Z" fill={C.knitSh} />
+      </g>
+    </g>
+  );
+};
+
+/* mariposas que se vuelven chispas (nervios) */
+export const Butterflies = ({ t, m = 0, n = 9, box = [520, 180, 640, 520] }: any) => (
+  <g>
+    {Array.from({ length: n }, (_, i) => {
+      const u = t * (0.25 + rnd(i) * 0.2) + i;
+      const x = box[0] + box[2] * (0.5 + 0.45 * Math.sin(u * 1.3 + i));
+      const y = box[1] + box[3] * (0.5 + 0.42 * Math.sin(u * 0.9 + i * 2));
+      const flap = 0.25 + 0.75 * Math.abs(Math.sin(t * 11 + i * 1.7));
+      const col = m > 0.5 ? C.gold : i % 2 ? C.rose : C.terra;
+      const sz = 0.8 + rnd(i * 3) * 0.6;
+      return (
+        <g key={i} transform={`translate(${x} ${y}) rotate(${Math.sin(u * 2) * 25}) scale(${sz})`}>
+          <g opacity={1 - m}>
+            <g transform={`scale(${flap} 1)`}>
+              <ellipse cx="-17" cy="-8" rx="17" ry="13" fill={col} opacity="0.9" />
+              <ellipse cx="17" cy="-8" rx="17" ry="13" fill={col} opacity="0.9" />
+              <ellipse cx="-12" cy="10" rx="11" ry="9" fill={col} opacity="0.75" />
+              <ellipse cx="12" cy="10" rx="11" ry="9" fill={col} opacity="0.75" />
+            </g>
+            <path d={capsule(0, -14, 0, 16, 3, 2.4)} fill={C.ink} />
+          </g>
+          <g opacity={m} filter="url(#goldGlow)">
+            <path d={crack([[-26, -14], [-8, -2], [-14, 10], [8, 2], [4, 18], [26, 10]], 2.4 + 1.2 * Math.abs(Math.sin(t * 17 + i)))} fill={C.gold} />
+          </g>
+        </g>
+      );
+    })}
+  </g>
+);
+
+/* objetos de «tu vida de antes» vistos desde arriba */
+const Shoes = () => (
+  <g>
+    {[-1, 1].map((k) => (
+      <g key={k} transform={`translate(${k * 46} ${k * 8}) rotate(${k * 8})`}>
+        <path d="M0,-128 C26,-124 34,-96 32,-70 L36,40 C38,82 -38,82 -36,40 L-32,-70 C-34,-96 -26,-124 0,-128 Z" fill={C.terra} />
+        <path d="M0,-96 C16,-94 22,-76 21,-60 L23,34 C23,58 -23,58 -23,34 L-21,-60 C-22,-76 -16,-94 0,-96 Z" fill="#7E3A33" />
+        <ellipse cx="0" cy="40" rx="18" ry="14" fill="#9A4A40" />
+        <path d="M-24,-70 L24,-60 L24,-50 L-24,-60 Z" fill={C.gold} opacity="0.8" />
+        <path d="M-26,-10 L26,0 L26,10 L-26,0 Z" fill={C.gold} opacity="0.8" />
+        <ellipse cx="0" cy="74" rx="12" ry="8" fill="#5A2A24" />
+      </g>
+    ))}
+  </g>
+);
+const Sketch = () => (
+  <g transform="rotate(-6)">
+    <rect x="-110" y="-80" width="220" height="160" rx="6" fill="#E8E0D6" />
+    <path d="M-80,40 C-60,-30 -20,-50 10,-10 C40,-40 70,-20 80,30 Z" fill={C.rose} opacity="0.6" />
+    <circle cx="50" cy="-40" r="16" fill={C.gold} opacity="0.7" />
+    <rect x="80" y="40" width="120" height="10" rx="5" fill={C.gold} transform="rotate(-30 80 40)" />
+  </g>
+);
+const Polaroid = () => (
+  <g transform="rotate(7)">
+    <rect x="-90" y="-100" width="180" height="210" rx="4" fill="#F1EBE3" />
+    <rect x="-76" y="-86" width="152" height="148" fill="#3A3048" />
+    <circle cx="-26" cy="-26" r="22" fill={C.hair} /><path d="M-62,62 C-60,20 10,20 10,62 Z" fill={C.rose} />
+    <circle cx="30" cy="-22" r="22" fill="#3E2C38" /><path d="M-6,62 C-4,24 66,24 66,62 Z" fill={C.terra} />
+    <ellipse cx="20" cy="-70" rx="50" ry="20" fill={C.warmRim} opacity="0.3" />
+  </g>
+);
+const Calendar = () => (
+  <g transform="rotate(-4)">
+    <rect x="-100" y="-90" width="200" height="190" rx="12" fill="#2C2F45" />
+    <rect x="-100" y="-90" width="200" height="44" rx="12" fill={C.rose} />
+    {Array.from({ length: 12 }, (_, i) => <rect key={i} x={-84 + (i % 4) * 44} y={-30 + Math.floor(i / 4) * 40} width="32" height="28" rx="6" fill={i === 6 ? C.gold : "#3A3E5A"} />)}
+    <text x="0" y="-60" textAnchor="middle" fontFamily="Inter" fontSize="18" fill={C.ink}>DOM</text>
+  </g>
+);
+const THINGS = [Shoes, Polaroid, Sketch, Calendar];
+// fade[i]: 0 = presente y cálido, 1 = apagado; glow[i]: vuelve con luz dorada
+export const Things = ({ t, fade = [0, 0, 0, 0], glow = [0, 0, 0, 0], y = 560 }: any) => (
+  <g>
+    <defs><filter id="ashes"><feColorMatrix type="saturate" values="0.05" /></filter></defs>
+    {THINGS.map((Th, i) => {
+      const x = 280 + i * 350, f = fade[i], g = glow[i];
+      return (
+        <g key={i} transform={`translate(${x} ${y + Math.sin(t * 0.8 + i) * 4})`}>
+          <ellipse cx="0" cy="20" rx="150" ry="150" fill={C.gold} opacity={0.25 * g} filter="url(#soft)" />
+          <g opacity={1 - 0.75 * f}><Th /></g>
+          <g opacity={f * 0.8} filter="url(#ashes)"><g opacity="0.5"><Th /></g></g>
+          {f > 0.05 && <rect x="-160" y="-140" width="320" height="280" fill="#1B1517" opacity={0.5 * f} />}
+        </g>
+      );
+    })}
+  </g>
+);
+
+/* teléfono sobre la mesa, pantalla encendida con chat (vista cenital) */
+export const PhoneHero = ({ t, x = 1050, y = 470, rot = -8, msgs = [], typing = false, s = 1 }: any) => (
+  <g transform={`translate(${x} ${y}) rotate(${rot}) scale(${s})`}>
+    <ellipse cx="0" cy="0" rx="330" ry="420" fill={C.coldRim} opacity="0.12" filter="url(#soft)" />
+    <rect x="-190" y="-380" width="380" height="760" rx="52" fill="#0E0D14" />
+    <rect x="-176" y="-366" width="352" height="732" rx="42" fill="#191C2C" />
+    <rect x="-50" y="-352" width="100" height="22" rx="11" fill="#0E0D14" />
+    <rect x="-176" y="-300" width="352" height="64" fill="#22263A" />
+    <circle cx="-130" cy="-268" r="20" fill={C.indigo} />
+    <text x="-98" y="-262" fontFamily="Inter" fontSize="22" fill={C.cream}>{msgs.title || "Chat"}</text>
+    {(msgs.list || []).map((m: any, i: number) => {
+      const w = Math.min(280, 30 + m.text.length * 11.5);
+      const bx = m.me ? 160 - w : -160, by = -200 + i * 84;
+      return (
+        <g key={i} opacity={m.p ?? 1}>
+          <rect x={bx} y={by} width={w} height="58" rx="22" fill={m.me ? C.rose : "#2E3350"} />
+          <text x={bx + 18} y={by + 37} fontFamily="Inter" fontSize="21" fill={m.me ? C.ink : C.cream}>{m.text}</text>
+        </g>
+      );
+    })}
+    {typing && (
+      <g transform={`translate(70 ${-200 + (msgs.list || []).length * 84})`}>
+        <rect x="0" y="0" width="90" height="52" rx="22" fill={C.rose} />
+        {[0, 1, 2].map((k) => <circle key={k} cx={24 + k * 21} cy={26 - 5 * Math.max(0, Math.sin(t * 7 - k))} r="6" fill={C.ink} opacity="0.8" />)}
+      </g>
+    )}
+    <rect x="-176" y="160" width="352" height="206" fill="#14172A" />
+    {Array.from({ length: 30 }, (_, i) => <rect key={i} x={-162 + (i % 10) * 33} y={178 + Math.floor(i / 10) * 52} width="28" height="42" rx="6" fill="#262A40" opacity={Math.sin(t * 9 + i * 1.3) > 0.85 ? 1 : 0.6} />)}
+  </g>
+);

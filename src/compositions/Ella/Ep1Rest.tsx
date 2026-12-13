@@ -3,8 +3,8 @@ import React from "react";
 // @ts-ignore: biblioteca JSX compartida con el prototipo
 import * as Lib from "../../nocturnal/lib.jsx";
 import { Label, Svg, arc, ring } from "./Ep1HookNocturnal";
-import { Rooftop } from "./Ep1Bg";
-import { Atl, BeatFn, BigNum, Chip, HBar, Kicker, Room, Win, makePart } from "./Ep1Shell";
+import { Rooftop, ProfileHead, Things, PhoneHero, Desk, SalsaShoes } from "./Ep1Bg";
+import { Atl, BeatFn, BigNum, Chip, Duo, HBar, Kicker, Room, Win, makePart } from "./Ep1Shell";
 
 const N: any = Lib;
 const { C, SERIF, SANS, Parallax, Closeup, OverShoulder, Atlas, Spheres, ManBust, Words, Card, glass, seg, clamp, crack, capsule } = N;
@@ -23,16 +23,14 @@ const beats5: BeatFn = ({ k, t, lt, dur, cam }) => {
         <Words text="Haz memoria." t={lt} start={0.2} x={100} y={110} size={72} width={600} />
         <Words text="¿Qué hacías los domingos?" t={lt} start={1.4} x={104} y={220} size={44} italic width={600} gold={[2, 3]} /></>);
     case 2: {
-      const things = ["Clase de salsa", "Caro", "Tus fotos", "Tu opinión en las cenas"];
-      return (<><Atl t={t} lt={lt} cam={cam}><Atlas t={t} lt={lt + 4} /></Atl>
-        {things.map((s, i) => {
-          const gone = seg(lt, 2.4 + i * 2.2, 3.4 + i * 2.2);
-          return <Chip key={s} x={i % 2 ? 1060 : 170} y={250 + Math.floor(i / 2) * 220} w={330} p={seg(lt, 0.3 + i * 0.3, 0.8 + i * 0.3) * (1 - gone * 0.85)} style={{ filter: `blur(${gone * 5}px)` }}>{s}</Chip>;
-        })}
+      const things = ["La clase de salsa", "Caro", "Tus dibujos", "Tus domingos"];
+      const fade = things.map((_, i) => seg(lt, 2.4 + i * 2.2, 3.4 + i * 2.2));
+      return (<><Svg><Parallax depth={0.2} cam={cam}><Desk t={t} /></Parallax><Parallax depth={0.6} cam={cam}><Things t={t} fade={fade} y={500} /></Parallax></Svg>
+        {things.map((s, i) => <div key={s} style={{ position: "absolute", left: 280 + i * 350 - 150, top: 700, width: 300, textAlign: "center", fontFamily: SANS, fontSize: 26, color: C.cream, opacity: 1 - 0.7 * fade[i], textDecoration: fade[i] > 0.6 ? "line-through" : "none" }}>{s}</div>)}
         <Words text="Sin una sola pelea." t={lt} start={0.6} x={170} y={90} size={58} width={900} /></>);
     }
     case 3:
-      return (<><Atl t={t} lt={lt} cam={cam}><g opacity={1 - 0.75 * seg(lt, 1, dur - 1)}><Atlas t={t} lt={lt + 4} /></g></Atl>
+      return (<><Duo t={t} cam={cam} her={{ mood: "tired", look: [8, 2] }} him={{ smile: 0.7, look: [2, 0] }} herOp={1 - 0.6 * seg(lt, 1, dur - 1)} />
         <Words text="Una casa que no es tuya." t={lt} start={0.4} x={110} y={90} size={52} width={700} />
         <Words text="Y ya no te acuerdas de qué te gustaba." t={lt} start={dur - 3.2} x={110} y={720} size={44} italic width={1200} gold={[6, 7, 8]} /></>);
     case 4: {
@@ -51,8 +49,10 @@ const beats5: BeatFn = ({ k, t, lt, dur, cam }) => {
       const r = seg(lt, 0.8, dur - 1);
       return (<><Atl t={t} lt={lt} cam={cam}>
           <mask id="marble"><rect x="0" y="0" width="1600" height="900" fill="#fff" /><path d="M560,920 C560,720 640,600 724,572 L762,556 C760,520 756,500 752,470 C700,446 676,390 676,320 C676,220 732,160 800,160 C868,160 924,220 924,320 C924,390 900,446 848,470 C844,500 840,520 838,556 L876,572 C960,600 1040,720 1040,920 Z" fill="#000" opacity={r} /></mask>
-          <Atlas t={t} lt={lt + 4} />
-          <rect x="520" y="120" width="560" height="780" rx="12" fill="#B9B3B8" opacity="0.85" mask="url(#marble)" />
+          <defs><filter id="stone" colorInterpolationFilters="sRGB"><feColorMatrix type="matrix" values="0.25 0.45 0.1 0 0.28  0.25 0.45 0.1 0 0.26  0.25 0.45 0.1 0 0.27  0 0 0 1 0" /></filter></defs>
+          <rect x="560" y="140" width="480" height="760" rx="10" fill="#2A2533" />
+          <Closeup t={t} glow={0.1} rim="rimWarm" mood="soft" pose={{ x: 800, y: 480, s: 0.88 }} />
+          <g filter="url(#stone)" opacity={1 - r}><Closeup t={0} glow={0} rim="rimWarm" mood="calm" pose={{ x: 800, y: 480, s: 0.88 }} /></g>
           <path d="M540,300 L620,330 L600,380 M1000,500 L1060,520" fill="none" />
           <g filter="url(#goldGlow)" opacity={r * (0.6 + 0.4 * pulse)}><path d={crack([[560, 260], [620, 300], [600, 360], [660, 400]], 3)} fill={C.gold} /></g>
         </Atl>
@@ -74,11 +74,11 @@ const beats5: BeatFn = ({ k, t, lt, dur, cam }) => {
         <Chip x={1060} y={560} w={360} p={seg(lt, dur - 3, dur - 2.5)}><Kicker>A CARO</Kicker>«¿Y cómo te fue en el trabajo?»</Chip></>);
     }
     case 8:
-      return (<><Win t={t} cam={cam} pulse={0.3} op={1 - 0.6 * seg(lt, 1, dur)} />
+      return (<><Room t={t} cam={cam}><g opacity={1 - 0.7 * seg(lt, 1, dur)}><Closeup t={t} glow={0.5} mood="tired" look={[-4, 4]} pose={{ x: 1120, y: 520, s: 1.05, tilt: -3 }} /></g></Room>
         <Words text="No hace ruido." t={lt} start={0.4} x={100} y={100} size={72} width={700} />
         <Words text="Vas desapareciendo de a poquito y nadie grita." t={lt} start={2.2} x={104} y={220} size={32} font={SANS} color="rgba(244,239,234,0.75)" width={640} /></>);
     default:
-      return (<><Atl t={t} lt={lt} cam={cam}><g transform="translate(400 0)"><Atlas t={t} lt={lt + 4} /></g></Atl>
+      return (<><Svg><Parallax depth={0.2} cam={cam}><Desk t={t} /></Parallax><Parallax depth={0.6} cam={cam}><PhoneHero t={t} x={1140} y={460} rot={-7} s={0.95} msgs={{ title: "Notas", list: [{ text: "1. ¿Qué dejé de hacer?", p: seg(lt, 1.2, 1.7) }, { text: "2. ¿Me lo pidió?", p: seg(lt, 4, 4.5) }] }} typing={false} /></Parallax></Svg>
         <Words text="Prueba de dos preguntas" t={lt} start={0.2} x={100} y={90} size={56} width={760} />
         <Label x={104} y={230} p={seg(lt, 1.2, 1.7)} kicker="UNO" text="¿Qué dejaste de hacer desde que estás con él?" w={460} />
         <Label x={104} y={380} p={seg(lt, 4, 4.5)} kicker="DOS" text="¿Te lo pidió, o lo dejaste tú para no tener problemas?" w={460} /></>);
@@ -159,7 +159,7 @@ const beats7: BeatFn = ({ k, t, lt, dur, cam }) => {
     }
     case 1: {
       const g = seg(lt, 3, 4.5);
-      return (<><Atl t={t} lt={lt} cam={cam}><Atlas t={t} lt={lt + 4} />
+      return (<><Atl t={t} lt={lt} cam={cam}><ProfileHead t={t} x={760} y={410} s={0.9} spotP={0} />
           <circle cx="800" cy="300" r={60 + 12 * pulse} fill={C.terra} opacity={0.5 * g} filter="url(#soft)" />
           <circle cx="800" cy="300" r="14" fill={C.terra} opacity={g} filter="url(#goldGlow)" /></Atl>
         <Words text="Naomi Eisenberger · 2003" t={lt} start={0.3} x={110} y={70} size={52} width={800} />
@@ -196,7 +196,7 @@ const beats7: BeatFn = ({ k, t, lt, dur, cam }) => {
         <Room key="w" t={t} cam={cam} warm><Closeup t={t} glow={0.1} rim="rimWarm" mood="neutral" look={[-6, 2]} pose={{ x: 1180, y: 560, s: 0.95, tilt: -2 }} /></Room>,
         <Atl key="a" t={t} lt={lt} cam={cam}><g /></Atl>,
         <Room key="b" t={t} cam={cam} warm><Closeup t={t} glow={0.1} rim="rimWarm" mood="soft" pose={{ x: 1180, y: 520, s: 1.05 }} /></Room>,
-        <Atl key="c" t={t} lt={lt} cam={cam}><g transform="translate(380 0)"><Atlas t={t} lt={lt + 4} /></g></Atl>,
+        <Svg key="c"><Parallax depth={0.2} cam={cam}><Desk t={t} /></Parallax><Parallax depth={0.6} cam={cam}><g transform="translate(700 90) scale(0.6)"><Things t={t} fade={[1 - seg(lt, 1, 2.5), 1, 1, 1]} glow={[seg(lt, 1, 2.5), 0, 0, 0]} /></g></Parallax></Svg>,
         <Svg key="d"><Parallax depth={0.3} cam={cam}><Rooftop t={t} cx={1120} /></Parallax></Svg>,
       ];
       return (<>{BG[k - 6]}
@@ -239,9 +239,11 @@ const beats8: BeatFn = ({ k, t, lt, dur, cam }) => {
         <Card t={lt} start={2.4} x={1000} y={280} from="Andrés" text="No me gustan las etiquetas." w={380} />
         <Card t={lt} start={dur - 2.6} x={1080} y={440} from="Vale" text="A mí sí." w={220} reply /></>);
     case 3:
-      return (<><Win t={t} cam={cam} pulse={1}>
-          <g opacity={seg(lt, 2.4, 4)}>{[0, 1, 2].map((i) => <text key={i} x={950 + i * 60} y={300 - ((t * 50 + i * 50) % 150)} fontFamily={SERIF} fontSize="48" fill={C.gold} opacity={0.7 * (1 - ((t * 50 + i * 50) % 150) / 150)}>♪</text>)}</g>
-        </Win>
+      return (<><Svg><Parallax depth={0.2} cam={cam}><Desk t={t} /></Parallax><Parallax depth={0.6} cam={cam}>
+          <ellipse cx="1120" cy="520" rx="320" ry="300" fill={C.gold} opacity={0.22 * seg(lt, 1, 3)} filter="url(#soft)" />
+          <g transform={`translate(1120 520) scale(1.9) rotate(${-10 + Math.sin(t) * 2})`}><SalsaShoes /></g>
+          <g opacity={seg(lt, 2.4, 4)}>{[0, 1, 2].map((i) => <text key={i} x={1250 + i * 60} y={300 - ((t * 50 + i * 50) % 150)} fontFamily={SERIF} fontSize="48" fill={C.gold} opacity={0.7 * (1 - ((t * 50 + i * 50) % 150) / 150)}>♪</text>)}</g>
+        </Parallax></Svg>
         <Words text="Todavía no terminó." t={lt} start={0.3} x={100} y={100} size={60} width={700} />
         <Words text="Vale volvió a la clase de salsa." t={lt} start={dur - 3} x={104} y={220} size={48} italic width={700} gold={[4, 5, 6]} /></>);
     case 4:
