@@ -180,7 +180,7 @@ function Beat({ k, t, lt, dur, cam }: { k: number; t: number; lt: number; dur: n
       );
     }
     case 8: { // 86 % vs 33 %
-      const a = seg(lt, 0.4, 2.2), b = seg(lt, 1.2, 3);
+      const a = seg(lt, 5.3, 6.6), b = seg(lt, 6.8, 8), q = seg(lt, 0.6, 1.2) * (1 - seg(lt, 4.9, 5.4));
       return (
         <>
           <Atl t={t} lt={lt} cam={cam}>
@@ -193,6 +193,7 @@ function Beat({ k, t, lt, dur, cam }: { k: number; t: number; lt: number; dur: n
           <div style={{ position: "absolute", left: 540, top: 780, width: 220, textAlign: "center", fontFamily: SANS, fontSize: 20, color: "rgba(244,239,234,0.7)" }}>siguen juntas</div>
           <div style={{ position: "absolute", left: 840, top: 780, width: 220, textAlign: "center", fontFamily: SANS, fontSize: 20, color: "rgba(244,239,234,0.7)" }}>se divorciaron</div>
           <Words text="Responder a los pequeños llamados." t={lt} start={0.2} x={110} y={80} size={52} width={900} />
+          <div style={{ position: "absolute", left: 500, top: 330, width: 600, textAlign: "center", fontFamily: SERIF, fontStyle: "italic", fontSize: 92, color: C.gold, opacity: q }}>¿Cuántas veces?</div>
         </>
       );
     }

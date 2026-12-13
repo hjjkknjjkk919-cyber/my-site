@@ -181,7 +181,7 @@ const beats7: BeatFn = ({ k, t, lt, dur, cam }) => {
     case 3:
       return (<><Room t={t} cam={cam} warm><Closeup t={t} glow={0.1} rim="rimWarm" mood="soft" tear={1} pose={{ x: 600, y: 520, s: 1.1, flip: true }} /></Room>
         <Words text="Ese dolor es real." t={lt} start={2.4} x={960} y={200} size={64} width={600} gold={[2, 3]} />
-        <Words text="El dolor es real." t={lt} start={dur - 1.8} x={964} y={320} size={40} italic width={560} /></>);
+        <Words text="Ojo: no es una receta." t={lt} start={dur - 1.8} x={964} y={320} size={40} italic width={560} /></>);
     case 4:
       return (<><Win t={t} cam={cam} pulse={0.9} />
         <Words text="A veces no te quiere y ya." t={lt} start={1.6} x={100} y={100} size={62} width={760} />

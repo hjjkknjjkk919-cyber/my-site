@@ -69,7 +69,7 @@ Los datos son estudios reales (fuentes al final).
 **ES:** El psicólogo John Gottman siguió durante seis años a ciento treinta parejas de recién casados. Se fijó en algo muy chico: qué pasa cuando uno le hace un comentario al otro, tipo «mira ese pájaro».
 
 [Dos barras: 86 % y 33 %.]
-**ES:** ¿Cuántas veces crees que respondían las parejas que seguían juntas? ¿Siempre? El 86 por ciento. Las que se divorciaron, el 33.
+**ES:** ¿Cuántas veces crees que respondían las parejas que seguían juntas? ¿Siempre? Casi: el ochenta y seis por ciento. Las que se divorciaron, solo el treinta y tres.
 **TONO:** juego
 
 [Él: «¿Cómo te fue en la entrevista?»; calendario: «jueves».]
@@ -82,7 +82,7 @@ Los datos son estudios reales (fuentes al final).
 
 **ES:** Haz la prueba la próxima vez que te pase algo bueno. ¿Te pregunta cómo fue, o te dice «qué bien» y te cuenta lo suyo?
 
-**ES:** Parece poca cosa. Haz la cuenta de cuánta energía se te va hoy en sostener algo que debería sostenerse solo. Y ojo, que te conteste no alcanza. En la dos vas a ver por qué contestar a veces es peor que no contestar.
+**ES:** Parece poca cosa. Haz la cuenta de cuánta energía se te va hoy en sostener algo que debería sostenerse solo. Y ojo, que te conteste no alcanza. En el punto dos vas a ver por qué contestar a veces es peor que no contestar.
 
 ## [4:00] SEÑAL 2
 [Lun / Mié / Vie: «nunca me había sentido así» → nada → un meme.]
@@ -114,7 +114,7 @@ Los datos son estudios reales (fuentes al final).
 **ES:** Leí a una mujer que contaba justo eso: conoció a un hombre tranquilo, no reconoció lo que sentía y lo dejó ir. Seis meses después entendió qué era.
 
 [Caja de comentarios: una sola letra parpadea.]
-**ES:** Si hasta aquí ya pensaste en alguien, escribe su inicial en los comentarios. Solo la inicial. Nadie va a saber quién es. Y guárdala, porque en la tres vas a ver si esa persona te tiene en sus planes.
+**ES:** Si hasta aquí ya pensaste en alguien, escribe su inicial en los comentarios. Solo la inicial. Nadie va a saber quién es. Y guárdala, porque en el punto tres vas a ver si esa persona te tiene en sus planes.
 
 ## [6:00] SEÑAL 3
 [Dos calendarios: «martes → sábado» contra «sábado 22:00 ¿qué haces?».]
@@ -223,7 +223,7 @@ Los datos son estudios reales (fuentes al final).
 **ES:** Te debo lo del audio de Caro. Fue una sola pregunta: «¿cuándo fue la última vez que estuviste tranquila con él?». Vale no supo contestar.
 **TONO:** suave
 
-**ES:** Esa noche Vale no mandó el párrafo. Le escribió «Ok» y se fue a dormir. No sé si Andrés se dio cuenta. Ella sí.
+**ES:** Esa noche Vale no mandó el párrafo. Le escribió «ok», y se fue a dormir. No sé si Andrés se dio cuenta. Ella sí.
 **TONO:** firme
 
 [Dos semanas después: café; él se encoge de hombros; ella se pone la chaqueta.]
