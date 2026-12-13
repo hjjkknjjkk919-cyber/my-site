@@ -12,10 +12,14 @@ const LL = [0, 1].map((i) => ({ i, C: CH[1], x: 0, color: i ? GLD : GREY }));
 const B = [0, 2.8, 6.0, 9.2, 12.4, 15.6, 19.2, 22.6, 26.6, 30.6, 34.0]; // hook, morning, payday, night, failure, age 25, temptation, age 30, rewind, end
 const beatOf = (t) => { let k = 0; while (k < B.length - 2 && t >= B[k + 1]) k++; return k; };
 const T_REW = 26.6, T_END = 30.6;
+// HOOK = flash-forward: frame 0 opens on age 30 (eviction vs the $1,000,000), then a 0.8 s VHS rewind through all 12 years back to the 6:00 alarm.
+// TS maps real time -> story time; INV maps a story time back (null when that story moment is cut).
+const HK = 2.0, HR = 2.8, TS = (t) => { if (t < HK) return 23.6 + 0.75 * t; if (t < HR) return lerp(25.1, 0.8, sine((t - HK) / (HR - HK))); const s0 = t - HK; return s0 < T_REW ? s0 : s0 < T_REW + 1 ? s0 + 0.9 : s0 + 3.0; };
+const INV = (s) => (s < 0.8 ? null : s < T_REW ? s + HK : s < T_REW + 0.9 ? null : s < T_REW + 1.9 ? s - 0.9 + HK : s < T_END ? null : s - 3.0 + HK);
 const AGE = (t) => (t < 15.9 ? 18 : t < 22.9 ? 25 : t < T_REW + 1.2 ? 30 : t < T_REW + 1.9 ? Math.round(lerp(30, 18, ramp(t, T_REW + 1.2, T_REW + 1.9))) : 18);
 const lin = (K, t) => { if (t <= K[0][0]) return K[0][1]; for (let k = 1; k < K.length; k++) if (t < K[k][0]) { const a = K[k - 1], b = K[k], u = sine((t - a[0]) / (b[0] - a[0])); return lerp(a[1], b[1], u); } return K[K.length - 1][1]; };
 const BAL = [
-  [[0, 0], [6.25, 0], [6.6, 1000], [7.5, 1000], [8.0, 20], [15.8, 20], [16.6, -12400], [20.4, -12400], [21.2, -15900], [23.0, -15900], [24.6, 1], [T_REW + 1.2, 1], [T_REW + 1.9, 0]],
+  [[0, 0], [6.25, 0], [6.6, 1000], [7.5, 1000], [8.0, 20], [15.8, 20], [16.6, -12400], [20.4, -12400], [21.2, -15900], [23.0, -15900], [24.6, -48210], [T_REW + 1.2, -48210], [T_REW + 1.9, 0]],
   [[0, 0], [6.25, 0], [6.6, 1000], [8.6, 1000], [9.1, 1070], [15.8, 1070], [16.8, 84500], [23.0, 84500], [25.0, 1000000], [T_REW + 1.2, 1000000], [T_REW + 1.9, 0]],
 ];
 const money = (v) => (v < 0 ? '-$' : '$') + Math.round(Math.abs(v)).toLocaleString('en-US');
@@ -197,17 +201,21 @@ const IMPACTS = [
   [7.2, 0.4, RD, 'buy', [0], { ring: false }], [6.6, 0.4, GLD, 'pay', [0, 1], { ring: false }], [B[4] + 0.35, 0.5, RD, 'stamp', [0, 1], { ring: false }],
   [24.9, 0.9, GLD, 'million', [1], { ring: false, shake: 10 }], [T_END, 0.6, RD, 'alarm', [0, 1], { ring: false }],
 ];
+for (const im of IMPACTS) im[0] = INV(im[0]);
+for (let q = IMPACTS.length - 1; q >= 0; q--) if (IMPACTS[q][0] === null) IMPACTS.splice(q, 1);
+IMPACTS.push([0, 0.6, '#FFFFFF', 'cut', null, { ring: false, shake: 8 }], [1.73, 0.9, GLD, 'million', [1], { ring: false, shake: 10 }], [HK, 0.5, '#FFFFFF', 'cut', null, { ring: false, shake: 6 }]);
 const SC = {
-  NAME: 'video_1_vs_1m_mindset', DUR: 34.0, GRAIN: true, NLANES: 2, NORING: true, END_T: 9999, END: [], SAFE: [180, 1740],
+  NAME: 'video_1_vs_1m_mindset', DUR: 33.0, GRAIN: true, NLANES: 2, NORING: true, END_T: 9999, END: [], SAFE: [180, 1740],
   LAYOUT: { x: LX, y: LY, w: LW, h: LH, gap: LG, r: 14, hud: true, outer: false }, IMPACTS, FS_WIN: [],
   LANES: [{ name: '$1', color: GREY }, { name: '$1M', color: GLD }], hudAlpha: () => 0,
   progress: () => ({ label: '', frac: 0 }),
-  cam(i, t) { return camOf(i, t); },
+  cam(i, t) { return camOf(i, TS(t)); },
   shake(i, t) { return 0; },
-  dim(i, t) { return i === 0 && t > 22.6 && t < T_REW ? 0.25 * ramp(t, 22.6, 24) : 0; },
+  dim(i, t) { t = TS(t); return i === 0 && t > 22.6 && t < T_REW ? 0.25 * ramp(t, 22.6, 24) : 0; },
   border(i, t) { return i ? rgba(GLD, 0.8) : rgba(GREY, 0.6); },
-  flash(i, t) { let a = 0; for (const b of B.slice(1, -1)) a = Math.max(a, 0.35 * Math.exp(-Math.max(0, t - b) / 0.06) * (t >= b ? 1 : 0)); if (i === 1) a = Math.max(a, 0.3 * win(t, 24.9, 25.3, 0.05)); return [i && t > 24.9 && t < 25.5 ? GLD : '#FFFFFF', a]; },
+  flash(i, t) { t = TS(t); let a = 0; for (const b of B.slice(1, -1)) a = Math.max(a, 0.35 * Math.exp(-Math.max(0, t - b) / 0.06) * (t >= b ? 1 : 0)); if (i === 1) a = Math.max(a, 0.3 * win(t, 24.9, 25.3, 0.05)); return [i && t > 24.9 && t < 25.5 ? GLD : '#FFFFFF', a]; },
   drawWorld(i, t, cam, v) {
+    t = TS(t);
     const k = beatOf(t), St = laneState(i, t);
     drawRoom(i, t);
     if (k === 0 || k >= 8) { drawBed(i, t); drawAlarm(i, t); }
@@ -221,13 +229,14 @@ const SC = {
     }
   },
   drawScreen(i, t, cam, v) {
+    const rt = t; t = TS(t);
     const k = beatOf(t);
     // panel HUD: mindset tag + age + balance
     { const tag = i ? '$1,000,000 MINDSET' : '$1 MINDSET', col = i ? GLD : GREY; ctx.save(); ctx.font = '30px Anton'; const tw = ctx.measureText(tag).width; ctx.restore();
       rr(v.x + 16, v.y + 16, tw + 32, 48, 10, 'rgba(8,10,14,0.85)', rgba(col, 0.9), 2); label(tag, v.x + 32, v.y + 41, 30, col, 1, 'left');
       const bal = lin(BAL[i], t), bc = bal < 0 ? RD : i ? GRN : '#FFFFFF', bs = money(bal);
-      ctx.save(); ctx.font = '46px Anton'; const bw = ctx.measureText(bs).width; ctx.restore(); rr(v.x + v.w - bw - 48, v.y + 16, bw + 32, 62, 10, 'rgba(8,10,14,0.85)', rgba(bc, 0.8), 2); label(bs, v.x + v.w - 32, v.y + 48, 46, bc, 1, 'right');
-      label('AGE ' + AGE(t), v.x + v.w - 32, v.y + 100, 28, '#E8ECF2', 1, 'right'); }
+      const bf = rt < HK ? 78 : 46; ctx.save(); ctx.font = bf + 'px Anton'; const bw = ctx.measureText(bs).width; ctx.restore(); rr(v.x + v.w - bw - 48, v.y + 16, bw + 32, bf + 16, 10, 'rgba(8,10,14,0.85)', rgba(bc, 0.8), 2); label(bs, v.x + v.w - 32, v.y + 24 + bf / 2, bf, bc, 1, 'right');
+      label('AGE ' + AGE(t), v.x + v.w - 32, v.y + 54 + bf, 28, '#E8ECF2', 1, 'right'); }
     // what he says / thinks in this beat (sharp, bare text)
     for (const [a, b, s, acc] of SAY[i]) { if (t < a || t > b) continue; const kin = eout(sat((t - a) / 0.12)), al = sat((b - t) / 0.2), sc = 1 + 0.3 * (1 - kin);
       ctx.save(); ctx.globalAlpha = al; ctx.translate(v.x + v.w / 2, v.y + v.h - 70); ctx.scale(sc, sc); label(s, 0, 0, 54, acc ? (i ? GLD : RD) : '#FFFFFF'); ctx.restore(); }
@@ -235,16 +244,21 @@ const SC = {
     if (i === 1 && t > 24.9 && t < 26.5) { const u = t - 24.9; for (let q = 0; q < 40; q++) { const an = hash(q * 3.1) * 6.283, sp = 300 + 500 * hash(q * 1.7), x = v.x + v.w / 2 + Math.cos(an) * sp * u, y = v.y + v.h * 0.45 + Math.sin(an) * sp * u + 900 * u * u;
       ctx.fillStyle = rgba(GLD, 1 - ramp(u, 0.9, 1.6)); ctx.beginPath(); ctx.ellipse(x, y, 10, 10 * Math.abs(Math.cos(u * 12 + q)), 0, 0, 6.283); ctx.fill(); } }
     // VHS rewind
-    if (t > T_REW && t < T_REW + 2.0) { const a = win(t, T_REW, T_REW + 2.0, 0.15); ctx.save(); ctx.globalAlpha = a; for (let q = 0; q < 14; q++) { const y = v.y + ((hash(q * 7.7) * v.h + t * 1600 * (0.5 + hash(q))) % v.h); ctx.fillStyle = 'rgba(255,255,255,0.18)'; ctx.fillRect(v.x, y, v.w, 3 + 8 * hash(q)); }
+    const rwA = rt > HK - 0.05 && rt < HR + 0.05 ? win(rt, HK - 0.05, HR + 0.05, 0.08) : rt > HR + 1 && t > T_REW && t < T_REW + 2.0 ? win(t, T_REW + 0.9, T_REW + 1.95, 0.1) : 0;
+    if (rwA > 0) { const a = rwA; ctx.save(); ctx.globalAlpha = a; for (let q = 0; q < 14; q++) { const y = v.y + ((hash(q * 7.7) * v.h + t * 1600 * (0.5 + hash(q))) % v.h); ctx.fillStyle = 'rgba(255,255,255,0.18)'; ctx.fillRect(v.x, y, v.w, 3 + 8 * hash(q)); }
       ctx.fillStyle = 'rgba(40,0,60,0.25)'; ctx.fillRect(v.x, v.y, v.w, v.h); label('◀◀ REWIND', v.x + 40, v.y + v.h - 60, 40, '#FFFFFF', 0.6 + 0.4 * Math.sin(t * 20), 'left'); ctx.restore(); }
   },
-  drawTop2(t) {
+  drawTop2(rt) {
+    const t = TS(rt);
     ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, LY); ctx.fillRect(0, LY + 2 * LH + LG, W, H - (LY + 2 * LH + LG));
     const mid = LY + LH + LG / 2;
-    if (t < T_END - 0.2) { const pop = eout(sat(t / 0.25)); ctx.save(); ctx.translate(W / 2, 220); ctx.scale(lerp(1.3, 1, pop), lerp(1.3, 1, pop));
+    if ((t < T_END - 0.2 && rt > HR) || (rt > HR - 0.01 && rt < HR + 0.01)) { const pop = eout(sat((rt - HR) / 0.25)); ctx.save(); ctx.translate(W / 2, 220); ctx.scale(lerp(1.3, 1, pop), lerp(1.3, 1, pop));
       ctx.font = '74px Anton'; const parts = [['$1', GREY], [' vs ', '#FFFFFF'], ['$1,000,000', GLD]], ws = parts.map((p) => ctx.measureText(p[0]).width), tot = ws.reduce((a, b) => a + b, 0); let x = -tot / 2;
       parts.forEach(([s, c], j) => { label(s, x + ws[j] / 2, -38, 74, c); x += ws[j]; }); label('MINDSET', 0, 40, 64, '#FFFFFF'); ctx.restore(); }
     if (t > T_REW + 1.9 && t < T_END + 0.2) { const a = win(t, T_REW + 1.9, T_END + 0.2, 0.25); rr(60, mid - 60, W - 120, 120, 16, `rgba(8,10,14,${0.9 * a})`, rgba('#FFFFFF', 0.7 * a), 2); label('SAME GUY. SAME START.', W / 2, mid, 64, '#FFFFFF', a); }
+    if (rt < HK) { const pop = eout(sat(rt / 0.18)); ctx.save(); ctx.translate(W / 2, 200); ctx.scale(lerp(1.5, 1, pop), lerp(1.5, 1, pop));
+      label('SAME GUY.', 0, -30, 104, '#FFFFFF'); label('12 YEARS LATER', 0, 62, 60, GLD, sat((rt - 0.25) / 0.12)); ctx.restore(); }
+    else if (rt < HR) label('◀◀ AGE ' + AGE(t), W / 2, 210, 104, GLD, 0.75 + 0.25 * Math.sin(rt * 30));
     if (t > T_END) { const a = sine(ramp(t, T_END, T_END + 0.4)); ctx.fillStyle = `rgba(0,0,0,${0.5 * a})`; ctx.fillRect(0, 0, W, H); label('WHICH ONE', W / 2, mid - 70, 96, '#FFFFFF', a); label('WAKES UP TOMORROW?', W / 2, mid + 30, 76, GLD, a); }
   },
   audio() {
@@ -252,17 +266,25 @@ const SC = {
     const smp = (t, name, pan, g, ex) => add(t, 'smp', pan, g, Object.assign({ name }, ex || {}));
     // chill lo-fi bed at 90 BPM: Fmaj7 Em7 Dm7 Cmaj7; it stalls in the rewind and comes back for the question
     const BT = 60 / 90, hz = (n) => 440 * Math.pow(2, (n - 69) / 12), CH4 = [[53, 57, 60, 64], [52, 55, 59, 62], [50, 53, 57, 60], [48, 52, 55, 59]];
-    for (let b = 0; b * BT < SC.DUR - 0.3; b++) { const s = b * BT; if (s > T_REW && s < T_REW + 2.0) continue; const ch = CH4[Math.floor(b / 4) % 4], bld = 0.7 + 0.3 * ramp(s, 2.8, 8);
+    for (let b = 0; b * BT < SC.DUR - 0.3; b++) { const s = HR + b * BT; if (s > SC.DUR - 0.3) break; if (s > INV(T_REW + 0.9) - 0.1 && s < INV(T_REW + 1.9)) continue; const ch = CH4[Math.floor(b / 4) % 4], bld = 0.7 + 0.3 * ramp(s, 2.8, 8);
       if (b % 2 === 0) add(s, 'kick', 0, 0.6 * bld); else add(s, 'puff', 0, 0.9 * bld);
       add(s, 'tick', 0.3, 0.6); add(s + BT / 2, 'tick', -0.3, 0.45);
       if (b % 4 === 0) add(s, 'bass', 0, 0.45 * bld, { f: hz(ch[0] - 12), dur: BT * 1.6 });
       for (let q = 0; q < 2; q++) add(s + q * BT / 2, 'keys', q ? 0.25 : -0.25, 0.5 * bld, { f: hz(ch[(b * 2 + q) % 4] + 12) }); }
+    const n0 = ev.length;
     for (const b of B.slice(1, -1)) smp(b - 0.05, 'whoosh', 0, 0.5, { dur: 0.4 });
-    smp(0.05, 'alarm', 0, 0.8, { dur: 1.6 }); smp(T_END, 'alarm', 0, 0.8, { dur: 3.2 }); smp(T_REW + 2.4, 'alarm', 0, 0.4, { dur: 1.5 });
+    smp(T_END, 'alarm', 0, 0.8, { dur: 3.2 }); smp(T_REW + 2.4, 'alarm', 0, 0.4, { dur: 1.5 });
     smp(6.6, 'kaching', 0, 0.7, { dur: 1.2 }); smp(7.2, 'kaching', -0.4, 0.4, { dur: 1.0 }); add(B[4] + 0.35, 'bam', 0, 0.8); smp(B[4] + 1.3, 'crumple', 0.4, 0.6, { dur: 0.8 });
     smp(B[3] + 0.2, 'typing', 0.4, 0.4, { dur: 2.8 }); smp(B[5] + 0.3, 'typing', 0.4, 0.4, { dur: 3 }); smp(B[6] + 0.4, 'buzz', 0, 0.5, { dur: 0.8 }); smp(B[6] + 1.9, 'door_slam', -0.4, 0.6, { dur: 1.0 });
     add(24.9, 'subbam', 0, 1.0); smp(24.9, 'kaching', 0.3, 0.9, { dur: 1.5 }); add(23.0, 'riser', 0, 0.4, { dur: 1.9 });
     add(T_REW, 'whoomp', 0, 0.8); add(T_REW + 0.1, 'riser', 0, 0.6, { dur: 1.8 }); add(T_END, 'subbam', 0, 0.9);
+    for (const e of ev.slice(n0)) e.t = INV(e.t);
+    for (let q = ev.length - 1; q >= n0; q--) if (ev[q].t === null) ev.splice(q, 1);
+    // hook: hit on frame 0, counters race, the million lands, tape rewinds, alarm
+    add(0, 'bam', 0, 0.9); add(0, 'riser', 0, 0.5, { dur: 1.4 }); smp(0.3, 'kaching', -0.3, 0.5, { dur: 0.6 }); smp(0.75, 'kaching', 0.3, 0.6, { dur: 0.6 });
+    add(1.73, 'subbam', 0, 1.0); smp(1.73, 'kaching', 0, 0.9, { dur: 1.2 }); add(HK, 'whoomp', 0, 0.7); add(HK, 'riser', 0, 0.5, { dur: HR - HK });
+    for (let q = 0; q < 12; q++) add(HK + q * 0.065, 'tick', q % 2 ? 0.4 : -0.4, 1.4); smp(HR, 'alarm', 0, 0.8, { dur: 1.2 });
+    { const r0 = INV(T_REW + 0.9); add(r0, 'whoomp', 0, 0.8); add(r0, 'riser', 0, 0.6, { dur: 1.0 }); for (let q = 0; q < 14; q++) add(r0 + q * 0.07, 'tick', q % 2 ? 0.4 : -0.4, 1.2); }
     const MUS = ['kick', 'keys', 'bass', 'puff', 'tick'];
     for (const e of ev) if (MUS.includes(e.k)) e.g *= 0.5;
     return ev;
