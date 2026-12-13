@@ -254,12 +254,21 @@ export function OverShoulder({ t, crackP, crackPulse }) {
     <g>
       <g filter="url(#rimColdBack)">
         <g transform={`translate(0 ${br * 2.5})`}>
-          {/* suéter de espalda: mismo tejido que el frontal (cuello acanalado, caída suave, sin «tirantes») */}
-          <path d="M80,1000 C90,800 210,650 360,620 L520,600 C640,610 760,660 820,760 L880,1000 Z" fill={C.knit} />
-          <path d="M80,1000 C90,860 150,760 230,700 C190,800 180,900 190,1000 Z" fill={C.knitSh} opacity="0.55" />
-          <path d="M700,720 C722,780 732,840 722,910 C708,852 700,792 680,742 Z" fill={C.knitSh} opacity="0.6" />
-          <path d="M430,700 C468,760 526,800 604,822 C530,794 472,752 440,694 Z" fill={C.knitSh} opacity="0.45" />
-          <path d="M380,646 C460,632 562,634 664,676 C562,656 462,654 380,666 Z" fill={C.knitHi} opacity="0.5" />
+          {/* espalda: torso simétrico bajo la cabeza (cuello x≈470), hombros caídos del suéter oversize */}
+          <path d="M370,628 C300,640 230,660 190,690 C150,715 130,750 128,800 L120,1000 L820,1000 L812,800 C810,750 790,715 750,690 C710,660 640,640 570,628 Z" fill={C.knit} />
+          {/* brazo izquierdo colgando: hombro → codo (fuera de cuadro), separado del torso por una sombra */}
+          <g transform={`rotate(${br * 0.4} 168 760)`}>
+            <path d={capsule(168, 760, 140, 1040, 60, 54)} fill={C.knit} />
+            <path d="M214,800 C222,870 224,940 220,1000 L232,1000 C238,940 236,870 226,800 Z" fill={C.knitSh} />
+            <path d="M120,780 C112,860 110,940 114,1000 L96,1000 C92,940 96,860 108,790 Z" fill={C.knitSh} opacity="0.6" />
+          </g>
+          {/* pliegues suaves: omóplatos, columna, axila derecha; luz de hombros */}
+          <path d="M300,720 C340,780 400,820 470,840 C400,808 346,770 314,712 Z" fill={C.knitSh} opacity="0.4" />
+          <path d="M640,720 C600,780 540,820 470,840 C540,808 594,770 626,712 Z" fill={C.knitSh} opacity="0.4" />
+          <path d="M466,690 C462,780 464,890 470,1000 L478,1000 C474,890 474,780 476,690 Z" fill={C.knitSh} opacity="0.35" />
+          <path d="M716,760 C736,820 744,890 736,960 C724,900 714,840 700,780 Z" fill={C.knitSh} opacity="0.55" />
+          <path d="M380,646 C300,660 240,680 200,704 C250,684 310,670 384,662 Z" fill={C.knitHi} opacity="0.45" />
+          <path d="M560,646 C640,660 700,680 744,704 C692,684 630,670 556,662 Z" fill={C.knitHi} opacity="0.6" />
           {/* cuello (piel en sombra, sombra del pelo arriba) */}
           <path d="M370,560 C380,600 376,620 366,640 L576,636 C560,612 556,590 566,556 Z" fill={C.skinSh} />
           <path d="M370,560 C420,592 520,592 566,556 L566,584 C520,612 420,612 372,588 Z" fill={C.skinDk} opacity="0.6" />
