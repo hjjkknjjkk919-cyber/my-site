@@ -1,7 +1,7 @@
 """Ella Elige: voice the Spanish script with Chatterbox Multilingual, cloned from public/audio/ella/voice_ref_voz3.mp3
 (a synthetic voice designed in ElevenLabs Voice Design, no real person). Line by line, then joined with pauses.
 Usage (inside the tts venv): python scripts/ella_voice_cb.py SCRIPT_ELLA_EP1.md public/audio/ella/ep1"""
-import json, os, re, subprocess, sys
+import hashlib, json, os, re, subprocess, sys
 import torchaudio as ta
 from chatterbox.mtl_tts import ChatterboxMultilingualTTS
 
@@ -24,7 +24,8 @@ def main(script, outdir):
     model = ChatterboxMultilingualTTS.from_pretrained(device="cpu")
     t, timings, parts, prev = 0.0, [], [], None
     for i, (sec, text) in enumerate(items):
-        wav, mp3 = f"{lines}/{i:03d}.wav", f"{lines}/{i:03d}.mp3"
+        h = hashlib.sha1(text.encode()).hexdigest()[:12]  # caché por texto: solo se vocalizan líneas nuevas o cambiadas
+        wav, mp3 = f"{lines}/{h}.wav", f"{lines}/{h}.mp3"
         if not os.path.exists(mp3):
             w = model.generate(text.replace("«", "").replace("»", ""), language_id="es", audio_prompt_path=REF, exaggeration=0.5, cfg_weight=0.4)
             ta.save(wav, w, model.sr)

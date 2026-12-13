@@ -1,7 +1,7 @@
-# Ella Elige — episodio 1 (~11–12 min, ≈1650 palabras)
+# Ella Elige — episodio 1 (~12 min, ≈2100 palabras de locución)
 **Título:** ¿Te elige o te confunde? 5 cosas que pasan cuando un hombre es para ti
 **Miniatura:** «¿TE ELIGE O TE CONFUNDE?» · cuadro partido por papel rasgado: a la izquierda él, frío, con el celular («Visto 23:40»); a la derecha él, cálido, le da la mano; ella al centro.
-**Estilo:** diorama de papel: cada capa recortada en papel, sombras entre capas, textura y contraluz.
+**Estilo:** Nocturnal Editorial & Kintsugi (ver `prototypes/nocturnal/`): ilustración sin contornos, luz de borde, grietas doradas, UI de vidrio.
 
 **ES** = locución. [Entre corchetes] = lo que se ve en pantalla.
 Los datos son estudios reales (fuentes al final).
@@ -20,6 +20,12 @@ Los datos son estudios reales (fuentes al final).
 
 **ES:** O sea, si no puedes soltar a alguien que te trata a medias, tonta no eres. Tu cerebro hace lo que hace con cualquier cosa que da placer a ratos.
 
+[Reloj de 24 horas; casi todo el círculo se llena de dorado.]
+**ES:** Las personas de ese estudio contaban que pasaban más del 85 % del tiempo despiertas pensando en esa persona. Más del 85. Eso ya es tener el cerebro ocupado.
+
+[Gráfico de anillos: 56 % · 25 % · 19 %; el 19 se ilumina.]
+**ES:** Y otro dato. En 1987, Cindy Hazan y Phillip Shaver hicieron uno de los primeros estudios grandes sobre apego en adultos. Más o menos una de cada cinco personas salió con apego ansioso. Si eres de ese grupo, lo que viene te va a sonar mucho.
+
 [Plano abierto: ella en la cama con el celular; las capas de papel del cuarto se mueven lento.]
 **ES:** Por eso hoy no te voy a decir «déjalo». Te voy a dar cinco cosas que pasan cuando un hombre de verdad es para ti, para que puedas comparar sin adivinar.
 
@@ -30,16 +36,22 @@ Los datos son estudios reales (fuentes al final).
 
 **ES:** Al final te cuento qué hizo Vale esa noche. Te adelanto que no fue lo que hacía siempre.
 
-## [1:30] HISTORIA
+## [1:40] HISTORIA
 [Vale y Andrés, figuras de papel con su nombre.]
 **ES:** Vale tiene 26 años y lleva ocho meses saliendo con Andrés. Un sábado él le contesta a las 11:40 de la noche: «perdón, se me pasó, ¿mañana?».
 
 [Chat «Las de siempre»: escribe un párrafo largo, lo borra, escribe otro.]
 **ES:** Vale abre el chat de sus amigas y escribe un párrafo entero explicando por qué seguro él estaba cansado. Lo borra. Escribe otro.
 
+[Andrés: figura simpática, sonríe, invita una pizza; ella con la mano en el estómago.]
+**ES:** Andrés no es malo. Es simpático, la invita a comer, ya le presentó a dos amigos. Y aun así Vale anda con el estómago apretado, como cuando esperas un correo del trabajo que no llega.
+
+[Audio de WhatsApp: «Caro · 4:12».]
+**ES:** Esa noche, antes de borrar el párrafo, le preguntó a su amiga Caro si estaba exagerando. Caro le mandó un audio de cuatro minutos. Al final te cuento qué le dijo, porque fue una sola pregunta.
+
 **ES:** Si alguna vez armaste la defensa de un hombre que ni te la pidió, esta lista es para ti.
 
-## [2:10] SEÑAL 1
+## [2:30] SEÑAL 1
 [Un «1» grande en coral; medidor de «convencer» en cero.]
 **ES:** Uno. No tienes que convencerlo de que le importas.
 
@@ -54,9 +66,16 @@ Los datos son estudios reales (fuentes al final).
 [Él: «¿Cómo te fue en la entrevista?»; calendario: «jueves».]
 **ES:** Él te pregunta cómo te fue en la entrevista porque se acordaba de que era el jueves. Nadie se lo recordó.
 
+[Ella cuenta una buena noticia; dos respuestas: «¡¿en serio?! cuéntame todo» contra «qué bien» + él habla de lo suyo.]
+**ES:** Hay otro estudio que me encanta, de Shelly Gable, de 2004. Ella miró qué hacen las parejas cuando el otro cuenta algo bueno.
+
+**ES:** Las parejas en las que el otro se alegraba de verdad, con preguntas y ganas, estaban más contentas con la relación. Y les iba mejor con el tiempo.
+
+**ES:** Haz la prueba la próxima vez que te pase algo bueno. ¿Te pregunta cómo fue, o te dice «qué bien» y te cuenta lo suyo?
+
 **ES:** Parece poca cosa. Haz la cuenta de cuánta energía se te va hoy en sostener algo que debería sostenerse solo.
 
-## [3:40] SEÑAL 2
+## [4:00] SEÑAL 2
 [Lun / Mié / Vie: «nunca me había sentido así» → nada → un meme.]
 **ES:** Dos. Con él no tienes que adivinar.
 
@@ -73,9 +92,20 @@ Los datos son estudios reales (fuentes al final).
 
 **ES:** Si creciste en una casa donde había que adivinar el humor de alguien, esa calma te va a parecer falta de química.
 
+[Puente colgante de Vancouver que se mece; una chica con una encuesta y un papelito con su número.]
+**ES:** En 1974, dos psicólogos hicieron un experimento en un puente colgante de Vancouver, de esos que se mueven con el viento. Una chica les pedía a los hombres que llenaran una encuesta y al final les daba su número.
+
+[Dos barras: «puente que se mueve: casi la mitad» · «puente firme: 1 de cada 8».]
+**ES:** De los que cruzaron el puente que se movía, casi la mitad la llamó después. De los que cruzaron un puente firme, uno de cada ocho.
+
+**ES:** El cuerpo confundió el miedo con atracción. Con un hombre que te tiene con el estómago apretado te puede pasar lo mismo. Vale le decía a Caro que con Andrés sentía mariposas. Eran nervios.
+
 **ES:** Leí a una mujer que contaba justo eso: conoció a un hombre tranquilo, no reconoció lo que sentía y lo dejó ir. Seis meses después entendió qué era.
 
-## [5:30] SEÑAL 3
+[Caja de comentarios: una sola letra parpadea.]
+**ES:** Si hasta aquí ya pensaste en alguien, escribe su inicial en los comentarios. Solo la inicial. Nadie va a saber quién es.
+
+## [6:00] SEÑAL 3
 [Dos calendarios: «martes → sábado» contra «sábado 22:00 ¿qué haces?».]
 **ES:** Tres. Decide contando contigo.
 
@@ -88,10 +118,15 @@ Los datos son estudios reales (fuentes al final).
 
 **ES:** Eso es lo que hace alguien que cuenta contigo. Te baja la alarma.
 
+[Celular sobre la mesa a las 7:02 de la mañana; un carro con el capó abierto.]
+**ES:** La terapeuta Sue Johnson dice que en casi toda pelea de pareja, por debajo, se pregunta lo mismo: «¿estás ahí para mí?».
+
+**ES:** Piénsalo así. Se te descompone el carro un martes a las siete de la mañana. ¿A quién llamas? Y lo más importante: ¿contesta?
+
 [Plan «próximos 3 meses»: un hueco con un signo de pregunta.]
 **ES:** Prueba con esta pregunta: en sus planes de los próximos tres meses, ¿dónde estás tú? Si no sabes contestar, probablemente él tampoco lo pensó.
 
-## [7:10] SEÑAL 4 (la principal)
+## [7:20] SEÑAL 4 (la principal)
 [Baja la luz; alrededor de ella se desvanecen sus cosas: zapatos de baile, un cuaderno de dibujo, su amiga Caro.]
 **ES:** Cuatro, la que casi nadie nota. Al lado de él sigues siendo tú. Incluso un poco más.
 
@@ -105,18 +140,31 @@ Los datos son estudios reales (fuentes al final).
 [Círculos de papel «yo» y «él»: en una buena pareja, el «yo» crece.]
 **ES:** Arthur Aron, un psicólogo de Nueva York, lo estudia hace décadas. Él lo llama autoexpansión: en una buena relación tu mundo se agranda. Aprendes cosas, conoces gente, te animas a lo que antes no hacías.
 
+[Bloque de mármol; una figura de ella va apareciendo con grietas doradas.]
+**ES:** Hay un nombre bonito para esto: el efecto Miguel Ángel. Lo estudiaron Stephen Drigotas y Caryl Rusbult en 1999. Así como el escultor sacaba la figura de la piedra, una buena pareja te ayuda a parecerte a la persona que tú quieres ser.
+
+**ES:** En sus estudios, las personas que sentían eso con su pareja estaban más contentas, y era más probable que siguieran juntas.
+
 [Contraste: él baila en su clase de salsa, torpe, como refrigerador.]
 **ES:** El hombre que es para ti va a verte a la clase de salsa aunque baile como refrigerador. Le pregunta a Caro cómo le fue en el trabajo.
 
 **ES:** Esta señal cuesta verla porque no hace ruido. Vas desapareciendo de a poquito y nadie grita.
 
-## [9:00] SEÑAL 5
+[Dos preguntas en tarjetas de vidrio.]
+**ES:** Te dejo una prueba de dos preguntas. ¿Hay algo que dejaste de hacer desde que estás con él? ¿Y te lo pidió, o lo dejaste tú para no tener problemas?
+
+## [8:50] SEÑAL 5
 [Camino con escalones: su mamá → ahorro → Navidad. Al lado, una figura congelada: «situationship».]
 **ES:** Cinco. La relación avanza.
 
 **ES:** Ocho meses, un año, dos. Ya conociste a su mamá, o por lo menos sabes cómo se llama. Se habla de ahorrar juntos y de dónde pasar la Navidad. No todo va al mismo ritmo, y está bien. Pero se mueve.
 
 **ES:** En una situationship todo se queda congelado en «nos estamos conociendo». Y cada vez que preguntas, la que presiona eres tú.
+
+[Una caja de mudanza que se desliza sola por una rampa; otra que dos manos levantan juntas.]
+**ES:** Scott Stanley, investigador de la Universidad de Denver, separa a las parejas que deciden de las que se deslizan. Se van a vivir juntos porque a alguien se le vencía el contrato, y nunca lo hablaron.
+
+**ES:** En sus estudios, las parejas que se deslizaron a vivir juntas antes de comprometerse tenían más problemas después que las que lo decidieron.
 
 [Archivo de papel de Harvard: carpetas 1938 → 2024.]
 **ES:** La Universidad de Harvard sigue a un grupo de personas desde 1938. Robert Waldinger, que dirige el estudio, contó que la satisfacción con la pareja a los 50 años predecía la salud a los 80 mejor que el colesterol.
@@ -126,22 +174,46 @@ Los datos son estudios reales (fuentes al final).
 **ES:** Preguntar después de un año qué son es una pregunta normal.
 [La frase más fuerte: texto grande en toda la pantalla.]
 
-## [10:30] LO INCÓMODO
+## [10:00] LO INCÓMODO
 [Su checklist, todo marcado; al lado, él se va.]
 **ES:** Ahora lo incómodo. Puedes ser tranquila y tener tu vida, y aun así él puede no elegirte.
 
 [Cerebro de papel: se enciende la misma zona que con un golpe.]
 **ES:** En 2003, Naomi Eisenberger demostró que el rechazo social activa zonas del cerebro que también se encienden con el dolor físico. Así que si te duele como un golpe, es porque para tu cerebro se parece bastante.
 
+[Caja de paracetamol de papel; calendario de tres semanas.]
+**ES:** Hay un dato casi gracioso. En 2010, un equipo de la Universidad de Kentucky le dio paracetamol a un grupo durante tres semanas, y a otro un placebo. Los del paracetamol contaron menos dolor por los rechazos de todos los días.
+
+**ES:** Ojo, no te estoy recetando nada. Te lo cuento porque demuestra que ese dolor es real. Y que también se pasa.
+
 **ES:** Duele, y no hay una explicación bonita. A veces no te quiere y ya. No te faltó nada.
 
 **ES:** Lo que sí decides tú es cuánto tiempo te quedas esperando que cambie de opinión.
 
+## [10:50] ESTA SEMANA
+[Tarjeta de vidrio «esta semana» con cuatro casillas.]
+**ES:** Si quieres hacer algo con esto esta semana, aquí van cuatro cosas chicas.
+
+**ES:** Una. Cuenta cuántas veces le explicaste algo que te dolió, y cuántas veces él preguntó primero.
+
+**ES:** Dos. La próxima vez que te pase algo bueno, cuéntaselo y fíjate en qué hace con eso.
+
+**ES:** Tres. Recupera una cosa de antes. La clase, la amiga, el domingo. Una sola.
+
+**ES:** Cuatro. Si llevan más de un año, haz la pregunta que vienes posponiendo. Un día tranquilo, en persona. A las once de la noche por chat, no.
+
 ## [11:20] VOLVEMOS CON VALE
 [El mismo chat del inicio. Ella escribe «Ok». La pantalla se apaga.]
+**ES:** Te debo lo del audio de Caro. Fue una sola pregunta: «¿cuándo fue la última vez que estuviste tranquila con él?». Vale no supo contestar.
+
 **ES:** Esa noche Vale no mandó el párrafo. Le escribió «Ok» y se fue a dormir. No sé si Andrés se dio cuenta. Ella sí.
 
-## [11:40] RESUMEN + LLAMADO
+[Dos semanas después: café; él se encoge de hombros; ella se pone la chaqueta.]
+**ES:** Dos semanas después le preguntó a Andrés qué eran. Él dijo que no le gustaban las etiquetas. Ella le dijo que a ella sí.
+
+**ES:** No sé cómo termina, porque todavía no terminó. Lo que sí sé es que Vale volvió a la clase de salsa.
+
+## [11:50] RESUMEN + LLAMADO
 [Tarjeta con los 5 puntos, para hacer captura.]
 **ES:** Por si la quieres guardar: no tienes que convencerlo, no tienes que adivinar, decide contando contigo, sigues siendo tú, la relación avanza.
 
@@ -160,3 +232,10 @@ Los datos son estudios reales (fuentes al final).
 - Aron A., modelo de autoexpansión (Aron & Aron, 1986).
 - Harvard Study of Adult Development (desde 1938), R. Waldinger.
 - Eisenberger N. et al., 2003, *Science* — «Does rejection hurt?».
+- Hazan C., Shaver P., 1987, *Journal of Personality and Social Psychology* — apego en adultos.
+- Gable S. et al., 2004, *JPSP* — «What do you do when things go right?».
+- Dutton D., Aron A., 1974, *JPSP* — puente de Capilano.
+- Johnson S., *Hold Me Tight*, 2008.
+- Drigotas S., Rusbult C. et al., 1999, *JPSP* — efecto Miguel Ángel.
+- Rhoades G., Stanley S., Markman H., 2009, *Journal of Family Psychology* — «sliding vs deciding».
+- DeWall C. N. et al., 2010, *Psychological Science* — paracetamol y dolor social.

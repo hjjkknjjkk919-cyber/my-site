@@ -170,7 +170,7 @@ export function HeadCloseup({ t, look = [-6, 6], fear = 0, tear = 0 }) {
       </g>
       {/* cuello */}
       <path d="M-46,110 C-40,150 -44,200 -58,240 L66,250 C52,210 46,160 52,112 Z" fill={C.skinSh} />
-      <path d="M-46,120 C-10,150 30,148 52,120 L52,150 C24,170 -18,168 -46,148 Z" fill={C.skinDk} opacity="0.3" />
+      <path d="M-46,112 C-10,140 30,138 52,112 L52,132 C24,152 -18,150 -46,130 Z" fill={C.skinDk} opacity="0.16" />
       {/* cara */}
       <path d="M-20,-150 C-100,-150 -150,-92 -150,-12 C-150,40 -140,72 -120,100 C-100,130 -70,150 -40,150 C-10,150 30,130 60,100 C90,70 110,20 110,-30 C110,-110 50,-150 -20,-150 Z" fill={C.skin} />
       {/* sombra del lado opuesto a la luz del teléfono */}
@@ -254,13 +254,18 @@ export function OverShoulder({ t, crackP, crackPulse }) {
     <g>
       <g filter="url(#rimColdBack)">
         <g transform={`translate(0 ${br * 2.5})`}>
-          {/* suéter de espalda */}
+          {/* suéter de espalda: mismo tejido que el frontal (cuello acanalado, caída suave, sin «tirantes») */}
           <path d="M80,1000 C90,800 210,650 360,620 L520,600 C640,610 760,660 820,760 L880,1000 Z" fill={C.knit} />
-          <path d="M300,640 C260,720 240,840 250,1000 L280,1000 C276,850 290,730 330,640 Z" fill={C.knitSh} />
-          <path d="M600,630 C630,700 640,820 630,1000 L600,1000 C612,830 600,720 580,640 Z" fill={C.knitSh} />
-          <path d="M360,620 C420,660 520,664 590,616 L600,640 C520,700 410,694 346,646 Z" fill={C.knitSh} />
-          {/* cuello (en sombra) */}
-          <path d="M370,560 C380,600 376,620 366,640 L576,636 C560,612 556,590 566,556 Z" fill={C.skinDk} />
+          <path d="M80,1000 C90,860 150,760 230,700 C190,800 180,900 190,1000 Z" fill={C.knitSh} opacity="0.55" />
+          <path d="M700,720 C722,780 732,840 722,910 C708,852 700,792 680,742 Z" fill={C.knitSh} opacity="0.6" />
+          <path d="M430,700 C468,760 526,800 604,822 C530,794 472,752 440,694 Z" fill={C.knitSh} opacity="0.45" />
+          <path d="M380,646 C460,632 562,634 664,676 C562,656 462,654 380,666 Z" fill={C.knitHi} opacity="0.5" />
+          {/* cuello (piel en sombra, sombra del pelo arriba) */}
+          <path d="M370,560 C380,600 376,620 366,640 L576,636 C560,612 556,590 566,556 Z" fill={C.skinSh} />
+          <path d="M370,560 C420,592 520,592 566,556 L566,584 C520,612 420,612 372,588 Z" fill={C.skinDk} opacity="0.6" />
+          {/* cuello acanalado del suéter alrededor de la nuca */}
+          <path d="M352,630 C420,602 530,600 604,626 C604,650 594,664 584,670 C522,648 430,650 362,670 C352,658 348,644 352,630 Z" fill={C.knitSh} />
+          <path d="M356,632 C424,606 528,604 600,628 C528,614 424,616 358,642 Z" fill={C.knitHi} opacity="0.55" />
           {/* cabeza de espaldas */}
           <g transform={`rotate(${Math.sin(t * 0.6) * 1.5} 470 560)`}>
             <path d="M260,380 C240,220 350,130 470,130 C600,130 690,230 676,380 C668,470 610,560 470,570 C340,570 272,480 260,380 Z" fill={C.hair} />
