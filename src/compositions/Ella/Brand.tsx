@@ -1,7 +1,7 @@
 import React from "react";
 import { AbsoluteFill } from "remotion";
-import { Figure, handAt } from "./Figure";
-import { PeachLayers } from "./Layers";
+import { Figure, handAt, SitBack, sitHand } from "./Figure";
+import { NightLayers, PeachLayers } from "./Layers";
 import { HAND, P, ROUND } from "./theme";
 
 export const CHANNEL_ES = "Ella Elige";
@@ -35,7 +35,7 @@ const Chip: React.FC<{ x: number; y: number; text: string; sub?: string; cold?: 
 /** Test thumbnail 1280×720 for EP1: dramatic split, torn paper between cold and warm. */
 export const EllaThumb: React.FC = () => (
   <AbsoluteFill>
-    <PeachLayers w={1280} h={720} id="th" dusk />
+    <NightLayers w={1280} h={720} id="th" horizon={0.68} sunX={0.72} />
     <svg width={1280} height={720} style={{ position: "absolute" }}>
       <defs>
         <filter id="torn" x="-10%" y="-10%" width="130%" height="120%"><feDropShadow dx={10} dy={0} stdDeviation={6} floodColor="#1A0E16" floodOpacity={0.55} /></filter>
@@ -59,30 +59,56 @@ export const EllaThumb: React.FC = () => (
   </AbsoluteFill>
 );
 
-/** Channel avatar 800×800. */
+/** Two people sitting on a paper bench, backs to camera, holding hands. Seat at (cx, seatY). */
+export const CoupleBench: React.FC<{ id: string; cx: number; seatY: number; s: number }> = ({ id, cx, seatY, s }) => {
+  const reach = 42;
+  const hand = sitHand(0, 0, s, "R", reach);
+  const gap = hand[0] * 2 - 14 * s; // hands overlap a little
+  const gx = cx - gap / 2, mx = cx + gap / 2;
+  const meet = [cx, seatY + hand[1]] as [number, number];
+  return (
+    <g>
+      <SitBack id={`${id}g`} kind="f" x={gx} y={seatY} s={s} part="legs" inner="R" />
+      <SitBack id={`${id}m`} kind="m" x={mx} y={seatY} s={s * 1.05} part="legs" inner="L" />
+      {/* paper bench */}
+      <g style={{ filter: "drop-shadow(4px 6px 4px rgba(14,6,12,0.5))" }}>
+        <rect x={gx - 110 * s} y={seatY + 30 * s} width={16 * s} height={92 * s} fill="#2A1220" stroke={P.line} strokeWidth={3} />
+        <rect x={mx + 94 * s} y={seatY + 30 * s} width={16 * s} height={92 * s} fill="#2A1220" stroke={P.line} strokeWidth={3} />
+        <rect x={gx - 130 * s} y={seatY - 4 * s} width={gap + 260 * s} height={36 * s} rx={6 * s} fill="#5A2C3C" stroke={P.line} strokeWidth={4} />
+        <path d={`M ${gx - 124 * s} ${seatY + 2 * s} L ${mx + 124 * s} ${seatY + 2 * s}`} stroke="#F6A88A" strokeOpacity={0.6} strokeWidth={3} />
+      </g>
+      <SitBack id={`${id}g`} kind="f" x={gx} y={seatY} s={s} part="body" inner="R" reach={reach} tilt={6} />
+      <SitBack id={`${id}m`} kind="m" x={mx} y={seatY} s={s * 1.05} part="body" inner="L" reach={reach} tilt={-5} />
+      {/* clasped hands glow */}
+      <circle cx={meet[0]} cy={meet[1]} r={26 * s} fill={P.glow} opacity={0.35} style={{ filter: `blur(${10 * s}px)` }} />
+    </g>
+  );
+};
+
+/** Channel avatar 800×800: the girl, sunset behind her. */
 export const EllaAvatar: React.FC = () => (
   <AbsoluteFill>
-    <PeachLayers w={800} h={800} id="av" />
+    <NightLayers w={800} h={800} id="av" horizon={0.8} sunX={0.5} />
     <svg width={800} height={800} style={{ position: "absolute" }}>
-      <Figure id="af" kind="f" x={400} y={1150} s={2.7} glow={1} smile={1} blush={1} tilt={-6} />
+      <Figure id="af" kind="f" x={400} y={1150} s={2.7} glow={0.8} smile={1} blush={1} tilt={-6} />
     </svg>
   </AbsoluteFill>
 );
 
-/** Channel banner 2560×1440, key content inside the 1546×423 safe area. */
+/** Channel banner 2560×1440: dark plum sky, sunset, stars; the couple sits with backs to us; name on the left so it never covers them. */
 export const EllaBanner: React.FC = () => (
   <AbsoluteFill>
-    <PeachLayers w={2560} h={1440} id="bn" />
+    <NightLayers w={2560} h={1440} id="bn" horizon={0.66} sunX={0.7} />
     <svg width={2560} height={1440} style={{ position: "absolute" }}>
-      <Figure id="bf" kind="f" x={1720} y={1030} s={1.6} glow={1} smile={1} blush={1} armR={[20, 0]} look={[1, 0]} />
-      <Figure id="bm" kind="m" x={2120} y={1015} s={1.52} flip smile={0.8} armR={[20, 0]} look={[-1, 0]} />
-      <Thread id="bt" a={handAt(1720, 1030, 1.6, false, "R", 20)} b={handAt(2120, 1015, 1.52, true, "R", 20)} />
+      <defs><filter id="mound" x="-5%" y="-20%" width="110%" height="140%"><feDropShadow dx={0} dy={-8} stdDeviation={12} floodColor="#0E060C" floodOpacity={0.6} /></filter></defs>
+      <path filter="url(#mound)" d="M 1150 1440 Q 1800 410 2450 1440 Z" fill="#24101C" />
+      <CoupleBench id="cb" cx={1800} seatY={808} s={1.0} />
     </svg>
-    <div style={{ position: "absolute", left: 560, top: 545, transform: "rotate(-2deg)" }}>
-      <div style={{ fontFamily: ROUND, fontWeight: 700, fontSize: 210, lineHeight: 1, color: P.plum, ...outline(12) }}>
-        Ella <span style={{ color: P.coral }}>Elige</span>
+    <div style={{ position: "absolute", left: 560, top: 600, transform: "rotate(-2deg)" }}>
+      <div style={{ fontFamily: ROUND, fontWeight: 700, fontSize: 200, lineHeight: 1, color: "#FFF1E4", textShadow: `0 0 36px rgba(242,160,126,0.55)` }}>
+        Ella <span style={{ color: "#F59A82" }}>Elige</span>
       </div>
-      <div style={{ fontFamily: HAND, fontWeight: 700, fontSize: 76, color: P.plum, marginTop: 14, marginLeft: 8, ...outline(6) }}>Para las que se cansaron de adivinar.</div>
+      <div style={{ fontFamily: HAND, fontWeight: 700, fontSize: 72, color: "#F7C9B4", marginTop: 10, marginLeft: 8 }}>Para las que se cansaron de adivinar.</div>
     </div>
   </AbsoluteFill>
 );

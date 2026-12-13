@@ -144,3 +144,86 @@ export const Figure: React.FC<FigureProps> = ({
     </g>
   );
 };
+
+/**
+ * Seated figure seen from behind. Origin = seat point between the hips (y = seat surface).
+ * Rig: torso → neck → head; shoulder → elbow → wrist; hip → knee → ankle (nested <g> at joints).
+ * part="legs" draws only the shins/feet (they hang under the seat, behind a bench plank); part="body" the rest.
+ * inner: which arm reaches to the partner ("R" = screen-right).
+ */
+export const SitBack: React.FC<{ id: string; x: number; y: number; s?: number; kind: "f" | "m"; part: "legs" | "body"; inner: "L" | "R"; reach?: number; tilt?: number }> = ({
+  id, x, y, s = 1, kind, part, inner, reach = 45, tilt = 0,
+}) => {
+  const f = kind === "f";
+  const cloth = f ? P.dress : P.shirt;
+  const hair = f ? P.hairF : P.hairM;
+  const shin = (side: number) => (
+    <g key={side} transform={`scale(${side} 1)`}>
+      <g style={{ transformOrigin: "-24px 6px" }}>
+        <Limb a={[-24, 0]} b={[-26, 104]} w={24} fill="#EBD9CE" />
+        <path d="M -42 100 Q -44 118 -22 118 L -10 118 Q -4 108 -14 100 Z" fill={P.plum} stroke={P.line} strokeWidth={W} strokeLinejoin="round" />
+      </g>
+    </g>
+  );
+  const arm = (side: "L" | "R", pass: 0 | 1) => {
+    const isInner = side === inner;
+    const up = isInner ? reach : 6;
+    const fore = isInner ? 8 : 34;
+    const g = (
+      <g style={{ transformOrigin: "-54px -138px", transform: `rotate(${up}deg)` }}>
+        <Limb a={[-50, -144]} b={[-62, -66]} w={22} fill={cloth} pass={pass} />
+        <g style={{ transformOrigin: "-62px -66px", transform: `rotate(${-fore}deg)` }}>
+          <Limb a={[-62, -72]} b={[-64, 4]} w={20} pass={pass} />
+          <g style={{ transformOrigin: "-64px 4px" }}>
+            {pass === 1 && <circle cx={-64} cy={10} r={13} fill={P.body} stroke={P.line} strokeWidth={W} />}
+          </g>
+        </g>
+      </g>
+    );
+    return side === "R" ? <g key={side + pass} transform="scale(-1 1)">{g}</g> : <g key={side + pass}>{g}</g>;
+  };
+  return (
+    <g transform={`translate(${x} ${y}) scale(${s})`} style={{ filter: "drop-shadow(6px 8px 5px rgba(14,6,12,0.45))" }}>
+      {part === "legs" ? (
+        <>{shin(1)}{shin(-1)}</>
+      ) : (
+        <>
+          {/* back of the torso */}
+          <path d={f
+            ? "M -50 6 Q -56 -60 -46 -130 Q -40 -152 0 -156 Q 40 -152 46 -130 Q 56 -60 50 6 Q 0 16 -50 6 Z"
+            : "M -54 6 Q -60 -70 -52 -132 Q -44 -156 0 -158 Q 44 -156 52 -132 Q 60 -70 54 6 Q 0 16 -54 6 Z"}
+            fill={cloth} stroke={P.line} strokeWidth={W} strokeLinejoin="round" />
+          {arm("L", 0)}{arm("R", 0)}{arm("L", 1)}{arm("R", 1)}
+          <g style={{ transformOrigin: "0px -150px", transform: `rotate(${tilt * 0.3}deg)` }}>
+            <Limb a={[0, -146]} b={[0, -170]} w={18} />
+            <g style={{ transformOrigin: "0px -168px", transform: `rotate(${tilt}deg)` }}>
+              <circle cx={0} cy={-232} r={62} fill={P.body} stroke={P.line} strokeWidth={W} />
+              {!f && (
+                <>
+                  <path d="M -62 -236 Q -74 -228 -62 -214" fill={P.body} stroke={P.line} strokeWidth={4} />
+                  <path d="M 62 -236 Q 74 -228 62 -214" fill={P.body} stroke={P.line} strokeWidth={4} />
+                  <path d="M -63 -240 C -66 -292 -30 -298 0 -298 C 30 -298 66 -292 63 -240 C 62 -214 52 -192 34 -184 Q 0 -176 -34 -184 C -52 -192 -62 -214 -63 -240 Z" fill={hair} stroke={P.line} strokeWidth={W} strokeLinejoin="round" />
+                  <path d="M -20 -270 Q -12 -240 -18 -210 M 16 -276 Q 24 -246 18 -214" fill="none" stroke="#7A5A66" strokeOpacity={0.6} strokeWidth={2.5} />
+                </>
+              )}
+              {f && (
+                <path d="M -64 -240 C -70 -296 -30 -300 0 -300 C 30 -300 70 -296 64 -240 C 70 -170 66 -110 54 -70 Q 28 -58 0 -64 Q -28 -58 -54 -70 C -66 -110 -70 -170 -64 -240 Z" fill={hair} stroke={P.line} strokeWidth={W} strokeLinejoin="round" />
+              )}
+              {f && <path d="M -20 -150 Q -26 -110 -22 -80 M 18 -160 Q 26 -120 20 -84" fill="none" stroke={P.line} strokeOpacity={0.35} strokeWidth={2.5} />}
+            </g>
+          </g>
+        </>
+      )}
+    </g>
+  );
+};
+
+/** Wrist position of SitBack's inner arm, in parent coords. */
+export const sitHand = (x: number, y: number, s: number, inner: "L" | "R", reach: number) => {
+  const r = (reach * Math.PI) / 180;
+  const vx = -14, vy = 152;
+  let lx = -54 + vx * Math.cos(r) - vy * Math.sin(r);
+  const ly = -138 + vx * Math.sin(r) + vy * Math.cos(r);
+  if (inner === "R") lx = -lx;
+  return [x + lx * s, y + (ly + 10) * s] as [number, number];
+};

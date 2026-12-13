@@ -66,3 +66,72 @@ export const PeachLayers: React.FC<{ w: number; h: number; t?: number; id: strin
     </svg>
   );
 };
+
+/** Night sky: dark plum with a sunset band at the horizon, stars, paper-cut hills with sunset rim light. */
+export const NightLayers: React.FC<{ w: number; h: number; id: string; horizon?: number; sunX?: number; t?: number }> = ({ w, h, id, horizon = 0.72, sunX = 0.5, t = 0 }) => {
+  const hy = h * horizon;
+  const stars = Array.from({ length: Math.round((w * h) / 9000) }, (_, i) => ({
+    x: random(`${id}sx${i}`) * w, y: random(`${id}sy${i}`) * hy * 0.85, r: 0.6 + random(`${id}sr${i}`) * 1.8, o: 0.3 + random(`${id}so${i}`) * 0.7,
+  }));
+  const sparkles = Array.from({ length: Math.max(3, Math.round(w / 260)) }, (_, i) => ({
+    x: random(`${id}kx${i}`) * w, y: random(`${id}ky${i}`) * hy * 0.6, s: 6 + random(`${id}ks${i}`) * 10,
+  }));
+  const ridge = (y: number, amp: number, n: number, seed: string) => {
+    let d = `M 0 ${h} L 0 ${y}`;
+    for (let i = 0; i <= n; i++) {
+      const x = (i / n) * w;
+      const yy = y - random(`${seed}${i}`) * amp;
+      const cx = x - w / n / 2;
+      d += ` Q ${cx} ${yy - amp * 0.2} ${x} ${yy}`;
+    }
+    return d + ` L ${w} ${h} Z`;
+  };
+  return (
+    <svg width={w} height={h} style={{ position: "absolute", left: 0, top: 0 }}>
+      <defs>
+        <linearGradient id={`${id}-nsky`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#140913" />
+          <stop offset={horizon * 0.55} stopColor="#2E1526" />
+          <stop offset={horizon * 0.85} stopColor="#5A2840" />
+          <stop offset={horizon * 0.96} stopColor="#B4575E" />
+          <stop offset={horizon} stopColor="#F2A07E" />
+          <stop offset="1" stopColor="#F7B9A0" />
+        </linearGradient>
+        <radialGradient id={`${id}-nsun`} cx="0.5" cy="0.5" r="0.5">
+          <stop offset="0" stopColor="#FFE7C9" stopOpacity={1} />
+          <stop offset="0.25" stopColor="#FFC9A0" stopOpacity={0.8} />
+          <stop offset="1" stopColor="#F28C76" stopOpacity={0} />
+        </radialGradient>
+        <filter id={`${id}-ncut`} x="-5%" y="-20%" width="110%" height="140%">
+          <feDropShadow dx={0} dy={-h / 180} stdDeviation={h / 110} floodColor="#0E060C" floodOpacity={0.6} />
+        </filter>
+        <filter id={`${id}-npaper`} x="0" y="0" width="100%" height="100%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves={4} seed={11} result="n" />
+          <feDiffuseLighting in="n" lightingColor="#FFFFFF" surfaceScale={1.6} result="l"><feDistantLight azimuth={45} elevation={58} /></feDiffuseLighting>
+          <feColorMatrix in="l" type="saturate" values="0" />
+        </filter>
+        <filter id={`${id}-ngrain`}><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves={2} seed={5} /><feColorMatrix type="saturate" values="0" /></filter>
+      </defs>
+      <rect width={w} height={h} fill={`url(#${id}-nsky)`} />
+      {stars.map((s, i) => <circle key={i} cx={s.x} cy={s.y} r={s.r} fill="#FFF1E4" opacity={s.o} />)}
+      {sparkles.map((s, i) => (
+        <path key={i} transform={`translate(${s.x} ${s.y})`} fill="#FFE9D6" opacity={0.9}
+          d={`M 0 ${-s.s} Q 1.5 -1.5 ${s.s} 0 Q 1.5 1.5 0 ${s.s} Q -1.5 1.5 ${-s.s} 0 Q -1.5 -1.5 0 ${-s.s} Z`} />
+      ))}
+      <circle cx={w * sunX + t * 0.2} cy={hy} r={h * 0.32} fill={`url(#${id}-nsun)`} />
+      <circle cx={w * sunX + t * 0.2} cy={hy + h * 0.01} r={h * 0.06} fill="#FFE3C4" />
+      {[
+        [hy + h * 0.02, h * 0.07, 9, "#7A3550", "a"],
+        [hy + h * 0.08, h * 0.06, 6, "#4E2138", "b"],
+        [hy + h * 0.15, h * 0.05, 5, "#33162A", "c"],
+      ].map(([yy, a, n, c, sd], i) => (
+        <g key={i} filter={`url(#${id}-ncut)`}>
+          <path d={ridge(yy as number, a as number, n as number, `${id}${sd}`)} fill={c as string} />
+          <path d={ridge(yy as number, a as number, n as number, `${id}${sd}`)} fill="none" stroke="#F6A88A" strokeOpacity={0.55 - i * 0.12} strokeWidth={Math.max(2, h / 360)} />
+        </g>
+      ))}
+      <rect width={w} height={h} filter={`url(#${id}-npaper)`} opacity={0.18} style={{ mixBlendMode: "multiply" }} />
+      <rect width={w} height={h} filter={`url(#${id}-ngrain)`} opacity={0.06} />
+    </svg>
+  );
+};
