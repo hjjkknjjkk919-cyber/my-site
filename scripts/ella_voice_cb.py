@@ -11,6 +11,10 @@ GAP_LINE, GAP_SECTION = 0.35, 0.9
 def dur(p):
     return float(subprocess.check_output(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", p]).strip())
 
+# Entonación por línea: «**TONO:** x» debajo de la línea ES. (exaggeration, cfg_weight)
+TONOS = {"firme": (0.7, 0.35), "suave": (0.35, 0.5), "juego": (0.75, 0.3)}
+
+
 def main(script, outdir):
     items, section = [], ""
     for line in open(script, encoding="utf-8"):
@@ -18,16 +22,20 @@ def main(script, outdir):
             section = line[3:].strip()
         m = re.match(r"\*\*ES:\*\* (.+)", line.strip())
         if m:
-            items.append((section, m.group(1).strip()))
+            items.append([section, m.group(1).strip(), None])
+        tm = re.match(r"\*\*TONO:\*\* (\w+)", line.strip())
+        if tm and items:
+            items[-1][2] = tm.group(1)
     lines = f"{outdir}/lines_cb"
     os.makedirs(lines, exist_ok=True)
     model = ChatterboxMultilingualTTS.from_pretrained(device="cpu")
     t, timings, parts, prev = 0.0, [], [], None
-    for i, (sec, text) in enumerate(items):
-        h = hashlib.sha1(text.encode()).hexdigest()[:12]  # caché por texto: solo se vocalizan líneas nuevas o cambiadas
+    for i, (sec, text, tono) in enumerate(items):
+        ex, cfg = TONOS.get(tono, (0.5, 0.4))
+        h = hashlib.sha1((text + (f"|{tono}" if tono else "")).encode()).hexdigest()[:12]  # caché por texto: solo se vocalizan líneas nuevas o cambiadas
         wav, mp3 = f"{lines}/{h}.wav", f"{lines}/{h}.mp3"
         if not os.path.exists(mp3):
-            w = model.generate(text.replace("«", "").replace("»", ""), language_id="es", audio_prompt_path=REF, exaggeration=0.5, cfg_weight=0.4)
+            w = model.generate(text.replace("«", "").replace("»", ""), language_id="es", audio_prompt_path=REF, exaggeration=ex, cfg_weight=cfg)
             ta.save(wav, w, model.sr)
             subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", wav, "-af", "silenceremove=start_periods=1:start_threshold=-45dB,areverse,silenceremove=start_periods=1:start_threshold=-45dB,areverse", "-ar", "48000", "-b:a", "160k", mp3], check=True)
             os.remove(wav)

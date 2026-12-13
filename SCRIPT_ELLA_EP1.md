@@ -11,19 +11,23 @@ Los datos son estudios reales (fuentes al final).
 ## [0:00] GANCHO (hasta 1:30)
 [Primer plano del chat: tres mensajes largos de ella, una palabra de él: «ok».]
 **ES:** ¿Te pasó alguna vez? Le escribes un párrafo entero, él te contesta «ok», y la que termina pidiendo perdón eres tú.
+**TONO:** firme
 
 [Tres tarjetas iguales «Te lo explico otra vez…» se apilan: 1, 2, 3.]
 **ES:** Si tienes que explicarle tres veces por qué te dolió algo, la respuesta ya la tienes. Lo que pasa es que no te gusta.
+**TONO:** firme
 
 [Resonador de papel con una chica adentro; en la pantalla, la foto del «ex».]
 **ES:** En 2010, la antropóloga Helen Fisher metió en un escáner a personas a las que acababan de dejar. Les mostró una foto de su ex.
 
 [En un cerebro de papel se enciende una zona; al lado, la etiqueta «cocaína».]
 **ES:** Se les encendió la misma zona del cerebro que se activa en la adicción a la cocaína. Por eso cuesta tanto soltar a alguien que te quiere a ratos. Tonta no eres.
+**TONO:** suave
 
 
 [Reloj de 24 horas; casi todo el círculo se llena de dorado.]
 **ES:** Contaban que pasaban más del ochenta y cinco por ciento del día pensando en esa persona. Si te reconoces, bienvenida al club más grande del mundo.
+**TONO:** juego
 
 [Ella y él; entre los dos se enciende un hilo dorado y la palabra «paz».]
 **ES:** En los comentarios de videos como este, la palabra que más se repite es «paz». Con el hombre correcto no te pasas la noche descifrando un «ok».
@@ -32,9 +36,11 @@ Los datos son estudios reales (fuentes al final).
 **ES:** Hoy te doy cinco cosas que pasan cuando un hombre de verdad es para ti, para que compares sin adivinar.
 
 **ES:** La cuarta casi nadie la nota, y es la que más dice.
+**TONO:** suave
 
 [Cartel «15 años casada»: señora con palomitas.]
 **ES:** Y si llevas quince años casada y lo estás viendo igual, bienvenida. Aquí nadie pregunta.
+**TONO:** juego
 
 **ES:** También te cuento la historia de Vale, y al final, qué hizo con un mensaje de las once y cuarenta. Te adelanto que no fue lo que hacía siempre.
 
@@ -64,6 +70,7 @@ Los datos son estudios reales (fuentes al final).
 
 [Dos barras: 86 % y 33 %.]
 **ES:** ¿Cuántas veces crees que respondían las parejas que seguían juntas? ¿Siempre? El 86 por ciento. Las que se divorciaron, el 33.
+**TONO:** juego
 
 [Él: «¿Cómo te fue en la entrevista?»; calendario: «jueves».]
 **ES:** Él te pregunta cómo te fue en la entrevista porque se acordaba de que era el jueves. Nadie se lo recordó.
@@ -82,6 +89,7 @@ Los datos son estudios reales (fuentes al final).
 **ES:** Dos. Con él no tienes que adivinar.
 
 **ES:** El lunes te dice que nunca se había sentido así. El miércoles desaparece. El viernes te manda un meme como si nada, y tú te pasas el fin de semana analizando el meme.
+**TONO:** juego
 
 [Tragamonedas de papel; ella tira de la palanca; al lado, la paloma de Skinner.]
 **ES:** Eso se llama refuerzo intermitente. B. F. Skinner lo vio con palomas en los años cincuenta: si el premio llega a veces, la paloma picotea más que si llega siempre. Las tragamonedas funcionan igual.
@@ -101,6 +109,7 @@ Los datos son estudios reales (fuentes al final).
 **ES:** De los que cruzaron el puente que se movía, casi la mitad la llamó después. De los que cruzaron un puente firme, uno de cada ocho.
 
 **ES:** El cuerpo confundió el miedo con atracción. Con un hombre que te tiene con el estómago apretado te puede pasar lo mismo. Vale le decía a Caro que con Andrés sentía mariposas. Eran nervios.
+**TONO:** firme
 
 **ES:** Leí a una mujer que contaba justo eso: conoció a un hombre tranquilo, no reconoció lo que sentía y lo dejó ir. Seis meses después entendió qué era.
 
@@ -138,6 +147,7 @@ Los datos son estudios reales (fuentes al final).
 
 [Su figura se vuelve pálida y transparente.]
 **ES:** Un día te miras y estás cuidando una casa que no es tuya, con un hombre que todavía no habla de anillo, y ya no te acuerdas de qué te gustaba.
+**TONO:** suave
 
 [Círculos de papel «yo» y «él»: en una buena pareja, el «yo» crece.]
 **ES:** Arthur Aron, el mismo del puente, lleva décadas estudiando esto. Él lo llama autoexpansión: en una buena relación tu mundo se agranda. Conoces gente nueva y te animas a lo que antes no hacías.
@@ -149,6 +159,7 @@ Los datos son estudios reales (fuentes al final).
 
 [Contraste: él baila en su clase de salsa, torpe, como refrigerador.]
 **ES:** El hombre que es para ti va a verte a la clase de salsa aunque baile como refrigerador. Le pregunta a Caro cómo le fue en el trabajo.
+**TONO:** juego
 
 **ES:** Esta señal cuesta verla porque no hace ruido. Vas desapareciendo de a poquito y nadie grita.
 
@@ -172,6 +183,7 @@ Los datos son estudios reales (fuentes al final).
 **ES:** La Universidad de Harvard sigue a un grupo de personas desde mil novecientos treinta y ocho. Robert Waldinger, que dirige el estudio, contó que la satisfacción con la pareja a los 50 años predecía la salud a los 80 mejor que el colesterol.
 
 **ES:** Así que no, no estás exagerando cuando quieres saber a dónde va esto.
+**TONO:** firme
 
 **ES:** Preguntar después de un año qué son es una pregunta normal.
 [La frase más fuerte: texto grande en toda la pantalla.]
@@ -179,6 +191,7 @@ Los datos son estudios reales (fuentes al final).
 ## [10:00] LO INCÓMODO
 [Su checklist, todo marcado; al lado, él se va.]
 **ES:** Ahora lo incómodo. Puedes ser tranquila y tener tu vida, y aun así él puede no elegirte.
+**TONO:** suave
 
 [Cerebro de papel: se enciende la misma zona que con un golpe.]
 **ES:** En el año dos mil tres, Naomi Eisenberger demostró que el rechazo social activa zonas del cerebro que también se encienden con el dolor físico. Así que si te duele como un golpe, es porque para tu cerebro se parece bastante.
@@ -189,6 +202,7 @@ Los datos son estudios reales (fuentes al final).
 **ES:** Ojo, no te estoy recetando nada. Te lo cuento porque demuestra que ese dolor es real.
 
 **ES:** Duele, y no hay una explicación bonita. A veces no te quiere y ya. No te faltó nada.
+**TONO:** suave
 
 **ES:** Lo que sí decides tú es cuánto tiempo te quedas esperando que cambie de opinión.
 
@@ -207,19 +221,23 @@ Los datos son estudios reales (fuentes al final).
 ## [11:20] VOLVEMOS CON VALE
 [El mismo chat del inicio. Ella escribe «Ok». La pantalla se apaga.]
 **ES:** Te debo lo del audio de Caro. Fue una sola pregunta: «¿cuándo fue la última vez que estuviste tranquila con él?». Vale no supo contestar.
+**TONO:** suave
 
 **ES:** Esa noche Vale no mandó el párrafo. Le escribió «Ok» y se fue a dormir. No sé si Andrés se dio cuenta. Ella sí.
+**TONO:** firme
 
 [Dos semanas después: café; él se encoge de hombros; ella se pone la chaqueta.]
 **ES:** Dos semanas después le preguntó a Andrés qué eran. Él dijo que no le gustaban las etiquetas. Ella le dijo que a ella sí.
 
 **ES:** No sé cómo termina, porque todavía no terminó. Lo que sí sé es que Vale volvió a la clase de salsa.
+**TONO:** suave
 
 ## [11:50] RESUMEN + LLAMADO
 [Tarjeta con los 5 puntos, para hacer captura.]
 **ES:** Por si la quieres guardar: no tienes que convencerlo, no tienes que adivinar, decide contando contigo, sigues siendo tú, la relación avanza.
 
 **ES:** Y la próxima vez que un hombre te pregunte «¿y tú qué buscas?», mándale este video.
+**TONO:** juego
 
 [Caja de comentarios con el cursor parpadeando.]
 **ES:** Cuéntame abajo cuál de las cinco te faltó en tu última relación. Si fue la cuarta, escribe solo «4». Te leo.
