@@ -7,7 +7,7 @@ import * as Lib from "../../nocturnal/lib.jsx";
 import "./Ep1HookNocturnal"; // carga de fuentes locales
 
 const N: any = Lib;
-const { C, SERIF, SANS, Defs, Closeup, ManBust, Dust, crack, glass } = N;
+const { C, SERIF, SANS, Defs, Closeup, ManBust, HeadCloseup, Dust, crack, glass, capsule } = N;
 const T = 3.1;
 
 const Grain = ({ w, h }: any) => (
@@ -32,6 +32,71 @@ const Pair = ({ her, him, thread }: any) => (
     <ellipse cx={her[0]} cy={her[1] - 60} rx={200 * her[2]} ry={220 * her[2]} fill={C.warmRim} opacity="0.18" filter="url(#soft)" />
     <Closeup t={T} glow={0.2} rim="rimWarm" mood="soft" look={[8, -1]} pose={{ x: her[0], y: her[1], s: her[2] }} />
     <g filter="url(#goldGlow)"><path d={crack(thread, 3.2)} fill={C.gold} /></g>
+  </g>
+);
+
+
+/* ella en el sofá: rodillas al pecho, brazos rodeando las piernas, barbilla sobre las rodillas, llorando.
+   Huesos anidados: hombro → codo → muñeca → mano (palma, dedos en abanico y pulgar). */
+const Hand = ({ x, y, dir }: any) => (
+  <g transform={`translate(${x} ${y}) scale(${dir} 1)`}>
+    <ellipse cx="6" cy="0" rx="20" ry="15" fill={C.skin} />
+    {[-10, -3.5, 3, 9.5].map((dy, i) => <path key={i} d={capsule(18, dy, 34 - Math.abs(i - 1.5) * 2, dy * 1.35 + 3, 5, 4.2)} fill={C.skin} />)}
+    <path d={capsule(4, -12, 18, -20, 5.5, 4.5)} fill={C.skin} />
+    <ellipse cx="2" cy="4" rx="12" ry="8" fill={C.skinSh} opacity="0.35" />
+  </g>
+);
+const Arm = ({ sh, el, wr, dir }: any) => (
+  <g style={{ transformOrigin: `${sh[0]}px ${sh[1]}px` }}>
+    <path d={capsule(sh[0], sh[1], el[0], el[1], 31, 27)} fill={C.knit} />
+    <path d={capsule(sh[0] - dir * 12, sh[1] + 10, el[0] - dir * 10, el[1], 9, 8)} fill={C.knitSh} opacity="0.6" />
+    <g style={{ transformOrigin: `${el[0]}px ${el[1]}px` }}>
+      <path d={capsule(el[0], el[1], wr[0], wr[1], 27, 21)} fill={C.knit} />
+      <path d={capsule(el[0], el[1] + 12, wr[0], wr[1] + 10, 12, 8)} fill={C.knitSh} opacity="0.75" />
+      <path d={capsule(el[0], el[1] - 10, wr[0], wr[1] - 9, 6, 5)} fill={C.knitHi} opacity="0.6" />
+      <path d={capsule(wr[0] - dir * 14, wr[1], wr[0] - dir * 2, wr[1], 23, 22)} fill={C.knitSh} />
+      <g style={{ transformOrigin: `${wr[0]}px ${wr[1]}px` }}><Hand x={wr[0] + dir * 6} y={wr[1]} dir={dir} /></g>
+    </g>
+  </g>
+);
+const Sofa = () => (
+  <g>
+    <rect x="-40" y="230" width="860" height="460" rx="60" fill="#2E1C28" />
+    <rect x="10" y="270" width="380" height="320" rx="48" fill="#382230" />
+    <rect x="410" y="270" width="380" height="320" rx="48" fill="#3A2432" />
+    <path d="M60,290 C140,280 300,280 360,296 C300,300 140,300 60,310 Z" fill="#4A2E3C" opacity="0.8" />
+    <rect x="-40" y="570" width="880" height="200" rx="40" fill="#43283A" />
+    <rect x="-40" y="576" width="880" height="12" rx="6" fill="#5A3648" opacity="0.8" />
+    <path d="M590,470 C620,420 720,430 740,488 C752,548 700,588 640,588 C590,582 566,532 590,470 Z" fill="#7E4A5C" />
+    <path d="M610,470 C640,440 700,446 716,480 C690,462 650,460 610,470 Z" fill={C.rose} opacity="0.5" />
+    {/* manta doblada */}
+    <path d="M40,560 C120,530 220,540 260,575 L250,600 C200,580 120,575 40,590 Z" fill="#5C6A86" opacity="0.8" />
+  </g>
+);
+const SofaGirl = ({ t }: any) => (
+  <g>
+    {/* torso con suéter (detrás de las piernas) */}
+    <path d="M304,404 C306,370 344,352 404,352 C462,352 498,370 500,404 L512,596 L292,596 Z" fill={C.knit} />
+    <path d="M470,380 C490,420 498,500 504,596 L486,596 C484,500 478,430 470,380 Z" fill={C.knitSh} opacity="0.7" />
+    <path d="M330,600 C340,520 360,460 400,440 C380,500 370,560 372,600 Z" fill={C.knitSh} opacity="0.6" />
+    {/* cabeza apoyada en las rodillas (inclinada hacia él) */}
+    <g transform="translate(410 300) rotate(-7) scale(0.66)"><HeadCloseup t={t} tear={1} mood="hurt" look={[10, 3]} /></g>
+    {/* piernas: muslos → rodillas → espinillas → pies (rodillas hacia la cámara) */}
+    {[[365, -1], [452, 1]].map(([kx, d]: any, i) => (
+      <g key={i}>
+        <path d={capsule(kx - d * 20, 600, kx, 420, 40, 36)} fill="#2E3350" />
+        <g style={{ transformOrigin: `${kx}px 420px` }}>
+          <path d={capsule(kx, 420, kx + d * 6, 610, 38, 30)} fill="#353B5C" />
+          <ellipse cx={kx} cy="424" rx="34" ry="22" fill="#40466A" />
+          <path d={capsule(kx + d * 22, 440, kx + d * 24, 600, 9, 7)} fill="#262B42" opacity="0.7" />
+          <ellipse cx={kx + d * 8} cy="628" rx="42" ry="20" fill={C.cream} opacity="0.9" />
+          <ellipse cx={kx + d * 8} cy="622" rx="30" ry="8" fill="#E2D6CC" />
+        </g>
+      </g>
+    ))}
+    {/* brazos rodeando las espinillas: codos hacia delante, antebrazos cruzados */}
+    <Arm sh={[318, 398]} el={[296, 512]} wr={[418, 506]} dir={1} />
+    <Arm sh={[492, 398]} el={[520, 524]} wr={[396, 540]} dir={-1} />
   </g>
 );
 
@@ -83,9 +148,12 @@ export const EllaEp1Thumb: React.FC = () => {
           {/* lado de ella: cálido, brilla */}
           <g clipPath="url(#leftHalf)">
             <rect width={w} height={h} fill="url(#warmSide)" />
-            <ellipse cx="460" cy="380" rx="420" ry="380" fill={C.gold} opacity="0.22" filter="url(#soft)" />
-            <ellipse cx="300" cy="160" rx="460" ry="300" fill="url(#amber)" opacity="0.6" />
-            <Closeup t={T + 1.75} glow={0.2} rim="rimWarm" mood="hurt" tear={1} look={[10, 0]} pose={{ x: 470, y: 520, s: 1.2, tilt: -4 }} />
+            <ellipse cx="180" cy="120" rx="460" ry="320" fill="url(#amber)" opacity="0.7" />
+            <g transform="translate(390 640) scale(1.18) translate(-400 -600)">
+              <Sofa />
+              <SofaGirl t={T + 1.75} />
+            </g>
+            <ellipse cx="410" cy="360" rx="260" ry="240" fill={C.gold} opacity="0.12" filter="url(#soft)" />
           </g>
           {/* grieta dorada kintsugi en la división */}
           <g filter="url(#goldGlow)">
@@ -94,7 +162,7 @@ export const EllaEp1Thumb: React.FC = () => {
             <path d={crack([[820, 520], [880, 560], [910, 620]], 4)} fill={C.gold} />
           </g>
           <Dust t={T} n={30} box={[0, 0, 800, 900]} color={C.warmRim} op={0.6} seed={4} />
-          <rect y="700" width={w} height="200" fill={C.ink} opacity="0.55" />
+          <rect y="640" width={w} height="260" fill={C.ink} opacity="0.6" />
         </svg>
         <Vignette />
         {/* sus mensajes largos vs. su «ok» */}
@@ -105,10 +173,10 @@ export const EllaEp1Thumb: React.FC = () => {
         </div>
         <div style={{ ...glass, position: "absolute", left: 1170, top: 250, padding: "12px 26px", fontSize: 64, fontFamily: SERIF, color: C.cream, background: "rgba(40,30,70,0.8)", transform: "rotate(5deg)", boxShadow: "0 0 40px rgba(255,111,181,0.35)", whiteSpace: "nowrap" }}><span style={{ display: "block", fontFamily: SANS, fontSize: 18, letterSpacing: ".1em", opacity: 0.6 }}>ÉL · 23:40</span>jajaja ok 🤣</div>
         {/* titular */}
-        <div style={{ position: "absolute", left: 50, top: 712, fontFamily: SERIF, color: C.cream, fontSize: 112, lineHeight: 1, letterSpacing: "-0.02em", whiteSpace: "nowrap" }}>
+        <div style={{ position: "absolute", left: 50, top: 652, fontFamily: SERIF, color: C.cream, fontSize: 112, lineHeight: 1, letterSpacing: "-0.02em", whiteSpace: "nowrap" }}>
           ¿Te elige o te <span style={{ color: C.gold, fontStyle: "italic", textShadow: `0 0 34px ${C.gold}aa` }}>confunde?</span>
         </div>
-        <div style={{ position: "absolute", left: 50, top: 50, fontFamily: SANS, fontSize: 38, fontWeight: 700, padding: "10px 20px", borderRadius: 14, background: C.terra, color: C.ink, transform: "rotate(-2deg)" }}>5 señales · la 4 duele</div>
+        <div style={{ position: "absolute", left: 50, top: 790, fontFamily: SANS, fontSize: 52, fontWeight: 800, padding: "8px 26px", borderRadius: 14, background: C.terra, color: C.ink }}>5 señales · la 4 duele</div>
       </div>
       <Grain w={1280} h={720} />
     </AbsoluteFill>
