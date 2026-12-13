@@ -2,7 +2,7 @@
 // brand.html#thumb (1280×720) · #avatar (800×800) · #banner (2560×1440)
 import React from "react";
 import { createRoot } from "react-dom/client";
-import { C, SERIF, SANS, Defs, Closeup, Dust, crack, capsule, strand, rnd } from "./lib.jsx";
+import { C, SERIF, SANS, Defs, Closeup, Dust, crack, capsule, strand, rnd } from "../../src/nocturnal/lib.jsx";
 
 const T = 3.1; // instante congelado de las animaciones idle (ojos abiertos)
 const glass = {

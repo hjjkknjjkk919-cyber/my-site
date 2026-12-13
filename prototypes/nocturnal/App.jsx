@@ -1,7 +1,7 @@
 // Prototipo: reloj rAF, autoplay y botones. Los componentes viven en lib.jsx.
 import React, { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { W, H, SCENES, seg, Scene1, Scene2, Scene3, Grain } from "./lib.jsx";
+import { W, H, SCENES, seg, Scene1, Scene2, Scene3, Grain } from "../../src/nocturnal/lib.jsx";
 
 /* ═════════ APP: reloj rAF, autoplay, botones ═════════ */
 function App() {
