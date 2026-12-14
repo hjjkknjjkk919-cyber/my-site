@@ -540,8 +540,8 @@ class Press(Rule):
         elif self.ph < 0.62: ny = self.low
         else: ny = self.low + (top - self.low) * (self.ph - 0.62) / 0.48
         self.vy = (ny - self.y) / dt; self.y = ny
-        y0, y1 = self.plate(); half = math.sqrt(max(0, R0 ** 2 - (y1 - CY) ** 2)) - 6
-        m = (w.p[:, 1] - w.r < y1) & (w.p[:, 1] + w.r > y0) & (np.abs(w.p[:, 0] - CX) < half)
+        y0, y1 = self.plate()
+        m = w.p[:, 1] - w.r < y1                          # плита на всю ширину круга: выше неё шаров не бывает
         idx = np.where(m)[0]
         if len(idx):
             w.p[idx, 1] = y1 + w.r[idx]; w.v[idx, 1] = np.maximum(w.v[idx, 1], self.vy + 40)
@@ -559,7 +559,7 @@ class Press(Rule):
     def done(self, w): return w.n >= self.cap - 3
     def draw_under(self, im, d, w):
         if self.popped: return
-        y0, y1 = self.plate(); half = math.sqrt(max(0, R0 ** 2 - (y1 - CY) ** 2)) - 6
+        y0, y1 = self.plate(); half = math.sqrt(max(0, R0 ** 2 - (max(abs(y0 - CY), abs(y1 - CY))) ** 2))
         d.rectangle((CX - 16, CY - R0 - 140, CX + 16, y0), fill=(34, 34, 44, 255))
         d.rounded_rectangle((CX - half, y0, CX + half, y1), 8, fill=(30, 30, 40, 255))
         FX.gline(d, [(CX - half, y0), (CX + half, y0), (CX + half, y1), (CX - half, y1)], w.t, 4, closed=True, glow=False)

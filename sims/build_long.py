@@ -14,7 +14,7 @@ HERE = Path(__file__).resolve().parent; sys.path.insert(0, str(HERE))
 import catalog
 from engine import W, H, FPS, SUB, CX, CY, R0
 from rules import RULES, COLORS, CANDY
-import refrules, neon, memes, neonfx as FX
+import refrules, refrules2, neon, memes, neonfx as FX
 from cozy import mochi, heart, font, candy_sprite, glass, pluck, glide, CREAM, PINK, PLUM, EMOJI
 
 SR = 48000
@@ -232,11 +232,21 @@ def write_wav(path, buf):
 
 def ffmpeg_video(path):
     return subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
-                             "-c:v", "libx264", "-preset", "medium", "-crf", "19", "-pix_fmt", "yuv420p", "-r", str(FPS), str(path)], stdin=subprocess.PIPE)
+                             "-c:v", "libx264", "-preset", "medium", "-crf", "17", "-pix_fmt", "yuv420p", "-r", str(FPS), str(path)], stdin=subprocess.PIPE)
 
 
 # ---------------- одна симуляция ----------------
-BURST = {"clone", "multiply", "redline", "shooter", "bricks", "saber", "blades3", "gravityspin", "race", "press", "katana", "owngravity", "escape"}
+BURST = {"clone", "multiply", "redline", "shooter", "bricks", "saber", "blades3", "gravityspin", "race", "press", "katana", "owngravity", "escape", "cog"}
+LOOKS = ("neon", "white", "disc")
+
+
+def plan(entry):
+    """Своя длина у каждой механики: идёт почти в реальном темпе до финала + хвост на взрыв."""
+    dn = find_done(entry, 60.0)
+    if dn is None: return 1.0, 20.0
+    warp = min(3.5, max(0.8, dn / entry.get("_T", 15.3))) * entry.get("warp_mul", 1.0)
+    tail = 3.4 if entry["rule"] in BURST else 2.6
+    return warp, round((dn / warp + tail) * FPS) / FPS
 
 
 def find_done(entry, limit=45.0):
@@ -248,14 +258,52 @@ def find_done(entry, limit=45.0):
     return None
 
 
+def ease(x): x = min(1, max(0, x)); return 1 - (1 - x) ** 3
+
+
+def zoom(im, s, a):
+    """Масштаб кадра вокруг центра круга + затемнение (переходы между механиками)."""
+    if abs(s - 1) > 1e-3:
+        iv = 1 / s; im = im.transform(im.size, Image.AFFINE, (iv, 0, CX - CX * iv, 0, iv, CY - CY * iv), Image.BILINEAR, fillcolor=(4, 4, 6))
+    if a < 1: im = Image.blend(Image.new("RGB", (W, H), (4, 4, 6)), im, max(0.0, a))
+    return im
+
+
+def transition(im, t, sec, num):
+    """Вход: круг «выпрыгивает» из центра (0.45 с). Выход: камера влетает в круг (0.4 с)."""
+    if num > 1 and t < 0.45:
+        k = ease(t / 0.45); return zoom(im, 0.55 + 0.45 * k + 0.06 * math.sin(k * math.pi), min(1, t / 0.2))
+    if sec - t < 0.4:
+        k = 1 - (sec - t) / 0.4; return zoom(im, 1 + 0.9 * k * k, 1 - k ** 1.5)
+    return im
+
+
+def like_badge(d, t, at):
+    """Кнопка «Like» как у референса: появляется, нажимается, краснеет."""
+    if at is None or not (at <= t < at + 4.2): return
+    k = t - at; s = ease(k / 0.3) * (1 if k < 3.8 else max(0, (at + 4.2 - t) / 0.4))
+    x, y = 1790, 880; wd, ht = 230 * s, 84 * s
+    liked = k > 1.4; col = (232, 40, 60) if liked else (245, 245, 248); tc = (255, 255, 255) if liked else (20, 20, 24)
+    if liked and k < 1.9:
+        r = 60 + 200 * (k - 1.4); d.ellipse((x - r, y - r, x + r, y + r), outline=(232, 40, 60, int(255 * (1.9 - k) * 2)), width=5)
+    d.rounded_rectangle((x - wd / 2, y - ht / 2, x + wd / 2, y + ht / 2), int(ht / 2), fill=col + (255,))
+    if s > 0.6:
+        f = ImageFont.truetype(neon.F_BOLD, int(40 * s)); txt = "Liked" if liked else "Like"
+        tw = d.textlength(txt, font=f); d.text((x - tw / 2 + 22 * s, y - 24 * s), txt, font=f, fill=tc)
+        hx = x - tw / 2 - 26 * s; d.ellipse((hx - 16 * s, y - 16 * s, hx + 16 * s, y + 16 * s), fill=tc)
+        if not liked and 1.0 < k < 1.4:
+            cx, cy = x + 40, y + 30 - 30 * (1.4 - k); d.polygon([(cx, cy), (cx + 14, cy + 40), (cx + 20, cy + 26), (cx + 34, cy + 30)], fill=(255, 255, 255, 255), outline=(0, 0, 0, 255))
+
+
 def render_neon(job):
     """Неон v2: своя градиентная обводка, ускорение физики под 20-секундный формат, «лопание» полного круга."""
     num, entry, lines, sec, outdir, preview, style, mascot_on = job
     apply_style(style); FX.set_pal(entry.get("pal", num - 1)); neon.ACCENT = FX.CUR[0]
-    burst = entry["rule"] in BURST; target = sec * (0.78 if burst else 0.72)
-    dn = find_done(entry); warp = entry.get("warp") or (max(0.6, dn / target) if dn else 1.0)
+    burst = entry["rule"] in BURST; warp = entry["_warp"]; look = entry.get("look", LOOKS[(num - 1) % 3])
     rule = RULES[entry["rule"]](); rng = np.random.default_rng(entry["seed"]); w = rule.make_world(rng); rule.setup(w)
     bg, hud_y = neon.make_bg(num, neon.Q.get(entry["rule"], rule.q)); mev = neon.meme_events(num)
+    if look == "disc" and rule.static_bowl:
+        dd = ImageDraw.Draw(bg); dd.ellipse((CX - R0, CY - R0, CX + R0, CY + R0), fill=(20, 21, 27))
     trail = FX.Trail(); mile = done = pop = None; ringpop = None; fx_ev = []; acc = 0.0
     frames_out = []; ff = None if preview else ffmpeg_video(outdir / f"sim{num:02d}.mp4")
     pv_t = {int(x * FPS) for x in (0.4, sec * 0.35, sec * 0.7, sec - 0.6)}
@@ -269,21 +317,24 @@ def render_neon(job):
         if burst and done is not None and pop is None and t >= done + 0.6:
             pop = t; ringpop = FX.RingPop(rng, t); rule.popped = True; fx_ev.append((t, "boom", 0))
             rule.walls = lambda w_: None; w.R = 1e7; w.gap = None; w.normalize = False; w.attract = 0
-            w.gravity = lambda tt: (0, 1700)
-            dv = w.p - w.c; n = dv / np.maximum(np.linalg.norm(dv, axis=1), 1)[:, None]
-            w.v = w.v * 0.3 + n * rng.uniform(250, 750, (len(w.p), 1)); w.static[:] = False
+            w.gravity = lambda tt: (0, 420); w.e_ball = 0.3
+            dv = w.p - w.c; dist = np.linalg.norm(dv, axis=1); n = dv / np.maximum(dist, 1)[:, None]
+            w.v = w.v * 0.2 + n * (rng.uniform(500, 1100, len(w.p)) * (0.5 + dist / R0))[:, None]; w.static[:] = False
         if preview and fi not in pv_t: continue
         im = bg.copy(); d = ImageDraw.Draw(im, "RGBA")
         rule.draw_under(im, d, w); trail.draw(im, d, w, t); rule.draw_balls(im, d, w, neon.sprite)
         if rule.static_bowl and pop is None:
             sw = 0 if done is None or not burst else min(1, (t - done) / 0.5)
             R = R0 * (1 + 0.05 * sw + 0.012 * sw * math.sin((t - (done or 0)) * 42))
-            FX.ring_frame(im, t, int(R))
+            if look == "neon": FX.ring_frame(im, t, int(R))
+            else:
+                col = (236, 238, 245) if look == "white" else FX.gcol(t * FX.SPIN)
+                for wd, a in ((22, 22), (12, 50), (5, 255)): d.ellipse((CX - R, CY - R, CX + R, CY + R), outline=col + (a,), width=wd)
         if ringpop: ringpop.draw(d, t)
         rule.draw_over(im, d, w); neon.draw_hud(d, rule.value(w), rule.hud, hud_y); memes.draw(im, t, mev)
         if mascot_on: FX.mascot(d, t, mile, done)
-        fade = min(1.0, (sec - t) / 0.35, 1.0 if num == 1 else t / 0.25 + 0.0001)
-        if fade < 1: im = Image.blend(Image.new("RGB", (W, H), (4, 4, 6)), im, max(0, fade))
+        like_badge(d, t, entry.get("like"))
+        im = transition(im, t, sec, num)
         if preview: frames_out.append(im.resize((300, 169), Image.LANCZOS))
         else: ff.stdin.write(im.tobytes())
     if preview: return num, frames_out, done, rule.value(w)
@@ -518,8 +569,13 @@ def main():
     cat = {s["id"]: s for s in catalog.load()}
     outdir = OUT / a.episode; outdir.mkdir(parents=True, exist_ok=True); sec = ep["sim_sec"]
     nums = [int(x) for x in a.only.split(",")] if a.only else list(range(1, len(ep["sims"]) + 1))
-    jobs = [(k, cat[ep["sims"][k - 1]["id"]], ep["sims"][k - 1]["lines"], sec, outdir, a.preview, style, ep.get("mascot", False)) for k in nums]
     with Pool(a.jobs) as pool:
+        ents = [dict(cat[ep["sims"][k - 1]["id"]], **{kk: v for kk, v in ep["sims"][k - 1].items() if kk not in ("id", "lines")}) for k in nums]
+        for i_, e_ in enumerate(ents): e_.setdefault("_T", (17, 12, 15, 19, 13, 16)[(nums[i_] - 1) % 6])
+        plans = pool.map(plan, ents) if style == "neon" else [(1.0, sec)] * len(nums)
+        for e_, (wp, sc) in zip(ents, plans): e_["_warp"] = wp; e_["_sec"] = sc
+        jobs = [(k, e_, ep["sims"][k - 1]["lines"], e_["_sec"], outdir, a.preview, style, ep.get("mascot", False)) for k, e_ in zip(nums, ents)]
+        (outdir / "plan.json").write_text(json.dumps({k: [e_["rule"], e_["_warp"], e_["_sec"]] for k, e_ in zip(nums, ents)}, indent=1))
         res = sorted(pool.map(render_sim, jobs), key=lambda r: r[0])
     for num, _, done, val in res:
         print(f"#{num:02d} {cat[ep['sims'][num - 1]['id']]['rule']:12} финал={done if done is None else round(done, 1)} значение={val}")
@@ -547,8 +603,9 @@ def main():
     def qtxt(r):
         q = neon.Q.get(r) if style == "neon" else RULES[r].q
         return " ".join(p if isinstance(p, str) else p[0] for line in q for p in line).replace("  ", " ").strip()
-    ch = [f"{(k * sec) // 60}:{(k * sec) % 60:02d} {k + 1:02d} — {qtxt(cat[s['id']]['rule'])}" for k, s in enumerate(ep["sims"])]
-    end = f"{(len(ep['sims']) * sec) // 60}:{(len(ep['sims']) * sec) % 60:02d}"
+    starts = np.r_[0, np.cumsum([j[3] for j in jobs])].astype(int)
+    ch = [f"{starts[k] // 60}:{starts[k] % 60:02d} {k + 1:02d} — {qtxt(cat[s['id']]['rule'])}" for k, s in enumerate(ep["sims"])]
+    end = f"{starts[-1] // 60}:{starts[-1] % 60:02d}"
     if style == "neon":
         body = (f"{len(ep['sims'])} satisfying physics simulations, every one with its own rule. Coded from scratch.\n"
                 "Which one was your favorite? Comment the number 👇\n\n" + "\n".join(ch) + f"\n{end} end\n\n"

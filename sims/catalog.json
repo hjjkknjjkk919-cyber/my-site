@@ -497,6 +497,42 @@
    "seed": 968,
    "pal": 1,
    "episode": "ep01"
+  },
+  {
+   "id": "ep01-31",
+   "rule": "cog",
+   "object": "neon-ball",
+   "container": "gradient",
+   "sound": "soft-harp-minor-1",
+   "key": 5,
+   "palette": "black",
+   "seed": 601,
+   "pal": 3,
+   "episode": "ep01"
+  },
+  {
+   "id": "ep01-32",
+   "rule": "ringshrink",
+   "object": "neon-ball",
+   "container": "gradient",
+   "sound": "soft-sine-major-1",
+   "key": -3,
+   "palette": "black",
+   "seed": 602,
+   "pal": 4,
+   "episode": "ep01"
+  },
+  {
+   "id": "ep01-33",
+   "rule": "cage",
+   "object": "neon-ball",
+   "container": "gradient",
+   "sound": "soft-glass-ryukyu-0",
+   "key": 1,
+   "palette": "black",
+   "seed": 603,
+   "pal": 6,
+   "episode": "ep01"
   }
  ]
 }
