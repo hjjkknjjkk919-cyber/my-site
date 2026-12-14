@@ -1,24 +1,69 @@
 {
-  "id": "ep01",
-  "title": "1 Candy Became 2,400… 15 Cozy Candy Simulations to Make Your Brain Happy",
-  "theme": "Midnight Snack — моти не спится, он охотится за конфетами всю ночь и в финале получает гигантскую",
-  "sim_sec": 32,
-  "endscreen_sec": 20,
-  "sims": [
-    {"id": "ep01-01", "lines": [["sleep", "psst... can't sleep"], ["excited", "ooh, 100!"], ["love", "so full..."]]},
-    {"id": "ep01-02", "lines": [["curious", "a BIG one?"], ["excited", "it cracks!"], ["shock", "270 pieces?!"]]},
-    {"id": "ep01-03", "lines": [["curious", "i pick strawberry"], ["excited", "go go go!"], ["love", null]]},
-    {"id": "ep01-04", "lines": [["curious", "a tiny jawbreaker"], ["excited", "it's growing..."], ["shock", "too big to eat"]]},
-    {"id": "ep01-05", "lines": [["curious", "a gap?"], ["shock", "they're escaping!"], ["calm", null]]},
-    {"id": "ep01-06", "lines": [["curious", "one thread..."], ["excited", "a pattern?"], ["love", "it's art."]]},
-    {"id": "ep01-07", "lines": [["shock", "my sprinkles!"], ["excited", "half gone"], ["calm", "all gone..."]]},
-    {"id": "ep01-08", "lines": [["curious", "whoa, dizzy"], ["excited", "sandstorm!"], ["love", "full again"]]},
-    {"id": "ep01-09", "lines": [["curious", "uh oh"], ["shock", "it's shrinking!"], ["shock", "squished."]]},
-    {"id": "ep01-10", "lines": [["excited", "gummy worm!"], ["excited", "longer..."], ["love", "noodle bowl"]]},
-    {"id": "ep01-11", "lines": [["curious", "a sugar star..."], ["excited", "they orbit!"], ["love", "a galaxy"]]},
-    {"id": "ep01-12", "lines": [["curious", "painting time"], ["excited", "halfway!"], ["love", "masterpiece"]]},
-    {"id": "ep01-13", "lines": [["curious", "cocoa break"], ["excited", "marshmallows!"], ["shock", "OVERFLOW"]]},
-    {"id": "ep01-14", "lines": [["curious", "it's freezing"], ["excited", "frost!"], ["love", "frozen candy"]]},
-    {"id": "ep01-15", "lines": [["curious", "the GIANT one..."], ["excited", "almost..."], ["love", "MINE."]]}
-  ]
+ "id": "ep01",
+ "style": "neon",
+ "title": "1 Ball Became 2,400… These 15 Satisfying Simulations Will Make Your Brain Tingle",
+ "sim_sec": 33,
+ "endscreen_sec": 15,
+ "sims": [
+  {
+   "id": "ep01-01",
+   "lines": null
+  },
+  {
+   "id": "ep01-02",
+   "lines": null
+  },
+  {
+   "id": "ep01-03",
+   "lines": null
+  },
+  {
+   "id": "ep01-04",
+   "lines": null
+  },
+  {
+   "id": "ep01-05",
+   "lines": null
+  },
+  {
+   "id": "ep01-06",
+   "lines": null
+  },
+  {
+   "id": "ep01-07",
+   "lines": null
+  },
+  {
+   "id": "ep01-08",
+   "lines": null
+  },
+  {
+   "id": "ep01-09",
+   "lines": null
+  },
+  {
+   "id": "ep01-10",
+   "lines": null
+  },
+  {
+   "id": "ep01-11",
+   "lines": null
+  },
+  {
+   "id": "ep01-12",
+   "lines": null
+  },
+  {
+   "id": "ep01-13",
+   "lines": null
+  },
+  {
+   "id": "ep01-14",
+   "lines": null
+  },
+  {
+   "id": "ep01-15",
+   "lines": null
+  }
+ ]
 }

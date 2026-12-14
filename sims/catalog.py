@@ -14,7 +14,7 @@ def load(): return json.loads((HERE / "catalog.json").read_text())["sims"]
 
 
 def check(ep):
-    sims = load(); errs = []
+    sims = [s for s in load() if not s["episode"].startswith("x-")]; errs = []
     mine = [s for s in sims if s["episode"] == ep]
     if not mine: errs.append(f"в каталоге нет симуляций эпизода {ep}")
     for r, n in Counter(s["rule"] for s in mine).items():

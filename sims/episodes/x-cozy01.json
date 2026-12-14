@@ -1,0 +1,264 @@
+{
+ "id": "x-cozy01",
+ "title": "1 Candy Became 2,400… 15 Cozy Candy Simulations to Make Your Brain Happy",
+ "theme": "Midnight Snack — моти не спится, он охотится за конфетами всю ночь и в финале получает гигантскую",
+ "sim_sec": 32,
+ "endscreen_sec": 20,
+ "sims": [
+  {
+   "id": "x-cozy01-01",
+   "lines": [
+    [
+     "sleep",
+     "psst... can't sleep"
+    ],
+    [
+     "excited",
+     "ooh, 100!"
+    ],
+    [
+     "love",
+     "so full..."
+    ]
+   ]
+  },
+  {
+   "id": "x-cozy01-02",
+   "lines": [
+    [
+     "curious",
+     "a BIG one?"
+    ],
+    [
+     "excited",
+     "it cracks!"
+    ],
+    [
+     "shock",
+     "270 pieces?!"
+    ]
+   ]
+  },
+  {
+   "id": "x-cozy01-03",
+   "lines": [
+    [
+     "curious",
+     "i pick strawberry"
+    ],
+    [
+     "excited",
+     "go go go!"
+    ],
+    [
+     "love",
+     null
+    ]
+   ]
+  },
+  {
+   "id": "x-cozy01-04",
+   "lines": [
+    [
+     "curious",
+     "a tiny jawbreaker"
+    ],
+    [
+     "excited",
+     "it's growing..."
+    ],
+    [
+     "shock",
+     "too big to eat"
+    ]
+   ]
+  },
+  {
+   "id": "x-cozy01-05",
+   "lines": [
+    [
+     "curious",
+     "a gap?"
+    ],
+    [
+     "shock",
+     "they're escaping!"
+    ],
+    [
+     "calm",
+     null
+    ]
+   ]
+  },
+  {
+   "id": "x-cozy01-06",
+   "lines": [
+    [
+     "curious",
+     "one thread..."
+    ],
+    [
+     "excited",
+     "a pattern?"
+    ],
+    [
+     "love",
+     "it's art."
+    ]
+   ]
+  },
+  {
+   "id": "x-cozy01-07",
+   "lines": [
+    [
+     "shock",
+     "my sprinkles!"
+    ],
+    [
+     "excited",
+     "half gone"
+    ],
+    [
+     "calm",
+     "all gone..."
+    ]
+   ]
+  },
+  {
+   "id": "x-cozy01-08",
+   "lines": [
+    [
+     "curious",
+     "whoa, dizzy"
+    ],
+    [
+     "excited",
+     "sandstorm!"
+    ],
+    [
+     "love",
+     "full again"
+    ]
+   ]
+  },
+  {
+   "id": "x-cozy01-09",
+   "lines": [
+    [
+     "curious",
+     "uh oh"
+    ],
+    [
+     "shock",
+     "it's shrinking!"
+    ],
+    [
+     "shock",
+     "squished."
+    ]
+   ]
+  },
+  {
+   "id": "x-cozy01-10",
+   "lines": [
+    [
+     "excited",
+     "gummy worm!"
+    ],
+    [
+     "excited",
+     "longer..."
+    ],
+    [
+     "love",
+     "noodle bowl"
+    ]
+   ]
+  },
+  {
+   "id": "x-cozy01-11",
+   "lines": [
+    [
+     "curious",
+     "a sugar star..."
+    ],
+    [
+     "excited",
+     "they orbit!"
+    ],
+    [
+     "love",
+     "a galaxy"
+    ]
+   ]
+  },
+  {
+   "id": "x-cozy01-12",
+   "lines": [
+    [
+     "curious",
+     "painting time"
+    ],
+    [
+     "excited",
+     "halfway!"
+    ],
+    [
+     "love",
+     "masterpiece"
+    ]
+   ]
+  },
+  {
+   "id": "x-cozy01-13",
+   "lines": [
+    [
+     "curious",
+     "cocoa break"
+    ],
+    [
+     "excited",
+     "marshmallows!"
+    ],
+    [
+     "shock",
+     "OVERFLOW"
+    ]
+   ]
+  },
+  {
+   "id": "x-cozy01-14",
+   "lines": [
+    [
+     "curious",
+     "it's freezing"
+    ],
+    [
+     "excited",
+     "frost!"
+    ],
+    [
+     "love",
+     "frozen candy"
+    ]
+   ]
+  },
+  {
+   "id": "x-cozy01-15",
+   "lines": [
+    [
+     "curious",
+     "the GIANT one..."
+    ],
+    [
+     "excited",
+     "almost..."
+    ],
+    [
+     "love",
+     "MINE."
+    ]
+   ]
+  }
+ ]
+}

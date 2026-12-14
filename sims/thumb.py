@@ -14,6 +14,7 @@ from rules import RULES, COLORS
 from cozy import candy_sprite, mochi
 
 S = 2; TW, TH = 1280 * S, 720 * S
+SPRITE = None  # neon: neon.sprite(c, d)
 BLACK_FONT = "/usr/share/fonts/opentype/inter/InterDisplay-Black.otf"
 
 
@@ -32,9 +33,9 @@ def bowl(state, size, boost=1.0):
     d = ImageDraw.Draw(im, "RGBA"); c = size / 2; Rr = R0 * k
     d.ellipse((c - Rr, c - Rr, c + Rr, c + Rr), fill=(255, 255, 255, 10))
     for (x, y), rr, cc in zip(p, r, col):
-        dd = max(4, int(2 * rr * k * boost + 1)); s = candy_sprite(COLORS[cc], dd)
+        dd = max(4, int(2 * rr * k * boost + 1)); s = SPRITE(int(cc), dd) if SPRITE else candy_sprite(COLORS[cc], dd)
         if boost > 1:
-            gl = Image.new("RGBA", im.size, (0, 0, 0, 0)); ImageDraw.Draw(gl).ellipse((c + (x - CX) * k - dd, c + (y - CY) * k - dd, c + (x - CX) * k + dd, c + (y - CY) * k + dd), fill=COLORS[cc] + (150,))
+            gl = Image.new("RGBA", im.size, (0, 0, 0, 0)); ImageDraw.Draw(gl).ellipse((c + (x - CX) * k - dd, c + (y - CY) * k - dd, c + (x - CX) * k + dd, c + (y - CY) * k + dd), fill=tuple(COLORS[cc]) + (150,))
             im = Image.alpha_composite(im, gl.filter(ImageFilter.GaussianBlur(dd / 2))); d = ImageDraw.Draw(im, "RGBA")
         im.paste(s, (int(c + (x - CX) * k - dd / 2), int(c + (y - CY) * k - dd / 2)), s)
     ring = Image.new("RGBA", im.size, (0, 0, 0, 0)); g = ImageDraw.Draw(ring)

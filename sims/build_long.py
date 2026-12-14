@@ -13,9 +13,19 @@ HERE = Path(__file__).resolve().parent; sys.path.insert(0, str(HERE))
 import catalog
 from engine import W, H, FPS, SUB, CX, CY, R0
 from rules import RULES, COLORS, CANDY
+import refrules, neon, memes
 from cozy import mochi, heart, font, candy_sprite, glass, pluck, glide, CREAM, PINK, PLUM, EMOJI
 
 SR = 48000
+STYLE = "cozy"
+
+
+def apply_style(style):
+    """neon — формула конкурента: чёрный фон, неон-шарики, мемы. Цвета правил меняем на месте (правила держат ссылки на списки)."""
+    global STYLE
+    STYLE = style
+    if style == "neon":
+        CANDY[:6] = neon.NEON; COLORS[:6] = neon.NEON; memes.ZONE = (330, 850)
 OUT = HERE.parent / "out/sims"
 PALETTES = {  # верх, низ, свечение за чашей
     "midnight": ((27, 16, 46), (12, 22, 48), (70, 30, 60)), "rose": ((46, 18, 40), (24, 12, 36), (90, 30, 50)),
@@ -120,6 +130,7 @@ def hz(m): return 440 * 2 ** ((m - 69) / 12)
 @lru_cache(None)
 def voice(kit, m):
     f = hz(m); t = np.arange(int(1.0 * SR)) / SR; att = 1 - np.exp(-t * 700)
+    if kit == "sine": return (np.sin(2 * math.pi * f * t) + 0.12 * np.sin(4 * math.pi * f * t) * np.exp(-t * 12)) * np.exp(-t * 6) * att
     if kit == "glass": return glass(f)
     if kit == "bell": return glass(f, 1.6) * 0.8
     if kit == "kalimba": return pluck(f, 1.0) * 1.3
@@ -148,7 +159,7 @@ def swish():
     return nz * np.sin(math.pi * t / t[-1]) ** 2 * 2.5
 
 
-def build_audio(sec, kit, key, events, mascot_t, done_t):
+def build_audio(sec, kit, key, events, mascot_t, done_t, meme_ev=()):
     n = int(sec * SR); buf = np.zeros(n + SR * 2)
     def add(sig, t0, g):
         s = int(t0 * SR); e = min(len(buf), s + len(sig)); buf[s:e] += sig[: e - s] * g
@@ -176,6 +187,12 @@ def build_audio(sec, kit, key, events, mascot_t, done_t):
     for t in mascot_t: add(glide(520, 880, .2), t, .22)
     if done_t is not None:
         for i, m in enumerate((84, 88, 91, 95, 98)): add(glass(hz(m + key - 12), 1.6), done_t + i * .08, .25)
+    if STYLE == "neon":
+        ir_t = np.arange(int(1.0 * SR)) / SR
+        ir = np.random.default_rng(2).normal(0, 1, len(ir_t)) * np.exp(-ir_t / 0.25); ir /= np.abs(ir).sum() ** 0.5 * 8
+        buf = buf * 0.85 + fftconvolve(buf, ir)[: len(buf)] * 0.35
+        buf = memes.mix_audio(buf, SR, meme_ev, gain=0.7)
+        return buf[:n] * np.clip((sec - np.arange(n) / SR) / 0.4, 0, 1)
     tt = np.arange(len(buf)) / SR
     pad = sum(np.sin(2 * math.pi * hz(m + key) * tt * (1 + 0.0015 * np.sin(tt * .3 + m))) for m in (48, 55, 64, 71, 74)) / 5
     buf += pad * 0.045 * np.minimum(1, tt / 1.0) * np.clip((sec - tt) / 1.0, 0, 1)
@@ -198,11 +215,15 @@ def ffmpeg_video(path):
 
 # ---------------- одна симуляция ----------------
 def render_sim(job):
-    num, entry, lines, sec, outdir, preview = job
+    num, entry, lines, sec, outdir, preview, style = job
+    apply_style(style); nz = style == "neon"
     rule = RULES[entry["rule"]](); rng = np.random.default_rng(entry["seed"])
     w = rule.make_world(rng); rule.setup(w)
-    bg = make_bg(entry["palette"], num, rule.q, rule.static_bowl)
-    gl, gpos = glass_overlay()
+    if nz:
+        bg, hud_y = neon.make_bg(num, neon.Q.get(entry["rule"], rule.q)); gl, gpos = neon.ring_overlay(); spr = neon.sprite
+        lines = [("calm", None)] * 3; mrng = np.random.default_rng(entry["seed"] + 5); mev = neon.meme_events(num, None, mrng)
+    else:
+        bg = make_bg(entry["palette"], num, rule.q, rule.static_bowl); gl, gpos = glass_overlay(); spr = sprite; mev = []
     tl = [(0.0, "calm", None, 99), (0.35, lines[0][0], lines[0][1], 3.4)]; mile = done = None; mascot_t = [0.35] if num > 1 else [1.8]
     if num == 1: tl = [(0.0, "sleep", lines[0][1], 1.8), (1.8, "curious", "oh?", 2.2)]
     frames_out = []; ff = None if preview else ffmpeg_video(outdir / f"sim{num:02d}.mp4")
@@ -215,10 +236,18 @@ def render_sim(job):
             mile = t; tl.append((t, lines[1][0], lines[1][1], 3.2)); mascot_t.append(t)
         if done is None and rule.done(w):
             done = t; txt = lines[2][1] or rule.end_text(w); tl.append((t, lines[2][0], txt, 99)); mascot_t.append(t)
+            if nz: mev = neon.meme_events(num, done, np.random.default_rng(entry["seed"] + 5))
         if preview and fi not in pv_t: continue
         im = bg.copy(); d = ImageDraw.Draw(im, "RGBA")
-        rule.draw_under(im, d, w); rule.draw_balls(im, d, w, sprite)
+        rule.draw_under(im, d, w); rule.draw_balls(im, d, w, spr)
         if rule.static_bowl: im.paste(gl, gpos, gl)
+        if nz:
+            rule.draw_over(im, d, w); neon.draw_hud(d, rule.value(w), rule.hud, hud_y); memes.draw(im, t, mev)
+            fade = min(1.0, (sec - t) / 0.4, 1.0 if num == 1 else t / 0.3 + 0.0001)
+            if fade < 1: im = Image.blend(Image.new("RGB", (W, H), (0, 0, 0)), im, max(0, fade))
+            if preview: frames_out.append(im.resize((300, 169), Image.LANCZOS))
+            else: ff.stdin.write(im.tobytes())
+            continue
         rule.draw_over(im, d, w); draw_hud(im, d, rule.value(w), rule.hud)
         cur = [e for e in tl if e[0] <= t][-1]; k = t - cur[0]
         st = cur[1] if (k < cur[3] or cur[3] == 99) else "calm"
@@ -232,11 +261,35 @@ def render_sim(job):
         return num, frames_out, done, rule.value(w)
     ff.stdin.close(); ff.wait()
     kit, key = entry["sound"], entry["key"]
-    write_wav(outdir / f"sim{num:02d}.wav", build_audio(sec, kit, key, w.events, mascot_t, done))
+    write_wav(outdir / f"sim{num:02d}.wav", build_audio(sec, kit, key, w.events, [] if nz else mascot_t, done, mev))
     return num, None, done, rule.value(w)
 
 
 # ---------------- концовка ----------------
+def render_end_neon(sec, outdir):
+    f1, f2 = ImageFont.truetype(neon.F_BLACK, 84), ImageFont.truetype(neon.F_BOLD, 42)
+    rng = np.random.default_rng(9); P = rng.uniform([60, 60], [W - 60, H - 60], (90, 2)); V = rng.normal(0, 60, (90, 2)); C = rng.integers(0, 6, 90)
+    ff = ffmpeg_video(outdir / "end.mp4")
+    for fi in range(int(sec * FPS)):
+        t = fi / FPS; im = Image.new("RGB", (W, H), (4, 4, 6)); d = ImageDraw.Draw(im, "RGBA")
+        for p, c in zip(P + V * t, C):
+            x, y = p[0] % W, p[1] % H; s = neon.sprite(int(c), 16); im.paste(s, (int(x), int(y)), s)
+        d.text((110, 300), "THANKS FOR", font=f1, fill=neon.WHITE); d.text((110, 395), "WATCHING", font=f1, fill=neon.RED)
+        d.text((112, 520), "Which one was your favorite?", font=f2, fill=neon.WHITE)
+        d.text((112, 575), "Comment the number below", font=f2, fill=(170, 170, 180))
+        for k in range(2):
+            d.rounded_rectangle((1080, 220 + k * 340, 1780, 220 + k * 340 + 300), 20, fill=(0, 0, 0, 255), outline=(255, 255, 255, 60), width=3)
+        fade = min(1.0, t / 0.4, (sec - t) / 1.2)
+        if fade < 1: im = Image.blend(Image.new("RGB", (W, H), (0, 0, 0)), im, max(0, fade))
+        ff.stdin.write(im.tobytes())
+    ff.stdin.close(); ff.wait()
+    n = int(sec * SR); buf = np.zeros(n + SR * 3)
+    for i, m in enumerate([72, 76, 79, 84, 79, 76, 72, 67, 72, 76]):
+        s = int((0.5 + i * 1.2) * SR); sig = voice("sine", m); buf[s:s + len(sig)] += sig[: len(buf) - s] * 0.3
+    buf = buf[:n] * np.clip((sec - np.arange(n) / SR) / 2.0, 0, 1)
+    write_wav(outdir / "end.wav", buf)
+
+
 def render_end(sec, outdir):
     bg = make_bg("midnight", 0, [], False)
     d0 = ImageDraw.Draw(bg); d0.rectangle((100, 140, 700, 230), fill=bg.getpixel((100, 300)))
@@ -286,11 +339,11 @@ def main():
     a = ap.parse_args()
     errs = catalog.check(a.episode)
     if errs: sys.exit("каталог не пропускает:\n- " + "\n- ".join(errs))
-    ep = json.loads((HERE / "episodes" / f"{a.episode}.json").read_text())
+    ep = json.loads((HERE / "episodes" / f"{a.episode}.json").read_text()); style = ep.get("style", "cozy"); apply_style(style)
     cat = {s["id"]: s for s in catalog.load()}
     outdir = OUT / a.episode; outdir.mkdir(parents=True, exist_ok=True); sec = ep["sim_sec"]
     nums = [int(x) for x in a.only.split(",")] if a.only else list(range(1, len(ep["sims"]) + 1))
-    jobs = [(k, cat[ep["sims"][k - 1]["id"]], ep["sims"][k - 1]["lines"], sec, outdir, a.preview) for k in nums]
+    jobs = [(k, cat[ep["sims"][k - 1]["id"]], ep["sims"][k - 1]["lines"], sec, outdir, a.preview, style) for k in nums]
     with Pool(a.jobs) as pool:
         res = sorted(pool.map(render_sim, jobs), key=lambda r: r[0])
     for num, _, done, val in res:
@@ -301,7 +354,7 @@ def main():
             for c, im in enumerate(fr[:4]): sheet.paste(im, (c * 300, r_ * 169))
         sheet.save(outdir / "preview_sheet.jpg", quality=75); print(outdir / "preview_sheet.jpg"); return
     if a.only: return
-    render_end(ep["endscreen_sec"], outdir)
+    (render_end_neon if style == "neon" else render_end)(ep["endscreen_sec"], outdir)
     parts = [f"sim{k:02d}" for k in range(1, len(ep["sims"]) + 1)] + ["end"]
     (outdir / "list.txt").write_text("".join(f"file '{p}.mp4'\n" for p in parts))
     wav = np.concatenate([np.frombuffer(wave.open(str(outdir / f"{p}.wav")).readframes(10 ** 9), np.int16) for p in parts])
@@ -312,12 +365,24 @@ def main():
                     "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-af", "loudnorm=I=-14:TP=-1.5:LRA=11", "-ar", "48000", "-c:a", "aac", "-b:a", "192k",
                     "-movflags", "+faststart", str(final)], check=True)
     import thumb; first = cat[ep["sims"][0]["id"]]
-    thumb.make(first, sec, outdir / "thumbnail.jpg"); thumb.make(first, sec, outdir / "thumbnail_mochi.jpg", with_mochi=True)
-    ch = [f"{(k * sec) // 60}:{(k * sec) % 60:02d} #{k + 1:02d} {RULES[cat[s['id']]['rule']].q[0][0] if isinstance(RULES[cat[s['id']]['rule']].q[0][0], str) else ''} — {cat[s['id']]['rule']}" for k, s in enumerate(ep["sims"])]
-    (outdir / "description.txt").write_text(
-        ep["title"] + "\n\n15 cozy candy simulations, coded from scratch — original physics, original sound design.\n"
-        "Mochi can't sleep and goes on a midnight candy hunt. Headphones on, relax.\n\n" + "\n".join(ch) +
-        f"\n{(len(ep['sims']) * sec) // 60}:{(len(ep['sims']) * sec) % 60:02d} goodnight\n\nWhich simulation should Mochi try next? 👇\n")
+    if style == "neon":
+        thumb.SPRITE = neon.sprite; thumb.make(first, sec, outdir / "thumbnail.jpg", label="BALL", plural="BALLS")
+    else:
+        thumb.make(first, sec, outdir / "thumbnail.jpg"); thumb.make(first, sec, outdir / "thumbnail_mochi.jpg", with_mochi=True)
+    def qtxt(r):
+        q = neon.Q.get(r) if style == "neon" else RULES[r].q
+        return " ".join(p if isinstance(p, str) else p[0] for line in q for p in line).replace("  ", " ").strip()
+    ch = [f"{(k * sec) // 60}:{(k * sec) % 60:02d} {k + 1:02d} — {qtxt(cat[s['id']]['rule'])}" for k, s in enumerate(ep["sims"])]
+    end = f"{(len(ep['sims']) * sec) // 60}:{(len(ep['sims']) * sec) % 60:02d}"
+    if style == "neon":
+        body = (f"{len(ep['sims'])} satisfying physics simulations, every one with its own rule. Coded from scratch.\n"
+                "Which one was your favorite? Comment the number 👇\n\n" + "\n".join(ch) + f"\n{end} end\n\n"
+                "Sound effects: freesound.org (CC0); \"dun dun dun\" by freesound #146434 (CC BY 4.0).\n\n#satisfying #simulation #physics #asmr\n")
+    else:
+        body = ("15 cozy candy simulations, coded from scratch — original physics, original sound design.\n"
+                "Mochi can't sleep and goes on a midnight candy hunt. Headphones on, relax.\n\n" + "\n".join(ch) +
+                f"\n{end} goodnight\n\nWhich simulation should Mochi try next? 👇\n")
+    (outdir / "description.txt").write_text(ep["title"] + "\n\n" + body)
     print(final)
 
 
