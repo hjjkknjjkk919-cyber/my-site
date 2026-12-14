@@ -68,7 +68,7 @@ def avatar():
     im.convert("RGB").save(OUT / "avatar.png")
 
 
-def banner(video_title="1 Ball Cloned Itself 2,000 Times… Then the Circle EXPLODED", n_mech=30):
+def banner(video_title="1 Ball Cloned Itself 2,000 Times… Then the Circle EXPLODED", n_mech=24):
     """Текст по центру, по кругу с каждой стороны (кадры из ролика), под кругами жёлтым «30 MECHANICS»."""
     import thumb2
     Wb, Hb = 2560, 1440; sx0, sy0, sx1, sy1 = 507, 508, 2053, 931

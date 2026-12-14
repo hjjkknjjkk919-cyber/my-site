@@ -259,18 +259,6 @@
    "episode": "ep01"
   },
   {
-   "id": "ep01-05",
-   "rule": "owngravity",
-   "object": "neon-ball",
-   "container": "gradient",
-   "sound": "soft-harp-major-1",
-   "key": 7,
-   "palette": "black",
-   "seed": 252,
-   "pal": 4,
-   "episode": "ep01"
-  },
-  {
    "id": "ep01-06",
    "rule": "saber",
    "object": "neon-ball",
@@ -391,18 +379,6 @@
    "episode": "ep01"
   },
   {
-   "id": "ep01-16",
-   "rule": "jawbreaker",
-   "object": "neon-ball",
-   "container": "gradient",
-   "sound": "soft-glass-ryukyu-0",
-   "key": 2,
-   "palette": "black",
-   "seed": 395,
-   "pal": 7,
-   "episode": "ep01"
-  },
-  {
    "id": "ep01-17",
    "rule": "escape",
    "object": "neon-ball",
@@ -451,18 +427,6 @@
    "episode": "ep01"
   },
   {
-   "id": "ep01-21",
-   "rule": "shrink",
-   "object": "neon-ball",
-   "container": "gradient",
-   "sound": "soft-kalimba-ryukyu-0",
-   "key": -5,
-   "palette": "black",
-   "seed": 460,
-   "pal": 4,
-   "episode": "ep01"
-  },
-  {
    "id": "ep01-22",
    "rule": "worm",
    "object": "neon-ball",
@@ -472,18 +436,6 @@
    "palette": "black",
    "seed": 473,
    "pal": 5,
-   "episode": "ep01"
-  },
-  {
-   "id": "ep01-23",
-   "rule": "race",
-   "object": "neon-ball",
-   "container": "gradient",
-   "sound": "soft-drop-japan-1",
-   "key": 2,
-   "palette": "black",
-   "seed": 486,
-   "pal": 6,
    "episode": "ep01"
   },
   {
@@ -508,30 +460,6 @@
    "palette": "black",
    "seed": 512,
    "pal": 0,
-   "episode": "ep01"
-  },
-  {
-   "id": "ep01-26",
-   "rule": "paint",
-   "object": "neon-ball",
-   "container": "gradient",
-   "sound": "soft-sine-ryukyu-0",
-   "key": 0,
-   "palette": "black",
-   "seed": 900,
-   "pal": 5,
-   "episode": "ep01"
-  },
-  {
-   "id": "ep01-27",
-   "rule": "crystal",
-   "object": "neon-ball",
-   "container": "gradient",
-   "sound": "soft-glass-minor-1",
-   "key": 2,
-   "palette": "black",
-   "seed": 917,
-   "pal": 6,
    "episode": "ep01"
   },
   {
