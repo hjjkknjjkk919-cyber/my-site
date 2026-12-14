@@ -250,7 +250,7 @@ def find_done(entry, limit=45.0):
 def render_neon(job):
     """Неон v2: своя градиентная обводка, ускорение физики под 20-секундный формат, «лопание» полного круга."""
     num, entry, lines, sec, outdir, preview, style, mascot_on = job
-    apply_style(style); FX.set_pal(entry.get("pal", num - 1))
+    apply_style(style); FX.set_pal(entry.get("pal", num - 1)); neon.ACCENT = FX.CUR[0]
     burst = entry["rule"] in BURST; target = sec * (0.78 if burst else 0.72)
     dn = find_done(entry); warp = entry.get("warp") or (max(1.0, dn / target) if dn else 1.0)
     rule = RULES[entry["rule"]](); rng = np.random.default_rng(entry["seed"]); w = rule.make_world(rng); rule.setup(w)
@@ -403,7 +403,7 @@ def render_end_neon(sec, outdir):
         t = fi / FPS; im = Image.new("RGB", (W, H), (4, 4, 6)); d = ImageDraw.Draw(im, "RGBA")
         for p, c in zip(P + V * t, C):
             x, y = p[0] % W, p[1] % H; s = neon.sprite(int(c), 16); im.paste(s, (int(x), int(y)), s)
-        d.text((110, 300), "THANKS FOR", font=f1, fill=neon.WHITE); d.text((110, 395), "WATCHING", font=f1, fill=neon.RED)
+        d.text((110, 300), "THANKS FOR", font=f1, fill=neon.WHITE); d.text((110, 395), "WATCHING", font=f1, fill=FX.PALS[0][0])
         d.text((112, 520), "Which one was your favorite?", font=f2, fill=neon.WHITE)
         d.text((112, 575), "Comment the number below", font=f2, fill=(170, 170, 180))
         for k in range(2):

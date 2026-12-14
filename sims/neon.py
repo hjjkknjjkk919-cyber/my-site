@@ -9,6 +9,8 @@ NEON = [(255, 92, 122), (70, 226, 166), (255, 210, 90), (90, 170, 255), (190, 12
 F_BOLD = "/usr/share/fonts/opentype/inter/InterDisplay-Bold.otf"
 F_BLACK = "/usr/share/fonts/opentype/inter/InterDisplay-Black.otf"
 RED, WHITE = (255, 59, 59), (245, 245, 245)
+GRAY = (196, 198, 206)
+ACCENT = (255, 140, 170)   # ключевое слово и цифры — в цвет обводки симуляции (ставит build_long)
 
 # вопросы в стиле канала-образца (без «конфет»)
 Q = {
@@ -64,13 +66,13 @@ def sprite(c, dd):
 def make_bg(num, q):
     bg = Image.new("RGB", (W, H), (4, 4, 6)); d = ImageDraw.Draw(bg, "RGBA")
     f0, f1 = ImageFont.truetype(F_BOLD, 30), ImageFont.truetype(F_BOLD, 52)
-    d.text((110, 300), f"{num:02d} —", font=f0, fill=RED)
+    d.text((110, 300), f"{num:02d} —", font=f0, fill=ACCENT)
     y = 345
     for line in q:
         x = 110
         for part in line:
             txt, hl = (part, 0) if isinstance(part, str) else part
-            d.text((x, y), txt, font=f1, fill=RED if hl else WHITE); x += d.textlength(txt, font=f1)
+            d.text((x, y), txt, font=f1, fill=ACCENT if hl else GRAY); x += d.textlength(txt, font=f1)
         y += 62
     return bg, y + 14
 
@@ -89,7 +91,7 @@ def draw_hud(d, val, label, y):
     num = f"{val:,}" if isinstance(val, (int, np.integer)) else str(val)
     lab = LABEL.get(label, label.upper()) + ": "
     f = ImageFont.truetype(F_BOLD, 40)
-    d.text((110, y), lab, font=f, fill=WHITE); d.text((110 + d.textlength(lab, font=f), y), num, font=f, fill=RED)
+    d.text((110, y), lab, font=f, fill=GRAY); d.text((110 + d.textlength(lab, font=f), y), num, font=f, fill=ACCENT)
 
 
 INTRO = [(0.35, "🤔", "1 ball?", "huh", 1.6, "pop"), (2.1, "🗿", "", "vineboom", 1.5, "zoom"), (3.8, "👀", "wait for it...", "dundundun", 1.9, "pop")]
