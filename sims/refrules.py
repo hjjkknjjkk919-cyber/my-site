@@ -200,3 +200,216 @@ class Ellipse(Rule):
 
 
 for _c in (Saber, Blades3, EatGrow, Ellipse): RULES[_c.key] = _c
+
+
+# ================= пак 2: треугольник-линии, кольца-побег, лабиринт-гонка, многоугольник =================
+class Burst:
+    """Взрыв: искры + ударная волна. Живёт внутри правила, рисуется в draw_over."""
+    def __init__(self): self.p = np.zeros((0, 2)); self.v = np.zeros((0, 2)); self.life = np.zeros(0); self.c = np.zeros(0, int); self.waves = []
+    def boom(self, rng, at, n, cols, spd=(200, 900), wave=True):
+        a = rng.uniform(0, 2 * math.pi, n); s = rng.uniform(*spd, n); at = np.atleast_2d(at)
+        P = at[rng.integers(0, len(at), n)]
+        self.p = np.vstack([self.p, P]); self.v = np.vstack([self.v, np.c_[np.cos(a), np.sin(a)] * s[:, None]])
+        self.life = np.r_[self.life, rng.uniform(0.6, 1.4, n)]; self.c = np.r_[self.c, np.asarray(cols)[rng.integers(0, len(cols), n)]].astype(int)
+        if wave: self.waves.append([at.mean(0), 0.0, int(cols[0])])
+    def update(self, dt):
+        self.p += self.v * dt; self.v *= 0.9 ** (dt * 60); self.v[:, 1] += 300 * dt; self.life -= dt
+        m = self.life > 0; self.p, self.v, self.life, self.c = self.p[m], self.v[m], self.life[m], self.c[m]
+        for w in self.waves: w[1] += dt
+        self.waves = [w for w in self.waves if w[1] < 0.6]
+    def draw(self, d):
+        for (x, y), l, c in zip(self.p, self.life, self.c):
+            a = int(255 * min(1, l)); s = 2 + 3 * min(1, l); col = CANDY[c % 6]
+            d.ellipse((x - s * 2, y - s * 2, x + s * 2, y + s * 2), fill=col + (a // 5,)); d.ellipse((x - s, y - s, x + s, y + s), fill=col + (a,))
+        for (x, y), k, c in self.waves:
+            rr = 20 + 380 * k; a = int(200 * (1 - k / 0.6))
+            d.ellipse((x - rr, y - rr, x + rr, y + rr), outline=(255, 255, 255, a), width=max(1, int(8 * (1 - k / 0.6))))
+
+
+def poly_verts(c, R, n, phi):
+    a = phi + np.arange(n) * 2 * math.pi / n
+    return c + R * np.c_[np.cos(a), np.sin(a)]
+
+
+def poly_collide(w, V, idx=None):
+    """Шары внутри выпуклого многоугольника V (по часовой в экранных коорд.). Возвращает [(i, точка, нормаль)] ударов."""
+    hits = []; n = len(V); cen = V.mean(0)
+    ids = np.where(~w.static)[0] if idx is None else idx
+    for k in range(n):
+        a, b = V[k], V[(k + 1) % n]; e = b - a; nn = np.array([-e[1], e[0]]) / np.linalg.norm(e)
+        if (cen - a) @ nn < 0: nn = -nn                       # нормаль внутрь
+        sd = (w.p[ids] - a) @ nn; m = sd < w.r[ids]
+        for i in ids[m]:
+            w.p[i] += nn * (w.r[i] - (w.p[i] - a) @ nn); vn = w.v[i] @ nn
+            if vn < 0: w.v[i] -= 2 * vn * nn; hits.append((i, w.p[i] - nn * w.r[i], nn))
+    return hits
+
+
+def rot(v, a): return np.array([v[0] * math.cos(a) - v[1] * math.sin(a), v[0] * math.sin(a) + v[1] * math.cos(a)])
+
+
+class TriLines(Rule):
+    """Шар падает в треугольнике; каждая точка удара привязывает к шару светящуюся нить. В финале — взрыв."""
+    key = "trilines"; hud = "threads"; static_bowl = False; N = 120; RP = 480
+    q = [["Every bounce"], ["ties a ", ("LINE", 1), "."], ["Can you name"], ["the song?"]]
+    def make_world(self, rng): return HookWorld(rng, self, v0=0, normalize=False, gravity=lambda t: (0, 1500))
+    def setup(self, w):
+        self.pc = np.array([CX, CY + 85.0]); self.V = poly_verts(self.pc, self.RP, 3, -math.pi / 2)
+        w.add(self.pc + [-60, -120], [420, 0], 16, 0); self.anch = []; self.burst = Burst(); self.exp = None
+    def walls(self, w):
+        if self.exp is not None: return
+        for i, pt, nn in poly_collide(w, self.V):
+            w.v[i] = rot(w.v[i], w.rng.uniform(-0.06, 0.06)) * 1.016
+            sp = np.linalg.norm(w.v[i]); w.v[i] *= min(1, 2300 / sp)
+            self.anch.append(pt.copy()); w.r[i] = min(44, w.r[i] + 0.25); w.ev("hit", 1)
+            if len(self.anch) >= self.N:
+                self.exp = w.t; self.burst.boom(w.rng, w.p[i], 260, list(range(6)), (300, 1300)); w.ev("boom", 1)
+    def substep(self, w, dt): pass
+    def update(self, w, dt): self.burst.update(dt)
+    def value(self, w): return len(self.anch)
+    def milestone(self, w): return len(self.anch) >= 60
+    def done(self, w): return self.exp is not None
+    def draw_under(self, im, d, w):
+        V = [tuple(v) for v in self.V] + [tuple(self.V[0])]
+        d.line(V, fill=(150, 170, 255, 70), width=12, joint="curve"); d.line(V, fill=(240, 244, 255, 255), width=4, joint="curve")
+        fade = 1.0 if self.exp is None else max(0, 1 - (w.t - self.exp) / 0.8)
+        if fade > 0:
+            bp = tuple(w.p[0])
+            for k, a in enumerate(self.anch):
+                d.line((tuple(a), bp), fill=CANDY[k % 6] + (int(150 * fade),), width=2)
+    def draw_balls(self, im, d, w, sprite):
+        if self.exp is None: super().draw_balls(im, d, w, sprite)
+    def draw_over(self, im, d, w): self.burst.draw(d)
+
+
+class RingEscape(Rule):
+    """Радужные кольца с вращающимися щелями. Вышел из кольца — оно взрывается."""
+    key = "ringescape"; hud = "rings left"; NR = 16
+    q = [["Will the ball"], [("ESCAPE", 1), " all"], ["16 rings?"]]
+    def make_world(self, rng): return HookWorld(rng, self, v0=0, normalize=False, gravity=lambda t: (0, 900))
+    def setup(self, w):
+        self.Rk = np.linspace(70, R0 - 22, self.NR); self.k = 0; self.burst = Burst()
+        self.ph = w.rng.uniform(0, 2 * math.pi, self.NR); self.om = np.array([(0.9 + 0.35 * (i % 3)) * (1 if i % 2 else -1) for i in range(self.NR)])
+        self.half = 50 / self.Rk + 0.25
+        w.add(w.c + [10, -20], [300, -200], 8, 0)
+    def gap(self, i, t): return self.ph[i] + self.om[i] * t
+    def walls(self, w):
+        p, v, r = w.p[0], w.v[0], w.r[0]; d = p - w.c; dist = np.linalg.norm(d); n = d / max(dist, 1e-6)
+        if self.k < self.NR:
+            R = self.Rk[self.k]
+            if dist > R - r - 2:
+                ang = math.atan2(d[1], d[0]); ingap = abs((ang - self.gap(self.k, w.t) + math.pi) % (2 * math.pi) - math.pi) < self.half[self.k]
+                if not ingap and dist < R + r:
+                    w.p[0] = w.c + n * (R - r - 2); vn = v @ n
+                    if vn > 0: w.v[0] = v - 2 * vn * n; w.ev("hit", 1); self.half[self.k] = min(1.2, self.half[self.k] + 0.02)  # щель понемногу шире
+                elif dist >= R + r:
+                    a = self.gap(self.k, w.t) + np.linspace(0, 2 * math.pi, 40)
+                    self.burst.boom(w.rng, w.c + R * np.c_[np.cos(a), np.sin(a)], 140, [self.k % 6], (80, 500))
+                    self.burst.waves[-1][0] = w.c.copy(); self.k += 1; w.ev("boom", 1)
+        elif dist > R0 - r:
+            w.p[0] = w.c + n * (R0 - r); vn = v @ n
+            if vn > 0: w.v[0] = v - 2 * vn * n; w.ev("hit", 1)
+        sp = np.linalg.norm(w.v[0])
+        if sp < 700: w.v[0] *= 700 / max(sp, 1)
+        if sp > 1300: w.v[0] *= 1300 / sp
+    def substep(self, w, dt): pass
+    def update(self, w, dt): self.burst.update(dt)
+    def value(self, w): return self.NR - self.k
+    def milestone(self, w): return self.k >= self.NR // 2
+    def done(self, w): return self.k >= self.NR
+    def draw_under(self, im, d, w):
+        for i in range(self.k, self.NR):
+            R = self.Rk[i]; g = math.degrees(self.gap(i, w.t)); h = math.degrees(self.half[i]); col = CANDY[i % 6]
+            box = (CX - R, CY - R, CX + R, CY + R)
+            d.arc(box, g + h, g - h + 360, fill=col + (60,), width=11); d.arc(box, g + h, g - h + 360, fill=col + (255,), width=7)
+    def draw_over(self, im, d, w): self.burst.draw(d)
+
+
+class MazeRace(Rule):
+    """4 шара в лабиринте; каждый удар трескает стенку, на 3-м она разлетается. Кто выйдет первым?"""
+    key = "mazerace"; hud = "walls broken"; static_bowl = False; NC, S, HP = 13, 56, 4
+    q = [["Every hit ", ("BREAKS", 1)], ["the wall."], ["Which color"], ["escapes first?"]]
+    NAMES = ["RED", "GREEN", "YELLOW", "BLUE"]
+    def make_world(self, rng): return HookWorld(rng, self, v0=430)
+    def setup(self, w):
+        n, S = self.NC, self.S; self.o = np.array([CX - n * S / 2, CY - n * S / 2])
+        right = np.ones((n, n), bool); down = np.ones((n, n), bool); seen = np.zeros((n, n), bool)
+        st = [(n // 2, n // 2)]; seen[n // 2, n // 2] = True
+        while st:
+            x, y = st[-1]; nb = [(x + dx, y + dy) for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)) if 0 <= x + dx < n and 0 <= y + dy < n and not seen[x + dx, y + dy]]
+            if not nb: st.pop(); continue
+            nx, ny = nb[w.rng.integers(len(nb))]; seen[nx, ny] = True; st.append((nx, ny))
+            if nx != x: right[min(x, nx), y] = False
+            else: down[x, min(y, ny)] = False
+        seg = []
+        for x in range(n):
+            for y in range(n):
+                if right[x, y]: seg.append(((x + 1) * S, y * S, (x + 1) * S, (y + 1) * S))
+                if down[x, y]: seg.append((x * S, (y + 1) * S, (x + 1) * S, (y + 1) * S))
+            seg.append((x * S, 0, (x + 1) * S, 0)); seg.append((0, x * S, 0, (x + 1) * S))
+        self.A = np.array([s[:2] for s in seg], float) + self.o; self.B = np.array([s[2:] for s in seg], float) + self.o
+        self.hp = np.full(len(seg), self.HP); self.broken = 0; self.burst = Burst(); self.win = None
+        c0 = self.o + n * S / 2
+        for k in range(4): w.add(c0 + 12 * np.array([math.cos(k * 1.57 + .4), math.sin(k * 1.57 + .4)]), w.rand_dir(1) * w.v0, 9, k)
+    def walls(self, w):
+        alive = self.hp > 0; A, B = self.A[alive], self.B[alive]; ids = np.where(alive)[0]; AB = B - A
+        for i in range(len(w.p)):
+            p = w.p[i]; s = np.clip(((p - A) * AB).sum(1) / (AB * AB).sum(1), 0, 1); q = A + s[:, None] * AB
+            dv = p - q; dist = np.linalg.norm(dv, axis=1); j = int(np.argmin(dist))
+            if dist[j] < w.r[i] + 3:
+                nn = dv[j] / max(dist[j], 1e-6); w.p[i] = q[j] + nn * (w.r[i] + 3); vn = w.v[i] @ nn
+                if vn < 0:
+                    w.v[i] -= 2 * vn * nn; wi = ids[j]; self.hp[wi] -= 1; w.ev("hit", 1)
+                    if self.hp[wi] == 0:
+                        self.broken += 1; self.burst.boom(w.rng, np.linspace(self.A[wi], self.B[wi], 8), 40, [int(w.col[i])], (60, 380), wave=False); w.ev("boom", 1)
+            if self.win is None and np.abs(p - (self.o + self.NC * self.S / 2)).max() > self.NC * self.S / 2 + 14:
+                self.win = int(w.col[i]); self.wt = w.t; self.burst.boom(w.rng, p, 200, [self.win], (200, 1000))
+    def substep(self, w, dt): pass
+    def update(self, w, dt): self.burst.update(dt)
+    def value(self, w): return self.broken
+    def milestone(self, w): return self.broken >= 20
+    def done(self, w): return self.win is not None
+    def draw_under(self, im, d, w):
+        for a, b, h in zip(self.A, self.B, self.hp):
+            if h > 0: d.line((tuple(a), tuple(b)), fill=(int(120 + 45 * h), int(120 + 45 * h), int(140 + 38 * h), 255), width=4 + h)
+    def draw_over(self, im, d, w):
+        self.burst.draw(d)
+        if self.win is not None:
+            from PIL import ImageFont
+            f = ImageFont.truetype("/usr/share/fonts/opentype/inter/InterDisplay-Black.otf", 96); txt = f"{self.NAMES[self.win]} WINS!"
+            k = min(1, (w.t - self.wt) / 0.25); tw = d.textlength(txt, font=f)
+            d.text((CX - tw / 2, self.o[1] - 130), txt, font=f, fill=CANDY[self.win] + (int(255 * k),), stroke_width=8, stroke_fill=(0, 0, 0, int(255 * k)))
+
+
+class PolyGrow(Rule):
+    """Шар в крутящемся треугольнике; каждые 5 ударов — новая сторона, пока фигура не станет кругом."""
+    key = "polygrow"; hud = "sides"; static_bowl = False; MAXN = 32
+    q = [["Every bounce"], ["adds a ", ("SIDE", 1), "."], ["Will it become"], ["a circle?"]]
+    def make_world(self, rng): return HookWorld(rng, self, v0=620)
+    def setup(self, w):
+        self.n = 3; self.hits = 0; self.phi = -math.pi / 2; self.burst = Burst(); self.trail = []
+        w.add(w.c + [0, 40], w.rand_dir(1) * w.v0, 14, 4)
+    def V(self, w): return poly_verts(w.c, R0 + 10, self.n, self.phi)
+    def walls(self, w):
+        for i, pt, nn in poly_collide(w, self.V(w)):
+            self.hits += 1; w.ev("hit", 1); w.v[i] = rot(w.v[i], w.rng.uniform(-0.05, 0.05))
+            if self.n < self.MAXN:
+                self.n += 1; self.burst.boom(w.rng, self.V(w), 60, [self.n % 6], (80, 400)); w.ev("boom", 1)
+        dd = w.p[0] - w.c; R_in = (R0 + 10) * math.cos(math.pi / self.n) - w.r[0] - 1
+        if np.linalg.norm(dd) > R_in + 40: w.p[0] = w.c + dd / np.linalg.norm(dd) * R_in   # не вылетать при смене формы
+    def substep(self, w, dt): self.phi += 0.35 * dt
+    def update(self, w, dt):
+        self.burst.update(dt); self.trail.append((tuple(w.p[0]), self.n)); self.trail = self.trail[-70:]
+        self.__dict__["speed"] = 560 + 12 * self.n
+    def value(self, w): return self.n
+    def milestone(self, w): return self.n >= 12
+    def done(self, w): return self.n >= self.MAXN
+    def draw_under(self, im, d, w):
+        V = [tuple(v) for v in self.V(w)]; V.append(V[0])
+        d.line(V, fill=CANDY[self.n % 6] + (70,), width=14, joint="curve"); d.line(V, fill=(240, 244, 255, 255), width=4, joint="curve")
+        for k, (p, n) in enumerate(self.trail):
+            rr = 14 * k / len(self.trail); d.ellipse((p[0] - rr, p[1] - rr, p[0] + rr, p[1] + rr), fill=CANDY[n % 6] + (int(90 * k / len(self.trail)),))
+    def draw_over(self, im, d, w): self.burst.draw(d)
+
+
+for _c in (TriLines, RingEscape, MazeRace, PolyGrow): RULES[_c.key] = _c

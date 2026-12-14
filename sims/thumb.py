@@ -43,7 +43,7 @@ def bowl(state, size, boost=1.0):
     im = Image.alpha_composite(ring.filter(ImageFilter.GaussianBlur(10 * S)), im)
     d = ImageDraw.Draw(im, "RGBA")
     d.ellipse((c - Rr - 4, c - Rr - 4, c + Rr + 4, c + Rr + 4), outline=(235, 240, 255, 255), width=int(7 * S))
-    d.arc((c - Rr + 30 * k * 2, c - Rr + 30 * k * 2, c + Rr - 30 * k * 2, c + Rr - 30 * k * 2), 200, 245, fill=(255, 255, 255, 120), width=int(9 * S))
+    if not SPRITE: d.arc((c - Rr + 30 * k * 2, c - Rr + 30 * k * 2, c + Rr - 30 * k * 2, c + Rr - 30 * k * 2), 200, 245, fill=(255, 255, 255, 120), width=int(9 * S))
     return im
 
 

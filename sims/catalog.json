@@ -330,6 +330,50 @@
    "palette": "black",
    "seed": 199,
    "episode": "ep01"
+  },
+  {
+   "id": "x-test2-01",
+   "rule": "trilines",
+   "object": "neon-ball",
+   "container": "triangle",
+   "sound": "melody-elise",
+   "key": 0,
+   "palette": "black",
+   "seed": 5,
+   "episode": "x-test2"
+  },
+  {
+   "id": "x-test2-02",
+   "rule": "ringescape",
+   "object": "neon-ball",
+   "container": "triangle",
+   "sound": "melody-joy",
+   "key": 0,
+   "palette": "black",
+   "seed": 17,
+   "episode": "x-test2"
+  },
+  {
+   "id": "x-test2-03",
+   "rule": "mazerace",
+   "object": "neon-ball",
+   "container": "triangle",
+   "sound": "melody-king",
+   "key": 0,
+   "palette": "black",
+   "seed": 5,
+   "episode": "x-test2"
+  },
+  {
+   "id": "x-test2-04",
+   "rule": "polygrow",
+   "object": "neon-ball",
+   "container": "triangle",
+   "sound": "melody-cancan",
+   "key": 0,
+   "palette": "black",
+   "seed": 11,
+   "episode": "x-test2"
   }
  ]
 }

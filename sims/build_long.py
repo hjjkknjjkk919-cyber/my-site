@@ -124,12 +124,20 @@ def draw_hud(im, d, val, label):
 
 # ---------------- звук ----------------
 PENTA = [0, 2, 4, 7, 9]
+# мелодии в общественном достоянии: каждый удар — следующая нота («угадай песню» в комментах)
+TUNES = {
+    "elise": [76, 75, 76, 75, 76, 71, 74, 72, 69, 60, 64, 69, 71, 64, 68, 71, 72, 64, 76, 75, 76, 75, 76, 71, 74, 72, 69, 60, 64, 69, 71, 64, 72, 71, 69],
+    "joy": [76, 76, 77, 79, 79, 77, 76, 74, 72, 72, 74, 76, 76, 74, 74, 76, 76, 77, 79, 79, 77, 76, 74, 72, 72, 74, 76, 74, 72, 72],
+    "king": [69, 71, 72, 74, 76, 72, 76, 75, 71, 75, 74, 70, 74, 69, 71, 72, 74, 76, 72, 76, 81, 79, 76, 72, 76, 79],
+    "cancan": [72, 72, 74, 77, 76, 74, 79, 79, 79, 81, 76, 77, 74, 74, 74, 77, 76, 74, 72, 84, 83, 81, 79, 77, 76, 74],
+}
 def hz(m): return 440 * 2 ** ((m - 69) / 12)
 
 
 @lru_cache(None)
 def voice(kit, m):
     f = hz(m); t = np.arange(int(1.0 * SR)) / SR; att = 1 - np.exp(-t * 700)
+    if kit == "piano": return sum(np.sin(2 * math.pi * k * f * t) * np.exp(-t * (2.5 + 2.2 * k)) / k ** 1.3 for k in range(1, 7)) * att * 0.8
     if kit == "sine": return (np.sin(2 * math.pi * f * t) + 0.12 * np.sin(4 * math.pi * f * t) * np.exp(-t * 12)) * np.exp(-t * 6) * att
     if kit == "glass": return glass(f)
     if kit == "bell": return glass(f, 1.6) * 0.8
@@ -152,6 +160,15 @@ def shing(m):
 
 
 @lru_cache(None)
+def boom():
+    """Взрыв: щелчок + шумовой хвост с падающим тоном."""
+    t = np.arange(int(0.9 * SR)) / SR; nz = np.random.default_rng(3).normal(0, 1, len(t))
+    nz = np.convolve(nz, np.ones(6) / 6, mode="same") * np.exp(-t * 7)
+    tone = np.sin(2 * math.pi * np.cumsum(180 * np.exp(-t * 6) + 50) / SR) * np.exp(-t * 5)
+    return (nz * 0.8 + tone * 0.9) * (1 - np.exp(-t * 3000))
+
+
+@lru_cache(None)
 def swish():
     """Мягкий взмах: шум с плавной огибающей."""
     t = np.arange(int(0.35 * SR)) / SR; nz = np.random.default_rng(7).normal(0, 1, len(t))
@@ -168,8 +185,12 @@ def build_audio(sec, kit, key, events, mascot_t, done_t, meme_ev=()):
     for t, kind, val in events:
         per.setdefault((int(t * FPS), kind), [t, 0, val]); per[(int(t * FPS), kind)][1] += 1
         per[(int(t * FPS), kind)][2] = max(per[(int(t * FPS), kind)][2], val)
-    last_crunch = -1
+    last_crunch = -1; mel = 0
     for (f, kind), (t, cnt, val) in sorted(per.items()):
+        if kind == "hit" and kit.startswith("melody"):
+            tune = TUNES[kit.split("-")[1]]; m = tune[mel % len(tune)] + key; mel += 1
+            add(voice("piano", m), t, 0.26); continue
+        if kind == "boom": add(boom(), t, 0.32); continue
         if kind == "hit":
             vo = min(int(val) if val else cnt, 3)
             for k in range(max(1, vo)):
@@ -215,7 +236,7 @@ def ffmpeg_video(path):
 
 # ---------------- одна симуляция ----------------
 def render_sim(job):
-    num, entry, lines, sec, outdir, preview, style = job
+    num, entry, lines, sec, outdir, preview, style, mascot_on = job
     apply_style(style); nz = style == "neon"
     rule = RULES[entry["rule"]](); rng = np.random.default_rng(entry["seed"])
     w = rule.make_world(rng); rule.setup(w)
@@ -243,6 +264,7 @@ def render_sim(job):
         if rule.static_bowl: im.paste(gl, gpos, gl)
         if nz:
             rule.draw_over(im, d, w); neon.draw_hud(d, rule.value(w), rule.hud, hud_y); memes.draw(im, t, mev)
+            if mascot_on: neon.draw_mascot(im, t, mile, done)
             fade = min(1.0, (sec - t) / 0.4, 1.0 if num == 1 else t / 0.3 + 0.0001)
             if fade < 1: im = Image.blend(Image.new("RGB", (W, H), (0, 0, 0)), im, max(0, fade))
             if preview: frames_out.append(im.resize((300, 169), Image.LANCZOS))
@@ -337,13 +359,13 @@ def main():
     ap = argparse.ArgumentParser(); ap.add_argument("episode"); ap.add_argument("--only"); ap.add_argument("--preview", action="store_true")
     ap.add_argument("--jobs", type=int, default=3)
     a = ap.parse_args()
-    errs = catalog.check(a.episode)
+    errs = [] if a.episode.startswith("x-") else catalog.check(a.episode)
     if errs: sys.exit("каталог не пропускает:\n- " + "\n- ".join(errs))
     ep = json.loads((HERE / "episodes" / f"{a.episode}.json").read_text()); style = ep.get("style", "cozy"); apply_style(style)
     cat = {s["id"]: s for s in catalog.load()}
     outdir = OUT / a.episode; outdir.mkdir(parents=True, exist_ok=True); sec = ep["sim_sec"]
     nums = [int(x) for x in a.only.split(",")] if a.only else list(range(1, len(ep["sims"]) + 1))
-    jobs = [(k, cat[ep["sims"][k - 1]["id"]], ep["sims"][k - 1]["lines"], sec, outdir, a.preview, style) for k in nums]
+    jobs = [(k, cat[ep["sims"][k - 1]["id"]], ep["sims"][k - 1]["lines"], sec, outdir, a.preview, style, ep.get("mascot", False)) for k in nums]
     with Pool(a.jobs) as pool:
         res = sorted(pool.map(render_sim, jobs), key=lambda r: r[0])
     for num, _, done, val in res:

@@ -1,0 +1,26 @@
+{
+ "id": "x-test2",
+ "style": "neon",
+ "mascot": true,
+ "title": "test pack 2",
+ "sim_sec": 33,
+ "endscreen_sec": 6,
+ "sims": [
+  {
+   "id": "x-test2-01",
+   "lines": null
+  },
+  {
+   "id": "x-test2-02",
+   "lines": null
+  },
+  {
+   "id": "x-test2-03",
+   "lines": null
+  },
+  {
+   "id": "x-test2-04",
+   "lines": null
+  }
+ ]
+}
