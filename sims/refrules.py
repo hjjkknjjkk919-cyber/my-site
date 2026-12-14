@@ -74,7 +74,7 @@ class Saber(Rule):
     def done(self, w): return w.n >= self.cap
     def draw_over(self, im, d, w):
         (a, b), = self.segs(w); glow_line(im, [tuple(a), tuple(b)], (255, 40, 50), 9)
-        d.ellipse((CX - 26, CY - 26, CX + 26, CY + 26), fill=(20, 20, 24, 255), outline=(120, 120, 130, 255), width=4)
+        d.ellipse((CX - 26, CY - 26, CX + 26, CY + 26), fill=(20, 20, 24, 255), outline=FX.gcol(w.t * FX.SPIN) + (255,), width=4)
 
 
 # --- три изогнутые лопасти: каждый удар — шар делится на 3 ---
@@ -108,7 +108,7 @@ class Blades3(Rule):
     def draw_under(self, im, d, w):
         for P in self.polys(w):
             pts = [tuple(p) for p in P]
-            d.line(pts, fill=(150, 150, 160, 255), width=16, joint="curve"); d.line(pts, fill=(235, 235, 240, 255), width=8, joint="curve")
+            d.line(pts, fill=(40, 40, 52, 255), width=16, joint="curve"); FX.gline(d, pts, w.t, 6)
         d.ellipse((CX - 18, CY - 18, CX + 18, CY + 18), fill=(150, 120, 60, 255), outline=(230, 200, 120, 255), width=4)
 
 
@@ -190,9 +190,7 @@ class Ellipse(Rule):
     def done(self, w): return w.n >= self.cap and w.t > self.flash + 0.05
     def draw_under(self, im, d, w):
         im.paste(self.layer, (CX - self.A - 20, CY - self.B - 20), self.layer)
-        box = (CX - self.A, CY - self.B, CX + self.A, CY + self.B)
-        d.ellipse((box[0] - 6, box[1] - 6, box[2] + 6, box[3] + 6), outline=(150, 170, 255, 70), width=10)
-        d.ellipse(box, outline=(240, 244, 255, 255), width=4)
+        a = np.linspace(0, 2 * math.pi, 120); FX.gline(d, list(zip(CX + self.A * np.cos(a), CY + self.B * np.sin(a))), w.t, 5)
         k = w.t - self.flash
         for i, F in enumerate(self.F):
             rr = 6 + (40 * (1 - k / 0.5) if (k < 0.5 and (self.k - 1) % 2 == i) else 0)
@@ -270,13 +268,12 @@ class TriLines(Rule):
     def milestone(self, w): return len(self.anch) >= 60
     def done(self, w): return self.exp is not None
     def draw_under(self, im, d, w):
-        V = [tuple(v) for v in self.V] + [tuple(self.V[0])]
-        d.line(V, fill=(150, 170, 255, 70), width=12, joint="curve"); d.line(V, fill=(240, 244, 255, 255), width=4, joint="curve")
+        FX.gline(d, self.V, w.t, 5, closed=True, c=tuple(self.pc))
         fade = 1.0 if self.exp is None else max(0, 1 - (w.t - self.exp) / 0.8)
         if fade > 0:
             bp = tuple(w.p[0])
             for k, a in enumerate(self.anch):
-                d.line((tuple(a), bp), fill=CANDY[k % 6] + (int(150 * fade),), width=2)
+                d.line((tuple(a), bp), fill=FX.acol(a[0], a[1], w.t, tuple(self.pc)) + (int(140 * fade),), width=2)
     def draw_balls(self, im, d, w, sprite):
         if self.exp is None: super().draw_balls(im, d, w, sprite)
     def draw_over(self, im, d, w): self.burst.draw(d)
@@ -319,9 +316,8 @@ class RingEscape(Rule):
     def done(self, w): return self.k >= self.NR
     def draw_under(self, im, d, w):
         for i in range(self.k, self.NR):
-            R = self.Rk[i]; g = math.degrees(self.gap(i, w.t)); h = math.degrees(self.half[i]); col = CANDY[i % 6]
-            box = (CX - R, CY - R, CX + R, CY + R)
-            d.arc(box, g + h, g - h + 360, fill=col + (60,), width=11); d.arc(box, g + h, g - h + 360, fill=col + (255,), width=7)
+            R = self.Rk[i]; g = math.degrees(self.gap(i, w.t)); h = math.degrees(self.half[i])
+            FX.garc(d, R, g + h, g - h + 360, w.t + i * 0.9, 6)
     def draw_over(self, im, d, w): self.burst.draw(d)
 
 
@@ -371,7 +367,9 @@ class MazeRace(Rule):
     def done(self, w): return self.win is not None
     def draw_under(self, im, d, w):
         for a, b, h in zip(self.A, self.B, self.hp):
-            if h > 0: d.line((tuple(a), tuple(b)), fill=(int(120 + 45 * h), int(120 + 45 * h), int(140 + 38 * h), 255), width=4 + h)
+            if h > 0:
+                m = (a + b) / 2; col = FX.gcol((m[0] + m[1]) / 1400 + w.t * FX.SPIN)
+                d.line((tuple(a), tuple(b)), fill=col + (int(110 + 36 * h),), width=3 + h)
     def draw_over(self, im, d, w):
         self.burst.draw(d)
         if self.win is not None:
@@ -405,11 +403,218 @@ class PolyGrow(Rule):
     def milestone(self, w): return self.n >= 12
     def done(self, w): return self.n >= self.MAXN
     def draw_under(self, im, d, w):
-        V = [tuple(v) for v in self.V(w)]; V.append(V[0])
-        d.line(V, fill=CANDY[self.n % 6] + (70,), width=14, joint="curve"); d.line(V, fill=(240, 244, 255, 255), width=4, joint="curve")
+        FX.gline(d, self.V(w), w.t, 5, closed=True)
         for k, (p, n) in enumerate(self.trail):
             rr = 14 * k / len(self.trail); d.ellipse((p[0] - rr, p[1] - rr, p[0] + rr, p[1] + rr), fill=CANDY[n % 6] + (int(90 * k / len(self.trail)),))
     def draw_over(self, im, d, w): self.burst.draw(d)
 
 
 for _c in (TriLines, RingEscape, MazeRace, PolyGrow): RULES[_c.key] = _c
+
+
+# ================= пак 3 (неон v2): спираль, сжимающиеся стенки, своя гравитация, пресс, катана =================
+import neonfx as FX
+from rules import Escape, Shrink, Paint, Race
+
+
+def seg_collide(w, A, B, bw, i):
+    """Шар i против набора отрезков: выталкивает и отражает от ближайшего. Возвращает индекс отрезка или -1."""
+    p = w.p[i]; AB = B - A; s = np.clip(((p - A) * AB).sum(1) / np.maximum((AB * AB).sum(1), 1e-9), 0, 1)
+    q = A + s[:, None] * AB; dv = p - q; dist = np.linalg.norm(dv, axis=1); j = int(np.argmin(dist))
+    if dist[j] >= w.r[i] + bw: return -1
+    nn = dv[j] / max(dist[j], 1e-6); w.p[i] = q[j] + nn * (w.r[i] + bw); vn = w.v[i] @ nn
+    if vn < 0: w.v[i] -= 2 * vn * nn; return j
+    return -1
+
+
+class Spiral(Rule):
+    """Своя версия «Spiral Breakthrough»: ядро тянет шар к центру, спираль из плиток крутится,
+    каждая задетая плитка лопается. Дошёл до ядра — оставшиеся плитки осыпаются волной."""
+    key = "spiral"; hud = "tiles left"; static_bowl = True; A0, A1, TURNS = 62, 372, 4.0
+    q = [["The core ", ("PULLS", 1)], ["the ball. Every"], ["tile it hits"], ["SHATTERS."]]
+    def make_world(self, rng): return HookWorld(rng, self, v0=0, normalize=False)
+    def setup(self, w):
+        th = [0.0]; b = (self.A1 - self.A0) / (2 * math.pi * self.TURNS)
+        while th[-1] < 2 * math.pi * self.TURNS: th.append(th[-1] + 24 / (self.A0 + b * th[-1]))
+        th = np.array(th); r = self.A0 + b * th; self.pol = (th, r); self.n = len(th) - 1
+        self.hp = np.ones(self.n, bool); self.phi = 0.0; self.burst = Burst(); self.core_t = None; self.casc = 0.0
+        a = 2.2; w.add(w.c + (R0 - 24) * np.array([math.cos(a), math.sin(a)]), [-420, -300], 11, 0)
+    def pts(self):
+        th, r = self.pol; P = np.c_[r * np.cos(th + self.phi), r * np.sin(th + self.phi)] + [CX, CY]; return P[:-1], P[1:]
+    def walls(self, w):
+        A, B = self.pts(); ids = np.where(self.hp)[0]
+        if len(ids) and self.core_t is None:
+            j = seg_collide(w, A[ids], B[ids], 4, 0)
+            if j >= 0:
+                k = ids[j]; self.hp[max(0, k - 1): k + 2] = False; w.ev("hit", 1)
+                self.burst.boom(w.rng, np.linspace(A[k], B[k], 4), 14, [k % 6], (60, 300), wave=False)
+        World._walls(w, self)
+        d = w.p[0] - w.c
+        if self.core_t is None and np.linalg.norm(d) < self.A0 - 22:
+            self.core_t = w.t; self.burst.boom(w.rng, w.c, 160, list(range(6)), (200, 900)); w.ev("boom", 1)
+    def substep(self, w, dt):
+        self.phi += 0.35 * dt
+        d = w.c - w.p[0]; n = d / max(np.linalg.norm(d), 1)
+        if self.core_t is None: w.v[0] += n * 2200 * dt
+        sp = np.linalg.norm(w.v[0]); w.v[0] *= np.clip(sp, 450, 1150) / max(sp, 1)
+    def on_wall(self, w, idx, pts, ns): w.ev("hit", 1)
+    def update(self, w, dt):
+        self.burst.update(dt)
+        if self.core_t is not None:                      # каскад: плитки лопаются от центра наружу
+            self.casc += dt * 60; A, B = self.pts()
+            for k in np.where(self.hp)[0][:4]:
+                self.hp[k] = False; self.burst.boom(w.rng, (A[k] + B[k]) / 2, 5, [k % 6], (60, 250), wave=False)
+                if k % 6 == 0: w.ev("pop", 1)
+    def value(self, w): return int(self.hp.sum())
+    def milestone(self, w): return self.hp.sum() < self.n * 0.85
+    def done(self, w): return self.core_t is not None
+    def draw_under(self, im, d, w):
+        A, B = self.pts(); t = w.t
+        for k in np.where(self.hp)[0]:
+            col = FX.gcol(k / self.n + t * FX.SPIN); d.line((tuple(A[k]), tuple(B[k])), fill=col + (60,), width=14)
+            d.line((tuple(A[k] + (B[k] - A[k]) * 0.08), tuple(B[k] - (B[k] - A[k]) * 0.08)), fill=col + (255,), width=6)
+        if self.core_t is None:
+            for rr, a in ((34, 40), (22, 255)): d.ellipse((CX - rr, CY - rr, CX + rr, CY + rr), fill=FX.gcol(t * FX.SPIN) + (a,))
+    def draw_over(self, im, d, w): self.burst.draw(d)
+
+
+class SpinWalls(Rule):
+    """Шар в крутящемся шестиугольнике: каждый отскок оставляет копию, стенки сжимаются, пока всё не забьётся."""
+    key = "spinwalls"; hud = "copies"; static_bowl = False; NS = 6
+    q = [["Every bounce, the"], ["spinning walls"], [("CLOSE IN", 1), "."]]
+    def make_world(self, rng): return HookWorld(rng, self, v0=950)
+    def setup(self, w): self.R = R0 + 20; self.phi = 0.0; self.k = 0; w.add(w.c + [30, 40], w.rand_dir(1) * w.v0, 15, 0)
+    def V(self): return poly_verts(np.array([CX, CY], float), self.R, self.NS, self.phi)
+    def walls(self, w):
+        for i, pt, nn in poly_collide(w, self.V(), np.arange(len(w.p))):
+            if w.static[i]: w.v[i] = 0; continue
+            if self.R > 170:
+                self.R *= 0.988; self.k += 1; w.ev("hit", 1)
+                w.add(w.p[i].copy(), [0, 0], 15, self.k % 6, static=True)
+    def substep(self, w, dt): self.phi += 0.6 * dt; self.R = max(170, self.R - 7 * dt)
+    def on_pairs(self, w, i, j):                      # отскок от копии тоже считается
+        if (w.static[i] ^ w.static[j]).any() and w.t - getattr(self, "lc", -1) > 0.12 and self.R > 170:
+            self.lc = w.t; k = 0 if not w.static[0] else int(np.where(~w.static)[0][0])
+            self.R *= 0.992; self.k += 1; w.ev("hit", 1); w.add(w.p[k].copy(), [0, 0], 15, self.k % 6, static=True); return None
+        return np.ones(len(i), bool)
+    def value(self, w): return self.k
+    def milestone(self, w): return self.R < R0 * 0.7
+    def done(self, w): return self.R <= 170
+    def draw_under(self, im, d, w): FX.gline(d, self.V(), w.t, 6, closed=True)
+
+
+class OwnGravity(Rule):
+    """У каждого шара своя гравитация: направление зависит от «номера» шара и медленно вращается — кольцо закручивается в волны."""
+    key = "owngravity"; hud = "balls"; cap = 420; G = 1300
+    q = [["Every ball has"], ["its ", ("OWN", 1), " gravity."]]
+    def make_world(self, rng): return HookWorld(rng, self, v0=0, normalize=False, e_ball=0.55, e_wall=0.6)
+    def setup(self, w): self.ph = np.zeros(0); self.acc = 0.0
+    def update(self, w, dt):
+        self.acc += dt
+        while self.acc > 0.03 and w.n < self.cap:
+            self.acc -= 0.03; k = w.n; a = k * 2.39996
+            w.add(w.c + 30 * np.array([math.cos(a), math.sin(a)]), 200 * np.array([math.cos(a), math.sin(a)]), 9, k % 6)
+            self.ph = np.r_[self.ph, (k % 6) * math.pi / 3]; w.ev("pop", 1)
+    def substep(self, w, dt):
+        if not len(w.p): return
+        a = self.ph[: len(w.p)] + 0.7 * w.t; w.v += self.G * np.c_[np.cos(a), np.sin(a)] * dt; w.v *= 0.999
+    def milestone(self, w): return w.n >= 200
+    def done(self, w): return w.n >= self.cap and w.t > 15
+
+
+class Press(Rule):
+    """Гидравлический пресс бьёт по верху кучи: каждый прижатый шар становится тремя."""
+    key = "press"; cap = 1100; R = 8.5
+    q = [["Every ball the"], [("PRESS", 1), " crushes"], ["becomes 3."]]
+    def make_world(self, rng): return HookWorld(rng, self, v0=0, normalize=False, gravity=lambda t: (0, 1100), e_ball=0.4, e_wall=0.5)
+    def setup(self, w):
+        w.add([CX + 40, CY], [180, 0], self.R, 0); self.y = CY - R0 + 40; self.vy = 0.0; self.ph = 0.0; self.low = CY + 200
+        self.cd = np.zeros(1); self.popped = False
+    def plate(self): return self.y, self.y + 26
+    def substep(self, w, dt):
+        self.cd = np.r_[self.cd, np.zeros(len(w.p) - len(self.cd))] - dt
+        if self.popped: return
+        self.ph = (self.ph + dt) % 1.1; top = CY - R0 + 40
+        if self.ph < 0.35: ny = top
+        elif self.ph < 0.5: ny = top + (self.low - top) * ((self.ph - 0.35) / 0.15) ** 2
+        elif self.ph < 0.62: ny = self.low
+        else: ny = self.low + (top - self.low) * (self.ph - 0.62) / 0.48
+        self.vy = (ny - self.y) / dt; self.y = ny
+        y0, y1 = self.plate(); half = math.sqrt(max(0, R0 ** 2 - (y1 - CY) ** 2)) - 6
+        m = (w.p[:, 1] - w.r < y1) & (w.p[:, 1] + w.r > y0) & (np.abs(w.p[:, 0] - CX) < half)
+        idx = np.where(m)[0]
+        if len(idx):
+            w.p[idx, 1] = y1 + w.r[idx]; w.v[idx, 1] = np.maximum(w.v[idx, 1], self.vy + 40)
+            if self.vy > 300:
+                new = idx[self.cd[idx] <= 0][: max(0, (self.cap - w.n) // 2)]
+                if len(new):
+                    self.cd[new] = 0.3
+                    for sx in (-1, 1):
+                        w.add(w.p[new] + [sx * 6, 2], np.c_[sx * w.rng.uniform(150, 380, len(new)), w.rng.uniform(0, 120, len(new))], self.R, (w.col[new] + (1 if sx > 0 else 2)) % 6)
+                    self.cd = np.r_[self.cd, np.full(2 * len(new), 0.3)]; w.ev("pop", len(new))
+        if self.ph < 0.35:                                # куда бить: в верхнюю восьмую часть кучи
+            ys = np.sort(w.p[:, 1] - w.r); self.low = float(np.clip(ys[min(len(ys) - 1, 2 + len(ys) // 8)] - 10, CY - R0 * 0.35, CY + R0 - 40))
+    def on_wall(self, w, idx, pts, ns): pass
+    def milestone(self, w): return w.n >= 300
+    def done(self, w): return w.n >= self.cap - 3
+    def draw_under(self, im, d, w):
+        if self.popped: return
+        y0, y1 = self.plate(); half = math.sqrt(max(0, R0 ** 2 - (y1 - CY) ** 2)) - 6
+        d.rectangle((CX - 16, CY - R0 - 140, CX + 16, y0), fill=(34, 34, 44, 255))
+        d.rounded_rectangle((CX - half, y0, CX + half, y1), 8, fill=(30, 30, 40, 255))
+        FX.gline(d, [(CX - half, y0), (CX + half, y0), (CX + half, y1), (CX - half, y1)], w.t, 4, closed=True, glow=False)
+        FX.gline(d, [(CX - 16, CY - R0 - 140), (CX - 16, y0)], w.t, 3, glow=False); FX.gline(d, [(CX + 16, CY - R0 - 140), (CX + 16, y0)], w.t, 3, glow=False)
+
+
+class Katana(Rule):
+    """Летающая крутящаяся катана: каждый шар, через который проходит клинок, делится на 2."""
+    key = "katana"; cap = 1300; L = 300; R = 8
+    q = [["Every cut"], ["makes ", ("2", 1), "."], ["Will they"], ["fill the circle?"]]
+    def make_world(self, rng): return HookWorld(rng, self, v0=300)
+    def setup(self, w):
+        self.kc = w.c + [-60, 50]; self.kv = np.array([260.0, -190.0]); self.th = 0.4; self.cd = np.zeros(1)
+        w.add(w.c + [120, -100], w.rand_dir(1) * w.v0, self.R, 0)
+    def seg(self):
+        u = np.array([math.cos(self.th), math.sin(self.th)]); return self.kc - u * self.L / 2, self.kc + u * self.L / 2, u
+    def substep(self, w, dt):
+        self.th += 4.2 * dt; self.kc = self.kc + self.kv * dt; d = self.kc - w.c; dist = np.linalg.norm(d); lim = R0 - self.L / 2 - 8
+        if dist > lim:
+            n = d / dist; self.kc = w.c + n * lim; vn = self.kv @ n
+            if vn > 0: self.kv -= 2 * vn * n
+        self.cd = np.r_[self.cd, np.zeros(len(w.p) - len(self.cd))] - dt
+        a, b, u = self.seg(); ab = b - a; s = np.clip((w.p - a) @ ab / (ab @ ab), 0, 1)
+        hit = np.linalg.norm(w.p - (a + s[:, None] * ab), axis=1) < w.r + 5
+        new = np.where(hit & (self.cd <= 0))[0][: max(0, self.cap - w.n)]
+        if len(new):
+            self.cd[new] = 0.5; nrm = np.array([-u[1], u[0]])
+            w.v[new] = nrm * w.v0; w.add(w.p[new] - nrm * 2 * self.R, -nrm * w.v0, self.R, (w.col[new] + 1) % 6)
+            self.cd = np.r_[self.cd, np.full(len(new), 0.5)]; w.ev("slice", len(new))
+    def milestone(self, w): return w.n >= 300
+    def done(self, w): return w.n >= self.cap
+    def draw_over(self, im, d, w):
+        a, b, u = self.seg(); nrm = np.array([-u[1], u[0]]); t = w.t
+        g = a + u * self.L * 0.68                                     # гарда
+        bl = [tuple(a + u * self.L * f + nrm * 10 * math.sin(math.pi * f / 0.68) * 0.6) for f in np.linspace(0, 0.68, 12)]
+        d.line(bl, fill=(150, 160, 180, 255), width=11, joint="curve"); d.line(bl, fill=(235, 240, 250, 255), width=5, joint="curve")
+        FX.gline(d, bl, t, 2, glow=True, alpha=200)
+        h0, h1 = g + u * 10, b
+        d.line((tuple(h0), tuple(h1)), fill=(28, 28, 36, 255), width=14)
+        for f in np.linspace(0.1, 0.9, 6):
+            p = h0 + (h1 - h0) * f; col = FX.acol(p[0], p[1], t)
+            d.line((tuple(p - u * 6 - nrm * 6), tuple(p + u * 6 + nrm * 6)), fill=col + (255,), width=3)
+        d.ellipse((g[0] - 15, g[1] - 15, g[0] + 15, g[1] + 15), fill=(28, 28, 36, 255), outline=FX.acol(g[0], g[1], t) + (255,), width=4)
+
+
+# --- неоновая перерисовка контейнеров у старых правил ---
+def _escape_draw(self, im, d, w):
+    if getattr(self, "popped", False): return
+    g0, half = w.gap(w.t); FX.garc(d, R0 + 3, math.degrees(g0 + half), math.degrees(g0 - half) + 360, w.t, 6)
+def _shrink_draw(self, im, d, w):
+    FX.garc(d, R0, 0, 360, w.t, 2, glow=False); FX.garc(d, w.R + 3, 0, 360, w.t, 6)
+def _paint_draw(self, im, d, w):
+    step = 360 / self.NS
+    for k, c in enumerate(self.seg):
+        if c >= 0: d.arc((CX - R0 - 8, CY - R0 - 8, CX + R0 + 8, CY + R0 + 8), k * step, (k + 1) * step + 0.4, fill=CANDY[c] + (255,), width=12)
+    FX.garc(d, R0 - 6, 0, 360, w.t, 3, glow=False)
+Escape.draw_under, Shrink.draw_under, Paint.draw_under = _escape_draw, _shrink_draw, _paint_draw
+for _c in (Spiral, SpinWalls, OwnGravity, Press, Katana): RULES[_c.key] = _c

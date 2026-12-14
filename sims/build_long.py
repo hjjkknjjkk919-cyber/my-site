@@ -13,7 +13,7 @@ HERE = Path(__file__).resolve().parent; sys.path.insert(0, str(HERE))
 import catalog
 from engine import W, H, FPS, SUB, CX, CY, R0
 from rules import RULES, COLORS, CANDY
-import refrules, neon, memes
+import refrules, neon, memes, neonfx as FX
 from cozy import mochi, heart, font, candy_sprite, glass, pluck, glide, CREAM, PINK, PLUM, EMOJI
 
 SR = 48000
@@ -235,8 +235,115 @@ def ffmpeg_video(path):
 
 
 # ---------------- одна симуляция ----------------
+BURST = {"multiply", "saber", "blades3", "gravityspin", "race", "press", "katana", "owngravity", "escape"}
+
+
+def find_done(entry, limit=45.0):
+    rule = RULES[entry["rule"]](); w = rule.make_world(np.random.default_rng(entry["seed"])); rule.setup(w)
+    for fi in range(int(limit * FPS)):
+        for _ in range(SUB): w.step(rule, 1 / FPS / SUB)
+        rule.update(w, 1 / FPS)
+        if rule.done(w): return fi / FPS
+    return None
+
+
+def render_neon(job):
+    """Неон v2: своя градиентная обводка, ускорение физики под 20-секундный формат, «лопание» полного круга."""
+    num, entry, lines, sec, outdir, preview, style, mascot_on = job
+    apply_style(style); FX.set_pal(entry.get("pal", num - 1))
+    burst = entry["rule"] in BURST; target = sec * (0.78 if burst else 0.72)
+    dn = find_done(entry); warp = entry.get("warp") or (max(1.0, dn / target) if dn else 1.0)
+    rule = RULES[entry["rule"]](); rng = np.random.default_rng(entry["seed"]); w = rule.make_world(rng); rule.setup(w)
+    bg, hud_y = neon.make_bg(num, neon.Q.get(entry["rule"], rule.q)); mev = neon.meme_events(num)
+    trail = FX.Trail(); mile = done = pop = None; ringpop = None; fx_ev = []; acc = 0.0
+    frames_out = []; ff = None if preview else ffmpeg_video(outdir / f"sim{num:02d}.mp4")
+    pv_t = {int(x * FPS) for x in (0.4, sec * 0.35, sec * 0.7, sec - 0.6)}
+    t_of = {}
+    for fi in range(int(sec * FPS)):
+        t = fi / FPS; acc += warp * SUB
+        while acc >= 1: w.step(rule, 1 / FPS / SUB); acc -= 1
+        rule.update(w, warp / FPS)
+        if mile is None and rule.milestone(w): mile = t
+        if done is None and rule.done(w): done = t; fx_ev.append((t, "chime", 0))
+        if burst and done is not None and pop is None and t >= done + 0.6:
+            pop = t; ringpop = FX.RingPop(rng, t); rule.popped = True; fx_ev.append((t, "boom", 0))
+            rule.walls = lambda w_: None; w.R = 1e7; w.gap = None; w.normalize = False; w.attract = 0
+            w.gravity = lambda tt: (0, 1700)
+            dv = w.p - w.c; n = dv / np.maximum(np.linalg.norm(dv, axis=1), 1)[:, None]
+            w.v = w.v * 0.3 + n * rng.uniform(250, 750, (len(w.p), 1)); w.static[:] = False
+        if preview and fi not in pv_t: continue
+        im = bg.copy(); d = ImageDraw.Draw(im, "RGBA")
+        rule.draw_under(im, d, w); trail.draw(im, d, w, t); rule.draw_balls(im, d, w, neon.sprite)
+        if rule.static_bowl and pop is None:
+            sw = 0 if done is None or not burst else min(1, (t - done) / 0.5)
+            R = R0 * (1 + 0.05 * sw + 0.012 * sw * math.sin((t - (done or 0)) * 42))
+            FX.ring_frame(im, t, int(R))
+        if ringpop: ringpop.draw(d, t)
+        rule.draw_over(im, d, w); neon.draw_hud(d, rule.value(w), rule.hud, hud_y); memes.draw(im, t, mev)
+        if mascot_on: FX.mascot(d, t, mile, done)
+        fade = min(1.0, (sec - t) / 0.35, 1.0 if num == 1 else t / 0.25 + 0.0001)
+        if fade < 1: im = Image.blend(Image.new("RGB", (W, H), (4, 4, 6)), im, max(0, fade))
+        if preview: frames_out.append(im.resize((300, 169), Image.LANCZOS))
+        else: ff.stdin.write(im.tobytes())
+    if preview: return num, frames_out, done, rule.value(w)
+    ff.stdin.close(); ff.wait()
+    ev = [(te / warp, k, v) for te, k, v in w.events] + fx_ev
+    write_wav(outdir / f"sim{num:02d}.wav", build_audio_neon(sec, entry["sound"], entry["key"], ev, mev))
+    return num, None, done, rule.value(w)
+
+
+@lru_cache(None)
+def bpop(m, var=0):
+    """Мягкий «пупырчатый» щелчок: короткий пузырёк с подъёмом тона + еле слышный клик."""
+    f = hz(m); t = np.arange(int(0.11 * SR)) / SR
+    ff_ = f * (1 + 0.55 * (1 - np.exp(-t * 70)))
+    env = np.exp(-t * 48) * (1 - np.exp(-t * 2500))
+    tone = np.sin(2 * math.pi * np.cumsum(ff_) / SR) * env
+    nz = np.random.default_rng(m * 7 + var).normal(0, 1, len(t)); nz = np.diff(nz, prepend=0) * np.exp(-t * 900) * 0.18
+    return tone + nz
+
+
+@lru_cache(None)
+def whomp():
+    """Мягкий «пумф» лопнувшего круга."""
+    t = np.arange(int(1.0 * SR)) / SR
+    tone = np.sin(2 * math.pi * np.cumsum(140 * np.exp(-t * 9) + 46) / SR) * np.exp(-t * 6)
+    nz = np.convolve(np.random.default_rng(5).normal(0, 1, len(t)), np.ones(40) / 40, mode="same") * np.exp(-t * 10) * 2
+    return (tone + nz) * (1 - np.exp(-t * 800))
+
+
+def build_audio_neon(sec, kit, key, events, meme_ev):
+    """Без каши: не больше одного звука на 60 мс (мелодия — 85 мс), ноты по пентатонике, всё мягкое."""
+    n = int(sec * SR); buf = np.zeros(n + SR * 2); rng = np.random.default_rng(key + 3)
+    def add(sig, t0, g):
+        s0 = int(t0 * SR)
+        if s0 >= len(buf): return
+        e = min(len(buf), s0 + len(sig)); buf[s0:e] += sig[: e - s0] * g
+    melody = kit.startswith("melody"); gap = 0.085 if melody else 0.06; last = -1.0; walk = 6; mel = 0
+    base = 72 + key
+    for t, kind, val in sorted(events, key=lambda e: e[0]):
+        if kind in ("boom", "chime"):
+            if kind == "boom": add(whomp(), t, 0.5)
+            else:
+                for i, m in enumerate((84, 88, 91, 96)): add(bpop(m + key - 12), t + i * 0.07, 0.22)
+            continue
+        if t - last < gap: continue
+        last = t
+        if melody:
+            tune = TUNES[kit.split("-")[1]]; m = tune[mel % len(tune)] + key; mel += 1; add(voice("piano", m), t, 0.2)
+        else:
+            walk = int(np.clip(walk + rng.choice([-2, -1, 1, 2]), 0, 12)); m = base + 12 * (walk // 5) + PENTA[walk % 5]
+            add(bpop(m, int(rng.integers(0, 3))), t, 0.2 * rng.uniform(0.8, 1.0))
+    ir_t = np.arange(int(0.8 * SR)) / SR
+    ir = np.random.default_rng(2).normal(0, 1, len(ir_t)) * np.exp(-ir_t / 0.18); ir /= np.abs(ir).sum() ** 0.5 * 8
+    buf = buf * 0.85 + fftconvolve(buf, ir)[: len(buf)] * 0.3
+    buf = memes.mix_audio(buf, SR, meme_ev, gain=0.6)
+    return buf[:n] * np.clip((sec - np.arange(n) / SR) / 0.35, 0, 1)
+
+
 def render_sim(job):
     num, entry, lines, sec, outdir, preview, style, mascot_on = job
+    if style == "neon": return render_neon(job)
     apply_style(style); nz = style == "neon"
     rule = RULES[entry["rule"]](); rng = np.random.default_rng(entry["seed"])
     w = rule.make_world(rng); rule.setup(w)
@@ -355,6 +462,22 @@ def thumbnail(outdir, total):
     th.save(outdir / "thumbnail.jpg", quality=92)
 
 
+def thumb_from_video(outdir, done_t, total, label=("BALL", "BALLS")):
+    """Обложка = кадры самого ролика: начало первой симуляции и момент «полного» круга перед взрывом."""
+    import io
+    def grab(ts):
+        b = subprocess.run(["ffmpeg", "-v", "error", "-ss", f"{ts:.2f}", "-i", str(outdir / "sim01.mp4"), "-frames:v", "1", "-f", "image2pipe", "-vcodec", "png", "-"], capture_output=True).stdout
+        return Image.open(io.BytesIO(b)).convert("RGB")
+    box = (CX - R0 - 60, CY - R0 - 60, CX + R0 + 60, CY + R0 + 60); S = 2; TW, TH = 1280 * S, 720 * S; size = 600 * S
+    A = grab(0.5).crop(box).resize((size, size), Image.LANCZOS); B = grab(max(0.5, (done_t or 15) + 0.4)).crop(box).resize((size, size), Image.LANCZOS)
+    th = Image.new("RGB", (TW, TH), (4, 4, 6)); th.paste(A, ((TW // 2 - size) // 2, 118 * S)); th.paste(B, (TW // 2 + (TW // 2 - size) // 2, 118 * S))
+    d = ImageDraw.Draw(th); f = ImageFont.truetype(neon.F_BLACK, 74 * S)
+    for txt, x, col in ((f"1 {label[0]}", TW / 4, (255, 255, 255)), (f"{total:,} {label[1]}", 3 * TW / 4, (255, 210, 30))):
+        tw = d.textlength(txt, font=f); d.text((x - tw / 2, 12 * S), txt, font=f, fill=col, stroke_width=5 * S, stroke_fill=(0, 0, 0))
+    d.rectangle((TW / 2 - 5 * S, 0, TW / 2 + 5 * S, TH), fill=(255, 255, 255))
+    th.resize((1280, 720), Image.LANCZOS).save(outdir / "thumbnail.jpg", quality=92)
+
+
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("episode"); ap.add_argument("--only"); ap.add_argument("--preview", action="store_true")
     ap.add_argument("--jobs", type=int, default=3)
@@ -388,7 +511,7 @@ def main():
                     "-movflags", "+faststart", str(final)], check=True)
     import thumb; first = cat[ep["sims"][0]["id"]]
     if style == "neon":
-        thumb.SPRITE = neon.sprite; thumb.make(first, sec, outdir / "thumbnail.jpg", label="BALL", plural="BALLS")
+        thumb_from_video(outdir, res[0][2], res[0][3], label=ep.get("thumb_label", ("BALL", "BALLS")))
     else:
         thumb.make(first, sec, outdir / "thumbnail.jpg"); thumb.make(first, sec, outdir / "thumbnail_mochi.jpg", with_mochi=True)
     def qtxt(r):

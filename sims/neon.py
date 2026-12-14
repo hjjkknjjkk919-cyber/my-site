@@ -30,6 +30,11 @@ Q = {
     "ringescape":  [["Will the ball"], [("ESCAPE", 1), " all"], ["16 rings?"]],
     "mazerace":    [["Every hit ", ("BREAKS", 1)], ["the wall."], ["Which color"], ["escapes first?"]],
     "polygrow":    [["Every bounce"], ["adds a ", ("SIDE", 1), "."], ["Will it become"], ["a circle?"]],
+    "katana":      [["Every cut"], ["makes ", ("2", 1), "."], ["Will they"], ["fill the circle?"]],
+    "spiral":      [["The core ", ("PULLS", 1)], ["the ball. Every"], ["tile it hits"], ["SHATTERS."]],
+    "spinwalls":   [["Every bounce, the"], ["spinning walls"], [("CLOSE IN", 1), "."]],
+    "owngravity":  [["Every ball has"], ["its ", ("OWN", 1), " gravity."]],
+    "press":       [["Every ball the"], [("PRESS", 1), " crushes"], ["becomes 3."]],
     "sword":       [["Every cut"], ["makes ", ("2", 1), "."], ["How many"], ["pieces?"]],
     "saber":       [["Every ball the"], [("LIGHTSABER", 1)], ["cuts splits in 2."]],
     "blades3":     [["Every ball the"], ["blades ", ("CRUSH", 1)], ["splits in 3."]],
@@ -37,7 +42,7 @@ Q = {
     "ellipse":     [["Every time they"], ["meet, balls ", ("DOUBLE", 1), "."], ["Will they ", ("ALL", 1)], ["hit the same"], ["point?"]],
 }
 LABEL = {"candies": "BALLS", "pieces": "PIECES", "layers": "RINGS", "inside": "INSIDE", "threads": "LINES", "% eaten": "CLEARED %",
-         "bounces": "BOUNCES", "cm long": "LENGTH", "% painted": "PAINTED %", "crystals": "CRYSTALS", "biggest level": "LEVEL", "slices": "PIECES", "radius px": "BALL RADIUS", "rings left": "RINGS LEFT", "walls broken": "WALLS BROKEN", "sides": "SIDES"}
+         "bounces": "BOUNCES", "cm long": "LENGTH", "% painted": "PAINTED %", "crystals": "CRYSTALS", "biggest level": "LEVEL", "slices": "PIECES", "radius px": "BALL RADIUS", "rings left": "RINGS LEFT", "walls broken": "WALLS BROKEN", "sides": "SIDES", "tiles left": "TILES LEFT", "copies": "COPIES"}
 
 
 @lru_cache(None)
@@ -91,27 +96,6 @@ INTRO = [(0.35, "🤔", "1 ball?", "huh", 1.6, "pop"), (2.1, "🗿", "", "vinebo
 PUNCH = [("💀", "bruh", "bruh"), ("😳", "", "animewow"), ("🗿", "", "vineboom"), ("❓", "how???", "metalpipe"), ("🤯", "", "airhorn"), ("😭", "", "aww")]
 
 
-def meme_events(num, done_t, rng):
-    ev = list(INTRO) if num == 1 else []
-    if done_t is not None:
-        e, cap, snd = PUNCH[(num + int(rng.integers(0, 6))) % len(PUNCH)]
-        ev.append((done_t + 0.1, e, cap, snd, 1.8, "zoom" if not cap else "pop"))
-    return ev
-
-
-def draw_mascot(im, t, mile_t, done_t):
-    """Маленький Моти в правом нижнем углу: моргает, пугается на рубеже, радуется на развязке. Без реплик."""
-    from cozy import mochi
-    st, k = "calm", t
-    if done_t is not None and t >= done_t: st, k = "love", t - done_t
-    elif mile_t is not None and mile_t <= t < mile_t + 1.4: st, k = "shock", t - mile_t
-    m = _mochi(st, st == "calm" and (t % 3.3) < 0.12)
-    sq = 1 + 0.12 * np.exp(-k * 7) * np.cos(k * 28)
-    mw, mh = int(m.width / sq), int(m.height * sq); mm = m.resize((mw, mh), Image.BILINEAR)
-    im.paste(mm, (1790 - mw // 2, 1040 - mh), mm)
-
-
-@lru_cache(None)
-def _mochi(st, blink):
-    from cozy import mochi
-    m = mochi(st, blink); return m.resize((150, int(150 * m.height / m.width)), Image.LANCZOS)
+def meme_events(num, done_t=None, rng=None):
+    """Только три мема в самом начале ролика."""
+    return list(INTRO) if num == 1 else []

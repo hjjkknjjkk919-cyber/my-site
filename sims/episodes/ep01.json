@@ -1,9 +1,10 @@
 {
  "id": "ep01",
  "style": "neon",
- "title": "1 Ball Became 2,400… These 15 Satisfying Simulations Will Make Your Brain Tingle",
- "sim_sec": 33,
- "endscreen_sec": 15,
+ "mascot": true,
+ "title": "1 Ball Became 2,400… Then the Circle EXPLODED (25 Satisfying Simulations)",
+ "sim_sec": 20,
+ "endscreen_sec": 12,
  "sims": [
   {
    "id": "ep01-01",
@@ -63,6 +64,46 @@
   },
   {
    "id": "ep01-15",
+   "lines": null
+  },
+  {
+   "id": "ep01-16",
+   "lines": null
+  },
+  {
+   "id": "ep01-17",
+   "lines": null
+  },
+  {
+   "id": "ep01-18",
+   "lines": null
+  },
+  {
+   "id": "ep01-19",
+   "lines": null
+  },
+  {
+   "id": "ep01-20",
+   "lines": null
+  },
+  {
+   "id": "ep01-21",
+   "lines": null
+  },
+  {
+   "id": "ep01-22",
+   "lines": null
+  },
+  {
+   "id": "ep01-23",
+   "lines": null
+  },
+  {
+   "id": "ep01-24",
+   "lines": null
+  },
+  {
+   "id": "ep01-25",
    "lines": null
   }
  ]

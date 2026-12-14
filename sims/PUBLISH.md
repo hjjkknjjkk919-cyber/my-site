@@ -11,44 +11,55 @@
   > New long compilation every week + daily Shorts. 🎧 Headphones recommended.
 - **Ключевые слова канала:** satisfying simulation, bouncing ball, physics simulation, satisfying balls, asmr simulation, ball escape, every bounce
 
-## Лонг №1 — `out/sims/ep01/ep01_long.mp4` (8:30)
-**Название:** `1 Ball Became 2,400… These 15 Satisfying Simulations Will Make Your Brain Tingle`
+## Лонг №1 — `out/sims/ep01/ep01_long.mp4` (8:32, 25 механик по 20 с)
+**Название:** `1 Ball Became 2,400… Then the Circle EXPLODED (25 Satisfying Simulations)`
 Запасные (A/B «Проверить обложку»):
-- `Every Bounce Has a RULE… 15 Satisfying Simulations (Which One Is Yours?)`
-- `I Gave Every Ball a Different Rule… 15 Oddly Satisfying Simulations`
+- `Every Bounce Has a RULE… 25 Satisfying Simulations (Which One Is Yours?)`
+- `I Filled the Circle Until It POPPED… 25 Oddly Satisfying Simulations`
 
-**Обложка:** `out/sims/ep01/thumbnail.jpg` (1 BALL | 2,400 BALLS)
+**Обложка:** `out/sims/ep01/thumbnail.jpg` — собрана из кадров самого ролика (0.5 с и момент «полного» круга), совпадает с первым кадром.
 
 **Описание:**
 ```
-15 satisfying physics simulations — every ball follows its own rule.
+25 satisfying physics simulations — every ball follows its own rule.
 Which one was your favorite? Comment the number 👇
 
 0:00 01 — Every bounce ADDS a ball. Will they fill the circle?
-0:33 02 — Every ball the LIGHTSABER cuts splits in 2
-1:06 03 — Balls DOUBLE every time they meet. Will they ALL hit the same point?
-1:39 04 — Every bounce SPLITS the ball in two
-2:12 05 — The ball GROWS every time it eats an orb
-2:45 06 — Every cut makes 2. How many pieces?
-3:18 07 — The circle has a GAP. Can they escape?
-3:51 08 — Every ball the blades CRUSH splits in 3
-4:24 09 — Every bounce adds a RING to the ball
-4:57 10 — Every bounce draws a LINE. What will it draw?
-5:30 11 — Can 1 ball CLEAR the circle?
-6:03 12 — Gravity ROTATES. Will it fill up?
-6:36 13 — Every bounce SHRINKS the circle
-7:09 14 — Every bounce, the snake GROWS
-7:42 15 — Same size balls MERGE. Can they become ONE?
-8:15 End
+0:20 02 — Every cut makes 2. Will they fill the circle?
+0:40 03 — Every bounce adds a SIDE. Will it become a circle?
+1:00 04 — The core PULLS the ball. Every tile it hits SHATTERS.
+1:20 05 — Every ball has its OWN gravity.
+1:40 06 — Every ball the LIGHTSABER cuts splits in 2.
+2:00 07 — Every time they meet, balls DOUBLE. Will they ALL hit the same point?
+2:20 08 — Every bounce, the spinning walls CLOSE IN.
+2:40 09 — The ball GROWS every time it eats an orb.
+3:00 10 — Every ball the PRESS crushes becomes 3.
+3:20 11 — Will the ball ESCAPE all 16 rings?
+3:40 12 — Every bounce ties a LINE. Can you name the song?
+4:00 13 — Every ball the blades CRUSH splits in 3.
+4:20 14 — Every bounce SPLITS the ball in two. How many pieces?
+4:40 15 — Every hit BREAKS the wall. Which color escapes first?
+5:00 16 — Every bounce adds a RING to the ball. Will it fill the circle?
+5:20 17 — The circle has a GAP. Every bounce adds a ball. Can they escape?
+5:40 18 — Every bounce draws a LINE. What will it draw?
+6:00 19 — Can 1 ball CLEAR the circle?
+6:20 20 — Gravity ROTATES. Every hard bounce adds a ball. Will it fill up?
+6:40 21 — Every bounce SHRINKS the circle. When will it get stuck?
+7:00 22 — Every bounce, the snake GROWS.
+7:20 23 — 4 colors. Each bounce CLONES itself. Which color wins?
+7:40 24 — Every bounce PAINTS the wall. How long to paint it all?
+8:00 25 — Same size balls MERGE. Can they become ONE?
+8:20 End
 
 All simulations are coded from scratch — original physics and sound.
 🎧 Headphones recommended.
 
 Sound effects: freesound.org (CC0); "dun dun dun" — freesound #146434 (CC BY 4.0).
+Music on bounces: "Für Elise" (L. van Beethoven, public domain).
 
 #satisfying #simulation #physics #asmr #bouncingball
 ```
-**Теги:** satisfying simulation, satisfying balls, bouncing ball, physics simulation, oddly satisfying, asmr, ball split, lightsaber simulation, brain tingle, relaxing
+**Теги:** satisfying simulation, satisfying balls, bouncing ball, physics simulation, oddly satisfying, asmr, circle explodes, katana simulation, lightsaber simulation, brain tingle
 
 ## Шортсы из тест-пака 2 (`out/sims/x-test2/sim01..04.mp4`, 16:9 → перед публикацией перегнать в 9:16)
 | # | Название | Описание (1-я строка) |
