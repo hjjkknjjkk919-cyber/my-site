@@ -251,7 +251,7 @@
    "rule": "spiral",
    "object": "neon-ball",
    "container": "gradient",
-   "sound": "soft-wood-minor-1",
+   "sound": "glass",
    "key": 5,
    "palette": "black",
    "seed": 239,

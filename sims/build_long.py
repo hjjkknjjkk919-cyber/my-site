@@ -14,7 +14,7 @@ HERE = Path(__file__).resolve().parent; sys.path.insert(0, str(HERE))
 import catalog
 from engine import W, H, FPS, SUB, CX, CY, R0
 from rules import RULES, COLORS, CANDY
-import refrules, refrules2, neon, memes, neonfx as FX
+import refrules, refrules2, refrules3, neon, memes, neonfx as FX
 from cozy import mochi, heart, font, candy_sprite, glass, pluck, glide, CREAM, PINK, PLUM, EMOJI
 
 SR = 48000
@@ -393,6 +393,8 @@ def build_audio_neon(sec, kit, key, events, meme_ev):
         s0 = int(t0 * SR)
         if s0 >= len(buf): return
         e = min(len(buf), s0 + len(sig)); buf[s0:e] += sig[: e - s0] * g
+    if kit == "crunch": return crunch_track(sec, events)
+    if kit == "glass": return glass_track(sec, events)
     melody = kit.startswith("melody"); gap = 0.085 if melody else 0.06; last = -1.0; walk = 6; mel = 0
     base = 64 + key
     for t, kind, val in sorted(events, key=lambda e: e[0]):
@@ -414,6 +416,73 @@ def build_audio_neon(sec, kit, key, events, meme_ev):
     ir = np.random.default_rng(2).normal(0, 1, len(ir_t)) * np.exp(-ir_t / 0.18); ir /= np.abs(ir).sum() ** 0.5 * 8
     buf = buf * 0.85 + fftconvolve(buf, ir)[: len(buf)] * 0.3
     buf = memes.mix_audio(buf, SR, meme_ev, gain=0.6)
+    return buf[:n] * np.clip((sec - np.arange(n) / SR) / 0.35, 0, 1)
+
+
+def crunch(seed):
+    """Щелчок-хруст плитки как в референсе: шумовой удар 25 мс с резонансами ~500 и ~1000 Гц."""
+    from scipy.signal import lfilter
+    r = np.random.default_rng(seed); n = int(0.03 * SR); t = np.arange(n) / SR
+    x = r.normal(0, 1, n) * np.exp(-t / 0.0045); out = x * 0.35
+    for f0, q, g in ((r.uniform(440, 560), 9, 1.0), (r.uniform(900, 1100), 12, 0.7), (r.uniform(2500, 4200), 4, 0.35)):
+        w0 = 2 * math.pi * f0 / SR; al = math.sin(w0) / (2 * q)
+        b = [al, 0, -al]; a = [1 + al, -2 * math.cos(w0), 1 - al]; out = out + g * lfilter(b, a, x) * 3
+    return out / (np.abs(out).max() + 1e-9)
+
+
+def crunch_track(sec, events):
+    n = int(sec * SR); buf = np.zeros(n + SR * 2); bank = [crunch(i) for i in range(24)]; last = -1.0
+    def add(sig, t0, g):
+        s0 = int(t0 * SR)
+        if s0 >= len(buf): return
+        e = min(len(buf), s0 + len(sig)); buf[s0:e] += sig[: e - s0] * g
+    rng = np.random.default_rng(5)
+    for t, kind, val in sorted(events, key=lambda e: e[0]):
+        if kind == "tile":
+            if t - last < 0.022: continue
+            last = t; add(bank[int(rng.integers(0, 24))], t, 0.32 * rng.uniform(0.8, 1.0))
+        elif kind == "refill": add(swish(), t, 0.25)
+        elif kind == "boom":
+            add(whomp(), t, 0.7); g = np.random.default_rng(9).normal(0, 1, int(0.9 * SR)) * np.exp(-np.arange(int(0.9 * SR)) / SR / 0.18)
+            for k in range(14): add(crunch(100 + k), t + k * 0.03, 0.3 * (1 - k / 14))
+            add(g * 0.15, t, 1.0)
+    return buf[:n] * np.clip((sec - np.arange(n) / SR) / 0.35, 0, 1)
+
+
+def glass_click(seed):
+    """Звон бьющегося стекла (как в x13): яркий шумовой треск 2–7 кГц, 10–40 мс."""
+    from scipy.signal import lfilter
+    r = np.random.default_rng(seed); n = int(0.06 * SR); t = np.arange(n) / SR
+    x = r.normal(0, 1, n) * np.exp(-t / r.uniform(0.006, 0.016)); out = np.zeros(n)
+    for _ in range(4):
+        f0 = r.uniform(2000, 7500); q = r.uniform(6, 20); w0 = 2 * math.pi * f0 / SR; al = math.sin(w0) / (2 * q)
+        out += lfilter([al, 0, -al], [1 + al, -2 * math.cos(w0), 1 - al], x) * r.uniform(0.5, 1)
+    out += np.diff(x, prepend=0) * 0.25
+    return out / (np.abs(out).max() + 1e-9)
+
+
+def ding(f=2349.3, dur=0.5):
+    t = np.arange(int(dur * SR)) / SR
+    return (np.sin(2 * math.pi * f * t) + 0.35 * np.sin(2 * math.pi * f * 2.76 * t) * np.exp(-t / 0.05)) * np.exp(-t / 0.16) * np.minimum(1, t / 0.002)
+
+
+def glass_track(sec, events):
+    n = int(sec * SR); buf = np.zeros(n + SR * 2); bank = [glass_click(i) for i in range(32)]; last = -1.0
+    def add(sig, t0, g):
+        s0 = int(t0 * SR)
+        if s0 >= len(buf): return
+        e = min(len(buf), s0 + len(sig)); buf[s0:e] += sig[: e - s0] * g
+    rng = np.random.default_rng(7)
+    for t, kind, val in sorted(events, key=lambda e: e[0]):
+        if kind == "glass":
+            if t - last < 0.016: continue
+            last = t; add(bank[int(rng.integers(0, 32))], t, 0.34 * rng.uniform(0.7, 1.0))
+        elif kind == "gate": add(ding(2349.3 * 2 ** (min(val, 13) / 24)), t, 0.22)
+        elif kind == "orb":
+            for i, m in enumerate((0, 4, 7, 12)): add(ding(1174.7 * 2 ** (m / 12), 0.35), t + i * 0.045, 0.16)
+        elif kind in ("clear", "win"):
+            add(whomp(), t, 0.5)
+            for i, m in enumerate((0, 4, 7, 12, 16)): add(ding(1174.7 * 2 ** (m / 12), 0.7), t + i * 0.07, 0.18)
     return buf[:n] * np.clip((sec - np.arange(n) / SR) / 0.35, 0, 1)
 
 

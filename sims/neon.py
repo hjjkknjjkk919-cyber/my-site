@@ -38,7 +38,7 @@ Q = {
     "growtouch":   [["Every circle ", ("GROWS", 1)], ["until it touches"], ["another."]],
     "clone":       [["Every bounce"], [("CLONES", 1), " the ball."], ["Will they fill"], ["the circle?"]],
     "katana":      [["Every cut"], ["makes ", ("2", 1), "."], ["Will they"], ["fill the circle?"]],
-    "spiral":      [["Every round the"], ["ball goes ", ("FURTHER", 1), "."], ["Will it reach"], ["the core?"]],
+    "spiral":      [["Can ", ("x13", 1), " fill"], ["the entire spiral?"]],
     "spinwalls":   [["Every bounce, the"], ["spinning walls"], [("CLOSE IN", 1), "."]],
     "owngravity":  [["Every ball has"], ["its ", ("OWN", 1), " gravity."]],
     "press":       [["Every ball the"], [("PRESS", 1), " crushes"], ["becomes 3."]],
