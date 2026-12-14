@@ -7,6 +7,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 from scipy.spatial import cKDTree
+import memes
 
 W, H, FPS = 1920, 1080, 60
 CX, CY, R = 1180, 575, 440          # кольцо правее центра, слева текст-вопрос
@@ -41,9 +42,9 @@ def make_bg():
     d.ellipse((CX - R - 3, CY - R - 3, CX + R + 3, CY + R + 3), outline=(225, 235, 255), width=5)
     # вопрос-ставка слева (как в роликах канала)
     f1, f2 = ImageFont.truetype(FONT_B, 34), ImageFont.truetype(FONT, 56)
-    d.text((110, 330), "01 —", font=f1, fill=(255, 60, 70))
+    d.text((110, 175), "01 —", font=f1, fill=(255, 60, 70))
     lines = [("Every bounce", None), ("adds a", "NEW BALL."), ("Will they fill", None), ("the circle?", None)]
-    y = 385
+    y = 230
     for a, b in lines:
         d.text((110, y), a, font=f2, fill=(245, 245, 250))
         if b:
@@ -99,7 +100,7 @@ def simulate(sec, rng):
     return frames, hits_per_frame
 
 
-def render_audio(hits_per_frame, counts, path):
+def render_audio(hits_per_frame, counts, path, events=()):
     n = int(len(hits_per_frame) / FPS * SR) + SR
     buf = np.zeros(n)
     t = np.arange(int(0.22 * SR)) / SR
@@ -117,6 +118,7 @@ def render_audio(hits_per_frame, counts, path):
             s = int(f / FPS * SR) + k * 90
             buf[s:s + len(t)] += tone * (0.5 / (1 + 0.35 * voices))
     buf = np.tanh(buf * 1.4) * 0.8
+    buf = np.clip(memes.mix_audio(buf, SR, events), -1, 1)
     with wave.open(str(path), "wb") as w:
         w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR)
         w.writeframes((buf * 32767).astype(np.int16).tobytes())
@@ -136,6 +138,8 @@ def main():
     bg = make_bg()
     fc, fn = ImageFont.truetype(FONT, 76), ImageFont.truetype(FONT, 76)
     palette = [hue_rgb(i) for i in range(N_MAX)]
+    events = memes.build_events(counts, FPS, N_MAX)
+    print('мемы:', [(round(e[0], 1), e[2] or e[3]) for e in events])
 
     def frame_img(fi):
         im = bg.copy(); d = ImageDraw.Draw(im)
@@ -146,16 +150,17 @@ def main():
         x0 = CX - (wl + wn) / 2
         d.text((x0, 18), lab, font=fc, fill=(250, 250, 250))
         d.text((x0 + wl, 18), num, font=fn, fill=(255, 205, 40))
+        memes.draw(im, fi / FPS, events)
         return im
 
     out = Path(a.out); out.parent.mkdir(parents=True, exist_ok=True)
     if a.preview:
-        idx = [0, int(len(frames) * .25), int(len(frames) * .5), int(len(frames) * .75), len(frames) - 1, len(frames) - 1]
+        idx = [int(FPS * t) for t in (0.6, 2.9, 4.4, 15.8, 22, 25)]
         sheet = Image.new("RGB", (1200, 3 * 338))
         for k, fi in enumerate(idx[:6]):
             sheet.paste(frame_img(fi).resize((600, 338)), ((k % 2) * 600, (k // 2) * 338))
         sheet.save(out.with_suffix(".jpg"), quality=75); print(out.with_suffix(".jpg")); return
-    wav = out.with_suffix(".wav"); render_audio(hits, counts, wav)
+    wav = out.with_suffix(".wav"); render_audio(hits, counts, wav, events)
     ff = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
                            "-i", str(wav), "-c:v", "libx264", "-preset", "medium", "-crf", "18", "-pix_fmt", "yuv420p",
                            "-c:a", "aac", "-b:a", "192k", "-shortest", str(out)], stdin=subprocess.PIPE)
