@@ -245,7 +245,7 @@ def plan(entry):
     dn = find_done(entry, 60.0)
     if dn is None: return 1.0, 20.0
     warp = min(3.5, max(0.8, dn / entry.get("_T", 15.3))) * entry.get("warp_mul", 1.0)
-    tail = 3.4 if entry["rule"] in BURST else 2.6
+    tail = getattr(RULES[entry["rule"]], "tail", 3.4 if entry["rule"] in BURST else 2.6)
     return warp, round((dn / warp + tail) * FPS) / FPS
 
 
@@ -298,13 +298,17 @@ def like_badge(d, t, at):
 def render_neon(job):
     """Неон v2: своя градиентная обводка, ускорение физики под 20-секундный формат, «лопание» полного круга."""
     num, entry, lines, sec, outdir, preview, style, mascot_on = job
-    apply_style(style); FX.set_pal(entry.get("pal", num - 1)); neon.ACCENT = FX.CUR[0]
-    burst = entry["rule"] in BURST; warp = entry["_warp"]; look = entry.get("look", LOOKS[(num - 1) % 3])
+    apply_style(style); FX.set_pal(entry.get("pal", num - 1)); neon.ACCENT = neon.RED
+    burst = entry["rule"] in BURST; warp = entry["_warp"]; look = entry.get("look", "white")
     rule = RULES[entry["rule"]](); rng = np.random.default_rng(entry["seed"]); w = rule.make_world(rng); rule.setup(w)
     bg, hud_y = neon.make_bg(num, neon.Q.get(entry["rule"], rule.q)); mev = neon.meme_events(num)
     if look == "disc" and rule.static_bowl:
         dd = ImageDraw.Draw(bg); dd.ellipse((CX - R0, CY - R0, CX + R0, CY + R0), fill=(20, 21, 27))
-    trail = FX.Trail(); mile = done = pop = None; ringpop = None; fx_ev = []; acc = 0.0
+    txt_mask = None
+    if getattr(rule, "overflow", False):            # текст поверх шаров, когда они заливают экран
+        a_ = np.asarray(bg).astype(int); m_ = (np.abs(a_ - a_[5, 5]).sum(2) > 40).astype(np.uint8) * 255; m_[:, 620:] = 0
+        txt_mask = Image.fromarray(m_, "L")
+    trail = FX.Trail(); mile = done = pop = full_t = None; ringpop = None; fx_ev = []; acc = 0.0
     frames_out = []; ff = None if preview else ffmpeg_video(outdir / f"sim{num:02d}.mp4")
     pv_t = {int(x * FPS) for x in (0.4, sec * 0.35, sec * 0.7, sec - 0.6)}
     t_of = {}
@@ -314,7 +318,10 @@ def render_neon(job):
         rule.update(w, warp / FPS)
         if mile is None and rule.milestone(w): mile = t
         if done is None and rule.done(w): done = t; fx_ev.append((t, "chime", 0))
-        if burst and done is not None and pop is None and t >= done + 0.6:
+        ovr = getattr(rule, "overflow", False)
+        if ovr and done is not None and not getattr(rule, "ovf", False): rule.start_overflow(w)
+        if ovr and rule.full(w) and full_t is None: full_t = t
+        if (ovr and full_t is not None and pop is None and t >= full_t + 1.0) or (not ovr and burst and done is not None and pop is None and t >= done + 0.6):
             pop = t; ringpop = FX.RingPop(rng, t); rule.popped = True; fx_ev.append((t, "boom", 0))
             rule.walls = lambda w_: None; w.R = 1e7; w.gap = None; w.normalize = False; w.attract = 0
             w.gravity = lambda tt: (0, 420); w.e_ball = 0.3
@@ -324,14 +331,16 @@ def render_neon(job):
         im = bg.copy(); d = ImageDraw.Draw(im, "RGBA")
         rule.draw_under(im, d, w); trail.draw(im, d, w, t); rule.draw_balls(im, d, w, neon.sprite)
         if rule.static_bowl and pop is None:
-            sw = 0 if done is None or not burst else min(1, (t - done) / 0.5)
+            sw = 0 if done is None or not burst or getattr(rule, "overflow", False) else min(1, (t - done) / 0.5)
             R = R0 * (1 + 0.05 * sw + 0.012 * sw * math.sin((t - (done or 0)) * 42))
             if look == "neon": FX.ring_frame(im, t, int(R))
             else:
                 col = (236, 238, 245) if look == "white" else FX.gcol(t * FX.SPIN)
                 for wd, a in ((22, 22), (12, 50), (5, 255)): d.ellipse((CX - R, CY - R, CX + R, CY + R), outline=col + (a,), width=wd)
         if ringpop: ringpop.draw(d, t)
-        rule.draw_over(im, d, w); neon.draw_hud(d, rule.value(w), rule.hud, hud_y); memes.draw(im, t, mev)
+        rule.draw_over(im, d, w)
+        if txt_mask is not None: im.paste(bg, (0, 0), txt_mask)
+        neon.draw_hud(d, rule.value(w), rule.hud, hud_y); memes.draw(im, t, mev)
         if mascot_on: FX.mascot(d, t, mile, done)
         like_badge(d, t, entry.get("like"))
         im = transition(im, t, sec, num)
@@ -386,6 +395,32 @@ def timbre(name, m, var=0):
     return sig / (np.abs(sig).max() + 1e-9)
 
 
+@lru_cache(None)
+def refnote(m, var=0):
+    """Нота как в референсе: чистый тон 500–1000 Гц с лёгким спадом высоты + мягкий низкий «тук» 60–140 Гц."""
+    f = hz(m); t = np.arange(int(0.5 * SR)) / SR; r = np.random.default_rng(m * 13 + var)
+    ff_ = f * (1 + 0.035 * np.exp(-t * 22)) * (1 + 0.004 * r.uniform(-1, 1))
+    ph = 2 * math.pi * np.cumsum(ff_) / SR
+    tone = (np.sin(ph) + 0.16 * np.sin(2 * ph) * np.exp(-t * 18)) * np.exp(-t * 8.5) * (1 - np.exp(-t * 700))
+    thump = np.sin(2 * math.pi * np.cumsum(150 * np.exp(-t * 32) + 62) / SR) * np.exp(-t * 26) * (1 - np.exp(-t * 900))
+    out = tone * 0.8 + thump * 0.55
+    return out / (np.abs(out).max() + 1e-9)
+
+
+def lowpass(x, fc=2600):
+    from scipy.signal import butter, sosfilt
+    return sosfilt(butter(2, fc, fs=SR, output="sos"), x)
+
+
+@lru_cache(None)
+def softpop(seed):
+    """«Лопнул пузырик»: короткий тон 280–520 Гц с подскоком высоты + мягкий щелчок, без верхов."""
+    r = np.random.default_rng(seed); n = int(0.09 * SR); t = np.arange(n) / SR; f = r.uniform(280, 520)
+    ph = 2 * math.pi * np.cumsum(f * (1 + 0.9 * (1 - np.exp(-t * 90)))) / SR
+    out = np.sin(ph) * np.exp(-t * 55) * (1 - np.exp(-t * 3000)) + r.normal(0, 1, n) * np.exp(-t * 700) * 0.25
+    return lowpass(out / (np.abs(out).max() + 1e-9), 2400)
+
+
 def build_audio_neon(sec, kit, key, events, meme_ev):
     """Без каши: не больше одного звука на 60 мс (мелодия — 85 мс), ноты по пентатонике, всё мягкое."""
     n = int(sec * SR); buf = np.zeros(n + SR * 2); rng = np.random.default_rng(abs(key) + 3)
@@ -402,21 +437,24 @@ def build_audio_neon(sec, kit, key, events, meme_ev):
         if kind in ("boom", "chime"):
             if kind == "boom": add(whomp(), t, 0.5)
             else:
-                for i, m in enumerate((84, 88, 91, 96)): add(bpop(m + key - 12), t + i * 0.07, 0.22)
+                for i, m in enumerate((72, 76, 79, 84)): add(refnote(m + key % 5), t + i * 0.08, 0.2)
             continue
         if t - last < gap: continue
         last = t
         if melody:
-            tune = TUNES[kit.split("-")[1]]; m = tune[mel % len(tune)] + key; mel += 1; add(voice("piano", m), t, 0.2)
+            tune = TUNES[kit.split("-")[1]]; m = tune[mel % len(tune)] + key; mel += 1; add(refnote(m), t, 0.2)
         else:                                   # kit = "soft-<тембр>-<лад>[-<октава>]": у каждой симуляции свой звук
             parts = kit.split("-"); tb = parts[1] if len(parts) > 1 else "bubble"; sc = SCALES[parts[2] if len(parts) > 2 else "major"]
             octv = int(parts[3]) if len(parts) > 3 else 0; nn = len(sc)
             walk = int(np.clip(walk + rng.choice([-2, -1, 1, 2]), 0, 2 * nn)); m = base + 12 * octv + 12 * (walk // nn) + sc[walk % nn]
-            add(timbre(tb, m, int(rng.integers(0, 3))), t, 0.17 * rng.uniform(0.85, 1.0))
+            m = m + 12
+            while m > 86: m -= 12
+            while m < 70: m += 12
+            add(refnote(m, int(rng.integers(0, 3))), t, 0.2 * rng.uniform(0.8, 1.0))
     ir_t = np.arange(int(0.8 * SR)) / SR
     ir = np.random.default_rng(2).normal(0, 1, len(ir_t)) * np.exp(-ir_t / 0.18); ir /= np.abs(ir).sum() ** 0.5 * 8
-    buf = buf * 0.85 + fftconvolve(buf, ir)[: len(buf)] * 0.3
-    buf = memes.mix_audio(buf, SR, meme_ev, gain=0.6)
+    buf = lowpass(buf * 0.85 + fftconvolve(buf, ir)[: len(buf)] * 0.3)
+    buf = memes.mix_audio(buf, SR, meme_ev, gain=0.45)
     return buf[:n] * np.clip((sec - np.arange(n) / SR) / 0.35, 0, 1)
 
 
@@ -468,7 +506,7 @@ def ding(f=2349.3, dur=0.5):
 
 
 def glass_track(sec, events):
-    n = int(sec * SR); buf = np.zeros(n + SR * 2); bank = [glass_click(i) for i in range(32)]; last = -1.0
+    n = int(sec * SR); buf = np.zeros(n + SR * 2); bank = [softpop(i) for i in range(32)]; last = -1.0
     def add(sig, t0, g):
         s0 = int(t0 * SR)
         if s0 >= len(buf): return
@@ -476,14 +514,15 @@ def glass_track(sec, events):
     rng = np.random.default_rng(7)
     for t, kind, val in sorted(events, key=lambda e: e[0]):
         if kind == "glass":
-            if t - last < 0.016: continue
-            last = t; add(bank[int(rng.integers(0, 32))], t, 0.34 * rng.uniform(0.7, 1.0))
-        elif kind == "gate": add(ding(2349.3 * 2 ** (min(val, 13) / 24)), t, 0.22)
+            if t - last < 0.03: continue
+            last = t; add(bank[int(rng.integers(0, 32))], t, 0.3 * rng.uniform(0.7, 1.0))
+        elif kind == "gate": add(refnote(72 + min(val, 13)), t, 0.22)
         elif kind == "orb":
-            for i, m in enumerate((0, 4, 7, 12)): add(ding(1174.7 * 2 ** (m / 12), 0.35), t + i * 0.045, 0.16)
+            for i, m in enumerate((0, 4, 7, 12)): add(refnote(76 + m), t + i * 0.05, 0.16)
         elif kind in ("clear", "win"):
             add(whomp(), t, 0.5)
-            for i, m in enumerate((0, 4, 7, 12, 16)): add(ding(1174.7 * 2 ** (m / 12), 0.7), t + i * 0.07, 0.18)
+            for i, m in enumerate((0, 4, 7, 12, 16)): add(refnote(72 + m), t + i * 0.08, 0.18)
+    buf = lowpass(buf, 2800)
     return buf[:n] * np.clip((sec - np.arange(n) / SR) / 0.35, 0, 1)
 
 
@@ -500,21 +539,33 @@ def zap(seed):
     return out / (np.abs(out).max() + 1e-9)
 
 
+def swing(dur, seed, big=1.0):
+    """Взмах светового меча как в рефе: гул 80–250 Гц с «вжух»-подъёмом и тихое шипение; длина растёт с кучей."""
+    r = np.random.default_rng(seed); n = int((dur + 0.4) * SR); t = np.arange(n) / SR
+    f0 = r.choice([88.0, 92.5, 98.0]) * (1 + 0.22 * np.exp(-t / 0.09)) * (1 + 0.01 * np.sin(2 * math.pi * 6 * t))
+    ph = 2 * math.pi * np.cumsum(f0) / SR
+    hum = np.sin(ph) + 0.6 * np.sin(2 * ph) + 0.25 * np.sin(3 * ph + 0.3)
+    env = np.minimum(1, t / 0.012) * np.where(t < dur, 1.0, np.exp(-(t - dur) / 0.12)) * np.exp(-t / (0.6 + dur))
+    hiss = lowpass(r.normal(0, 1, n), 1800) * 0.25
+    return lowpass((hum * 0.55 + hiss) * env * big, 900)
+
+
 def saber_track(sec, events, meme_ev):
-    n = int(sec * SR); buf = np.zeros(n + SR * 2); bank = [zap(i) for i in range(16)]; last = -1.0
+    n = int(sec * SR); buf = np.zeros(n + SR * 3)
     def add(sig, t0, g):
         s0 = int(t0 * SR)
         if s0 >= len(buf): return
         e = min(len(buf), s0 + len(sig)); buf[s0:e] += sig[: e - s0] * g
-    rng = np.random.default_rng(11)
+    passes = []
     for t, kind, val in sorted(events, key=lambda e: e[0]):
         if kind == "slice":
-            if t - last < 0.035: continue
-            last = t; add(bank[int(rng.integers(0, 16))], t, min(0.42, 0.22 + 0.02 * val) * rng.uniform(0.8, 1.0))
-        elif kind == "boom": add(whomp(), t, 0.5)
-        elif kind == "chime":
-            for i, m in enumerate((84, 88, 91, 96)): add(bpop(m - 12), t + i * 0.07, 0.2)
-    buf = memes.mix_audio(buf, SR, meme_ev, gain=0.6)
+            if passes and t - passes[-1][1] < 0.3: passes[-1][1] = t; passes[-1][2] += val
+            else: passes.append([t, t, val])
+        elif kind == "boom": add(whomp(), t, 0.4)
+    for i, (t0, t1, c) in enumerate(passes):
+        dur = max(0.12, t1 - t0) + 0.05 * math.log2(1 + c)
+        add(swing(dur, i, 1.0), t0, min(0.5, 0.2 + 0.025 * math.log2(1 + c)))
+    buf = memes.mix_audio(buf, SR, meme_ev, gain=0.45)
     return buf[:n] * np.clip((sec - np.arange(n) / SR) / 0.35, 0, 1)
 
 

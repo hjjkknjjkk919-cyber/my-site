@@ -5,11 +5,11 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 from engine import W, H, CX, CY, R0
 
-NEON = [(255, 92, 122), (70, 226, 166), (255, 210, 90), (90, 170, 255), (190, 125, 255), (255, 150, 90)]
+NEON = [(255, 70, 70), (60, 230, 120), (255, 215, 40), (50, 160, 255), (180, 90, 255), (255, 140, 40)]
 F_BOLD = "/usr/share/fonts/opentype/inter/InterDisplay-Bold.otf"
 F_BLACK = "/usr/share/fonts/opentype/inter/InterDisplay-Black.otf"
 RED, WHITE = (255, 59, 59), (245, 245, 245)
-GRAY = (196, 198, 206)
+GRAY = (245, 245, 245)
 ACCENT = (255, 140, 170)   # ключевое слово и цифры — в цвет обводки симуляции (ставит build_long)
 
 # вопросы в стиле канала-образца (без «конфет»)
@@ -54,17 +54,11 @@ LABEL = {"candies": "BALLS", "pieces": "PIECES", "layers": "RINGS", "inside": "I
 
 @lru_cache(None)
 def sprite(c, dd):
-    """Объёмный шар: заливка с освещением сверху-слева, блик, мягкое неоновое свечение."""
+    """Плоский шар как в референсе: сплошной яркий цвет, ровный край без бликов и свечения."""
     dd = max(3, dd); s = 4; N = dd * s; col = np.array(NEON[c % len(NEON)] if c < 6 else (230, 240, 255), float)
-    yy, xx = (np.mgrid[0:N, 0:N] + 0.5) / N * 2 - 1; Rs = 0.8
-    x, y = xx / Rs, yy / Rs; rr = x * x + y * y; z = np.sqrt(np.clip(1 - rr, 0, 1))
-    L = np.array([-0.45, -0.55, 0.7]); L /= np.linalg.norm(L); ndl = np.clip(x * L[0] + y * L[1] + z * L[2], 0, 1)
-    H = L + [0, 0, 1]; H /= np.linalg.norm(H); spec = np.clip(x * H[0] + y * H[1] + z * H[2], 0, 1) ** 36
-    rgb = col * (0.32 + 0.78 * ndl)[..., None] + 255 * 0.75 * spec[..., None] + col * 0.25 * (1 - z)[..., None] ** 3
-    inside = np.clip((1 - np.sqrt(rr)) * N * Rs / 2, 0, 1)
-    glow = np.clip(1 - (np.sqrt(xx * xx + yy * yy) - Rs) / (1 - Rs), 0, 1) ** 2 * 0.45 * (rr > 1)
-    a = np.maximum(inside, glow); rgb = np.where(inside[..., None] > 0, rgb, col)
-    im = Image.fromarray(np.dstack([np.clip(rgb, 0, 255), a * 255]).astype(np.uint8), "RGBA")
+    yy, xx = (np.mgrid[0:N, 0:N] + 0.5) / N * 2 - 1; rr = np.sqrt(xx * xx + yy * yy)
+    a = np.clip((1 - rr) * N / 2, 0, 1)
+    im = Image.fromarray(np.dstack([np.broadcast_to(col, (N, N, 3)), a * 255]).astype(np.uint8), "RGBA")
     return im.resize((dd, dd), Image.LANCZOS)
 
 

@@ -5,7 +5,7 @@ import numpy as np
 from scipy.spatial import cKDTree
 
 W, H, FPS, SUB = 1920, 1080, 60, 3
-CX, CY, R0 = 1000, 540, 430
+CX, CY, R0 = 960, 540, 430
 
 
 class World:

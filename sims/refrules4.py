@@ -18,18 +18,27 @@ GEN = [hsv(0.14 + 0.115 * k, 0.78 if k % 2 else 0.72, 0.97) for k in range(40)] 
 
 
 class Katana2(Katana):
-    key = "katana"; cap = 2048; R = 9
+    key = "katana"; cap = 1024; R = 11; overflow = True; tail = 11.0; final = 8364
     q = [["Every ball the"], [("KATANA", 1), " cuts"], ["splits in 2."]]
     def make_world(self, rng):
         return HookWorld(rng, self, v0=0, normalize=False, gravity=lambda t: (0, 1100), e_ball=0.15, e_wall=0.35)
     def setup(self, w):
-        self.th = -2.2; self.om = 3.3; self.ct = np.full(1, -9.0); self.cd = np.zeros(1)
+        self.th = -2.2; self.om = 2.7; self.ct = np.full(1, -9.0); self.cd = np.zeros(1)
         w.add(np.array([CX + 60, CY - 120.0]), np.array([140.0, 0.0]), self.R, 0)
     def seg(self):
         u = np.array([math.cos(self.th), math.sin(self.th)]); a = np.array([CX, CY], float) - u * self.L * 0.68
         return a, a + u * self.L, u
+    def start_overflow(self, w):
+        """Как в рефе: круг полон — шары продолжают делиться и выдавливаются за кольцо, заливая экран."""
+        self.ovf = True; self.cap = self.final; self.walls = lambda w_: None
+        w.R = 1e7; w.gap = None; w.gravity = lambda tt: (0, 0); w.e_ball = 0.0; w.v[:] = 0
     def substep(self, w, dt):
         if getattr(self, "popped", False): return
+        ovf = getattr(self, "ovf", False)
+        if ovf: w.v *= max(0.0, 1 - 6 * dt); self.om = min(8.0, self.om + 0.9 * dt)
+        if len(w.v):                                   # без «взрывов» от перекрытий: шары выдавливаются, а не разлетаются
+            sp = np.linalg.norm(w.v, axis=1); lim = 160.0 if ovf else 900.0
+            k = sp > lim; w.v[k] *= (lim / sp[k])[:, None]
         self.th += self.om * dt; n = len(w.p)
         if len(self.ct) < n: self.ct = np.r_[self.ct, np.full(n - len(self.ct), -9.0)]; self.cd = np.r_[self.cd, np.zeros(n - len(self.cd))]
         self.cd -= dt
@@ -42,18 +51,36 @@ class Katana2(Katana):
             w.p[idx] += nrm * w.r[idx][:, None] * 0.55
             w.add(w.p[idx] - nrm * w.r[idx][:, None] * 1.1, w.v[idx] - nrm * 60, self.R, g)
             w.col[idx] = g; w.v[idx] += nrm * 60
-            self.ct[idx] = t; self.cd[idx] = 0.7
-            self.ct = np.r_[self.ct, np.full(len(idx), t)]; self.cd = np.r_[self.cd, np.full(len(idx), 0.7)]
+            cdv = 0.3 if getattr(self, "ovf", False) else 0.7; self.ct[idx] = t; self.cd[idx] = cdv
+            self.ct = np.r_[self.ct, np.full(len(idx), t)]; self.cd = np.r_[self.cd, np.full(len(idx), cdv)]
             w.ev("slice", len(idx))
             self.cuts = (getattr(self, "cuts", []) + [(w.p[i].copy(), t) for i in idx[:4]])[-40:]
     def milestone(self, w): return w.n >= 256
     def done(self, w): return w.n >= self.cap
+    def full(self, w): return getattr(self, "ovf", False) and w.n >= self.final
     def draw_balls(self, im, d, w, sprite):
         t = w.t; k = np.exp(-(t - self.ct[: len(w.p)]) * 5.0) if len(self.ct) >= len(w.p) else np.zeros(len(w.p))
         for (x, y), r, c, hk in zip(w.p, w.r, w.col, k):
             col = GEN[int(c) % len(GEN)]
             if hk > 0.02: col = tuple(int(cc + (255 - cc) * hk * 0.9) for cc in col)
             d.ellipse((x - r, y - r, x + r, y + r), fill=col + (255,))
+
+
+    def draw_under(self, im, d, w):
+        pass
+    def draw_over(self, im, d, w):
+        """Красный световой меч от серой втулки до кольца + бледный след, как в референсе."""
+        if getattr(self, "popped", False): return
+        C = np.array([CX, CY], float); t = w.t
+        hist = getattr(self, "hist2", []); hist.append(self.th); self.hist2 = hist[-6:]
+        for k, th in enumerate(self.hist2[:-1]):
+            u = np.array([math.cos(th), math.sin(th)]); a = (k + 1) / len(self.hist2)
+            d.line((tuple(C - u * 40), tuple(C - u * (R0 - 8))), fill=(255, 60, 60, int(38 * a)), width=14)
+        u = np.array([math.cos(self.th), math.sin(self.th)]); p0, p1 = tuple(C - u * 40), tuple(C - u * (R0 - 8))
+        for wd, col in ((30, (255, 30, 30, 34)), (20, (255, 40, 40, 70)), (12, (255, 50, 50, 255)), (5, (255, 200, 200, 255)), (2, (255, 255, 255, 255))):
+            d.line((p0, p1), fill=col, width=wd)
+        d.ellipse((CX - 46, CY - 46, CX + 46, CY + 46), fill=(58, 58, 64, 235), outline=(110, 110, 118, 255), width=3)
+        d.ellipse((CX - 14, CY - 14, CX + 14, CY + 14), fill=(28, 28, 32, 255))
 
 
 RULES["katana"] = Katana2
