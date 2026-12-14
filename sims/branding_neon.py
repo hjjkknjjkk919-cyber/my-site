@@ -68,16 +68,25 @@ def avatar():
     im.convert("RGB").save(OUT / "avatar.png")
 
 
-def banner(video_title="1 Ball Cloned Itself 2,000 Times… Then the Circle EXPLODED"):
-    """Только текст, без кругов."""
+def banner(video_title="1 Ball Cloned Itself 2,000 Times… Then the Circle EXPLODED", n_mech=30):
+    """Текст по центру, по кругу с каждой стороны (кадры из ролика), под кругами жёлтым «30 MECHANICS»."""
+    import thumb2
     Wb, Hb = 2560, 1440; sx0, sy0, sx1, sy1 = 507, 508, 2053, 931
     im = Image.new("RGBA", (Wb, Hb), (6, 6, 10, 255)); d = ImageDraw.Draw(im, "RGBA")
+    od = HERE.parent / "out/sims/ep01"
+    L = thumb2.disc(thumb2.grab(od / "sim03.mp4", 0.25), 250); R = thumb2.disc(thumb2.grab(od / "sim02.mp4", 15.5), 250)
+    for img, cx in ((L, 720), (R, 1840)): im.alpha_composite(img, (cx - 125, 535))
+    d = ImageDraw.Draw(im, "RGBA"); fy = F(40)
+    for cx in (720, 1840):
+        txt = f"{n_mech} MECHANICS"; tw = d.textlength(txt, font=fy); d.text((cx - tw / 2, 800), txt, font=fy, fill=(255, 210, 60))
     def center(txt, font, y, fill):
         tw = d.textlength(txt, font=font); d.text(((Wb - tw) / 2, y), txt, font=font, fill=fill)
-    center("MOCHIVERSE SIMS", F(150), 545, (250, 250, 252))
-    center("every bounce has a rule", FB(56), 735, FX.PALS[0][0])
-    tw1 = d.textlength("NEW:  ", font=F(34)); tw2 = d.textlength(video_title, font=FB(34)); x = (Wb - tw1 - tw2) / 2
-    d.text((x, 845), "NEW:", font=F(34), fill=FX.PALS[0][0]); d.text((x + tw1, 845), video_title, font=FB(34), fill=(160, 160, 170))
+    center("MOCHIVERSE", F(118), 560, (250, 250, 252)); center("SIMS", F(70), 690, FX.PALS[0][0])
+    center("every bounce has a rule", FB(40), 785, (200, 200, 210))
+    f3, f4 = F(28), FB(28); tw1 = d.textlength("NEW:  ", font=f3)
+    t2 = video_title if d.textlength(video_title, font=f4) < 980 - tw1 else video_title.split("…")[0] + "…"
+    x = (Wb - tw1 - d.textlength(t2, font=f4)) / 2
+    d.text((x, 860), "NEW:", font=f3, fill=FX.PALS[0][0]); d.text((x + tw1, 860), t2, font=f4, fill=(160, 160, 170))
     im.convert("RGB").save(OUT / "banner.png")
     chk = im.copy(); ImageDraw.Draw(chk).rectangle((sx0, sy0, sx1, sy1), outline=(255, 0, 0), width=6)
     chk.convert("RGB").resize((1280, 720)).save(OUT / "banner_safezone.jpg", quality=75)

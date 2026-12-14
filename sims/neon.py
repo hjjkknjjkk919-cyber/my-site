@@ -32,6 +32,7 @@ Q = {
     "ringescape":  [["Will the ball"], [("ESCAPE", 1), " all"], ["16 rings?"]],
     "mazerace":    [["Every hit ", ("BREAKS", 1)], ["the wall."], ["Which color"], ["escapes first?"]],
     "polygrow":    [["Every bounce"], ["adds a ", ("SIDE", 1), "."], ["Will it become"], ["a circle?"]],
+    "growtouch":   [["Every circle ", ("GROWS", 1)], ["until it touches"], ["another."]],
     "clone":       [["Every bounce"], [("CLONES", 1), " the ball."], ["Will they fill"], ["the circle?"]],
     "katana":      [["Every cut"], ["makes ", ("2", 1), "."], ["Will they"], ["fill the circle?"]],
     "spiral":      [["The core ", ("PULLS", 1)], ["the ball. Every"], ["tile it hits"], ["SHATTERS."]],
@@ -45,7 +46,7 @@ Q = {
     "ellipse":     [["Every time they"], ["meet, balls ", ("DOUBLE", 1), "."], ["Will they ", ("ALL", 1)], ["hit the same"], ["point?"]],
 }
 LABEL = {"candies": "BALLS", "pieces": "PIECES", "layers": "RINGS", "inside": "INSIDE", "threads": "LINES", "% eaten": "CLEARED %",
-         "bounces": "BOUNCES", "cm long": "LENGTH", "% painted": "PAINTED %", "crystals": "CRYSTALS", "biggest level": "LEVEL", "slices": "PIECES", "radius px": "BALL RADIUS", "rings left": "RINGS LEFT", "walls broken": "WALLS BROKEN", "sides": "SIDES", "tiles left": "TILES LEFT", "copies": "COPIES"}
+         "bounces": "BOUNCES", "cm long": "LENGTH", "% painted": "PAINTED %", "crystals": "CRYSTALS", "biggest level": "LEVEL", "slices": "PIECES", "radius px": "BALL RADIUS", "rings left": "RINGS LEFT", "walls broken": "WALLS BROKEN", "sides": "SIDES", "tiles left": "TILES LEFT", "copies": "COPIES", "circles": "CIRCLES"}
 
 
 @lru_cache(None)

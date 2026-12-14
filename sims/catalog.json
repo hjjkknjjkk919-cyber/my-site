@@ -509,6 +509,67 @@
    "seed": 512,
    "pal": 0,
    "episode": "ep01"
+  },
+  {
+   "id": "ep01-26",
+   "rule": "paint",
+   "object": "neon-ball",
+   "container": "gradient",
+   "sound": "bubble",
+   "key": 0,
+   "palette": "black",
+   "seed": 900,
+   "pal": 5,
+   "episode": "ep01"
+  },
+  {
+   "id": "ep01-27",
+   "rule": "crystal",
+   "object": "neon-ball",
+   "container": "gradient",
+   "sound": "bubble",
+   "key": 2,
+   "palette": "black",
+   "seed": 917,
+   "pal": 6,
+   "episode": "ep01"
+  },
+  {
+   "id": "ep01-28",
+   "rule": "orbit",
+   "object": "neon-ball",
+   "container": "gradient",
+   "sound": "bubble",
+   "key": 4,
+   "palette": "black",
+   "seed": 934,
+   "pal": 7,
+   "episode": "ep01"
+  },
+  {
+   "id": "ep01-29",
+   "rule": "sword",
+   "object": "neon-ball",
+   "container": "gradient",
+   "sound": "bubble",
+   "key": 5,
+   "palette": "black",
+   "seed": 951,
+   "pal": 0,
+   "episode": "ep01",
+   "warp_mul": 1.35
+  },
+  {
+   "id": "ep01-30",
+   "rule": "growtouch",
+   "object": "neon-ball",
+   "container": "gradient",
+   "sound": "bubble",
+   "key": 7,
+   "palette": "black",
+   "seed": 968,
+   "pal": 1,
+   "episode": "ep01"
   }
  ]
 }

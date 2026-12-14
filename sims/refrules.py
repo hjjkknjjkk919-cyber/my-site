@@ -663,3 +663,41 @@ def _paint_draw(self, im, d, w):
     FX.garc(d, R0 - 6, 0, 360, w.t, 3, glow=False)
 Escape.draw_under, Shrink.draw_under, Paint.draw_under = _escape_draw, _shrink_draw, _paint_draw
 for _c in (Spiral, SpinWalls, OwnGravity, Press, Katana, Clone): RULES[_c.key] = _c
+
+
+class GrowTouch(Rule):
+    """Круги появляются в свободных местах и растут, пока не коснутся соседа или стенки — всё мельче, пока круг не заполнится."""
+    key = "growtouch"; hud = "circles"; static_bowl = True; CAP = 520
+    q = [["Every circle ", ("GROWS", 1)], ["until it touches"], ["another."]]
+    def make_world(self, rng): return HookWorld(rng, self, v0=0, normalize=False)
+    def setup(self, w): self.c = np.zeros((0, 2)); self.r = np.zeros(0); self.grow = np.zeros(0, bool); self.col = np.zeros(0, int); self.acc = 0.0
+    def substep(self, w, dt): pass
+    def free(self, p, r):
+        if np.linalg.norm(p - [CX, CY]) + r > R0 - 4: return False
+        return not len(self.c) or (np.linalg.norm(self.c - p, axis=1) - self.r - r).min() > 2
+    def update(self, w, dt):
+        rng = w.rng; self.acc += dt * (4 + 0.06 * len(self.r) ** 1.3)
+        while self.acc > 1 and len(self.r) < self.CAP:
+            self.acc -= 1
+            for _ in range(40):
+                a, rr = rng.uniform(0, 2 * math.pi), (R0 - 8) * math.sqrt(rng.uniform())
+                p = np.array([CX + rr * math.cos(a), CY + rr * math.sin(a)])
+                if self.free(p, 3):
+                    self.c = np.vstack([self.c, p]); self.r = np.r_[self.r, 3.0]; self.grow = np.r_[self.grow, True]
+                    self.col = np.r_[self.col, int(rng.integers(0, 6))]; w.ev("pop", 1); break
+        g = np.where(self.grow)[0]
+        if len(g):
+            self.r[g] += 90 * dt
+            for i in g:
+                d = np.linalg.norm(self.c - self.c[i], axis=1) - self.r - self.r[i]; d[i] = 1e9
+                if d.min() <= 0 or np.linalg.norm(self.c[i] - [CX, CY]) + self.r[i] >= R0 - 4: self.grow[i] = False
+    def value(self, w): return len(self.r)
+    def milestone(self, w): return len(self.r) >= 150
+    def done(self, w): return len(self.r) >= self.CAP
+    def draw_balls(self, im, d, w, sprite):
+        for (x, y), r, c, g in zip(self.c, self.r, self.col, self.grow):
+            col = CANDY[c]; d.ellipse((x - r, y - r, x + r, y + r), fill=tuple(int(v * 0.55) for v in col) + (255,), outline=col + (255,), width=max(1, int(min(4, r / 6))))
+            if r > 10: d.ellipse((x - r * 0.55, y - r * 0.6, x - r * 0.1, y - r * 0.2), fill=(255, 255, 255, 60))
+
+
+RULES["growtouch"] = GrowTouch
