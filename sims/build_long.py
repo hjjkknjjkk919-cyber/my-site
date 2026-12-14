@@ -336,7 +336,7 @@ def timbre(name, m, var=0):
 
 def build_audio_neon(sec, kit, key, events, meme_ev):
     """Без каши: не больше одного звука на 60 мс (мелодия — 85 мс), ноты по пентатонике, всё мягкое."""
-    n = int(sec * SR); buf = np.zeros(n + SR * 2); rng = np.random.default_rng(key + 3)
+    n = int(sec * SR); buf = np.zeros(n + SR * 2); rng = np.random.default_rng(abs(key) + 3)
     def add(sig, t0, g):
         s0 = int(t0 * SR)
         if s0 >= len(buf): return
@@ -365,8 +365,13 @@ def build_audio_neon(sec, kit, key, events, meme_ev):
     return buf[:n] * np.clip((sec - np.arange(n) / SR) / 0.35, 0, 1)
 
 
+RESUME = False
+
+
 def render_sim(job):
     num, entry, lines, sec, outdir, preview, style, mascot_on = job
+    if RESUME and not preview and (outdir / f"sim{num:02d}.mp4").exists() and (outdir / f"sim{num:02d}.wav").exists():
+        return num, None, entry.get("done_hint", 15.6), 0
     if style == "neon": return render_neon(job)
     apply_style(style); nz = style == "neon"
     rule = RULES[entry["rule"]](); rng = np.random.default_rng(entry["seed"])
@@ -504,8 +509,8 @@ def thumb_from_video(outdir, done_t, total, label=("BALL", "BALLS")):
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("episode"); ap.add_argument("--only"); ap.add_argument("--preview", action="store_true")
-    ap.add_argument("--jobs", type=int, default=3)
-    a = ap.parse_args()
+    ap.add_argument("--jobs", type=int, default=3); ap.add_argument("--resume", action="store_true")
+    a = ap.parse_args(); global RESUME; RESUME = a.resume
     errs = [] if a.episode.startswith("x-") else catalog.check(a.episode)
     if errs: sys.exit("каталог не пропускает:\n- " + "\n- ".join(errs))
     ep = json.loads((HERE / "episodes" / f"{a.episode}.json").read_text()); style = ep.get("style", "cozy"); apply_style(style)
