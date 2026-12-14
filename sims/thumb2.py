@@ -26,11 +26,11 @@ def disc(frame, size, big_ball=None):
     return im.resize((size, size), Image.LANCZOS)
 
 
-def make(outdir, katana_mp4, ball_mp4, number, out="thumbnail.jpg", t_full=15.3, mech=24):
+def make(outdir, katana_mp4, ball_mp4, number, out="thumbnail.jpg", t_full=15.3, mech=27, t_ball=12.35):
     S = 2; TW, TH = 1280 * S, 720 * S
     th = Image.new("RGBA", (TW, TH), (4, 4, 6, 255))
     kat0, kat1 = grab(katana_mp4, 0.25), grab(katana_mp4, t_full)
-    bal0, bal1 = grab(ball_mp4, 0.4), grab(ball_mp4, t_full + 0.2)
+    bal0, bal1 = grab(ball_mp4, 0.4), grab(ball_mp4, t_ball)
     for half, (k, b, boost) in enumerate(((kat0, bal0, (0, 0)), (kat1, bal1, None))):
         x0 = half * TW // 2
         th.alpha_composite(disc(k, 360 * S), (x0 + 16 * S, 140 * S))

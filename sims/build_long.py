@@ -601,7 +601,7 @@ def main():
     else:
         thumb.make(first, sec, outdir / "thumbnail.jpg"); thumb.make(first, sec, outdir / "thumbnail_mochi.jpg", with_mochi=True)
     def qtxt(r):
-        q = neon.Q.get(r) if style == "neon" else RULES[r].q
+        q = (neon.Q.get(r) or RULES[r].q) if style == "neon" else RULES[r].q
         return " ".join(p if isinstance(p, str) else p[0] for line in q for p in line).replace("  ", " ").strip()
     starts = np.r_[0, np.cumsum([j[3] for j in jobs])].astype(int)
     ch = [f"{starts[k] // 60}:{starts[k] % 60:02d} {k + 1:02d} — {qtxt(cat[s['id']]['rule'])}" for k, s in enumerate(ep["sims"])]

@@ -74,7 +74,7 @@ def banner(video_title="1 Ball Cloned Itself 2,000 Times… Then the Circle EXPL
     Wb, Hb = 2560, 1440; sx0, sy0, sx1, sy1 = 507, 508, 2053, 931
     im = Image.new("RGBA", (Wb, Hb), (6, 6, 10, 255)); d = ImageDraw.Draw(im, "RGBA")
     od = HERE.parent / "out/sims/ep01"
-    L = thumb2.disc(thumb2.grab(od / "sim03.mp4", 0.25), 250); R = thumb2.disc(thumb2.grab(od / "sim02.mp4", 15.5), 250)
+    L = thumb2.disc(thumb2.grab(od / "sim03.mp4", 0.25), 250); R = thumb2.disc(thumb2.grab(od / "sim02.mp4", 12.35), 250)
     for img, cx in ((L, 720), (R, 1840)): im.alpha_composite(img, (cx - 125, 535))
     d = ImageDraw.Draw(im, "RGBA"); fy = F(40)
     for cx in (720, 1840):
