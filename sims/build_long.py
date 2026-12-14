@@ -183,7 +183,7 @@ def render_sim(job):
     w = rule.make_world(rng); rule.setup(w)
     bg = make_bg(entry["palette"], num, rule.q, rule.static_bowl)
     gl, gpos = glass_overlay()
-    tl = [(0.35, lines[0][0], lines[0][1], 3.4)]; mile = done = None; mascot_t = [0.35] if num > 1 else [1.8]
+    tl = [(0.0, "calm", None, 99), (0.35, lines[0][0], lines[0][1], 3.4)]; mile = done = None; mascot_t = [0.35] if num > 1 else [1.8]
     if num == 1: tl = [(0.0, "sleep", lines[0][1], 1.8), (1.8, "curious", "oh?", 2.2)]
     frames_out = []; ff = None if preview else ffmpeg_video(outdir / f"sim{num:02d}.mp4")
     pv_t = {int(x * FPS) for x in (0.5, 10, 20, sec - 1)}
