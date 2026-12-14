@@ -71,3 +71,43 @@ Music on bounces: "Für Elise" (L. van Beethoven, public domain).
 Хэштеги для всех: `#satisfying #simulation #bouncingball #asmr #shorts`
 
 Мелодии на ударах — классика в общественном достоянии (К Элизе, Ода к радости, В пещере горного короля, Канкан): Content ID не прилетит. Поп-хиты дали бы клеймы и отдали монетизацию правообладателю.
+
+
+## Лонг ep01 — финальная версия (24 механики, 8:15)
+
+```
+1 Ball Cloned Itself 2,000 Times… Then the Circle EXPLODED (24 Satisfying Simulations)
+
+24 satisfying physics simulations, every one with its own rule. Coded from scratch.
+Which one was your favorite? Comment the number 👇
+
+0:00 01 — Every bounce CLONES the ball. Will they fill the circle?
+0:20 02 — Every bounce ADDS a ball. Will they fill the circle?
+0:40 03 — Every cut makes 2. Will they fill the circle?
+1:00 04 — Every ball the LIGHTSABER cuts splits in 2.
+1:20 05 — Every bounce adds a SIDE. Will it become a circle?
+1:40 06 — Every round the ball goes FURTHER. Will it reach the core?
+2:00 07 — Every time they meet, balls DOUBLE. Will they ALL hit the same point?
+2:20 08 — Every bounce, the spinning walls CLOSE IN.
+2:40 09 — The ball GROWS every time it eats an orb.
+3:00 10 — Every ball the PRESS crushes becomes 3.
+3:20 11 — Will the ball ESCAPE all 16 rings?
+3:40 12 — Every bounce ties a LINE. Can you name the song?
+4:00 13 — Every ball the blades CRUSH splits in 3.
+4:20 14 — Every brick it BREAKS becomes a new ball.
+4:40 15 — Every bounce SPLITS the ball in two. How many pieces?
+5:00 16 — Every hit BREAKS the wall. Which color escapes first?
+5:20 17 — The circle has a GAP. Every bounce adds a ball. Can they escape?
+5:40 18 — Every ball that crosses the LINE doubles.
+6:00 19 — Every bounce draws a LINE. What will it draw?
+6:20 20 — Can 1 ball CLEAR the circle?
+6:40 21 — Gravity ROTATES. Every hard bounce adds a ball. Will it fill up?
+7:00 22 — Every collision makes the cannon FIRE again.
+7:20 23 — Every bounce, the snake GROWS.
+7:40 24 — Same size balls MERGE. Can they become ONE?
+8:00 end
+
+Sound effects: freesound.org (CC0); "dun dun dun" by freesound #146434 (CC BY 4.0).
+
+#satisfying #simulation #physics #asmr
+```

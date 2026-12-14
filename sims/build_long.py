@@ -1,3 +1,4 @@
+import re
 #!/usr/bin/env python3
 """Сборка лонга по эпизоду: python3 sims/build_long.py ep01 [--only 1,2] [--preview] [--jobs 3]
 Шаги: проверка каталога → рендер каждой симуляции (видео+звук) → концовка → склейка → превью-обложка + описание с главами."""
@@ -556,7 +557,7 @@ def main():
         body = ("15 cozy candy simulations, coded from scratch — original physics, original sound design.\n"
                 "Mochi can't sleep and goes on a midnight candy hunt. Headphones on, relax.\n\n" + "\n".join(ch) +
                 f"\n{end} goodnight\n\nWhich simulation should Mochi try next? 👇\n")
-    (outdir / "description.txt").write_text(ep["title"] + "\n\n" + body)
+    (outdir / "description.txt").write_text(re.sub(r"(\w) ([.,?!])", r"\1\2", ep["title"] + "\n\n" + body))
     print(final)
 
 
