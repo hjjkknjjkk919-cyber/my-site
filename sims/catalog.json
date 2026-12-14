@@ -227,7 +227,7 @@
    "rule": "katana",
    "object": "neon-ball",
    "container": "gradient",
-   "sound": "soft-marimba-dorian-1",
+   "sound": "saber",
    "key": 2,
    "palette": "black",
    "seed": 213,

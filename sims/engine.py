@@ -5,7 +5,7 @@ import numpy as np
 from scipy.spatial import cKDTree
 
 W, H, FPS, SUB = 1920, 1080, 60, 3
-CX, CY, R0 = 1180, 590, 430
+CX, CY, R0 = 1000, 540, 430
 
 
 class World:
@@ -52,6 +52,8 @@ class World:
         if len(self.p) > 1:
             self._pairs(rule)
         self._walls(rule)
+        if self.gravity is not None and len(self.p) > 1:      # реализм: доп. итерации разрешения контактов — плотные кучи без «желе»
+            for _ in range(self.iters - 1): self._relax()
         if self.normalize:
             dyn = ~self.static
             sp = np.maximum(np.linalg.norm(self.v[dyn], axis=1), 1e-6)
@@ -84,6 +86,23 @@ class World:
         jimp = (-(1 + self.e_ball) * vn[mm] / ws[mm])[:, None] * n[mm]
         np.add.at(self.v, i[mm], -jimp * wi[mm][:, None]); np.add.at(self.v, j[mm], jimp * wj[mm][:, None])
 
+    iters = 3
+
+    def _relax(self):
+        """Только позиционная коррекция (без событий и импульсов): шары не проваливаются друг в друга."""
+        pr = cKDTree(self.p).query_pairs(2 * float(self.r.max()), output_type="ndarray")
+        if len(pr):
+            i, j = pr[:, 0], pr[:, 1]; d = self.p[j] - self.p[i]; dist = np.maximum(np.linalg.norm(d, axis=1), 1e-6)
+            m = (dist < self.r[i] + self.r[j]) & ~(self.static[i] & self.static[j]); i, j, d, dist = i[m], j[m], d[m], dist[m]
+            if len(i):
+                n = d / dist[:, None]; wi = np.where(self.static[i], 0, 1.0); wj = np.where(self.static[j], 0, 1.0); ws = np.maximum(wi + wj, 1e-9)
+                ov = (self.r[i] + self.r[j] - dist) * 0.8
+                np.add.at(self.p, i, -(ov * wi / ws)[:, None] * n); np.add.at(self.p, j, (ov * wj / ws)[:, None] * n)
+        if self.container == "circle" and self.R < 1e6 and self.gap is None:
+            dyn = np.where(~self.static)[0]; d = self.p[dyn] - self.c; dist = np.maximum(np.linalg.norm(d, axis=1), 1e-6)
+            out = dist > self.R - self.r[dyn]
+            if out.any(): self.p[dyn[out]] = self.c + d[out] / dist[out][:, None] * (self.R - self.r[dyn[out]])[:, None]
+
     def _walls(self, rule):
         dyn = np.where(~self.static)[0]
         if self.container == "circle":
@@ -102,6 +121,9 @@ class World:
             vn = np.einsum("ij,ij->i", self.v[idx], n)
             hit = vn > 0
             self.v[idx[hit]] -= ((1 + self.e_wall) * vn[hit])[:, None] * n[hit]
+            if self.gravity is not None and hit.any():          # трение о стенку: шар катится, а не скользит
+                vt = self.v[idx[hit]] - np.einsum("ij,ij->i", self.v[idx[hit]], n[hit])[:, None] * n[hit]
+                self.v[idx[hit]] -= vt * 0.04
             self.p[idx] = self.c + n * (self.R - self.r[idx])[:, None]
             strong = hit & (vn > self.hit_v)
             if strong.any():

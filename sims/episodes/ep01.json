@@ -7,15 +7,17 @@
  "endscreen_sec": 15,
  "sims": [
   {
+   "id": "ep01-02",
+   "lines": null,
+   "look": "white",
+   "_T": 23
+  },
+  {
    "id": "ep01-24",
    "lines": null
   },
   {
    "id": "ep01-01",
-   "lines": null
-  },
-  {
-   "id": "ep01-02",
    "lines": null
   },
   {

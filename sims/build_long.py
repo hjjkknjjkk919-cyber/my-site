@@ -14,7 +14,7 @@ HERE = Path(__file__).resolve().parent; sys.path.insert(0, str(HERE))
 import catalog
 from engine import W, H, FPS, SUB, CX, CY, R0
 from rules import RULES, COLORS, CANDY
-import refrules, refrules2, refrules3, neon, memes, neonfx as FX
+import refrules, refrules2, refrules3, refrules4, neon, memes, neonfx as FX
 from cozy import mochi, heart, font, candy_sprite, glass, pluck, glide, CREAM, PINK, PLUM, EMOJI
 
 SR = 48000
@@ -395,6 +395,7 @@ def build_audio_neon(sec, kit, key, events, meme_ev):
         e = min(len(buf), s0 + len(sig)); buf[s0:e] += sig[: e - s0] * g
     if kit == "crunch": return crunch_track(sec, events)
     if kit == "glass": return glass_track(sec, events)
+    if kit == "saber": return saber_track(sec, events, meme_ev)
     melody = kit.startswith("melody"); gap = 0.085 if melody else 0.06; last = -1.0; walk = 6; mel = 0
     base = 64 + key
     for t, kind, val in sorted(events, key=lambda e: e[0]):
@@ -483,6 +484,37 @@ def glass_track(sec, events):
         elif kind in ("clear", "win"):
             add(whomp(), t, 0.5)
             for i, m in enumerate((0, 4, 7, 12, 16)): add(ding(1174.7 * 2 ** (m / 12), 0.7), t + i * 0.07, 0.18)
+    return buf[:n] * np.clip((sec - np.arange(n) / SR) / 0.35, 0, 1)
+
+
+def zap(seed):
+    """Разрез клинком как у светового меча в рефе: низкий гудящий «вжж» 80–250 Гц + треск."""
+    from scipy.signal import lfilter
+    r = np.random.default_rng(seed); n = int(0.22 * SR); t = np.arange(n) / SR
+    f0 = r.choice([82.4, 92.5, 98.0, 110.0, 123.5]) * (1 + 0.15 * np.exp(-t / 0.03))
+    ph = 2 * math.pi * np.cumsum(f0) / SR; saw = sum(np.sin(ph * k) / k for k in range(1, 12))
+    env = np.exp(-t / 0.075) * np.minimum(1, t / 0.003); crack = r.normal(0, 1, n) * np.exp(-t / 0.012)
+    w0 = 2 * math.pi * 3200 / SR; al = math.sin(w0) / 2
+    crack = lfilter([al, 0, -al], [1 + al, -2 * math.cos(w0), 1 - al], crack)
+    out = saw * env * 0.5 + crack * 0.6
+    return out / (np.abs(out).max() + 1e-9)
+
+
+def saber_track(sec, events, meme_ev):
+    n = int(sec * SR); buf = np.zeros(n + SR * 2); bank = [zap(i) for i in range(16)]; last = -1.0
+    def add(sig, t0, g):
+        s0 = int(t0 * SR)
+        if s0 >= len(buf): return
+        e = min(len(buf), s0 + len(sig)); buf[s0:e] += sig[: e - s0] * g
+    rng = np.random.default_rng(11)
+    for t, kind, val in sorted(events, key=lambda e: e[0]):
+        if kind == "slice":
+            if t - last < 0.035: continue
+            last = t; add(bank[int(rng.integers(0, 16))], t, min(0.42, 0.22 + 0.02 * val) * rng.uniform(0.8, 1.0))
+        elif kind == "boom": add(whomp(), t, 0.5)
+        elif kind == "chime":
+            for i, m in enumerate((84, 88, 91, 96)): add(bpop(m - 12), t + i * 0.07, 0.2)
+    buf = memes.mix_audio(buf, SR, meme_ev, gain=0.6)
     return buf[:n] * np.clip((sec - np.arange(n) / SR) / 0.35, 0, 1)
 
 
