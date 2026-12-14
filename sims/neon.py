@@ -32,6 +32,7 @@ Q = {
     "ringescape":  [["Will the ball"], [("ESCAPE", 1), " all"], ["16 rings?"]],
     "mazerace":    [["Every hit ", ("BREAKS", 1)], ["the wall."], ["Which color"], ["escapes first?"]],
     "polygrow":    [["Every bounce"], ["adds a ", ("SIDE", 1), "."], ["Will it become"], ["a circle?"]],
+    "clone":       [["Every bounce"], [("CLONES", 1), " the ball."], ["Will they fill"], ["the circle?"]],
     "katana":      [["Every cut"], ["makes ", ("2", 1), "."], ["Will they"], ["fill the circle?"]],
     "spiral":      [["The core ", ("PULLS", 1)], ["the ball. Every"], ["tile it hits"], ["SHATTERS."]],
     "spinwalls":   [["Every bounce, the"], ["spinning walls"], [("CLOSE IN", 1), "."]],

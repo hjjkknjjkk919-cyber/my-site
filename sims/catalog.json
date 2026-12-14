@@ -488,13 +488,13 @@
   },
   {
    "id": "ep01-24",
-   "rule": "paint",
+   "rule": "clone",
    "object": "neon-ball",
    "container": "gradient",
    "sound": "bubble",
    "key": 4,
    "palette": "black",
-   "seed": 499,
+   "seed": 777,
    "pal": 7,
    "episode": "ep01"
   },

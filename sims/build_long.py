@@ -235,7 +235,7 @@ def ffmpeg_video(path):
 
 
 # ---------------- одна симуляция ----------------
-BURST = {"multiply", "saber", "blades3", "gravityspin", "race", "press", "katana", "owngravity", "escape"}
+BURST = {"clone", "multiply", "saber", "blades3", "gravityspin", "race", "press", "katana", "owngravity", "escape"}
 
 
 def find_done(entry, limit=45.0):
@@ -252,7 +252,7 @@ def render_neon(job):
     num, entry, lines, sec, outdir, preview, style, mascot_on = job
     apply_style(style); FX.set_pal(entry.get("pal", num - 1)); neon.ACCENT = FX.CUR[0]
     burst = entry["rule"] in BURST; target = sec * (0.78 if burst else 0.72)
-    dn = find_done(entry); warp = entry.get("warp") or (max(1.0, dn / target) if dn else 1.0)
+    dn = find_done(entry); warp = entry.get("warp") or (max(0.6, dn / target) if dn else 1.0)
     rule = RULES[entry["rule"]](); rng = np.random.default_rng(entry["seed"]); w = rule.make_world(rng); rule.setup(w)
     bg, hud_y = neon.make_bg(num, neon.Q.get(entry["rule"], rule.q)); mev = neon.meme_events(num)
     trail = FX.Trail(); mile = done = pop = None; ringpop = None; fx_ev = []; acc = 0.0

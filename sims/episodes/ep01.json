@@ -2,10 +2,14 @@
  "id": "ep01",
  "style": "neon",
  "mascot": true,
- "title": "1 Ball Became 2,400… Then the Circle EXPLODED (25 Satisfying Simulations)",
+ "title": "1 Ball Cloned Itself 2,000 Times… Then the Circle EXPLODED",
  "sim_sec": 20,
  "endscreen_sec": 12,
  "sims": [
+  {
+   "id": "ep01-24",
+   "lines": null
+  },
   {
    "id": "ep01-01",
    "lines": null
@@ -96,10 +100,6 @@
   },
   {
    "id": "ep01-23",
-   "lines": null
-  },
-  {
-   "id": "ep01-24",
    "lines": null
   },
   {

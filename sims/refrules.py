@@ -568,19 +568,18 @@ class Press(Rule):
 
 class Katana(Rule):
     """Летающая крутящаяся катана: каждый шар, через который проходит клинок, делится на 2."""
-    key = "katana"; cap = 1300; L = 300; R = 8
+    key = "katana"; cap = 1300; L = 600; R = 8
     q = [["Every cut"], ["makes ", ("2", 1), "."], ["Will they"], ["fill the circle?"]]
     def make_world(self, rng): return HookWorld(rng, self, v0=300)
     def setup(self, w):
         self.kc = w.c + [-60, 50]; self.kv = np.array([260.0, -190.0]); self.th = 0.4; self.cd = np.zeros(1)
         w.add(w.c + [120, -100], w.rand_dir(1) * w.v0, self.R, 0)
     def seg(self):
-        u = np.array([math.cos(self.th), math.sin(self.th)]); return self.kc - u * self.L / 2, self.kc + u * self.L / 2, u
+        """Гарда стоит на оси в центре круга; клинок до стенки, рукоять — противовес с другой стороны."""
+        u = np.array([math.cos(self.th), math.sin(self.th)]); a = np.array([CX, CY], float) - u * self.L * 0.68
+        return a, a + u * self.L, u
     def substep(self, w, dt):
-        self.th += 4.2 * dt; self.kc = self.kc + self.kv * dt; d = self.kc - w.c; dist = np.linalg.norm(d); lim = R0 - self.L / 2 - 8
-        if dist > lim:
-            n = d / dist; self.kc = w.c + n * lim; vn = self.kv @ n
-            if vn > 0: self.kv -= 2 * vn * n
+        self.th += 3.4 * dt
         self.cd = np.r_[self.cd, np.zeros(len(w.p) - len(self.cd))] - dt
         a, b, u = self.seg(); ab = b - a; s = np.clip((w.p - a) @ ab / (ab @ ab), 0, 1)
         hit = np.linalg.norm(w.p - (a + s[:, None] * ab), axis=1) < w.r + 5
@@ -589,20 +588,66 @@ class Katana(Rule):
             self.cd[new] = 0.5; nrm = np.array([-u[1], u[0]])
             w.v[new] = nrm * w.v0; w.add(w.p[new] - nrm * 2 * self.R, -nrm * w.v0, self.R, (w.col[new] + 1) % 6)
             self.cd = np.r_[self.cd, np.full(len(new), 0.5)]; w.ev("slice", len(new))
+            self.cuts = (getattr(self, "cuts", []) + [(w.p[i].copy(), w.t) for i in new[:6]])[-60:]
     def milestone(self, w): return w.n >= 300
     def done(self, w): return w.n >= self.cap
     def draw_over(self, im, d, w):
-        a, b, u = self.seg(); nrm = np.array([-u[1], u[0]]); t = w.t
-        g = a + u * self.L * 0.68                                     # гарда
-        bl = [tuple(a + u * self.L * f + nrm * 10 * math.sin(math.pi * f / 0.68) * 0.6) for f in np.linspace(0, 0.68, 12)]
-        d.line(bl, fill=(150, 160, 180, 255), width=11, joint="curve"); d.line(bl, fill=(235, 240, 250, 255), width=5, joint="curve")
-        FX.gline(d, bl, t, 2, glow=True, alpha=200)
-        h0, h1 = g + u * 10, b
-        d.line((tuple(h0), tuple(h1)), fill=(28, 28, 36, 255), width=14)
-        for f in np.linspace(0.1, 0.9, 6):
-            p = h0 + (h1 - h0) * f; col = FX.acol(p[0], p[1], t)
-            d.line((tuple(p - u * 6 - nrm * 6), tuple(p + u * 6 + nrm * 6)), fill=col + (255,), width=3)
-        d.ellipse((g[0] - 15, g[1] - 15, g[0] + 15, g[1] + 15), fill=(28, 28, 36, 255), outline=FX.acol(g[0], g[1], t) + (255,), width=4)
+        a, b, u = self.seg(); nrm = np.array([-u[1], u[0]]); t = w.t; L = self.L
+        hist = getattr(self, "hist", []); hist.append((a.copy(), u.copy())); self.hist = hist[-7:]
+        lay = Image.new("RGBA", im.size, (0, 0, 0, 0)); g = ImageDraw.Draw(lay, "RGBA")
+        for k in range(len(self.hist) - 1):                          # след взмаха
+            (a0, u0), (a1, u1) = self.hist[k], self.hist[k + 1]; f = (k + 1) / len(self.hist)
+            P = [tuple(a0), tuple(a0 + u0 * L * 0.68), tuple(a1 + u1 * L * 0.68), tuple(a1)]
+            g.polygon(P, fill=FX.acol(*(a1 + u1 * L * 0.4), t) + (int(70 * f * f),))
+        im.alpha_composite(lay.filter(ImageFilter.GaussianBlur(3))) if im.mode == "RGBA" else im.paste(lay.filter(ImageFilter.GaussianBlur(3)), (0, 0), lay.filter(ImageFilter.GaussianBlur(3)))
+        d = ImageDraw.Draw(im, "RGBA")
+        fs = np.linspace(0, 0.68, 16); curve = 9 * np.sin(np.pi * fs / 0.68 * 0.5)          # изгиб клинка
+        spine = [a + u * L * f + nrm * c for f, c in zip(fs, curve)]
+        wid = 15 * np.clip(fs / 0.07, 0.2, 1)                  # острое остриё
+        edge = [p - nrm * wd for p, wd in zip(spine, wid)]
+        d.polygon([tuple(p) for p in spine] + [tuple(p) for p in edge[::-1]], fill=(168, 178, 196, 255))
+        for k, sh in enumerate((0.25, 0.5, 0.75)):                    # сталь: полосы от тёмной к светлой
+            line = [tuple(p - nrm * wd * sh) for p, wd in zip(spine, wid)]
+            d.line(line, fill=(190 + 20 * k, 198 + 18 * k, 214 + 14 * k, 255), width=2)
+        d.line([tuple(p) for p in spine], fill=(95, 102, 120, 255), width=2)
+        hamon = [tuple(p - nrm * wd * (0.62 + 0.12 * math.sin(i * 1.7))) for i, (p, wd) in enumerate(zip(spine, wid))]
+        FX.gline(d, hamon, t, 2, glow=True, alpha=230)                # светящаяся линия закалки
+        d.line([tuple(p) for p in edge], fill=(250, 252, 255, 255), width=2)
+        g0 = a + u * L * 0.68; h1 = b
+        d.line((tuple(g0), tuple(h1)), fill=(26, 24, 32, 255), width=20)
+        for f in np.linspace(0.14, 0.86, 5):                          # оплётка рукояти ромбами
+            p = g0 + (h1 - g0) * f; col = FX.acol(p[0], p[1], t)
+            dia = [tuple(p - u * 9), tuple(p + nrm * 8), tuple(p + u * 9), tuple(p - nrm * 8)]
+            d.polygon(dia, fill=col + (255,)); d.polygon([tuple(p - u * 4), tuple(p + nrm * 3.5), tuple(p + u * 4), tuple(p - nrm * 3.5)], fill=(26, 24, 32, 255))
+        d.ellipse((h1[0] - 7, h1[1] - 7, h1[0] + 7, h1[1] + 7), fill=(26, 24, 32, 255), outline=FX.acol(h1[0], h1[1], t) + (255,), width=2)
+        tsb = [tuple(g0 + nrm * 24 * math.cos(q) + u * 9 * math.sin(q)) for q in np.linspace(0, 2 * math.pi, 28)]
+        d.polygon(tsb, fill=(30, 28, 38, 255)); FX.gline(d, tsb, t, 3, closed=True, glow=False)
+        for (cp, ct) in getattr(self, "cuts", [])[-8:]:              # вспышки разрезов
+            k = (w.t - ct) / 0.22
+            if 0 <= k < 1:
+                rr = 16 * (1 - k); col = FX.acol(cp[0], cp[1], t)
+                d.line((cp[0] - rr * nrm[0] * 1.6, cp[1] - rr * nrm[1] * 1.6, cp[0] + rr * nrm[0] * 1.6, cp[1] + rr * nrm[1] * 1.6), fill=(255, 255, 255, int(255 * (1 - k))), width=3)
+                d.ellipse((cp[0] - rr, cp[1] - rr, cp[0] + rr, cp[1] + rr), outline=col + (int(200 * (1 - k)),), width=2)
+
+
+class Clone(Rule):
+    """Размножение: каждый шар, ударившись о стенку, рождает своего клона. Круг заполняется и лопается."""
+    key = "clone"; cap = 2000; R = 8
+    q = [["Every bounce"], [("CLONES", 1), " the ball."], ["Will they fill"], ["the circle?"]]
+    def make_world(self, rng): return HookWorld(rng, self, v0=290)
+    def setup(self, w): w.add([CX + 90, CY - 40], w.rand_dir(1) * w.v0, self.R, 0)
+    def substep(self, w, dt): pass
+    def on_wall(self, w, idx, pts, ns):
+        lc = getattr(self, "lc", np.zeros(0)); lc = np.r_[lc, np.full(len(w.p) - len(lc), -9.0)]
+        ok = (w.t - lc[idx]) > 0.45; sel = idx[ok][: max(0, self.cap - w.n)]; w.ev("hit", len(idx))
+        if len(sel):                                    # клон летит внутрь круга веером, у родителя пауза 0.45 с
+            n_in = -ns[ok][: len(sel)]; a = w.rng.uniform(-1.0, 1.0, len(sel))
+            vv = np.c_[n_in[:, 0] * np.cos(a) - n_in[:, 1] * np.sin(a), n_in[:, 0] * np.sin(a) + n_in[:, 1] * np.cos(a)] * w.v0
+            lc[sel] = w.t; w.add(w.p[sel] + n_in * 2.2 * self.R, vv, self.R, (w.col[sel] + 1) % 6)
+            lc = np.r_[lc, np.full(len(sel), w.t)]
+        self.lc = lc
+    def milestone(self, w): return w.n >= 300
+    def done(self, w): return w.n >= self.cap
 
 
 # --- неоновая перерисовка контейнеров у старых правил ---
@@ -617,4 +662,4 @@ def _paint_draw(self, im, d, w):
         if c >= 0: d.arc((CX - R0 - 8, CY - R0 - 8, CX + R0 + 8, CY + R0 + 8), k * step, (k + 1) * step + 0.4, fill=CANDY[c] + (255,), width=12)
     FX.garc(d, R0 - 6, 0, 360, w.t, 3, glow=False)
 Escape.draw_under, Shrink.draw_under, Paint.draw_under = _escape_draw, _shrink_draw, _paint_draw
-for _c in (Spiral, SpinWalls, OwnGravity, Press, Katana): RULES[_c.key] = _c
+for _c in (Spiral, SpinWalls, OwnGravity, Press, Katana, Clone): RULES[_c.key] = _c
