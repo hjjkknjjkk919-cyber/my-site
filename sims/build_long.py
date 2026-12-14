@@ -291,7 +291,8 @@ def main():
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(outdir / "list.txt"), "-i", str(outdir / "all.wav"),
                     "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-af", "loudnorm=I=-14:TP=-1.5:LRA=11", "-ar", "48000", "-c:a", "aac", "-b:a", "192k",
                     "-movflags", "+faststart", str(final)], check=True)
-    total = res[0][3]; thumbnail(outdir, total)
+    import thumb; first = cat[ep["sims"][0]["id"]]
+    thumb.make(first, sec, outdir / "thumbnail.jpg"); thumb.make(first, sec, outdir / "thumbnail_mochi.jpg", with_mochi=True)
     ch = [f"{(k * sec) // 60}:{(k * sec) % 60:02d} #{k + 1:02d} {RULES[cat[s['id']]['rule']].q[0][0] if isinstance(RULES[cat[s['id']]['rule']].q[0][0], str) else ''} — {cat[s['id']]['rule']}" for k, s in enumerate(ep["sims"])]
     (outdir / "description.txt").write_text(
         ep["title"] + "\n\n15 cozy candy simulations, coded from scratch — original physics, original sound design.\n"
