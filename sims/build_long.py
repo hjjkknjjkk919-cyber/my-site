@@ -1,0 +1,304 @@
+#!/usr/bin/env python3
+"""Сборка лонга по эпизоду: python3 sims/build_long.py ep01 [--only 1,2] [--preview] [--jobs 3]
+Шаги: проверка каталога → рендер каждой симуляции (видео+звук) → концовка → склейка → превью-обложка + описание с главами."""
+import argparse, json, math, subprocess, sys, wave
+from functools import lru_cache
+from multiprocessing import Pool
+from pathlib import Path
+import numpy as np
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from scipy.signal import fftconvolve
+
+HERE = Path(__file__).resolve().parent; sys.path.insert(0, str(HERE))
+import catalog
+from engine import W, H, FPS, SUB, CX, CY, R0
+from rules import RULES, COLORS, CANDY
+from cozy import mochi, heart, font, candy_sprite, glass, pluck, glide, CREAM, PINK, PLUM, EMOJI
+
+SR = 48000
+OUT = HERE.parent / "out/sims"
+PALETTES = {  # верх, низ, свечение за чашей
+    "midnight": ((27, 16, 46), (12, 22, 48), (70, 30, 60)), "rose": ((46, 18, 40), (24, 12, 36), (90, 30, 50)),
+    "teal": ((10, 36, 44), (8, 18, 34), (20, 70, 70)), "cocoa": ((42, 24, 20), (20, 12, 16), (80, 45, 25)),
+    "navy": ((12, 20, 52), (6, 10, 28), (30, 40, 90)), "indigo": ((26, 18, 60), (10, 8, 30), (55, 40, 110)),
+    "berry": ((50, 14, 44), (20, 8, 30), (95, 25, 70)), "forest": ((14, 36, 28), (8, 18, 20), (30, 70, 45)),
+    "wine": ((48, 12, 24), (20, 8, 18), (90, 25, 40)), "ocean": ((8, 30, 50), (6, 14, 30), (20, 60, 95)),
+    "twilight": ((40, 22, 60), (14, 20, 46), (80, 50, 95)), "slate": ((28, 30, 40), (12, 14, 22), (55, 60, 80)),
+    "mocha": ((40, 26, 24), (18, 12, 14), (85, 50, 35)), "frost": ((20, 34, 56), (10, 14, 30), (50, 80, 110)),
+}
+
+
+# ---------------- картинка ----------------
+def make_bg(pal, num, q, bowl):
+    top, bot, gl = (np.array(c, float) for c in PALETTES[pal])
+    y = np.linspace(0, 1, H)[:, None, None]; img = (top * (1 - y) + bot * y) * np.ones((1, W, 1))
+    yy, xx = np.mgrid[0:H, 0:W]
+    img += np.exp(-(((xx - CX) ** 2 + (yy - CY) ** 2) / (2 * 520.0 ** 2)))[..., None] * gl
+    rng = np.random.default_rng(num); img += rng.normal(0, 3.2, (H, W, 1))
+    bg = Image.fromarray(np.clip(img, 0, 255).astype(np.uint8)).convert("RGBA")
+    bok = Image.new("RGBA", (W, H), (0, 0, 0, 0)); b = ImageDraw.Draw(bok)
+    for _ in range(26):
+        x, yv, r = rng.integers(0, W), rng.integers(0, H), rng.integers(10, 46)
+        if abs(x - CX) < R0 + 70 and abs(yv - CY) < R0 + 70: continue
+        b.ellipse((x - r, yv - r, x + r, yv + r), fill=CANDY[rng.integers(0, 6)] + (int(rng.integers(14, 34)),))
+    bg = Image.alpha_composite(bg, bok.filter(ImageFilter.GaussianBlur(6))).convert("RGB")
+    d = ImageDraw.Draw(bg, "RGBA")
+    if bowl: d.ellipse((CX - R0, CY - R0, CX + R0, CY + R0), fill=(200, 190, 255, 22))
+    d.text((112, 150), f"#{num:02d}", font=font(40, "Bold"), fill=PINK)
+    y0 = 205
+    for line in q:
+        x = 110
+        for part in line:
+            txt, hl = (part, 0) if isinstance(part, str) else part
+            d.text((x, y0), txt, font=font(60), fill=PINK if hl else CREAM); x += d.textlength(txt + " ", font=font(60))
+        y0 += 68
+    d.text((112, H - 62), "headphones on · relax", font=font(26, "Medium"), fill=(150, 135, 170))
+    return bg.convert("RGB")
+
+
+@lru_cache(None)
+def glass_overlay():
+    g = Image.new("RGBA", (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(g)
+    d.ellipse((CX - R0 - 6, CY - R0 - 6, CX + R0 + 6, CY + R0 + 6), outline=(235, 230, 255, 150), width=7)
+    d.ellipse((CX - R0 - 14, CY - R0 - 14, CX + R0 + 14, CY + R0 + 14), outline=(235, 230, 255, 40), width=6)
+    hl = Image.new("RGBA", (W, H), (0, 0, 0, 0)); h = ImageDraw.Draw(hl)
+    h.arc((CX - R0 + 34, CY - R0 + 34, CX + R0 - 34, CY + R0 - 34), 200, 250, fill=(255, 255, 255, 120), width=16)
+    h.arc((CX - R0 + 60, CY - R0 + 60, CX + R0 - 60, CY + R0 - 60), 32, 52, fill=(255, 255, 255, 60), width=10)
+    g = Image.alpha_composite(g, hl.filter(ImageFilter.GaussianBlur(5)))
+    box = (CX - R0 - 30, CY - R0 - 30, CX + R0 + 30, CY + R0 + 30)
+    return g.crop(box), box[:2]
+
+
+@lru_cache(None)
+def sprite(c, dd): return candy_sprite(COLORS[c], max(3, dd))
+
+
+@lru_cache(None)
+def candy_icon():
+    im = Image.new("RGBA", (160, 160)); ImageDraw.Draw(im).text((8, 8), "🍬", font=ImageFont.truetype(EMOJI, 109), embedded_color=True)
+    return im.crop(im.getbbox()).resize((64, 64), Image.LANCZOS)
+
+
+def draw_mascot(im, d, st, cap, k, t, cap_alpha):
+    pos = (330, 800)
+    blink = st in ("calm", "curious", "excited") and (t % 3.1) < 0.12
+    m = mochi(st, blink)
+    sq = 1 + 0.12 * math.exp(-k * 7) * math.cos(k * 28)
+    if st == "sleep": sq = 1 + 0.025 * math.sin(t * 3.5)
+    mw, mh = int(m.width / sq), int(m.height * sq); mm = m.resize((mw, mh), Image.BILINEAR)
+    im.paste(mm, (pos[0] - mw // 2, pos[1] + 130 - mh), mm)
+    if st == "sleep":
+        for j in range(3):
+            ph = (t * 0.7 + j / 3) % 1
+            d.text((pos[0] + 90 + ph * 50, pos[1] - 90 - ph * 90), "z", font=font(40 + j * 10, "Bold"), fill=(205, 190, 255, int(255 * (1 - ph))))
+    if st == "love":
+        for j in range(4):
+            ph = (k * 0.5 + j / 4) % 1
+            heart(d, pos[0] - 90 + j * 60, pos[1] - 80 - ph * 140, 14, (255, 130, 160, int(255 * (1 - ph))))
+    if cap and cap_alpha > 0:
+        f = font(40); tw = d.textlength(cap, font=f); bx, by = pos[0] + 70, pos[1] - 200; a = int(240 * cap_alpha)
+        d.rounded_rectangle((bx - 20, by - 8, bx + tw + 20, by + 56), 26, fill=CREAM + (a,))
+        d.polygon([(bx + 4, by + 50), (bx + 34, by + 50), (bx - 6, by + 80)], fill=CREAM + (a,))
+        d.text((bx, by), cap, font=f, fill=PLUM + (int(255 * cap_alpha),))
+
+
+def draw_hud(im, d, val, label):
+    num = f"{val:,}" if isinstance(val, (int, np.integer)) else str(val)
+    fn, fl = font(78, "Bold"), font(30, "Medium")
+    wn, wl = d.textlength(num, font=fn), d.textlength(label, font=fl); pw = wn + wl + 150
+    d.rounded_rectangle((CX - pw / 2, 14, CX + pw / 2, 104), 45, fill=(255, 255, 255, 26), outline=(255, 255, 255, 70), width=2)
+    ic = candy_icon(); im.paste(ic, (int(CX - pw / 2 + 24), 27), ic)
+    d.text((CX - pw / 2 + 102, 12), num, font=fn, fill=(255, 224, 122))
+    d.text((CX - pw / 2 + 112 + wn, 52), label, font=fl, fill=(205, 190, 220))
+
+
+# ---------------- звук ----------------
+PENTA = [0, 2, 4, 7, 9]
+def hz(m): return 440 * 2 ** ((m - 69) / 12)
+
+
+@lru_cache(None)
+def voice(kit, m):
+    f = hz(m); t = np.arange(int(1.0 * SR)) / SR; att = 1 - np.exp(-t * 700)
+    if kit == "glass": return glass(f)
+    if kit == "bell": return glass(f, 1.6) * 0.8
+    if kit == "kalimba": return pluck(f, 1.0) * 1.3
+    if kit == "marimba": return (np.sin(2 * math.pi * f * t) + 0.25 * np.sin(2 * math.pi * 4 * f * t) * np.exp(-t * 30)) * np.exp(-t * 9) * att
+    if kit == "wood": return (np.sin(2 * math.pi * f * t) * np.exp(-t * 26) + 0.3 * np.sin(2 * math.pi * 2.3 * f * t) * np.exp(-t * 40)) * att
+    if kit == "bubble":
+        tt = t[: int(0.12 * SR)]; ff = f * (1 + 1.2 * tt / 0.12)
+        return np.sin(2 * math.pi * np.cumsum(ff) / SR) * np.sin(math.pi * tt / 0.12) ** 2
+    raise ValueError(kit)
+
+
+def build_audio(sec, kit, key, events, mascot_t, done_t):
+    n = int(sec * SR); buf = np.zeros(n + SR * 2)
+    def add(sig, t0, g):
+        s = int(t0 * SR); e = min(len(buf), s + len(sig)); buf[s:e] += sig[: e - s] * g
+    rng = np.random.default_rng(key + 11); walk = 7; base = 72 + key - 12 * (kit == "marimba")
+    per = {}
+    for t, kind, val in events:
+        per.setdefault((int(t * FPS), kind), [t, 0, val]); per[(int(t * FPS), kind)][1] += 1
+        per[(int(t * FPS), kind)][2] = max(per[(int(t * FPS), kind)][2], val)
+    last_crunch = -1
+    for (f, kind), (t, cnt, val) in sorted(per.items()):
+        if kind == "hit":
+            vo = min(int(val) if val else cnt, 3)
+            for k in range(max(1, vo)):
+                walk = int(np.clip(walk + rng.choice([-2, -1, 1, 2]), 0, 14)); m = base + 12 * (walk // 5) + PENTA[walk % 5]
+                add(voice(kit, m), t + k * 0.012, 0.16 / math.sqrt(max(1, vo)))
+        elif kind == "pop": add(voice("bubble", base + 12 + PENTA[int(rng.integers(0, 5))]), t, 0.12)
+        elif kind == "crunch" and f - last_crunch >= 4:
+            last_crunch = f; add(voice("bubble", base + 19 + PENTA[int(rng.integers(0, 5))]), t, 0.06)
+        elif kind == "merge": add(voice("kalimba", base - 12 + 12 * (val // 5) + PENTA[val % 5]), t, 0.35)
+        elif kind == "tink": add(voice("bell", base + 12 + PENTA[int(rng.integers(0, 5))]), t, 0.06)
+        elif kind == "glide": add(glide(700, 380, .25), t, 0.08)
+    for t in mascot_t: add(glide(520, 880, .2), t, .22)
+    if done_t is not None:
+        for i, m in enumerate((84, 88, 91, 95, 98)): add(glass(hz(m + key - 12), 1.6), done_t + i * .08, .25)
+    tt = np.arange(len(buf)) / SR
+    pad = sum(np.sin(2 * math.pi * hz(m + key) * tt * (1 + 0.0015 * np.sin(tt * .3 + m))) for m in (48, 55, 64, 71, 74)) / 5
+    buf += pad * 0.045 * np.minimum(1, tt / 1.0) * np.clip((sec - tt) / 1.0, 0, 1)
+    ir_t = np.arange(int(1.6 * SR)) / SR
+    ir = np.random.default_rng(2).normal(0, 1, len(ir_t)) * np.exp(-ir_t / 0.42); ir /= np.abs(ir).sum() ** 0.5 * 8
+    buf = buf * 0.75 + fftconvolve(buf, ir)[: len(buf)] * 0.6
+    buf = buf[:n] * np.clip((sec - np.arange(n) / SR) / 0.4, 0, 1)
+    return buf
+
+
+def write_wav(path, buf):
+    with wave.open(str(path), "wb") as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((np.clip(buf, -1, 1) * 32767).astype(np.int16).tobytes())
+
+
+def ffmpeg_video(path):
+    return subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
+                             "-c:v", "libx264", "-preset", "medium", "-crf", "19", "-pix_fmt", "yuv420p", "-r", str(FPS), str(path)], stdin=subprocess.PIPE)
+
+
+# ---------------- одна симуляция ----------------
+def render_sim(job):
+    num, entry, lines, sec, outdir, preview = job
+    rule = RULES[entry["rule"]](); rng = np.random.default_rng(entry["seed"])
+    w = rule.make_world(rng); rule.setup(w)
+    bg = make_bg(entry["palette"], num, rule.q, rule.static_bowl)
+    gl, gpos = glass_overlay()
+    tl = [(0.35, lines[0][0], lines[0][1], 3.4)]; mile = done = None; mascot_t = [0.35] if num > 1 else [1.8]
+    if num == 1: tl = [(0.0, "sleep", lines[0][1], 1.8), (1.8, "curious", "oh?", 2.2)]
+    frames_out = []; ff = None if preview else ffmpeg_video(outdir / f"sim{num:02d}.mp4")
+    pv_t = {int(x * FPS) for x in (0.5, 10, 20, sec - 1)}
+    for fi in range(int(sec * FPS)):
+        t = fi / FPS
+        for _ in range(SUB): w.step(rule, 1 / FPS / SUB)
+        rule.update(w, 1 / FPS)
+        if mile is None and done is None and rule.milestone(w):
+            mile = t; tl.append((t, lines[1][0], lines[1][1], 3.2)); mascot_t.append(t)
+        if done is None and rule.done(w):
+            done = t; txt = lines[2][1] or rule.end_text(w); tl.append((t, lines[2][0], txt, 99)); mascot_t.append(t)
+        if preview and fi not in pv_t: continue
+        im = bg.copy(); d = ImageDraw.Draw(im, "RGBA")
+        rule.draw_under(im, d, w); rule.draw_balls(im, d, w, sprite)
+        if rule.static_bowl: im.paste(gl, gpos, gl)
+        rule.draw_over(im, d, w); draw_hud(im, d, rule.value(w), rule.hud)
+        cur = [e for e in tl if e[0] <= t][-1]; k = t - cur[0]
+        st = cur[1] if (k < cur[3] or cur[3] == 99) else "calm"
+        ca = 0 if not cur[2] else (min(1, k / 0.15, (cur[3] - k) / 0.3) if cur[3] != 99 else min(1, k / 0.15))
+        draw_mascot(im, d, st, cur[2], k, t, max(0, ca))
+        fade = min(1.0, (sec - t) / 0.4, 1.0 if num == 1 else t / 0.3 + 0.0001)
+        if fade < 1: im = Image.blend(Image.new("RGB", (W, H), (8, 8, 16)), im, max(0, fade))
+        if preview: frames_out.append(im.resize((300, 169), Image.LANCZOS))
+        else: ff.stdin.write(im.tobytes())
+    if preview:
+        return num, frames_out, done, rule.value(w)
+    ff.stdin.close(); ff.wait()
+    kit, key = entry["sound"], entry["key"]
+    write_wav(outdir / f"sim{num:02d}.wav", build_audio(sec, kit, key, w.events, mascot_t, done))
+    return num, None, done, rule.value(w)
+
+
+# ---------------- концовка ----------------
+def render_end(sec, outdir):
+    bg = make_bg("midnight", 0, [], False)
+    d0 = ImageDraw.Draw(bg); d0.rectangle((100, 140, 700, 230), fill=bg.getpixel((100, 300)))
+    ff = ffmpeg_video(outdir / "end.mp4")
+    for fi in range(int(sec * FPS)):
+        t = fi / FPS; im = bg.copy(); d = ImageDraw.Draw(im, "RGBA")
+        d.text((110, 200), "goodnight...", font=font(84, "Bold"), fill=CREAM)
+        d.text((112, 310), "mochi finally got the giant candy.", font=font(40, "Medium"), fill=(205, 190, 220))
+        d.text((112, 365), "more cozy sims →", font=font(40, "SemiBold"), fill=PINK)
+        big = sprite(4, 150); im.paste(big, (470, 700), big)
+        draw_mascot(im, d, "sleep", None, 5, t, 0)
+        for k in range(2):  # места под конечную заставку YouTube
+            d.rounded_rectangle((1080, 220 + k * 340, 1780, 220 + k * 340 + 300), 28, outline=(255, 255, 255, 40), width=3)
+        fade = min(1.0, t / 0.4, (sec - t) / 1.5)
+        if fade < 1: im = Image.blend(Image.new("RGB", (W, H), (8, 8, 16)), im, max(0, fade))
+        ff.stdin.write(im.tobytes())
+    ff.stdin.close(); ff.wait()
+    n = int(sec * SR); buf = np.zeros(n + SR * 3); tt = np.arange(len(buf)) / SR
+    for i, m in enumerate([72, 76, 79, 84, 79, 76, 72, 67, 72, 76, 79, 76]):
+        s = int((0.6 + i * 1.3) * SR); sig = pluck(hz(m), 1.6); buf[s:s + len(sig)] += sig[: len(buf) - s] * 0.35
+    buf += sum(np.sin(2 * math.pi * hz(m) * tt) for m in (48, 55, 64, 71)) / 4 * 0.05
+    buf = buf[:n] * np.clip((sec - np.arange(n) / SR) / 2.0, 0, 1) * np.minimum(1, np.arange(n) / SR / 0.5)
+    write_wav(outdir / "end.wav", buf)
+
+
+# ---------------- обложка ----------------
+def thumbnail(outdir, total):
+    a = subprocess.run(["ffmpeg", "-v", "error", "-ss", "0.5", "-i", str(outdir / "sim01.mp4"), "-frames:v", "1", "-f", "image2pipe", "-vcodec", "png", "-"], capture_output=True).stdout
+    b = subprocess.run(["ffmpeg", "-v", "error", "-ss", "30", "-i", str(outdir / "sim01.mp4"), "-frames:v", "1", "-f", "image2pipe", "-vcodec", "png", "-"], capture_output=True).stdout
+    import io
+    box = (CX - R0 - 40, CY - R0 - 40, CX + R0 + 40, CY + R0 + 40)
+    A = Image.open(io.BytesIO(a)).convert("RGB").crop(box).resize((640, 640), Image.LANCZOS)
+    B = Image.open(io.BytesIO(b)).convert("RGB").crop(box).resize((640, 640), Image.LANCZOS)
+    th = Image.new("RGB", (1280, 720), (20, 14, 36)); th.paste(A, (0, 80)); th.paste(B, (640, 80))
+    d = ImageDraw.Draw(th, "RGBA"); d.rectangle((636, 0, 644, 720), fill=(255, 255, 255, 255))
+    f = font(92, "Bold")
+    for txt, x, col in (("1 CANDY", 320, CREAM), (f"{total:,} CANDIES", 960, (255, 214, 60))):
+        tw = d.textlength(txt, font=f); d.text((x - tw / 2, 6), txt, font=f, fill=col, stroke_width=6, stroke_fill=(30, 18, 40))
+    for st, x in (("sleep", 120), ("shock", 1150)):
+        m = mochi(st, False).resize((230, 207), Image.LANCZOS); th.paste(m, (x - 115, 520), m)
+    th.save(outdir / "thumbnail.jpg", quality=92)
+
+
+def main():
+    ap = argparse.ArgumentParser(); ap.add_argument("episode"); ap.add_argument("--only"); ap.add_argument("--preview", action="store_true")
+    ap.add_argument("--jobs", type=int, default=3)
+    a = ap.parse_args()
+    errs = catalog.check(a.episode)
+    if errs: sys.exit("каталог не пропускает:\n- " + "\n- ".join(errs))
+    ep = json.loads((HERE / "episodes" / f"{a.episode}.json").read_text())
+    cat = {s["id"]: s for s in catalog.load()}
+    outdir = OUT / a.episode; outdir.mkdir(parents=True, exist_ok=True); sec = ep["sim_sec"]
+    nums = [int(x) for x in a.only.split(",")] if a.only else list(range(1, len(ep["sims"]) + 1))
+    jobs = [(k, cat[ep["sims"][k - 1]["id"]], ep["sims"][k - 1]["lines"], sec, outdir, a.preview) for k in nums]
+    with Pool(a.jobs) as pool:
+        res = sorted(pool.map(render_sim, jobs), key=lambda r: r[0])
+    for num, _, done, val in res:
+        print(f"#{num:02d} {cat[ep['sims'][num - 1]['id']]['rule']:12} финал={done if done is None else round(done, 1)} значение={val}")
+    if a.preview:
+        sheet = Image.new("RGB", (300 * 4, 169 * len(res)))
+        for r_, (num, fr, _, _) in enumerate(res):
+            for c, im in enumerate(fr[:4]): sheet.paste(im, (c * 300, r_ * 169))
+        sheet.save(outdir / "preview_sheet.jpg", quality=75); print(outdir / "preview_sheet.jpg"); return
+    if a.only: return
+    render_end(ep["endscreen_sec"], outdir)
+    parts = [f"sim{k:02d}" for k in range(1, len(ep["sims"]) + 1)] + ["end"]
+    (outdir / "list.txt").write_text("".join(f"file '{p}.mp4'\n" for p in parts))
+    wav = np.concatenate([np.frombuffer(wave.open(str(outdir / f"{p}.wav")).readframes(10 ** 9), np.int16) for p in parts])
+    with wave.open(str(outdir / "all.wav"), "wb") as wf:
+        wf.setnchannels(1); wf.setsampwidth(2); wf.setframerate(SR); wf.writeframes(wav.tobytes())
+    final = outdir / f"{a.episode}_long.mp4"
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(outdir / "list.txt"), "-i", str(outdir / "all.wav"),
+                    "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-af", "loudnorm=I=-14:TP=-1.5:LRA=11", "-ar", "48000", "-c:a", "aac", "-b:a", "192k",
+                    "-movflags", "+faststart", str(final)], check=True)
+    total = res[0][3]; thumbnail(outdir, total)
+    ch = [f"{(k * sec) // 60}:{(k * sec) % 60:02d} #{k + 1:02d} {RULES[cat[s['id']]['rule']].q[0][0] if isinstance(RULES[cat[s['id']]['rule']].q[0][0], str) else ''} — {cat[s['id']]['rule']}" for k, s in enumerate(ep["sims"])]
+    (outdir / "description.txt").write_text(
+        ep["title"] + "\n\n15 cozy candy simulations, coded from scratch — original physics, original sound design.\n"
+        "Mochi can't sleep and goes on a midnight candy hunt. Headphones on, relax.\n\n" + "\n".join(ch) +
+        f"\n{(len(ep['sims']) * sec) // 60}:{(len(ep['sims']) * sec) % 60:02d} goodnight\n\nWhich simulation should Mochi try next? 👇\n")
+    print(final)
+
+
+if __name__ == "__main__":
+    main()
