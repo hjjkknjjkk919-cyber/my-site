@@ -235,7 +235,7 @@ def ffmpeg_video(path):
 
 
 # ---------------- одна симуляция ----------------
-BURST = {"clone", "multiply", "saber", "blades3", "gravityspin", "race", "press", "katana", "owngravity", "escape"}
+BURST = {"clone", "multiply", "redline", "shooter", "bricks", "saber", "blades3", "gravityspin", "race", "press", "katana", "owngravity", "escape"}
 
 
 def find_done(entry, limit=45.0):
@@ -312,6 +312,28 @@ def whomp():
     return (tone + nz) * (1 - np.exp(-t * 800))
 
 
+SCALES = {"major": [0, 2, 4, 7, 9], "minor": [0, 3, 5, 7, 10], "japan": [0, 2, 3, 7, 8], "lydian": [0, 2, 4, 6, 7, 9, 11],
+          "dorian": [0, 2, 3, 5, 7, 9, 10], "ryukyu": [0, 4, 5, 7, 11]}
+
+
+@lru_cache(None)
+def drop(m):
+    """Капля: тон, скользящий вверх, мягкий хвост."""
+    f = hz(m); t = np.arange(int(0.22 * SR)) / SR; ff_ = f * (0.7 + 0.6 * (1 - np.exp(-t * 30)))
+    return np.sin(2 * math.pi * np.cumsum(ff_) / SR) * np.exp(-t * 18) * (1 - np.exp(-t * 1500))
+
+
+@lru_cache(None)
+def timbre(name, m, var=0):
+    if name == "bubble": sig = bpop(m, var)
+    elif name == "kalimba": sig = pluck(hz(m), 0.7)
+    elif name == "glass": sig = glass(hz(m), 0.9)
+    elif name == "harp": sig = voice("piano", m)
+    elif name == "drop": sig = drop(m)
+    else: sig = voice(name, m)                 # marimba / wood / sine
+    return sig / (np.abs(sig).max() + 1e-9)
+
+
 def build_audio_neon(sec, kit, key, events, meme_ev):
     """Без каши: не больше одного звука на 60 мс (мелодия — 85 мс), ноты по пентатонике, всё мягкое."""
     n = int(sec * SR); buf = np.zeros(n + SR * 2); rng = np.random.default_rng(key + 3)
@@ -320,7 +342,7 @@ def build_audio_neon(sec, kit, key, events, meme_ev):
         if s0 >= len(buf): return
         e = min(len(buf), s0 + len(sig)); buf[s0:e] += sig[: e - s0] * g
     melody = kit.startswith("melody"); gap = 0.085 if melody else 0.06; last = -1.0; walk = 6; mel = 0
-    base = 72 + key
+    base = 64 + key
     for t, kind, val in sorted(events, key=lambda e: e[0]):
         if kind in ("boom", "chime"):
             if kind == "boom": add(whomp(), t, 0.5)
@@ -331,9 +353,11 @@ def build_audio_neon(sec, kit, key, events, meme_ev):
         last = t
         if melody:
             tune = TUNES[kit.split("-")[1]]; m = tune[mel % len(tune)] + key; mel += 1; add(voice("piano", m), t, 0.2)
-        else:
-            walk = int(np.clip(walk + rng.choice([-2, -1, 1, 2]), 0, 12)); m = base + 12 * (walk // 5) + PENTA[walk % 5]
-            add(bpop(m, int(rng.integers(0, 3))), t, 0.2 * rng.uniform(0.8, 1.0))
+        else:                                   # kit = "soft-<тембр>-<лад>[-<октава>]": у каждой симуляции свой звук
+            parts = kit.split("-"); tb = parts[1] if len(parts) > 1 else "bubble"; sc = SCALES[parts[2] if len(parts) > 2 else "major"]
+            octv = int(parts[3]) if len(parts) > 3 else 0; nn = len(sc)
+            walk = int(np.clip(walk + rng.choice([-2, -1, 1, 2]), 0, 2 * nn)); m = base + 12 * octv + 12 * (walk // nn) + sc[walk % nn]
+            add(timbre(tb, m, int(rng.integers(0, 3))), t, 0.17 * rng.uniform(0.85, 1.0))
     ir_t = np.arange(int(0.8 * SR)) / SR
     ir = np.random.default_rng(2).normal(0, 1, len(ir_t)) * np.exp(-ir_t / 0.18); ir /= np.abs(ir).sum() ** 0.5 * 8
     buf = buf * 0.85 + fftconvolve(buf, ir)[: len(buf)] * 0.3

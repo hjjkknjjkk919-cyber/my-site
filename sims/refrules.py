@@ -701,3 +701,192 @@ class GrowTouch(Rule):
 
 
 RULES["growtouch"] = GrowTouch
+
+
+# ================= пак 4: спираль-раунды, кирпичи, красная линия, пушка =================
+class SpiralRounds(Rule):
+    """Спиральный коридор, забитый плитками. Шар катится по коридору под гравитацией и бьёт плитки;
+    застрял — новый раунд, старт быстрее. В последнем раунде доходит до ядра, ядро взрывается."""
+    key = "spiral"; hud = "tiles"; static_bowl = False
+    RO, RI, TURNS, BR = 392, 74, 3.3, 15
+    q = [["Every round the"], ["ball goes ", ("FURTHER", 1), "."], ["Will it reach"], ["the core?"]]
+    def make_world(self, rng): return HookWorld(rng, self, v0=0, normalize=False)
+    def geom(self):
+        self.b = (self.RO - self.RI) / (2 * math.pi * self.TURNS); self.pitch = 2 * math.pi * self.b; self.TH = 2 * math.pi * self.TURNS
+        th = np.linspace(0, self.TH, 4000); r = self.RO - self.b * th
+        ds = np.sqrt(r ** 2 + self.b ** 2) * (th[1] - th[0]); self.S = np.r_[0, np.cumsum(ds[:-1])]; self.th_tab = th
+        self.L = self.S[-1]; self.NT = int(self.L / 30); self.tile_s = np.linspace(0, self.L, self.NT + 1)
+    def th_of(self, s): return np.interp(s, self.S, self.th_tab)
+    def P(self, th, dr=0.0):
+        r = self.RO - self.b * th + dr; a = -math.pi / 2 + th; return np.array([CX + r * math.cos(a), CY + r * math.sin(a)])
+    def run(self, v0, front, dt=1 / 240, rec=None):
+        """1D-прогон по коридору. Возвращает (дальность, сломанные плитки, достиг ядра)."""
+        s, v, broke = 0.0, v0, []; t = 0.0; last = 0.0
+        while t < 14:
+            th = self.th_of(s); T = self.P(th + 1e-3) - self.P(th); T /= np.linalg.norm(T)
+            v += (900 * T[1] - 0.12 * v) * dt; s_new = s + v * dt
+            k = int(s_new // (self.L / self.NT))
+            if v > 0 and k >= front and k < self.NT:
+                v = math.sqrt(max(0.0, v * v - 260 ** 2)); broke.append((t, k)); front = k + 1; last = t
+                if v < 40: v = -40
+            s = max(0.0, s_new) if s_new < (front) * (self.L / self.NT) + 1 else front * (self.L / self.NT)
+            if rec is not None: rec.append((t, s))
+            if s >= self.L - 1: return s, broke, True
+            if t - last > 1.1 and t > 0.8: break                     # застрял: раунд окончен
+            t += dt
+        return s, broke, False
+    def setup(self, w):
+        self.geom(); self.rounds = []; front = 0
+        for target, v0 in ((0.3, 0), (0.58, 0), (0.83, 0), (1.0, 0)):        # подбор стартовой скорости под цель раунда
+            lo, hi = 300.0, 6000.0
+            for _ in range(28):
+                mid = (lo + hi) / 2; s_, br, won = self.run(mid, front)
+                if (won if target >= 1 else (front + len(br)) / self.NT >= target): hi = mid
+                else: lo = mid
+            rec = []; s_, br, won = self.run(hi, front, rec=rec); self.rounds.append((hi, rec, br)); front += len(br)
+        self.k = 0; self.t0 = 0.0; self.hp = np.ones(self.NT, bool); self.burst = Burst(); self.core_t = None; self.shards = 0
+        self.ball = self.P(0); w.add(self.ball, [0, 0], self.BR, 0)
+    def substep(self, w, dt): pass
+    def walls(self, w): pass
+    def update(self, w, dt):
+        self.burst.update(dt)
+        if self.k >= len(self.rounds): return
+        v0, rec, br = self.rounds[self.k]; tr = w.t - self.t0
+        while br and br[0][0] <= tr:
+            _, kt = br.pop(0); self.hp[kt] = False; self.shards += 1; w.ev("hit", 1)
+            c = self.P(self.th_of((kt + 0.5) * self.L / self.NT)); self.burst.boom(w.rng, c, 7, [kt % 6], (60, 260), wave=False)
+        i = min(len(rec) - 1, int(tr * 240)); s = rec[i][1] if rec else 0
+        w.p[0] = self.P(self.th_of(s))
+        if i >= len(rec) - 1:
+            if self.k == len(self.rounds) - 1 and self.core_t is None:
+                self.core_t = w.t; self.burst.boom(w.rng, w.c, 220, list(range(6)), (250, 1100)); w.ev("boom", 1); self.k += 1
+            elif tr > rec[-1][0] + 0.5: self.k += 1; self.t0 = w.t; w.ev("pop", 1)
+    def value(self, w): return int((~self.hp).sum())
+    def milestone(self, w): return self.k >= 2
+    def done(self, w): return self.core_t is not None
+    def draw_under(self, im, d, w):
+        t = w.t; hw = self.pitch / 2 - 5
+        for k in np.where(self.hp)[0]:
+            s0, s1 = k * self.L / self.NT + 1.5, (k + 1) * self.L / self.NT - 1.5; ths = np.linspace(self.th_of(s0), self.th_of(s1), 4)
+            poly = [tuple(self.P(th, hw)) for th in ths] + [tuple(self.P(th, -hw)) for th in ths[::-1]]
+            col = FX.gcol(k / self.NT * 1.5 + t * FX.SPIN); d.polygon(poly, fill=col + (235,), outline=tuple(int(c * 0.45) for c in col) + (255,))
+        ths = np.linspace(-2 * math.pi * 0.0, self.TH + 2 * math.pi, 700)
+        FX.gline(d, [self.P(th, self.pitch / 2) for th in ths[ths <= self.TH + 0.02]], t, 4, glow=False)
+        FX.gline(d, [self.P(th, -self.pitch / 2) for th in ths[ths <= self.TH]], t, 4, glow=False)
+        if self.core_t is None:
+            rr = self.RI - self.pitch / 2 - 6; col = FX.gcol(t * FX.SPIN)
+            d.ellipse((CX - rr - 10, CY - rr - 10, CX + rr + 10, CY + rr + 10), fill=col + (40,)); d.ellipse((CX - rr, CY - rr, CX + rr, CY + rr), fill=col + (255,))
+            FX.mascot(d, t, None, None, pos=(CX, CY), r=rr * 0.62)
+    def draw_balls(self, im, d, w, sprite):
+        if self.core_t is None and self.k < len(self.rounds): super().draw_balls(im, d, w, sprite)
+    def draw_over(self, im, d, w):
+        self.burst.draw(d)
+        if self.k < len(self.rounds):
+            from PIL import ImageFont
+            f = ImageFont.truetype("/usr/share/fonts/opentype/inter/InterDisplay-Bold.otf", 40); txt = f"ROUND {self.k + 1}"
+            d.text((CX - d.textlength(txt, font=f) / 2, CY - R0 - 70), txt, font=f, fill=FX.gcol(w.t * FX.SPIN) + (255,))
+
+
+class Bricks(Rule):
+    """Кольцо кирпичей; каждый разбитый кирпич становится новым шаром."""
+    key = "bricks"; R = 9
+    q = [["Every brick it"], [("BREAKS", 1), " becomes"], ["a new ball."]]
+    def make_world(self, rng): return HookWorld(rng, self, v0=380)
+    def setup(self, w):
+        br = []
+        for row, rr in enumerate(np.arange(150, R0 - 20, 34)):
+            n = int(2 * math.pi * rr / 46); off = row * 0.3
+            for k in range(n): br.append((rr, off + k * 2 * math.pi / n, 2 * math.pi / n * 0.82, row))
+        self.br = np.array(br); self.alive = np.ones(len(br), bool); self.hp = np.full(len(br), 3); self.burst = Burst(); self.lc = {}
+        w.add(w.c.copy(), w.rand_dir(1) * w.v0, self.R, 0)
+    def substep(self, w, dt): pass
+    def update(self, w, dt):
+        self.burst.update(dt)
+        al = np.where(self.alive)[0]
+        if not len(al): return
+        rr, a, sp = self.br[al, 0], self.br[al, 1], self.br[al, 2]
+        d = w.p - w.c; dist = np.linalg.norm(d, axis=1); ang = np.arctan2(d[:, 1], d[:, 0])
+        for i in range(len(w.p)):
+            if dist[i] < 120: continue
+            m = (np.abs(dist[i] - rr) < 13 + w.r[i]) & (np.abs((ang[i] - a + math.pi) % (2 * math.pi) - math.pi) < sp / 2 + w.r[i] / rr)
+            if m.any():
+                if w.t - self.lc.get(i, -9) < 0.12: continue
+                self.lc[i] = w.t; j = al[np.where(m)[0][0]]; n = d[i] / max(dist[i], 1)
+                vn = w.v[i] @ n; w.v[i] -= 2 * vn * n * (1 if (vn > 0) == (dist[i] < rr[np.where(m)[0][0]]) else 0)
+                self.hp[j] -= 1; w.ev("hit", 1)
+                if self.hp[j] > 0: continue
+                self.alive[j] = False
+                pc = w.c + self.br[j, 0] * np.array([math.cos(self.br[j, 1]), math.sin(self.br[j, 1])])
+                w.add(w.c + w.rng.normal(0, 4, 2), w.rand_dir(1) * w.v0, self.R, int(self.br[j, 3]) % 6); w.ev("pop", 1)
+                self.burst.boom(w.rng, pc, 8, [int(self.br[j, 3]) % 6], (60, 240), wave=False)
+                al = np.where(self.alive)[0]
+                if not len(al): return
+                rr, a, sp = self.br[al, 0], self.br[al, 1], self.br[al, 2]
+    def on_wall(self, w, idx, pts, ns): w.ev("hit", len(idx))
+    def value(self, w): return w.n
+    def milestone(self, w): return self.alive.mean() < 0.5
+    def done(self, w): return not self.alive.any()
+    def draw_under(self, im, d, w):
+        for (rr, a, sp, row), al in zip(self.br, self.alive):
+            if not al: continue
+            ths = np.linspace(a - sp / 2, a + sp / 2, 5)
+            poly = [(CX + (rr + 12) * math.cos(q), CY + (rr + 12) * math.sin(q)) for q in ths] + [(CX + (rr - 12) * math.cos(q), CY + (rr - 12) * math.sin(q)) for q in ths[::-1]]
+            col = FX.gcol(row / 7 + a / (2 * math.pi) * 0.3 + w.t * FX.SPIN)
+            d.polygon(poly, fill=col + (230,), outline=tuple(int(c * 0.5) for c in col) + (255,))
+    def draw_over(self, im, d, w): self.burst.draw(d)
+
+
+class RedLine(Rule):
+    """Линия поперёк круга: каждый шар, пересёкший её, удваивается."""
+    key = "redline"; cap = 1800; R = 8
+    q = [["Every ball that"], ["crosses the ", ("LINE", 1)], ["doubles."]]
+    def make_world(self, rng): return HookWorld(rng, self, v0=400)
+    def setup(self, w): w.add([CX - 120, CY - 150], w.rand_dir(1) * w.v0, self.R, 0); self.side = np.array([True]); self.lc = np.array([-9.0])
+    def substep(self, w, dt):
+        n = len(w.p); self.side = np.r_[self.side, np.zeros(n - len(self.side), bool)]; self.lc = np.r_[self.lc, np.full(n - len(self.lc), -9.0)]
+        now = w.p[:, 1] < CY; cross = (now != self.side[:n]) & (w.t - self.lc[:n] > 0.2)
+        new = np.where(cross)[0][: max(0, self.cap - w.n)]; self.side = now.copy()
+        if len(new):
+            a = w.rng.uniform(-0.6, 0.6, len(new)); v = w.v[new]
+            vv = np.c_[v[:, 0] * np.cos(a) - v[:, 1] * np.sin(a), v[:, 0] * np.sin(a) + v[:, 1] * np.cos(a)]
+            self.lc[new] = w.t; w.add(w.p[new].copy(), vv, self.R, (w.col[new] + 1) % 6)
+            self.side = np.r_[self.side, now[new]]; self.lc = np.r_[self.lc, np.full(len(new), w.t)]; w.ev("pop", len(new))
+    def on_wall(self, w, idx, pts, ns): pass
+    def milestone(self, w): return w.n >= 300
+    def done(self, w): return w.n >= self.cap
+    def draw_under(self, im, d, w):
+        if not getattr(self, "popped", False): FX.gline(d, [(CX - R0 + 4, CY), (CX + R0 - 4, CY)], w.t, 5)
+
+
+class Shooter(Rule):
+    """Пушка в центре: каждое столкновение шаров — ещё один выстрел. Сначала медленно, потом лавина."""
+    key = "shooter"; cap = 1300; R = 8
+    q = [["Every collision"], ["makes the cannon"], [("FIRE", 1), " again."]]
+    def make_world(self, rng): return HookWorld(rng, self, v0=330)
+    def setup(self, w): self.th = 0.0; self.queue = 3; self.cool = 0.0; self.lc = -1; self.recoil = 0.0; w.add(w.c.copy(), [0, 0], 34, 6, static=True)
+    def substep(self, w, dt):
+        self.th += 2.2 * dt; self.cool -= dt; self.recoil = max(0, self.recoil - dt * 6)
+        if self.queue >= 1 and self.cool <= 0 and w.n < self.cap:
+            u = np.array([math.cos(self.th), math.sin(self.th)]); w.add(w.c + u * 62, u * w.v0, self.R, w.n % 6)
+            self.queue -= 1; self.cool = 0.35 / (1 + w.n / 25); self.recoil = 1; w.ev("pop", 1)
+    def on_pairs(self, w, i, j):
+        both = ~w.static[i] & ~w.static[j]
+        if both.any() and w.t - self.lc > 0.03: self.lc = w.t; self.queue = min(self.queue + int(both.sum()), 60)
+        return np.ones(len(i), bool)
+    def on_wall(self, w, idx, pts, ns): self.queue += 0.5 * len(idx); w.ev("hit", len(idx))
+    def milestone(self, w): return w.n >= 200
+    def done(self, w): return w.n >= self.cap
+    def draw_balls(self, im, d, w, sprite):
+        dyn = ~w.static
+        for (x, y), r, c in zip(w.p[dyn], w.r[dyn], w.col[dyn]):
+            s = sprite(c, int(2 * r + 1)); im.paste(s, (int(x - r), int(y - r)), s)
+    def draw_over(self, im, d, w):
+        if getattr(self, "popped", False): return
+        u = np.array([math.cos(self.th), math.sin(self.th)]); nrm = np.array([-u[1], u[0]]); c = w.c; L = 62 - 8 * self.recoil
+        P = [c + nrm * 13, c + nrm * 13 + u * L, c - nrm * 13 + u * L, c - nrm * 13]
+        d.polygon([tuple(p) for p in P], fill=(30, 30, 40, 255)); FX.gline(d, P, w.t, 3, closed=True, glow=False)
+        d.ellipse((CX - 34, CY - 34, CX + 34, CY + 34), fill=(30, 30, 40, 255)); FX.garc(d, 34, 0, 360, w.t, 4, glow=False)
+        FX.mascot(d, w.t, None, None, pos=(CX, CY), r=20)
+
+
+for _c in (SpiralRounds, Bricks, RedLine, Shooter): RULES[_c.key] = _c

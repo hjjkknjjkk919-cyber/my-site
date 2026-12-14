@@ -32,10 +32,13 @@ Q = {
     "ringescape":  [["Will the ball"], [("ESCAPE", 1), " all"], ["16 rings?"]],
     "mazerace":    [["Every hit ", ("BREAKS", 1)], ["the wall."], ["Which color"], ["escapes first?"]],
     "polygrow":    [["Every bounce"], ["adds a ", ("SIDE", 1), "."], ["Will it become"], ["a circle?"]],
+    "bricks":      [["Every brick it"], [("BREAKS", 1), " becomes"], ["a new ball."]],
+    "redline":     [["Every ball that"], ["crosses the ", ("LINE", 1)], ["doubles."]],
+    "shooter":     [["Every collision"], ["makes the cannon"], [("FIRE", 1), " again."]],
     "growtouch":   [["Every circle ", ("GROWS", 1)], ["until it touches"], ["another."]],
     "clone":       [["Every bounce"], [("CLONES", 1), " the ball."], ["Will they fill"], ["the circle?"]],
     "katana":      [["Every cut"], ["makes ", ("2", 1), "."], ["Will they"], ["fill the circle?"]],
-    "spiral":      [["The core ", ("PULLS", 1)], ["the ball. Every"], ["tile it hits"], ["SHATTERS."]],
+    "spiral":      [["Every round the"], ["ball goes ", ("FURTHER", 1), "."], ["Will it reach"], ["the core?"]],
     "spinwalls":   [["Every bounce, the"], ["spinning walls"], [("CLOSE IN", 1), "."]],
     "owngravity":  [["Every ball has"], ["its ", ("OWN", 1), " gravity."]],
     "press":       [["Every ball the"], [("PRESS", 1), " crushes"], ["becomes 3."]],
@@ -46,7 +49,7 @@ Q = {
     "ellipse":     [["Every time they"], ["meet, balls ", ("DOUBLE", 1), "."], ["Will they ", ("ALL", 1)], ["hit the same"], ["point?"]],
 }
 LABEL = {"candies": "BALLS", "pieces": "PIECES", "layers": "RINGS", "inside": "INSIDE", "threads": "LINES", "% eaten": "CLEARED %",
-         "bounces": "BOUNCES", "cm long": "LENGTH", "% painted": "PAINTED %", "crystals": "CRYSTALS", "biggest level": "LEVEL", "slices": "PIECES", "radius px": "BALL RADIUS", "rings left": "RINGS LEFT", "walls broken": "WALLS BROKEN", "sides": "SIDES", "tiles left": "TILES LEFT", "copies": "COPIES", "circles": "CIRCLES"}
+         "bounces": "BOUNCES", "cm long": "LENGTH", "% painted": "PAINTED %", "crystals": "CRYSTALS", "biggest level": "LEVEL", "slices": "PIECES", "radius px": "BALL RADIUS", "rings left": "RINGS LEFT", "walls broken": "WALLS BROKEN", "sides": "SIDES", "tiles left": "TILES LEFT", "copies": "COPIES", "circles": "CIRCLES", "tiles": "TILES"}
 
 
 @lru_cache(None)
