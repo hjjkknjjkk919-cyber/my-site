@@ -131,6 +131,23 @@ def voice(kit, m):
     raise ValueError(kit)
 
 
+@lru_cache(None)
+def shing(m):
+    """Металлический «дзынь» разреза: высокий тон с биением + короткий шорох."""
+    t = np.arange(int(0.5 * SR)) / SR; f = hz(m)
+    tone = (np.sin(2 * math.pi * f * t) + 0.6 * np.sin(2 * math.pi * f * 1.503 * t) + 0.3 * np.sin(2 * math.pi * f * 2.41 * t)) * np.exp(-t * 9)
+    nz = np.random.default_rng(m).normal(0, 1, len(t)); nz = np.diff(nz, prepend=0) * np.exp(-t * 60)
+    return (tone * 0.6 + nz * 0.25) * (1 - np.exp(-t * 2000))
+
+
+@lru_cache(None)
+def swish():
+    """Мягкий взмах: шум с плавной огибающей."""
+    t = np.arange(int(0.35 * SR)) / SR; nz = np.random.default_rng(7).normal(0, 1, len(t))
+    nz = np.convolve(nz, np.ones(24) / 24, mode="same")
+    return nz * np.sin(math.pi * t / t[-1]) ** 2 * 2.5
+
+
 def build_audio(sec, kit, key, events, mascot_t, done_t):
     n = int(sec * SR); buf = np.zeros(n + SR * 2)
     def add(sig, t0, g):
@@ -153,6 +170,9 @@ def build_audio(sec, kit, key, events, mascot_t, done_t):
         elif kind == "merge": add(voice("kalimba", base - 12 + 12 * (val // 5) + PENTA[val % 5]), t, 0.35)
         elif kind == "tink": add(voice("bell", base + 12 + PENTA[int(rng.integers(0, 5))]), t, 0.06)
         elif kind == "glide": add(glide(700, 380, .25), t, 0.08)
+        elif kind == "slice" and f - last_crunch >= 2:
+            last_crunch = f; add(shing(base + 24 + PENTA[int(rng.integers(0, 5))]), t, 0.13)
+        elif kind == "swish": add(swish(), t, 0.10)
     for t in mascot_t: add(glide(520, 880, .2), t, .22)
     if done_t is not None:
         for i, m in enumerate((84, 88, 91, 95, 98)): add(glass(hz(m + key - 12), 1.6), done_t + i * .08, .25)

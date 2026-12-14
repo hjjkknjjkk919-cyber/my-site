@@ -383,3 +383,106 @@ class Merge(Rule):
 
 
 RULES = {c.key: c for c in [Multiply, Split, Race, Jawbreaker, Escape, StringArt, Eater, GravitySpin, Shrink, Worm, Orbit, Paint, Mug, Crystal, Merge]}
+
+
+# 16 — меч режет конфеты: настоящие многоугольники, разрез по линии клинка
+def _split_poly(P, c, u):
+    """Режет многоугольник P (N×2) прямой через c с направлением u. Возвращает (A, B, flagsA, flagsB, tmin, tmax) или None."""
+    nrm = np.array([-u[1], u[0]]); s = (P - c) @ nrm
+    if (s > 0).all() or (s < 0).all(): return None
+    A, B, ts = [], [], []
+    n = len(P)
+    for k in range(n):
+        a, b = P[k], P[(k + 1) % n]; sa, sb = s[k], s[(k + 1) % n]
+        (A if sa >= 0 else B).append(a)
+        if (sa >= 0) != (sb >= 0):
+            q = a + (b - a) * (sa / (sa - sb)); A.append(q); B.append(q); ts.append((q - c) @ u)
+    if len(A) < 3 or len(B) < 3: return None
+    return np.array(A), np.array(B), min(ts), max(ts)
+
+
+def _area_centroid(P):
+    x, y = P[:, 0], P[:, 1]; x1, y1 = np.roll(x, -1), np.roll(y, -1); cr = x * y1 - x1 * y
+    A = cr.sum() / 2
+    if abs(A) < 1e-6: return 0.0, P.mean(0)
+    return abs(A), np.array([((x + x1) * cr).sum(), ((y + y1) * cr).sum()]) / (6 * A)
+
+
+class Sword(Rule):
+    key = "sword"; hud = "slices"; world_kw = dict(v0=240)
+    q = [["a ", ("sword", 1), " spins."], ["every swing"], ["slices the candy."], ["how many"], ["pieces?"]]
+    MIN_AREA = 140.0
+
+    def setup(self, w):
+        self.loc, self.ang, self.om, self.cut = [], [], [], []
+        self.th = 0.0; self.spd = 2.0; self.n_cuts = 0
+        a = np.linspace(0, 2 * math.pi, 56, endpoint=False)
+        for k, (cx, cy, rr, col) in enumerate([(CX - 150, CY - 60, 120, 0), (CX + 140, CY + 110, 105, 4), (CX + 40, CY - 210, 85, 1)]):
+            P = np.c_[np.cos(a), np.sin(a)] * rr
+            if k == 1: P *= (0.75 + 0.25 * np.cos(5 * a))[:, None]          # звёздочка
+            if k == 2: P[:, 1] *= 0.62                                        # драже-овал
+            self._add(w, P, np.array([cx, cy]), w.rand_dir(1)[0] * w.v0, col)
+
+    def _add(self, w, P_local, pos, vel, col, om=0.0, ang=0.0, cut=None):
+        area, cen = _area_centroid(P_local); P_local = P_local - cen
+        w.add(pos + cen, vel, max(5.0, 0.92 * math.sqrt(area / math.pi)), col)
+        self.loc.append(P_local); self.ang.append(ang); self.om.append(om); self.cut.append(-1.0 if cut is None else cut)
+
+    def _world(self, i, w):
+        a = self.ang[i]; R = np.array([[math.cos(a), -math.sin(a)], [math.sin(a), math.cos(a)]])
+        return self.loc[i] @ R.T + w.p[i]
+
+    def update(self, w, dt):
+        self.th += self.spd * dt; u = np.array([math.cos(self.th), math.sin(self.th)])
+        for i in range(len(self.loc)): self.ang[i] += self.om[i] * dt
+        nrm = np.array([-u[1], u[0]]); N = len(self.loc)
+        for i in range(N):
+            if w.t - self.cut[i] < 0.15: continue
+            rel = w.p[i] - w.c; rb = float(np.abs(self.loc[i]).max()) * 1.5
+            if abs(rel @ nrm) > rb or rel @ u < -rb: continue
+            P = self._world(i, w); res = _split_poly(P, w.c, u)
+            if res is None: continue
+            A, B, tmin, tmax = res
+            if tmax < 0 or tmin > R0: continue                                  # клинок только от центра к краю
+            aA, cA = _area_centroid(A); aB, cB = _area_centroid(B)
+            if min(aA, aB) < self.MIN_AREA: continue
+            v = w.v[i].copy(); col = int(w.col[i])
+            # кусок A остаётся на месте индекса i, B — новый
+            self.loc[i] = A - cA; self.ang[i] = 0.0; self.cut[i] = w.t; self.om[i] = float(w.rng.uniform(-2.5, 2.5))
+            w.p[i] = cA; w.r[i] = max(5.0, 0.92 * math.sqrt(aA / math.pi)); w.v[i] = v + nrm * 140
+            self._add(w, B - cB, cB, v - nrm * 140, (col + 1) % 6, float(w.rng.uniform(-2.5, 2.5)), 0.0, w.t)
+            self.n_cuts += 1; self.spd = min(9.0, self.spd * 1.012); w.ev("slice", 1)
+        if int(self.th / math.pi) != int((self.th - self.spd * dt) / math.pi): w.ev("swish", 1)
+
+    def value(self, w): return len(self.loc)
+    def milestone(self, w): return len(self.loc) >= 60
+    def done(self, w): return len(self.loc) >= 330
+
+    def draw_balls(self, im, d, w, sprite):
+        for i in range(len(self.loc)):
+            P = [tuple(q) for q in self._world(i, w)]; c = CANDY[int(w.col[i])]
+            d.polygon(P, fill=c + (255,), outline=tuple(int(v * 0.75) for v in c) + (255,))
+            if len(P) > 4 and self.loc[i].shape[0] < 40:                       # блик на кусочке
+                x, y = w.p[i]; rr = w.r[i] * 0.35
+                d.ellipse((x - rr - w.r[i] * 0.3, y - rr - w.r[i] * 0.3, x + rr - w.r[i] * 0.3, y + rr - w.r[i] * 0.3), fill=(255, 255, 255, 70))
+        # меч: клинок от центра к краю, гарда и рукоять у центра
+        u = np.array([math.cos(self.th), math.sin(self.th)]); nrm = np.array([-u[1], u[0]]); c = w.c
+        L0, L1, bw = 70, R0 - 18, 13
+        tip = c + u * L1; b0 = c + u * L0
+        blade = [tuple(b0 + nrm * bw), tuple(c + u * (L1 - 40) + nrm * bw), tuple(tip), tuple(c + u * (L1 - 40) - nrm * bw * 0.2), tuple(b0 - nrm * bw * 0.2)]
+        d.polygon(blade, fill=(214, 222, 236, 255))
+        d.polygon([tuple(b0 - nrm * bw * 0.2), tuple(c + u * (L1 - 40) - nrm * bw * 0.2), tuple(tip), tuple(c + u * (L1 - 40) - nrm * bw), tuple(b0 - nrm * bw)], fill=(160, 172, 196, 255))
+        d.line([tuple(b0 + nrm * bw * 0.9), tuple(c + u * (L1 - 40) + nrm * bw * 0.9), tuple(tip)], fill=(255, 255, 255, 220), width=3)
+        for k in range(1, 4):                                                    # шлейф взмаха
+            a = self.th - k * 0.07 * min(3, self.spd / 2)
+            uu = np.array([math.cos(a), math.sin(a)])
+            d.line([tuple(c + uu * L0), tuple(c + uu * L1)], fill=(235, 240, 255, 60 - k * 15), width=10)
+        g = [tuple(c + u * L0 + nrm * 30), tuple(c + u * (L0 + 12) + nrm * 30), tuple(c + u * (L0 + 12) - nrm * 30), tuple(c + u * L0 - nrm * 30)]
+        d.polygon(g, fill=(255, 210, 90, 255))
+        d.line([tuple(c - u * 10), tuple(c + u * L0)], fill=(120, 60, 80, 255), width=20)
+        for k in range(5):
+            p0 = c + u * (k * 13) ; d.line([tuple(p0 + nrm * 9), tuple(p0 + u * 6 - nrm * 9)], fill=(255, 143, 171, 255), width=4)
+        d.ellipse((c[0] - 16, c[1] - 16, c[0] + 16, c[1] + 16), fill=(255, 224, 122, 255), outline=(200, 150, 60, 255), width=3)
+
+
+RULES["sword"] = Sword
