@@ -26,7 +26,7 @@ def disc(frame, size, big_ball=None):
     return im.resize((size, size), Image.LANCZOS)
 
 
-def make(outdir, katana_mp4, ball_mp4, number, out="thumbnail.jpg", t_full=15.3):
+def make(outdir, katana_mp4, ball_mp4, number, out="thumbnail.jpg", t_full=15.3, mech=24):
     S = 2; TW, TH = 1280 * S, 720 * S
     th = Image.new("RGBA", (TW, TH), (4, 4, 6, 255))
     kat0, kat1 = grab(katana_mp4, 0.25), grab(katana_mp4, t_full)
@@ -36,8 +36,12 @@ def make(outdir, katana_mp4, ball_mp4, number, out="thumbnail.jpg", t_full=15.3)
         th.alpha_composite(disc(k, 360 * S), (x0 + 16 * S, 140 * S))
         th.alpha_composite(disc(b, 300 * S, boost), (x0 + 322 * S, 395 * S))
     d = ImageDraw.Draw(th); f = ImageFont.truetype(neon.F_BLACK, 78 * S)
-    for txt, x, col in (("1 BALL", TW / 4, (255, 255, 255)), (f"{number:,} BALLS", 3 * TW / 4, (255, 210, 60))):
+    for txt, x, col in (("2 BALLS", TW / 4, (255, 255, 255)), (f"{number:,} BALLS", 3 * TW / 4, (255, 210, 60))):
         tw = d.textlength(txt, font=f); d.text((x - tw / 2, 14 * S), txt, font=f, fill=col, stroke_width=6 * S, stroke_fill=(0, 0, 0))
+    f2 = ImageFont.truetype(neon.F_BLACK, 44 * S); m = f"{mech} MECHANICS"
+    for x0 in (0, TW // 2):
+        for i, w in enumerate(m.split()):
+            tw = d.textlength(w, font=f2); d.text((x0 + 170 * S - tw / 2, (560 + i * 52) * S), w, font=f2, fill=(255, 210, 60), stroke_width=5 * S, stroke_fill=(0, 0, 0))
     d.rectangle((TW / 2 - 5 * S, 0, TW / 2 + 5 * S, TH), fill=(255, 255, 255))
     th.convert("RGB").resize((1280, 720), Image.LANCZOS).save(Path(outdir) / out, quality=93)
 
