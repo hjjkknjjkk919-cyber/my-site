@@ -82,23 +82,22 @@ def glow_ring(im, cx, cy, r, col, w=4 * S):
     im.alpha_composite(lay)
 
 
-def saber(im, cx, cy, L, ang, c1=(190, 90, 255), c2=(60, 210, 255)):
-    u = np.array([math.cos(ang), math.sin(ang)]); lay = Image.new("RGBA", im.size, (0, 0, 0, 0)); d = ImageDraw.Draw(lay)
-    hl = 34 * S
-    for sgn, c in ((1, c1), (-1, c2)):
-        a = np.array([cx, cy]) + sgn * u * hl; b = np.array([cx, cy]) + sgn * u * L
-        d.line([tuple(a), tuple(b)], fill=c + (255,), width=26 * S)
-    lay = lay.filter(ImageFilter.GaussianBlur(14 * S)); d = ImageDraw.Draw(lay)
-    for sgn, c in ((1, c1), (-1, c2)):
-        a = np.array([cx, cy]) + sgn * u * hl; b = np.array([cx, cy]) + sgn * u * L
-        d.line([tuple(a), tuple(b)], fill=lerp(c, (255, 255, 255), 0.35) + (255,), width=13 * S)
-        d.line([tuple(a), tuple(b)], fill=(255, 255, 255, 255), width=6 * S)
-        d.ellipse((b[0] - 6 * S, b[1] - 6 * S, b[0] + 6 * S, b[1] + 6 * S), fill=(255, 255, 255, 255))
-    n = np.array([-u[1], u[0]]); P = [np.array([cx, cy]) + s1 * u * hl + s2 * n * 9 * S for s1, s2 in ((1, 1), (1, -1), (-1, -1), (-1, 1))]
+def saber(im, cx, cy, L, ang, c1=(190, 90, 255), c2=(60, 210, 255), k=S, ext=1.0):
+    """Двойной световой меч с рукоятью в центре; ext — доля выдвинутого клинка (0..1, анимация включения)."""
+    u = np.array([math.cos(ang), math.sin(ang)]); M = int(L + 60 * k); ox, oy = int(cx) - M, int(cy) - M
+    lay = Image.new("RGBA", (2 * M, 2 * M), (0, 0, 0, 0)); d = ImageDraw.Draw(lay); C = np.array([cx - ox, cy - oy], float)
+    hl = 34 * k; segs = [(C + sg * u * hl, C + sg * u * (hl + (L - hl) * ext), c) for sg, c in ((1, c1), (-1, c2))] if ext > 0.01 else []
+    for a, b, c in segs: d.line([tuple(a), tuple(b)], fill=c + (255,), width=int(26 * k))
+    lay = lay.filter(ImageFilter.GaussianBlur(14 * k)); d = ImageDraw.Draw(lay)
+    for a, b, c in segs:
+        d.line([tuple(a), tuple(b)], fill=lerp(c, (255, 255, 255), 0.35) + (255,), width=int(13 * k))
+        d.line([tuple(a), tuple(b)], fill=(255, 255, 255, 255), width=max(2, int(6 * k)))
+        d.ellipse((b[0] - 6 * k, b[1] - 6 * k, b[0] + 6 * k, b[1] + 6 * k), fill=(255, 255, 255, 255))
+    n = np.array([-u[1], u[0]]); P = [C + s1 * u * hl + s2 * n * 9 * k for s1, s2 in ((1, 1), (1, -1), (-1, -1), (-1, 1))]
     d.polygon([tuple(p) for p in P], fill=(150, 156, 172, 255), outline=(60, 62, 72, 255))
-    for k in np.linspace(-0.7, 0.7, 6):
-        q = np.array([cx, cy]) + u * hl * k; d.line([tuple(q - n * 9 * S), tuple(q + n * 9 * S)], fill=(70, 72, 84, 255), width=3 * S)
-    im.alpha_composite(lay)
+    for f in np.linspace(-0.7, 0.7, 6):
+        q = C + u * hl * f; d.line([tuple(q - n * 9 * k), tuple(q + n * 9 * k)], fill=(70, 72, 84, 255), width=max(1, int(3 * k)))
+    im.alpha_composite(lay, (ox, oy)) if ox >= 0 and oy >= 0 else im.alpha_composite(lay.crop((max(0, -ox), max(0, -oy), 2 * M, 2 * M)), (max(0, ox), max(0, oy)))
 
 
 def mochi_ball(im, x, y, r, col):
@@ -159,3 +158,54 @@ def make(out, saber_right=True, br=7.0):
 if __name__ == "__main__":
     o = sys.argv[1] if len(sys.argv) > 1 else "thumb_s2d.jpg"
     make(o.replace(".jpg", "_A.jpg"), saber_right=True); make(o.replace(".jpg", "_B.jpg"), saber_right=False)
+
+
+# ---------- вариант 2: много мелких шариков, в градиенте проступает объёмный бюст (верх тела, топ с вырезом) ----------
+def bust_field(N):
+    """Карта цвета N×N для круга (u,v ∈ [-1,1]): плечи выходят за край, грудь — два освещённых эллипсоида, топ с V-вырезом.
+    Все границы мягкие (smoothstep), цвета — сдвиг от того же градиента, чтобы рисунок сливался с фоном."""
+    v, u = (np.mgrid[0:N, 0:N] + 0.5) / N * 2 - 1; au = np.abs(u)
+    ss = lambda e0, e1, x: np.clip((x - e0) / (e1 - e0), 0, 1) ** 2 * (3 - 2 * np.clip((x - e0) / (e1 - e0), 0, 1))
+    L = np.array([-0.45, -0.6, 0.66]); L /= np.linalg.norm(L)
+    tg = np.clip((v + 1) / 2 * 0.8 + (u + 1) / 2 * 0.2, 0, 1); g = np.zeros((N, N, 3))
+    for (t0, c0), (t1, c1) in zip(BG, BG[1:]):
+        k = np.clip((tg - t0) / (t1 - t0), 0, 1); m = (tg >= t0) & (tg <= t1)
+        g[m] = (np.array(c0) + (np.array(c1) - np.array(c0)) * k[..., None])[m]
+    sh = -0.64 + 0.26 * np.clip((au - 0.2) / 0.85, 0, 1) ** 0.75 - 0.7 / (1 + np.exp((au - 0.2) / 0.03))   # шея → плечи
+    body = ss(-0.012, 0.012, v - sh)
+    zt = np.sqrt(np.clip(1 - (u / 1.15) ** 2, 0.02, 1)); nt = np.dstack([u / 1.15, np.full_like(u, -0.2), zt]); nt /= np.linalg.norm(nt, axis=2)[..., None]
+    I = np.clip(nt @ L, 0, 1) * 0.7 + 0.3
+    for cx in (-0.34, 0.34):
+        dx, dy = (u - cx) / 0.38, (v - 0.2) / 0.35; q = 1 - dx * dx - dy * dy
+        nb = np.dstack([dx, dy, np.sqrt(np.clip(q, 0, 1))]); nb /= np.linalg.norm(nb, axis=2)[..., None]
+        Ib = np.clip(nb @ L, 0, 1) * 0.8 + 0.2; wgt = ss(0.0, 0.12, q); I = I * (1 - wgt) + np.minimum(1, Ib) * wgt
+        I = I * (1 - 0.32 * np.exp(-(q / 0.05) ** 2) * (dy > 0.2))                                          # тень под грудью
+    I = I * (1 - 0.22 * np.exp(-(((v - (-0.5 + 0.08 * au)) / 0.025) ** 2)) * ss(0.06, 0.12, au) * (1 - ss(0.55, 0.7, au)))   # ключицы
+    nl = np.where(au < 0.37, 0.12 - 1.55 * au, np.where(au < 0.52, sh + 0.02, -0.2 + 0.75 * (au - 0.52) ** 1.1))   # вырез, бретели, пройма
+    top = ss(-0.015, 0.015, v - nl) * body * ss(0.0, 0.02, v - sh)
+    skin = body * (1 - top)
+    sk = (g + (np.array([255, 224, 240]) - g) * 0.52) * (0.52 + 0.55 * I)[..., None]
+    tp = (g + (np.array([118, 40, 168]) - g) * 0.4) * (0.5 + 0.62 * I)[..., None]
+    out = g * (1 - body)[..., None] + sk * skin[..., None] + tp * top[..., None]
+    return np.clip(out, 0, 255)
+
+
+def make_bust(out, saber_right=False, br=3.1):
+    im = Image.new("RGBA", (W, H), (0, 0, 0, 255)); N = 2 * R; F = bust_field(N); rng = np.random.default_rng(4); cache = {}
+    r = br * S; dx = 2 * r * 1.01; dy = dx * math.sqrt(3) / 2; j = 0
+    for yy in np.arange(CY - R, CY + R, dy):
+        off = (j % 2) * dx / 2; j += 1
+        for xx in np.arange(RX - R + off, RX + R, dx):
+            if (xx - RX) ** 2 + (yy - CY) ** 2 > (R - r - 3 * S) ** 2: continue
+            x_, y_ = xx + rng.normal(0, 0.35 * S), yy + rng.normal(0, 0.35 * S)
+            c = F[min(N - 1, int(y_ - (CY - R))), min(N - 1, int(x_ - (RX - R)))]
+            c = tuple(int(min(255, max(0, v * rng.uniform(0.96, 1.04)))) for v in c); key = (c[0] // 5, c[1] // 5, c[2] // 5)
+            if key not in cache: cache[key] = ball_sprite(r, (key[0] * 5 + 2, key[1] * 5 + 2, key[2] * 5 + 2))
+            im.alpha_composite(cache[key], (int(x_ - r), int(y_ - r)))
+    glow_ring(im, RX, CY, R + 4 * S, (190, 120, 255))
+    if saber_right: saber(im, RX, CY, R - 12 * S, math.radians(-28))
+    glow_ring(im, LX, CY, R + 4 * S, (150, 170, 255)); saber(im, LX, CY, R - 12 * S, math.radians(-28))
+    mochi_ball(im, LX + 70 * S, CY - 175 * S, 22 * S, (255, 80, 120))
+    ImageDraw.Draw(im).rectangle((W / 2 - 4 * S, 0, W / 2 + 4 * S, H), fill=(255, 255, 255, 255))
+    label(im, LX, "1  BALL", (255, 255, 255)); label(im, RX, "9999+ BALLS", (236, 214, 255), glow=(170, 90, 255))
+    im.convert("RGB").resize((1280, 720), Image.LANCZOS).save(out, quality=92)
