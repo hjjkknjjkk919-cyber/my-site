@@ -20,14 +20,16 @@ RING = (136, 74, 250)
 KW = {"r": (255, 59, 48), "y": (255, 204, 0), "c": (90, 200, 250), "o": (255, 149, 0), "g": (52, 199, 89),
       "m": (255, 80, 200), "p": (191, 110, 255)}
 PAL = [(176, 112, 248), (255, 149, 0), (255, 214, 10), (52, 199, 89), (0, 199, 190), (10, 132, 255), (255, 59, 48),
-       (191, 90, 242), (255, 105, 180), (130, 220, 40), (255, 180, 0), (30, 110, 255)]
+       (191, 90, 242), (255, 105, 180), (130, 220, 40), (255, 180, 0), (30, 110, 255), (245, 245, 248)]
 WM = "Mochiverse Sims"
 
 
 # ---------------- оформление ----------------
-def make_bg(q, wm_xy=(960, 687)):
+def make_layers(q, wm_xy=(960, 687)):
+    """Фон с подписью (масштабируется вместе с симуляцией) и прозрачный слой текста вопроса (не масштабируется)."""
     bg = Image.new("RGB", (W, H), (0, 0, 0)); d = ImageDraw.Draw(bg)
     fw = ImageFont.truetype(F_REG, 28); d.text((wm_xy[0] - d.textlength(WM, font=fw) / 2, wm_xy[1] - 16), WM, font=fw, fill=(66, 66, 70))
+    tx = Image.new("RGBA", (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(tx)
     size = 28
     while size > 18:                                   # как у образца: строки помещаются в левую колонку
         f = ImageFont.truetype(F_BOLD, size)
@@ -40,11 +42,16 @@ def make_bg(q, wm_xy=(960, 687)):
         for t, k in ps:
             d.text((x, y), t, font=f, fill=KW[k] if k else (255, 255, 255)); x += d.textlength(t, font=f)
         y += lh
-    return bg
+    return bg, tx
+
+
+def make_bg(q, wm_xy=(960, 687)):
+    bg, tx = make_layers(q, wm_xy); bg = bg.convert("RGBA"); bg.alpha_composite(tx); return bg.convert("RGB")
 
 
 def draw_hud(d, val, label="Balls", xy=(1662, 612)):
-    s = f"{label}: {val:,}" if isinstance(val, (int, np.integer)) else f"{label}: {val}"
+    sep = "  " if label.isupper() else ": "                 # как у образца: «SOAKED  1,836», «Balls: 967»
+    s = f"{label}{sep}{val:,}" if isinstance(val, (int, np.integer)) else f"{label}{sep}{val}"
     f = ImageFont.truetype(F_BOLD, 27); d.text((xy[0] - d.textlength(s, font=f) / 2, xy[1] - 16), s, font=f, fill=(255, 255, 255),
                                               stroke_width=3, stroke_fill=(0, 0, 0))
 
@@ -110,7 +117,7 @@ def sparks(d, lst, t, life=0.3):
 class CircleSim:
     """Круг без гравитации, шары с постоянной скоростью. Фазы: run → full (набит, давит дальше) → flash → burst."""
     q = [["?"], ["?"]]; tune = "elise"; r0 = 12.5; v0 = 650.0; full_frac = 0.8; hold = 2.2; cap = 2600; label = "Balls"
-    wall_R = R0
+    wall_R = R0; riser = True; zoom_burst = True
 
     def __init__(self, seed):
         self.rng = np.random.default_rng(seed)
@@ -131,9 +138,11 @@ class CircleSim:
     def on_wall(self, w, idx, pts, ns):
         if self.phase == "run": w.ev("hit", len(idx))
 
+    def step(self, dt): self.w.step(self, dt)
+    def events(self): return self.w.events
     def setup(self): pass
     def mech(self, w, dt): pass
-    def colors(self, k): return self.rng.integers(1, len(PAL), k)
+    def colors(self, k): return self.rng.integers(1, 12, k)
 
     def add(self, p, v, r, col):
         self.w.add(p, v, r, col); self.cd = np.r_[self.cd, np.full(len(np.atleast_2d(p)), 0.35)]
@@ -146,7 +155,7 @@ class CircleSim:
             self.phase = "full"; self.t_full = t; w.ev("chime")
         if self.phase == "full" and t >= self.t_full + self.hold:
             self.phase = "flash"; self.t_flash = t
-        if self.phase == "flash" and t >= self.t_flash + 0.5:
+        if self.phase == "flash" and t >= self.t_flash + 0.4:
             self.phase = "burst"; self.t_burst = t; self.end = t + 1.3; w.ev("boom")
             w.R = 1e7; w.normalize = False; w.e_ball = 0.0; d = w.p - C; dist = np.maximum(np.linalg.norm(d, axis=1), 1)
             w.v = d / dist[:, None] * (self.rng.uniform(700, 1300, len(d)) * (0.45 + dist / R0))[:, None]
@@ -157,11 +166,11 @@ class CircleSim:
     def draw(self, im, d, t, hist):
         w = self.w
         self.draw_under(im, d, t)
-        if self.phase != "burst" or t - self.t_burst < 0.25:
-            a = 255 if self.phase != "burst" else int(255 * (1 - (t - self.t_burst) / 0.25))
-            ring(d, self.wall_R, RING + (a,))
-        wk = 0 if self.phase != "flash" else int(min(5, (t - self.t_flash) / 0.5 * 6))
+        wk = 0 if self.phase != "flash" else int(min(5, (t - self.t_flash) / 0.4 * 6))
         draw_balls(im, w.p, w.r, w.col, hist if self.phase == "run" else None, wk, w.v if self.phase == "burst" else None)
+        if self.phase != "burst" or t - self.t_burst < 0.25:               # кольцо поверх шаров, как у образца
+            a = 255 if self.phase != "burst" else int(255 * (1 - (t - self.t_burst) / 0.25))
+            ring(ImageDraw.Draw(im, "RGBA"), self.wall_R, RING + (a,))
         sparks(ImageDraw.Draw(im, "RGBA"), self.spark, t); self.spark = [s for s in self.spark if t - s[2] < 0.3][-300:]
         self.draw_over(im, ImageDraw.Draw(im, "RGBA"), t)
 
@@ -220,8 +229,8 @@ class KatanaSim(CircleSim):
     tune = "tetris"; r0 = 12.0; full_frac = 0.8
     def setup(self):
         from refrules import Katana
-        self.kt = Katana(); self.kt.th = -2.2; self.kt.L = 600; self.om = 3.3
-        self.w.add(C + [90, 60], self.w.rand_dir(1) * self.v0, self.r0, 0); self.cd = np.zeros(1)
+        self.kt = Katana(); self.kt.th = -2.2; self.kt.L = 600; self.om = -3.3
+        self.w.add(C + [90, 60], np.array([-0.6, -0.8]) * self.v0, self.r0, 0); self.cd = np.zeros(1)
     def mech(self, w, dt):
         self.kt.th += self.om * dt; u = np.array([math.cos(self.kt.th), math.sin(self.kt.th)]); n = np.array([-u[1], u[0]])
         rel = w.p - C; al = rel @ (-u); pe = np.abs(rel @ n)
@@ -246,12 +255,12 @@ class CogSim(CircleSim):
     q = [["Every ball the ", ("COG", "o"), " crushes becomes 3"], ["How many until it ", ("BURSTS", "y"), "?"]]
     tune = "cancan"; r0 = 11.0; wall_R = R0 - 16; full_frac = 0.8
     def setup(self):
-        self.rc = 118.0; self.ang = -math.pi / 2; self.spin = 0.0; self.crushed = 0
+        self.rc = 205.0; self.ang = -math.pi / 2; self.spin = 0.0; self.crushed = 0
         self.w.add(C + [60, 150], self.w.rand_dir(1) * self.v0, self.r0, 3); self.cd = np.zeros(1)
     def cog_c(self):
         dd = self.wall_R - 6 - self.rc; return C + dd * np.array([math.cos(self.ang), math.sin(self.ang)])
     def mech(self, w, dt):
-        om = 0.85; self.ang += om * dt; self.spin -= om * dt * (self.wall_R - 6) / self.rc
+        om = 1.0; self.ang += om * dt; self.spin -= om * dt * (self.wall_R - 6) / self.rc
         c = self.cog_c(); dv = w.p - c; dist = np.maximum(np.linalg.norm(dv, axis=1), 1e-6); nn = dv / dist[:, None]
         hit = dist < self.rc + 10 + w.r
         if hit.any():                                                    # отскок от шестерёнки
@@ -259,7 +268,7 @@ class CogSim(CircleSim):
             vn = np.einsum("ij,ij->i", w.v[idx], nn[idx]); m = vn < 0; w.v[idx[m]] -= (2 * vn[m])[:, None] * nn[idx[m]]
             cr = idx[self.cd[idx] <= 0][: max(0, (self.cap - w.n) // 2)]
             if len(cr):                                                  # зубья давят: шар → 3
-                self.cd[cr] = 0.6; t = w.t
+                self.cd[cr] = 0.4; t = w.t
                 for i in cr: self.spark.append((float(w.p[i][0]), float(w.p[i][1]), t, int(w.col[i]), 0.2))
                 for s in (-1, 1):
                     a = s * 0.9; nx = nn[cr]; rot = np.c_[nx[:, 0] * math.cos(a) - nx[:, 1] * math.sin(a), nx[:, 0] * math.sin(a) + nx[:, 1] * math.cos(a)]
@@ -340,29 +349,100 @@ def saber_audio(n, ign, th_t, t_off):
     return out
 
 
+@lru_cache(None)
+def plip(m):
+    """Капля: короткий синус с быстрым подъёмом высоты (как капля в воду)."""
+    f0 = hz(m); t = np.arange(int(0.16 * SR)) / SR
+    f = f0 * (1 + 0.55 * (1 - np.exp(-t / 0.012)))
+    return np.sin(2 * math.pi * np.cumsum(f) / SR) * np.exp(-t / 0.045) * (1 - np.exp(-t * 3000))
+
+
+@lru_cache(None)
+def twang(m=45):
+    """Лопнувшая струна: щипок Карплуса — Стронга + сухой треск."""
+    f0 = hz(m); N = int(SR / f0); rng = np.random.default_rng(4); L = int(0.9 * SR)
+    y = np.zeros(L + N + 2); y[:N] = rng.uniform(-1, 1, N)
+    for s0 in range(N, L, N):
+        idx = np.arange(s0, min(s0 + N, L)); y[idx] = 0.497 * (y[idx - N] + y[idx - N - 1])
+    out = y[:L] * np.exp(-np.arange(L) / SR / 0.5); c = int(0.03 * SR)
+    out[:c] += rng.normal(0, 1, c) * np.exp(-np.arange(c) / SR / 0.006) * 0.6
+    return out
+
+
+@lru_cache(None)
+def thump():
+    t = np.arange(int(0.6 * SR)) / SR
+    return np.sin(2 * math.pi * np.cumsum(55 + 60 * np.exp(-t * 18)) / SR) * np.exp(-t * 6) * (1 - np.exp(-t * 800))
+
+
+@lru_cache(None)
+def glass():
+    """Разбитое стекло: хруст 2.5–9 кГц + звон осколков."""
+    from scipy.signal import butter, sosfilt
+    rng = np.random.default_rng(9); L = int(0.9 * SR); t = np.arange(L) / SR
+    out = sosfilt(butter(2, [2500, 9000], btype="band", fs=SR, output="sos"), rng.normal(0, 1, L)) * np.exp(-t / 0.035) * 1.4
+    for _ in range(9):
+        t0 = rng.uniform(0, 0.25); f = rng.uniform(2600, 6200); k = t >= t0
+        out[k] += np.sin(2 * math.pi * f * (t[k] - t0)) * np.exp(-(t[k] - t0) / rng.uniform(0.06, 0.2)) * rng.uniform(0.15, 0.35)
+    return out
+
+
+def riser(dur):
+    """Мягкий подъём перед взрывом: квинта скользит на октаву вверх, громкость нарастает."""
+    from scipy.signal import butter, sosfilt
+    t = np.arange(int(dur * SR)) / SR; u = t / dur
+    ph = 2 * math.pi * np.cumsum(220 * 2 ** u) / SR
+    s = np.sin(ph) + 0.6 * np.sin(1.5 * ph) + 0.25 * np.sin(2 * ph)
+    nz = sosfilt(butter(2, [800, 3000], btype="band", fs=SR, output="sos"), np.random.default_rng(3).normal(0, 1, len(t))) * 0.25
+    return (s * 0.5 + nz) * u ** 2 * np.clip((dur - t) / 0.004, 0, 1)
+
+
+def whoosh_rev(dur):
+    """Перемотка назад: тихий «обратный» вжух."""
+    from scipy.signal import butter, sosfilt
+    t = np.arange(int(dur * SR)) / SR; u = t / dur
+    nz = sosfilt(butter(2, [300, 2500], btype="band", fs=SR, output="sos"), np.random.default_rng(6).normal(0, 1, len(t)))
+    return nz * u ** 2.5 * np.clip((dur - t) / 0.03, 0, 1)
+
+
 def build_audio(sec, sim, events):
+    """Звук по образцу: событие → следующая нота мелодии (зазор ≥ 0.085 с: при частых ударах ровный поток ~10 нот/с);
+    капли, натяжение струны, щипок, стекло — свои звуки; перед взрывом мягкий подъём, на взрыве ноты летят дальше и гаснут."""
     import build_long as BL
-    n = int(sec * SR); buf = np.zeros(n + SR * 2)
+    n = int(sec * SR); buf = np.zeros(n + SR * 3)
     def add(sig, t0, g):
         s0 = int(t0 * SR)
         if 0 <= s0 < len(buf): e = min(len(buf), s0 + len(sig)); buf[s0:e] += sig[: e - s0] * g
-    notes = BL.tune_notes(sim.tune, 0); k = 0; last = -1.0
+    notes = BL.tune_notes(sim.tune, 0) if getattr(sim, "tune", None) else [72]
+    k = 0; last = -1.0; lastd = -1.0; GAP = getattr(sim, "note_gap", 0.085)
     for t, kind, val in sorted(events, key=lambda e: e[0]):
         if kind == "boom":
-            add(boom(), t, 0.55)
-            for i in range(10): add(note(notes[(k + i) % len(notes)] + 12), t + 0.04 + i * 0.07, 0.22 * (1 - i / 12))
-            k += 10; last = t + 0.8; continue
+            add(boom(), t, 0.3)
+            for i in range(9): add(note(notes[(k + i) % len(notes)] + (12 if i % 2 else 0)), t + 0.02 + i * 0.075, 0.26 * (1 - i / 11))
+            k += 9; last = t + 0.7; continue
         if kind == "chime":
-            for i in range(3): add(note(notes[(k + i) % len(notes)] + 12), t + i * 0.08, 0.2)
+            for i in range(3): add(note(notes[(k + 2 * i) % len(notes)] + 12), t + i * 0.06, 0.16)
             continue
-        if t - last < 0.12: continue
+        if kind == "snap": add(twang(), t, 0.45); add(thump(), t, 0.4); continue
+        if kind == "glass": add(glass(), t, 0.42); continue
+        if kind == "drop":
+            if t - lastd < 0.06: continue
+            lastd = t; add(plip(int(val)), t, 0.22); continue
+        if kind == "tone":
+            if t - last < GAP: continue
+            last = t; add(note(int(val)), t, 0.3); continue
+        if t - last < GAP: continue
         last = t; add(note(notes[k % len(notes)]), t, 0.3); k += 1
+    tf, tb = getattr(sim, "t_full", None), getattr(sim, "t_burst", None)
+    if getattr(sim, "riser", False) and tf is not None and tb is not None and tb > tf + 0.3: add(riser(tb - tf), tf, 0.14)
     ir_t = np.arange(int(1.2 * SR)) / SR
     ir = np.random.default_rng(2).normal(0, 1, len(ir_t)) * np.exp(-ir_t / 0.3); ir /= np.abs(ir).sum() ** 0.5 * 9
     from scipy.signal import fftconvolve
     buf = buf * 0.85 + fftconvolve(buf, ir)[: len(buf)] * 0.35
     if hasattr(sim, "audio_extra"): buf[:n] += sim.audio_extra(n)
-    return BL.lowpass(buf, 5000)[:n] * np.clip((sec - np.arange(n) / SR) / 0.2, 0, 1)
+    out = BL.lowpass(buf, 6000)[:n] * np.clip((sec - np.arange(n) / SR) / 0.05, 0, 1)
+    pk = float(np.abs(out).max()) if n else 0.0
+    return out * (0.89 / pk) if pk > 0.89 else out                   # без клиппинга: пик не выше −1 dBFS
 
 
 def _saber_extra(self, n):
@@ -372,28 +452,105 @@ SaberSim.audio_extra = _saber_extra
 
 
 # ---------------- рендер ----------------
-def render(num, entry, outdir, preview=None, tmax=45.0):
-    """preview: список времён — тогда рисуются только эти кадры (для проверки), видео не пишется."""
-    import build_long as BL
-    sim = SIMS[entry["rule"]](entry.get("seed", 1)); bg = make_bg(sim.q)
+def _zoom(im, z, c):
+    """Наезд камеры на слой симуляции: масштаб z вокруг точки c, кадр остаётся 1920×1080."""
+    if z <= 1.001: return im
+    w, h = W / z, H / z; x0 = min(max(c[0] - w / 2, 0), W - w); y0 = min(max(c[1] - h / 2, 0), H - h)
+    return im.crop((int(x0), int(y0), int(x0 + w), int(y0 + h))).resize((W, H), Image.BILINEAR)
+
+
+def first_frame(entry):
+    """Стартовый кадр механики (им «разбивается стекло» в начале следующей)."""
+    fr, _ = render(0, entry, None, preview=[0.0])
+    return fr[min(fr)]
+
+
+def shatter_plan(img, seed=5, n=60):
+    """Переход «разбитое стекло», как у образца: вороной-осколки старого кадра + белые трещины."""
+    from scipy.spatial import cKDTree
+    rng = np.random.default_rng(seed); arr = np.asarray(img.convert("RGBA"))
+    pts = np.r_[rng.normal([CX, CY], [330, 220], (n // 2, 2)), rng.uniform([0, 0], [W, H], (n - n // 2, 2))]
+    sc = 4; gy, gx = np.mgrid[0:H // sc, 0:W // sc]; _, lab = cKDTree(pts / sc).query(np.c_[gx.ravel(), gy.ravel()])
+    lab = np.kron(lab.reshape(H // sc, W // sc), np.ones((sc, sc), int))
+    edge = np.zeros((H, W), bool); edge[:, 1:] |= lab[:, 1:] != lab[:, :-1]; edge[1:, :] |= lab[1:, :] != lab[:-1, :]
+    crack = Image.fromarray((edge * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(3))
+    shards = []
+    for i in range(len(pts)):
+        ys, xs = np.nonzero(lab == i)
+        if not len(xs): continue
+        x0, x1, y0, y1 = xs.min(), xs.max() + 1, ys.min(), ys.max() + 1
+        sp = arr[y0:y1, x0:x1].copy(); sp[..., 3] = (lab[y0:y1, x0:x1] == i) * 255
+        c = np.array([(x0 + x1) / 2, (y0 + y1) / 2]); dv = c - C; dist = np.linalg.norm(dv) + 1
+        v = dv / dist * rng.uniform(450, 1000) + rng.normal(0, 120, 2) + [0, -180]
+        shards.append((Image.fromarray(sp, "RGBA"), c, v, rng.uniform(-7, 7)))
+    return shards, crack
+
+
+def draw_shatter(im, plan, tt, T1=0.13, T2=0.56):
+    shards, crack = plan
+    if tt < T1:                                         # трещины по целому кадру
+        for sp, c, v, om in shards: im.paste(sp, (int(c[0] - sp.width / 2), int(c[1] - sp.height / 2)), sp)
+        im.paste(Image.new("RGBA", (W, H), (236, 236, 246, 255)), (0, 0), crack.point(lambda p: int(p * min(1.0, tt / 0.05))))
+        return
+    k = tt - T1; a = max(0.0, 1 - k / (T2 - T1))
+    for sp, c, v, om in shards:
+        x = c[0] + v[0] * k; y = c[1] + v[1] * k + 1400 * k * k
+        r = sp.rotate(om * k * 57.3, expand=True, resample=Image.BILINEAR)
+        if a < 1: r.putalpha(r.getchannel("A").point(lambda p: int(p * a)))
+        im.paste(r, (int(x - r.width / 2), int(y - r.height / 2)), r)
+
+
+def render(num, entry, outdir, preview=None, tmax=45.0, tail=True):
+    """preview: список времён — рисуются только эти кадры (проверка), видео не пишется.
+    Полный рендер: механика → наезд камеры и затухание на взрыве → перемотка назад к старту (петля, как у образца)."""
+    import build_long as BL, io
+    sim = SIMS[entry["rule"]](entry.get("seed", 1))
+    if getattr(sim, "bg", None) is not None: bgw, tx = sim.bg, None
+    else: bgw, tx = make_layers(sim.q, getattr(sim, "wm_xy", (960, 687)))
+    plan = shatter_plan(first_frame(entry["shatter_from"]), seed=num) if entry.get("shatter_from") and not preview else None
     ff = None if preview else BL.ffmpeg_video(outdir / f"sim{num:02d}.mp4")
-    hist = []; frames = {}; fi = 0; sim.th_log = []
-    pv = sorted(preview or [])
+    hist = []; frames = {}; fi = 0; sim.th_log = []; keys = []; pv = sorted(preview or [])
     while True:
         t = fi / FPS
-        for _ in range(SUB): sim.w.step(sim, 1 / FPS / SUB)
+        for _ in range(SUB): sim.step(1 / FPS / SUB)
         sim.frame(t)
         if hasattr(sim, "th"): sim.th_log.append((t, sim.th))
-        if fi % 2 == 0: hist = (hist + [sim.w.p.copy()])[-4:]
-        want = preview is None or any(abs(t - x) < 0.5 / FPS for x in pv)
-        if want:
-            im = bg.convert("RGBA"); d = ImageDraw.Draw(im, "RGBA"); sim.draw(im, d, t, hist); draw_hud(ImageDraw.Draw(im), sim.value(), sim.label)
-            if preview: frames[round(t, 2)] = im.convert("RGB")
-            else: ff.stdin.write(im.convert("RGB").tobytes())
+        if fi % 2 == 0 and hasattr(sim, "w"): hist = (hist + [sim.w.p.copy()])[-4:]
+        keep = preview is None or any(abs(t - x) < 0.5 / FPS for x in pv)
+        if keep or getattr(sim, "draw_all", False):          # у механик со следами (звезда) кадр рисуется всегда
+            im = bgw.convert("RGBA"); d = ImageDraw.Draw(im, "RGBA"); sim.draw(im, d, t, hist)
+            tb = getattr(sim, "t_burst", None)
+            if tb is not None and getattr(sim, "zoom_burst", False) and t > tb:
+                u = min(1.0, (t - tb) / 0.6); im = _zoom(im, 1 + 0.85 * (1 - (1 - u) ** 2), getattr(sim, "burst_c", C))
+                if sim.end is not None and sim.end - t < 0.6:
+                    im = Image.blend(Image.new("RGBA", im.size, (0, 0, 0, 255)), im, float(max(0.0, (sim.end - t) / 0.6)))
+            if tx is not None: im.alpha_composite(tx)
+            if getattr(sim, "hud", True): draw_hud(ImageDraw.Draw(im), sim.value(), sim.label)
+            if plan is not None and t < 0.56: draw_shatter(im, plan, t)
+            rgb = im.convert("RGB")
+            if preview:
+                if keep: frames[round(t, 2)] = rgb
+            else:
+                ff.stdin.write(rgb.tobytes())
+                if fi % 4 == 0 and (tb is None or t <= tb):
+                    b = io.BytesIO(); rgb.save(b, "JPEG", quality=88); keys.append(b.getvalue())
         fi += 1
         if (sim.end is not None and t >= sim.end) or t >= tmax or (preview and t > pv[-1]): break
     sec = fi / FPS
     if preview: return frames, sim
+    tail_sec = 0.0
+    if tail and keys:                                    # петля как у образца: быстрая перемотка назад к старту
+        nt, hold, nk = int(1.25 * FPS), int(0.22 * FPS), len(keys)
+        for j in range(nt + hold):
+            u = min(1.0, j / nt); e = u * u * (3 - 2 * u)
+            fr = Image.open(io.BytesIO(keys[int(round((nk - 1) * (1 - e)))])).convert("RGB")
+            if j < 7 and getattr(sim, "zoom_burst", False): fr = Image.blend(Image.new("RGB", fr.size), fr, j / 7)
+            ff.stdin.write(fr.tobytes())
+        tail_sec = (nt + hold) / FPS
     ff.stdin.close(); ff.wait()
-    BL.write_wav(outdir / f"sim{num:02d}.wav", build_audio(sec, sim, sim.w.events))
-    return sec, sim.value(), sim.t_full
+    ev = list(sim.events()) + ([(0.0, "glass", 0)] if plan is not None else [])
+    a = build_audio(sec, sim, ev)
+    if tail_sec:
+        tl = np.zeros(int(round(tail_sec * SR))); wr = whoosh_rev(1.25); tl[:len(wr)] += wr * 0.1; a = np.r_[a, tl]
+    BL.write_wav(outdir / f"sim{num:02d}.wav", a)
+    return sec + tail_sec, sim.value(), sim.t_full

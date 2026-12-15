@@ -73,3 +73,8 @@
 2026-12-15 01:18 [my-site] checkpoint: session observations=none logged; corrections: none this session; incident: task-observer plugin missing from cache (reinstalled from rebelytics/one-skill-to-rule-them-all) — an install gap, not a skill behaviour
 2026-12-15 01:25 [my-site] checkpoint: session observations=#4 "Built a like-the-reference style from summary measurements and added gravity, instead of copying the reference mechanics frame by frame"; corrections: "ваще не то" (logged as #4), "без моей проверки не начинай" (part of #4)
 2026-12-15 01:37 [my-site] checkpoint: session observations=#4 (unchanged); corrections: none this task (thumbnail made to spec)
+2026-12-15 02:02 loaded task-observer — 0 open observations
+2026-12-15 02:02 [sims] session-start scan: files=4 parsed=4 principles=0
+2026-12-15 02:41 loaded task-observer — 0 open observations
+2026-12-15 02:41 [my-site] workspace: created=none
+2026-12-15 02:41 [my-site] session-start scan: files=4 parsed=4 principles=0

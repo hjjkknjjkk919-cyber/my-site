@@ -18,3 +18,7 @@
 2026-11-28 01:58:16 session start 4-5: activation=present(CLAUDE.md block v3.12.0) concurrency=per-file
 2026-12-15 01:17 [my-site] session start: 1 storage=ok 2 scan=files 3 parsed 3 3 review=last never, marker absent 6 staged=none 7 log=3 entries 4 stamp=not compared (no activation file named); 4-5 appended by the session
 2026-12-15 01:18:04 [my-site] session start 4-5: activation=present(CLAUDE.md block v3.12.0, installed this turn v3.15.3; GAP 17d = plugin was not installed) concurrency=per-file
+2026-12-15 02:02 [sims] session start: 1 storage=ok 2 scan=files 4 parsed 4 3 review=last never, marker absent 6 staged=none 7 log=4 entries 4 stamp=not compared (no activation file named); 4-5 appended by the session
+2026-12-15 02:02:54 [sims] session start 4-5: activation=present(CLAUDE.md) concurrency=per-file
+2026-12-15 02:41 [my-site] session start: 1 storage=ok 2 scan=files 4 parsed 4 3 review=last never, marker absent 6 staged=none 7 log=4 entries 4 stamp=not compared (no activation file named); 4-5 appended by the session
+2026-12-15 02:41 [my-site] session start 4-5: activation=CLAUDE.md block present (stamp v3.12.0, not compared) concurrency=per-file log, no guard needed

@@ -62,3 +62,24 @@ next_actor: review
 use_evidence:
 escalated:
 ---
+# 0004-copy-reference-frames-not-summary.md
+id: 4
+title: "Built a 'like the reference' style from summary measurements and added gravity, instead of copying the reference mechanics frame by frame"
+status: open
+type: open-source
+skill: []
+proposes_skill: []
+target_file: [/home/user/my-site/CLAUDE.md]
+siblings_checked: "none — no skill-families.md registry; related to entry 1 (references over guesses) but a different stage: copying, not finding"
+area: "sims pipeline — reworking the video after the user names a competitor to copy"
+date: 2026-12-15
+session_context: "user asked to make the sims video 'like Satisfying 2D Sims: look, sound variety, physics with gravity, but unique'"
+parked_until:
+resolved:
+resolution:
+reference:
+commands_verified: none
+next_actor: review
+use_evidence:
+escalated:
+---
