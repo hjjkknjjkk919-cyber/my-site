@@ -100,3 +100,87 @@ PUNCH = [("💀", "bruh", "bruh"), ("😳", "", "animewow"), ("🗿", "", "vineb
 def meme_events(num, done_t=None, rng=None):
     """Только три мема в самом начале ролика."""
     return list(INTRO) if num == 1 else []
+
+
+# ================= скин «s2d»: оформление как у Satisfying 2D Sims + своя фишка — моти-мордочки на шарах =================
+SKIN = None                                   # build_long ставит "s2d" из эпизода
+KW = {"o": (255, 150, 40), "c": (60, 205, 255), "m": (255, 80, 200), "y": (255, 215, 40), "r": (255, 70, 70), "g": (70, 225, 120), "p": (175, 115, 255)}
+RINGS = [(160, 100, 255), (255, 140, 40), (236, 236, 244), (60, 200, 255), (255, 70, 190), (255, 210, 40), (255, 70, 70), (70, 220, 120)]
+PAL2 = [(240, 50, 60), (255, 130, 30), (255, 215, 30), (140, 225, 40), (40, 200, 110), (30, 205, 230), (55, 115, 245), (145, 75, 235), (240, 80, 185), (255, 160, 190)]
+WM = "Mochiverse Sims"
+# строка 1 — правило, строка 2 — вызов (как у образца); ключевые слова цветные
+Q2 = {
+    "katana":  [["The ", ("KATANA", "c"), " splits every ball"], ["How many until it ", ("BURSTS", "o"), "?"]],
+    "clone":   [["Every bounce ", ("CLONES", "m"), " the ball"], ["Can they ", ("FILL", "y"), " the circle?"]],
+    "blades3": [["Every ", ("CRUSHED", "r"), " ball becomes 3"], ["How many until it ", ("BURSTS", "y"), "?"]],
+    "saber":   [["The ", ("LASER", "r"), " splits every ball"], ["How many until it ", ("BURSTS", "c"), "?"]],
+    "press":   [["The ", ("PRESS", "o"), " pops every ball in 2"], ["Can it ", ("FILL", "g"), " the circle?"]],
+    "multiply": [["Every bounce ", ("ADDS", "g"), " a ball"], ["Can they ", ("FILL", "y"), " the circle?"]],
+    "redline": [["Every ball that crosses the ", ("LINE", "r")], [("DOUBLES", "y"), ". When does it burst?"]],
+    "race":    [["4 colors. Every bounce ", ("CLONES", "m")], ["Which color ", ("WINS", "y"), "?"]],
+    "split":   [["Every bounce ", ("SPLITS", "c"), " the ball"], ["How many ", ("PIECES", "o"), "?"]],
+    "escape":  [["The circle has a ", ("GAP", "c")], ["Can they all ", ("ESCAPE", "o"), "?"]],
+    "bricks":  [["Every brick it ", ("BREAKS", "o")], ["becomes a ", ("NEW BALL", "c")]],
+    "shooter": [["Every hit makes the cannon ", ("FIRE", "r")], ["How many until it ", ("BURSTS", "y"), "?"]],
+    "gravityspin": [["Gravity ", ("ROTATES", "p"), ". Every hit adds a ball"], ["Can they ", ("FILL", "y"), " it?"]],
+    "orbit":   [["A ", ("STAR", "y"), " pulls every ball"], ["What ", ("SHAPE", "c"), " will they make?"]],
+    "owngravity": [["Every ball has its ", ("OWN", "g"), " gravity"], ["Will they ", ("CLUMP", "m"), "?"]],
+}
+
+
+def _parts(line):
+    return [(p, None) if isinstance(p, str) else p for p in line]
+
+
+def make_bg2(q):
+    """Чистый чёрный фон, вопрос в 2 строки по центру левой колонки, серая подпись канала внизу."""
+    bg = Image.new("RGB", (W, H), (0, 0, 0)); d = ImageDraw.Draw(bg, "RGBA")
+    fw = ImageFont.truetype(F_BOLD, 26); d.text((CX - d.textlength(WM, font=fw) / 2, 1032), WM, font=fw, fill=(70, 70, 76))
+    if q and not isinstance(q[0][0], tuple) and len(q) > 2:        # старый вопрос в 4 строки — склеить в 2
+        flat = [p for line in q for p in _parts(line)]; half = (len(flat) + 1) // 2; q = [flat[:half], flat[half:]]
+    size = 34
+    while size > 18:
+        f = ImageFont.truetype(F_BOLD, size)
+        if max(sum(d.textlength(t, font=f) for t, _ in _parts(l)) for l in q) <= 440: break
+        size -= 1
+    lh = int(size * 1.3); xc = (CX - R0) / 2; y = CY - lh * len(q) / 2
+    for line in q:
+        ps = _parts(line); x = xc - sum(d.textlength(t, font=f) for t, _ in ps) / 2
+        for t, k in ps:
+            d.text((x, y), t, font=f, fill=KW.get(k, KW["o"]) if k else (245, 245, 245)); x += d.textlength(t, font=f)
+        y += lh
+    return bg
+
+
+def draw_hud2(d, val, label):
+    num = f"{val:,}" if isinstance(val, (int, np.integer)) else str(val)
+    s = LABEL.get(label, label.upper()).title() + ": " + num; f = ImageFont.truetype(F_BOLD, 40)
+    x = (CX + R0 + W) / 2 - d.textlength(s, font=f) / 2
+    d.text((x, CY - 24), s, font=f, fill=(245, 245, 245), stroke_width=4, stroke_fill=(0, 0, 0))
+
+
+@lru_cache(None)
+def sprite2(ci, dd):
+    """Моти-шарик: плоский яркий цвет, мягкий тёмный край и мордочка (глазки, у крупных — улыбка)."""
+    dd = max(4, dd); s = 6; N = dd * s; col = np.array(PAL2[ci % len(PAL2)], float)
+    yy, xx = (np.mgrid[0:N, 0:N] + 0.5) / N * 2 - 1; rr = np.sqrt(xx * xx + yy * yy)
+    a = np.clip((1 - rr) * N / 2, 0, 1)
+    rgb = col * (1 - 0.18 * np.clip((rr - 0.78) / 0.22, 0, 1))[..., None]           # чуть темнее по краю — объём без бликов
+    im = Image.fromarray(np.dstack([rgb, a * 255]).clip(0, 255).astype(np.uint8), "RGBA"); d = ImageDraw.Draw(im)
+    er = max(0.062 * N, 0.75 * s); ey = N * 0.5; ink = (28, 18, 30, 255)
+    for sx in (-1, 1):
+        ex = N / 2 + sx * N * 0.2; d.ellipse((ex - er, ey - er, ex + er, ey + er), fill=ink)
+        if dd >= 18: bx = N / 2 + sx * N * 0.3; d.ellipse((bx - N * .07, N * .6 - N * .035, bx + N * .07, N * .6 + N * .035), fill=(255, 120, 150, 110))
+    if dd >= 14:
+        w_ = N * 0.07; cy_ = N * 0.55; d.arc((N / 2 - w_, cy_ - w_, N / 2 + w_, cy_ + w_), 25, 155, fill=ink, width=max(2, int(N * 0.03)))
+    return im.resize((dd, dd), Image.LANCZOS)
+
+
+_HASH = np.random.default_rng(11).integers(0, 10 ** 6, 1 << 16)
+
+
+def draw_balls2(im, w, by_rule=False):
+    for i, ((x, y), r, c) in enumerate(zip(w.p, w.r, w.col)):
+        if not (-20 < x < W + 20 and -20 < y < H + 20): continue
+        ci = int(c) if by_rule else int(_HASH[i & 0xFFFF]); s = sprite2(ci % len(PAL2), int(2 * r + 1))
+        im.paste(s, (int(x - r), int(y - r)), s)

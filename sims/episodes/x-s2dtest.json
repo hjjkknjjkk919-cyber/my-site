@@ -1,0 +1,9 @@
+{
+ "id": "x-s2dtest", "style": "neon", "skin": "s2d", "mascot": false,
+ "title": "S2D style test", "sim_sec": 20, "endscreen_sec": 10,
+ "sims": [
+  {"id": "ep01-02", "lines": null, "_T": 22, "gravity": 900, "e_wall": 0.85, "e_ball": 0.55, "sound": "tune-tetris-marimba", "ring": 0},
+  {"id": "ep01-24", "lines": null, "_T": 20, "gravity": 700, "e_wall": 1.0, "e_ball": 0.9, "sound": "tune-jingle-bell", "ring": 2},
+  {"id": "ep01-13", "lines": null, "_T": 22, "gravity": 900, "e_wall": 0.8, "e_ball": 0.6, "sound": "tune-canon-piano", "ring": 1}
+ ]
+}

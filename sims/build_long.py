@@ -13,7 +13,7 @@ from scipy.signal import fftconvolve
 HERE = Path(__file__).resolve().parent; sys.path.insert(0, str(HERE))
 import catalog
 from engine import W, H, FPS, SUB, CX, CY, R0
-from rules import RULES, COLORS, CANDY
+from rules import RULES, COLORS, CANDY, Rule
 import refrules, refrules2, refrules3, refrules4, neon, memes, neonfx as FX
 from cozy import mochi, heart, font, candy_sprite, glass, pluck, glide, CREAM, PINK, PLUM, EMOJI
 
@@ -132,6 +132,74 @@ TUNES = {
     "king": [69, 71, 72, 74, 76, 72, 76, 75, 71, 75, 74, 70, 74, 69, 71, 72, 74, 76, 72, 76, 81, 79, 76, 72, 76, 79],
     "cancan": [72, 72, 74, 77, 76, 74, 79, 79, 79, 81, 76, 77, 74, 74, 74, 77, 76, 74, 72, 84, 83, 81, 79, 77, 76, 74],
 }
+TUNES.update({   # узнаваемые мелодии (общественное достояние) — у каждой симуляции своя
+    "tetris": [76, 71, 72, 74, 72, 71, 69, 69, 72, 76, 74, 72, 71, 72, 74, 76, 72, 69, 69, 74, 77, 81, 79, 77, 76, 72, 76, 74, 72, 71, 71, 72, 74, 76, 72, 69, 69],
+    "twinkle": [60, 60, 67, 67, 69, 69, 67, 65, 65, 64, 64, 62, 62, 60, 67, 67, 65, 65, 64, 64, 62, 67, 67, 65, 65, 64, 64, 62],
+    "canon": [78, 76, 74, 73, 71, 69, 71, 73, 74, 73, 71, 69, 67, 66, 67, 64, 66, 67, 69, 71, 73, 74, 76, 78],
+    "jingle": [64, 64, 64, 64, 64, 64, 64, 67, 60, 62, 64, 65, 65, 65, 65, 65, 64, 64, 64, 64, 62, 62, 64, 62, 67],
+    "morning": [67, 64, 62, 60, 62, 64, 67, 64, 62, 60, 62, 64, 62, 64, 67, 64, 67, 69, 64, 69, 67, 64, 62, 60],
+    "frere": [60, 62, 64, 60, 60, 62, 64, 60, 64, 65, 67, 64, 65, 67, 67, 69, 67, 65, 64, 60, 67, 69, 67, 65, 64, 60, 60, 55, 60, 60, 55, 60],
+    "greensleeves": [57, 60, 62, 64, 65, 64, 62, 59, 55, 57, 59, 60, 57, 57, 56, 57, 59, 56, 52],
+    "macdonald": [67, 67, 67, 62, 64, 64, 62, 71, 71, 69, 69, 67],
+    "wishxmas": [62, 67, 67, 69, 67, 66, 64, 64, 64, 69, 69, 71, 69, 67, 66, 62, 62, 71, 71, 72, 71, 69, 67, 64, 62, 62, 64, 69, 66, 67],
+    "lamb": [64, 62, 60, 62, 64, 64, 64, 62, 62, 62, 64, 67, 67, 64, 62, 60, 62, 64, 64, 64, 64, 62, 62, 64, 62, 60],
+    "london": [67, 69, 67, 65, 64, 65, 67, 62, 64, 65, 64, 65, 67, 67, 69, 67, 65, 64, 65, 67, 62, 67, 64, 60],
+})
+
+
+def tune_notes(name, key=0):
+    """Мелодия, сдвинутая октавой в регистр образца (A3–E5, центр ~F#4)."""
+    tn = TUNES[name]; sh = 12 * round((66 - sum(tn) / len(tn)) / 12)
+    return [m + sh + key for m in tn]
+
+
+@lru_cache(None)
+def inst(name, m, var=0):
+    """Мягкие тембры в духе образца (250–1000 Гц, долгий хвост): piano / marimba / kalimba / musicbox / bell / vibes / harp."""
+    f = hz(m); t = np.arange(int(1.5 * SR)) / SR; r = np.random.default_rng(m * 31 + var)
+    att = 1 - np.exp(-t * 900); det = 1 + 0.003 * r.uniform(-1, 1)
+    P = {"piano": [(1, 1, 2.6), (2, .42, 4.2), (3, .2, 6), (4, .1, 8), (5, .05, 11)],
+         "marimba": [(1, 1, 4.5), (3.93, .3, 14), (9.2, .06, 30)],
+         "kalimba": [(1, 1, 3.0), (6.27, .18, 16), (2, .08, 9)],
+         "musicbox": [(2, 1, 3.2), (4, .28, 6), (6.05, .1, 10)],
+         "bell": [(1, 1, 2.0), (2.76, .32, 3.6), (5.4, .12, 7), (2, .2, 3)],
+         "vibes": [(1, 1, 1.9), (4, .16, 7), (3, .05, 5)]}
+    if name == "harp": sig = pluck(f, 1.2); sig = np.r_[sig, np.zeros(max(0, len(t) - len(sig)))][: len(t)]
+    else:
+        sig = sum(a * np.sin(2 * math.pi * f * k * det * t * (1 + 0.0004 * (k - 1) ** 2)) * np.exp(-t * dc) for k, a, dc in P.get(name, P["piano"]))
+        if name == "vibes": sig *= 1 + 0.22 * np.sin(2 * math.pi * 5.5 * t)
+        if name in ("piano", "kalimba"): sig += r.normal(0, 1, len(t)) * np.exp(-t * 600) * 0.06
+    sig = sig * att
+    return sig / (np.abs(sig).max() + 1e-9)
+
+
+def tune_track(sec, kit, key, events):
+    """Как у образца: ~3–4 ноты в секунду, каждый удар — следующая нота мелодии; без тишины; финал — быстрый пробег по мелодии."""
+    _, name, tb = (kit.split("-") + ["piano"])[:3]; notes = tune_notes(name, key % 5 - 2)
+    n = int(sec * SR); buf = np.zeros(n + SR * 3); last = -1.0; k = 0; gap = 0.24
+    def add(sig, t0, g):
+        s0 = int(t0 * SR)
+        if s0 >= len(buf) or s0 < 0: return
+        e = min(len(buf), s0 + len(sig)); buf[s0:e] += sig[: e - s0] * g
+    ev = sorted(events, key=lambda e: e[0]); hits = [e[0] for e in ev if e[1] not in ("boom", "chime")]
+    for t, kind, val in ev:
+        if kind == "chime":                             # круг заполнен — аккорд-подъём
+            for i in range(4): add(inst(tb, notes[(k + i) % len(notes)] + 12), t + i * 0.07, 0.16)
+            continue
+        if kind == "boom":
+            add(whomp(), t, 0.45)
+            for i in range(14): add(inst(tb, notes[(k + i) % len(notes)] + (12 if i > 6 else 0)), t + 0.05 + i * 0.11, 0.2 * (1 - i / 18))
+            k += 14; last = t + 1.6; continue
+        if t - last < gap: continue
+        last = t; add(inst(tb, notes[k % len(notes)], k % 3), t, 0.24); k += 1
+    if hits:                                            # без тишины в начале: если первый удар позже 0.4 с — вступление нотой
+        if hits[0] > 0.4: add(inst(tb, notes[-1]), 0.02, 0.18)
+    ir_t = np.arange(int(1.6 * SR)) / SR
+    ir = np.random.default_rng(2).normal(0, 1, len(ir_t)) * np.exp(-ir_t / 0.42); ir /= np.abs(ir).sum() ** 0.5 * 8
+    buf = lowpass(buf * 0.8 + fftconvolve(buf, ir)[: len(buf)] * 0.42, 3200)
+    return buf[:n] * np.clip((sec - np.arange(n) / SR) / 0.25, 0, 1)
+
+
 def hz(m): return 440 * 2 ** ((m - 69) / 12)
 
 
@@ -246,11 +314,20 @@ def plan(entry):
     if dn is None: return 1.0, 20.0
     warp = min(3.5, max(0.8, dn / entry.get("_T", 15.3))) * entry.get("warp_mul", 1.0)
     tail = getattr(RULES[entry["rule"]], "tail", 6.5 if entry["rule"] in BURST else 2.6)
+    if neon.SKIN == "s2d": tail = entry.get("tail", 5.5 if entry["rule"] in BURST else 2.2)
     return warp, round((dn / warp + tail) * FPS) / FPS
 
 
+def apply_phys(entry, w):
+    """Гравитация как у Satisfying 2D Sims: задаётся в эпизоде (gravity, e_wall, e_ball), одинаково в plan и в рендере."""
+    g = entry.get("gravity")
+    if g:
+        w.gravity = lambda t, g=g: (0, g); w.normalize = entry.get("normalize", False)
+        w.e_wall = entry.get("e_wall", w.e_wall); w.e_ball = entry.get("e_ball", w.e_ball)
+
+
 def find_done(entry, limit=45.0):
-    rule = RULES[entry["rule"]](); w = rule.make_world(np.random.default_rng(entry["seed"])); rule.setup(w)
+    rule = RULES[entry["rule"]](); w = rule.make_world(np.random.default_rng(entry["seed"])); apply_phys(entry, w); rule.setup(w)
     for fi in range(int(limit * FPS)):
         for _ in range(SUB): w.step(rule, 1 / FPS / SUB)
         rule.update(w, 1 / FPS)
@@ -325,8 +402,14 @@ def render_neon(job):
     num, entry, lines, sec, outdir, preview, style, mascot_on = job
     apply_style(style); FX.set_pal(entry.get("pal", num - 1)); neon.ACCENT = neon.RED
     burst = entry["rule"] in BURST; warp = entry["_warp"]; look = entry.get("look", "white")
-    rule = RULES[entry["rule"]](); rng = np.random.default_rng(entry["seed"]); w = rule.make_world(rng); rule.setup(w)
-    bg, hud_y = neon.make_bg(num, neon.Q.get(entry["rule"], rule.q)); mev = neon.meme_events(num)
+    rule = RULES[entry["rule"]](); rng = np.random.default_rng(entry["seed"]); w = rule.make_world(rng); apply_phys(entry, w); rule.setup(w)
+    s2d = neon.SKIN == "s2d"
+    if s2d:
+        bg = neon.make_bg2(neon.Q2.get(entry["rule"]) or neon.Q.get(entry["rule"], rule.q)); hud_y = 0; mev = []; mascot_on = False
+        ring_col = neon.RINGS[entry.get("ring", num - 1) % len(neon.RINGS)]
+        own_draw = type(rule).draw_balls not in (Rule.draw_balls, refrules4.Katana2.draw_balls)
+    else:
+        bg, hud_y = neon.make_bg(num, neon.Q.get(entry["rule"], rule.q)); mev = neon.meme_events(num)
     if look == "disc" and rule.static_bowl:
         dd = ImageDraw.Draw(bg); dd.ellipse((CX - R0, CY - R0, CX + R0, CY + R0), fill=(20, 21, 27))
     txt_mask = None
@@ -357,21 +440,27 @@ def render_neon(job):
             w.v = w.v * 0.2 + n * (rng.uniform(500, 1100, len(w.p)) * (0.5 + dist / R0))[:, None]; w.static[:] = False
         if preview and fi not in pv_t: continue
         im = bg.copy(); d = ImageDraw.Draw(im, "RGBA")
-        rule.draw_under(im, d, w); trail.draw(im, d, w, t); rule.draw_balls(im, d, w, neon.sprite)
+        rule.draw_under(im, d, w); trail.draw(im, d, w, t)
+        if s2d and not own_draw: neon.draw_balls2(im, w, entry.get("colors") == "rule")
+        else: rule.draw_balls(im, d, w, neon.sprite)
         if rule.static_bowl and pop is None:
             sw = 0 if done is None or not burst or getattr(rule, "overflow", False) else min(1, (t - done) / 0.5)
             R = R0 * (1 + 0.05 * sw + 0.012 * sw * math.sin((t - (done or 0)) * 42))
-            if look == "neon": FX.ring_frame(im, t, int(R))
+            if s2d:
+                for wd, a in ((16, 34), (4, 255)): d.ellipse((CX - R, CY - R, CX + R, CY + R), outline=ring_col + (a,), width=wd)
+            elif look == "neon": FX.ring_frame(im, t, int(R))
             else:
                 col = (236, 238, 245) if look == "white" else FX.gcol(t * FX.SPIN)
                 for wd, a in ((22, 22), (12, 50), (5, 255)): d.ellipse((CX - R, CY - R, CX + R, CY + R), outline=col + (a,), width=wd)
         if ringpop: ringpop.draw(d, t)
         rule.draw_over(im, d, w)
         if txt_mask is not None: im.paste(bg, (0, 0), txt_mask)
-        neon.draw_hud(d, rule.value(w), rule.hud, hud_y); memes.draw(im, t, mev)
-        if mascot_on: FX.mascot(d, t, mile, done)
-        like_badge(d, t, entry.get("like"))
-        im = transition(im, t, sec, num)
+        if s2d: neon.draw_hud2(d, rule.value(w), rule.hud)
+        else:
+            neon.draw_hud(d, rule.value(w), rule.hud, hud_y); memes.draw(im, t, mev)
+            if mascot_on: FX.mascot(d, t, mile, done)
+            like_badge(d, t, entry.get("like"))
+            im = transition(im, t, sec, num)
         if preview: frames_out.append(im.resize((300, 169), Image.LANCZOS))
         else: ff.stdin.write(im.tobytes())
     if preview: return num, frames_out, done, rule.value(w)
@@ -459,6 +548,7 @@ def build_audio_neon(sec, kit, key, events, meme_ev):
     if kit == "crunch": return crunch_track(sec, events)
     if kit == "glass": return glass_track(sec, events)
     if kit == "saber": return saber_track(sec, events, meme_ev)
+    if kit.startswith("tune-"): return tune_track(sec, kit, key, events)
     melody = kit.startswith("melody"); gap = 0.085 if melody else 0.06; last = -1.0; walk = 6; mel = 0
     base = 64 + key
     for t, kind, val in sorted(events, key=lambda e: e[0]):
@@ -746,7 +836,7 @@ def main():
     errs = [] if a.episode.startswith("x-") else catalog.check(a.episode)
     if errs: sys.exit("каталог не пропускает:\n- " + "\n- ".join(errs))
     ep = json.loads((HERE / "episodes" / f"{a.episode}.json").read_text()); style = ep.get("style", "cozy"); apply_style(style)
-    cat = {s["id"]: s for s in catalog.load()}
+    cat = {s["id"]: s for s in catalog.load()}; neon.SKIN = ep.get("skin")
     outdir = OUT / a.episode; outdir.mkdir(parents=True, exist_ok=True); sec = ep["sim_sec"]
     nums = [int(x) for x in a.only.split(",")] if a.only else list(range(1, len(ep["sims"]) + 1))
     with Pool(a.jobs) as pool:
