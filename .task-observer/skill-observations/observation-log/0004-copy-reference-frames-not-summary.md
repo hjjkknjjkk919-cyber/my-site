@@ -1,0 +1,27 @@
+---
+id: 4
+title: "Built a 'like the reference' style from summary measurements and added gravity, instead of copying the reference mechanics frame by frame"
+status: open
+type: open-source
+skill: []
+proposes_skill: []
+target_file: [/home/user/my-site/CLAUDE.md]
+siblings_checked: "none — no skill-families.md registry; related to entry 1 (references over guesses) but a different stage: copying, not finding"
+area: "sims pipeline — reworking the video after the user names a competitor to copy"
+date: 2026-12-15
+session_context: "user asked to make the sims video 'like Satisfying 2D Sims: look, sound variety, physics with gravity, but unique'"
+parked_until:
+resolved:
+resolution:
+reference:
+commands_verified: none
+next_actor: review
+use_evidence:
+escalated:
+---
+
+**Issue:** The user asked for the competitor's look, sounds and "physics with gravity like his", made unique. I measured the style from 8 sample frames and the audio, then re-skinned our existing mechanics (katana, clone, blades) and added gravity to all of them. The user rejected it ("ваще не то"): the competitor's circle mechanics have no gravity, and what they wanted was the competitor's own mechanics copied one to one (splitting, overflow, burst, order), with only small additions of ours. A dense frame-by-frame breakdown (every 3 s of all 3 parts) showed 20 distinct mechanics I had not looked at before building. The user then required stating the understanding and getting approval before any work.
+
+**Suggested improvement:** In CLAUDE.md, for the sims channel: when the user names a reference video or channel to copy, first make a dense breakdown (frames every 2–3 s across the whole video), list its mechanics with timestamps, and get the user to pick before building. Copy the chosen mechanic's physics from the frames (gravity or not, how balls split, how the container overflows), not from my own reading of the user's wording. Check each built mechanic against the reference frame side by side before showing it.
+
+**Principle:** When the target is "make it like this reference", the reference footage is the spec; a paraphrase of the request ("with gravity") is weaker evidence than the frames and must be checked against them before building.
