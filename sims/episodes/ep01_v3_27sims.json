@@ -1,0 +1,123 @@
+{
+ "id": "ep01",
+ "style": "neon",
+ "mascot": true,
+ "title": "1 Ball Cloned Itself 2,000 Times… Then the Circle EXPLODED (27 Satisfying Simulations)",
+ "sim_sec": 20,
+ "endscreen_sec": 15,
+ "sims": [
+  {
+   "id": "ep01-02",
+   "lines": null,
+   "look": "white",
+   "_T": 23
+  },
+  {
+   "id": "ep01-24",
+   "lines": null
+  },
+  {
+   "id": "ep01-01",
+   "lines": null
+  },
+  {
+   "id": "ep01-06",
+   "lines": null,
+   "like": 4.0
+  },
+  {
+   "id": "ep01-03",
+   "lines": null
+  },
+  {
+   "id": "ep01-04",
+   "lines": null,
+   "_T": 20.4
+  },
+  {
+   "id": "ep01-07",
+   "lines": null
+  },
+  {
+   "id": "ep01-31",
+   "lines": null
+  },
+  {
+   "id": "ep01-08",
+   "lines": null
+  },
+  {
+   "id": "ep01-09",
+   "lines": null
+  },
+  {
+   "id": "ep01-10",
+   "lines": null,
+   "_T": 22
+  },
+  {
+   "id": "ep01-11",
+   "lines": null
+  },
+  {
+   "id": "ep01-12",
+   "lines": null
+  },
+  {
+   "id": "ep01-32",
+   "lines": null
+  },
+  {
+   "id": "ep01-13",
+   "lines": null
+  },
+  {
+   "id": "ep01-28",
+   "lines": null
+  },
+  {
+   "id": "ep01-14",
+   "lines": null
+  },
+  {
+   "id": "ep01-15",
+   "lines": null
+  },
+  {
+   "id": "ep01-17",
+   "lines": null
+  },
+  {
+   "id": "ep01-33",
+   "lines": null
+  },
+  {
+   "id": "ep01-29",
+   "lines": null
+  },
+  {
+   "id": "ep01-18",
+   "lines": null
+  },
+  {
+   "id": "ep01-19",
+   "lines": null
+  },
+  {
+   "id": "ep01-20",
+   "lines": null
+  },
+  {
+   "id": "ep01-30",
+   "lines": null
+  },
+  {
+   "id": "ep01-22",
+   "lines": null
+  },
+  {
+   "id": "ep01-25",
+   "lines": null
+  }
+ ]
+}

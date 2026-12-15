@@ -533,6 +533,18 @@
    "seed": 603,
    "pal": 6,
    "episode": "ep01"
+  },
+  {
+   "id": "ep01-34",
+   "rule": "owngravity",
+   "object": "ball",
+   "container": "tilted ring",
+   "sound": "soft-sine-major-1",
+   "key": 1,
+   "palette": "black",
+   "seed": 604,
+   "pal": 6,
+   "episode": "ep01"
   }
  ]
 }

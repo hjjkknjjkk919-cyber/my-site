@@ -236,7 +236,7 @@ def ffmpeg_video(path):
 
 
 # ---------------- одна симуляция ----------------
-BURST = {"clone", "multiply", "redline", "shooter", "bricks", "saber", "blades3", "gravityspin", "race", "press", "katana", "owngravity", "escape", "cog"}
+BURST = {"orbit", "split", "clone", "multiply", "redline", "shooter", "bricks", "saber", "blades3", "gravityspin", "race", "press", "katana", "owngravity", "escape", "cog"}
 LOOKS = ("neon", "white", "disc")
 
 
@@ -245,7 +245,7 @@ def plan(entry):
     dn = find_done(entry, 60.0)
     if dn is None: return 1.0, 20.0
     warp = min(3.5, max(0.8, dn / entry.get("_T", 15.3))) * entry.get("warp_mul", 1.0)
-    tail = getattr(RULES[entry["rule"]], "tail", 3.4 if entry["rule"] in BURST else 2.6)
+    tail = getattr(RULES[entry["rule"]], "tail", 6.5 if entry["rule"] in BURST else 2.6)
     return warp, round((dn / warp + tail) * FPS) / FPS
 
 
@@ -295,6 +295,31 @@ def like_badge(d, t, at):
             cx, cy = x + 40, y + 30 - 30 * (1.4 - k); d.polygon([(cx, cy), (cx + 14, cy + 40), (cx + 20, cy + 26), (cx + 34, cy + 30)], fill=(255, 255, 255, 255), outline=(0, 0, 0, 255))
 
 
+def overflow_start(w, rule):
+    """По гайду: круг полон — стенка пропадает, шары продолжают множиться и выдавливаются за кольцо."""
+    rule.walls = lambda w_: None; w.R = 1e7; w.gap = None; w.gravity = lambda tt: (0, 0); w.normalize = False
+    w.attract = 0; w.e_ball = 0.0; w.v *= 0.2; w.static[:] = False
+    rule.substep = lambda w_, dt: None; rule.update = lambda w_, dt: None; rule.on_pairs = lambda w_, i, j: np.ones(len(i), bool)
+    rule.ovf = True
+    for nm in ("draw_over", "draw_under"):                 # рисовка правила может ждать стенку/щель — без неё просто молчит
+        f0 = getattr(rule, nm)
+        def safe(im, d, w_, f0=f0):
+            try: f0(im, d, w_)
+            except Exception: pass
+        setattr(rule, nm, safe)
+
+
+def overflow_step(w, rng, dt, rate=0.19):
+    """Шары внутри кольца делятся (×1.9 за 3.5 с), давление выталкивает их наружу; скорости гасятся — без «взрыва» раньше времени."""
+    inside = np.where(np.linalg.norm(w.p - np.array([CX, CY]), axis=1) < R0 * 0.92)[0]
+    m = int(rng.poisson(rate * len(inside) * dt)) if len(inside) else 0
+    if m:
+        pick = rng.choice(inside, min(m, len(inside)), replace=False); off = rng.normal(0, 1, (len(pick), 2))
+        off /= np.maximum(np.linalg.norm(off, axis=1), 1e-6)[:, None]
+        w.add(w.p[pick] + off * w.r[pick][:, None] * 0.7, np.zeros((len(pick), 2)), w.r[pick], w.col[pick]); w.ev("hit", len(pick))
+    w.v *= max(0.0, 1 - 5 * dt); sp = np.linalg.norm(w.v, axis=1); k = sp > 200; w.v[k] *= (200 / sp[k])[:, None]
+
+
 def render_neon(job):
     """Неон v2: своя градиентная обводка, ускорение физики под 20-секундный формат, «лопание» полного круга."""
     num, entry, lines, sec, outdir, preview, style, mascot_on = job
@@ -305,10 +330,10 @@ def render_neon(job):
     if look == "disc" and rule.static_bowl:
         dd = ImageDraw.Draw(bg); dd.ellipse((CX - R0, CY - R0, CX + R0, CY + R0), fill=(20, 21, 27))
     txt_mask = None
-    if getattr(rule, "overflow", False):            # текст поверх шаров, когда они заливают экран
+    if burst:            # текст поверх шаров, когда они заливают экран
         a_ = np.asarray(bg).astype(int); m_ = (np.abs(a_ - a_[5, 5]).sum(2) > 40).astype(np.uint8) * 255; m_[:, 620:] = 0
         txt_mask = Image.fromarray(m_, "L")
-    trail = FX.Trail(); mile = done = pop = full_t = None; ringpop = None; fx_ev = []; acc = 0.0
+    trail = FX.Trail(); mile = done = pop = full_t = gen_ovf = None; ringpop = None; fx_ev = []; acc = 0.0
     frames_out = []; ff = None if preview else ffmpeg_video(outdir / f"sim{num:02d}.mp4")
     pv_t = {int(x * FPS) for x in (0.4, sec * 0.35, sec * 0.7, sec - 0.6)}
     t_of = {}
@@ -321,7 +346,10 @@ def render_neon(job):
         ovr = getattr(rule, "overflow", False)
         if ovr and done is not None and not getattr(rule, "ovf", False): rule.start_overflow(w)
         if ovr and rule.full(w) and full_t is None: full_t = t
-        if (ovr and full_t is not None and pop is None and t >= full_t + 1.0) or (not ovr and burst and done is not None and pop is None and t >= done + 0.6):
+        if not ovr and burst and done is not None and gen_ovf is None:
+            gen_ovf = t; overflow_start(w, rule)
+        if gen_ovf is not None and pop is None: overflow_step(w, rng, warp / FPS)
+        if (ovr and full_t is not None and pop is None and t >= full_t + 1.0) or (not ovr and burst and gen_ovf is not None and pop is None and t >= gen_ovf + 3.5):
             pop = t; ringpop = FX.RingPop(rng, t); rule.popped = True; fx_ev.append((t, "boom", 0))
             rule.walls = lambda w_: None; w.R = 1e7; w.gap = None; w.normalize = False; w.attract = 0
             w.gravity = lambda tt: (0, 420); w.e_ball = 0.3
@@ -702,7 +730,7 @@ def thumb_from_video(outdir, done_t, total, label=("BALL", "BALLS")):
         b = subprocess.run(["ffmpeg", "-v", "error", "-ss", f"{ts:.2f}", "-i", str(outdir / "sim01.mp4"), "-frames:v", "1", "-f", "image2pipe", "-vcodec", "png", "-"], capture_output=True).stdout
         return Image.open(io.BytesIO(b)).convert("RGB")
     box = (CX - R0 - 60, CY - R0 - 60, CX + R0 + 60, CY + R0 + 60); S = 2; TW, TH = 1280 * S, 720 * S; size = 600 * S
-    A = grab(0.5).crop(box).resize((size, size), Image.LANCZOS); B = grab(max(0.5, (done_t or 15) + 0.4)).crop(box).resize((size, size), Image.LANCZOS)
+    A = grab(1.2).crop(box).resize((size, size), Image.LANCZOS); B = grab(max(0.5, (done_t or 15) + 0.4)).crop(box).resize((size, size), Image.LANCZOS)
     th = Image.new("RGB", (TW, TH), (4, 4, 6)); th.paste(A, ((TW // 2 - size) // 2, 118 * S)); th.paste(B, (TW // 2 + (TW // 2 - size) // 2, 118 * S))
     d = ImageDraw.Draw(th); f = ImageFont.truetype(neon.F_BLACK, 74 * S)
     for txt, x, col in ((f"1 {label[0]}", TW / 4, (255, 255, 255)), (f"{total:,} {label[1]}", 3 * TW / 4, (255, 210, 30))):

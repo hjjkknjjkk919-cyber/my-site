@@ -43,7 +43,7 @@ Q = {
     "owngravity":  [["Every ball has"], ["its ", ("OWN", 1), " gravity."]],
     "press":       [["Every ball the"], [("PRESS", 1), " squeezes"], ["pops into 2."]],
     "sword":       [["Every cut"], ["makes ", ("2", 1), "."], ["How many"], ["pieces?"]],
-    "saber":       [["Every ball the"], [("LIGHTSABER", 1)], ["cuts splits in 2."]],
+    "saber":       [["Every ball the"], [("LASER", 1), " cuts"], ["splits in 2."]],
     "blades3":     [["Every ball the"], ["blades ", ("CRUSH", 1)], ["splits in 3."]],
     "eatgrow":     [["The ball ", ("GROWS", 1)], ["every time it"], ["eats an orb."]],
     "ellipse":     [["Every time they"], ["meet, balls ", ("DOUBLE", 1), "."], ["Will they ", ("ALL", 1)], ["hit the same"], ["point?"]],
