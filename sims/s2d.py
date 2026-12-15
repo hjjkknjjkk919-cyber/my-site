@@ -19,7 +19,7 @@ C = np.array([CX, CY], float)
 RING = (136, 74, 250)
 KW = {"r": (255, 59, 48), "y": (255, 204, 0), "c": (90, 200, 250), "o": (255, 149, 0), "g": (52, 199, 89),
       "m": (255, 80, 200), "p": (191, 110, 255)}
-PAL = [(255, 80, 120), (255, 149, 0), (255, 214, 10), (52, 199, 89), (0, 199, 190), (10, 132, 255), (255, 59, 48),
+PAL = [(176, 112, 248), (255, 149, 0), (255, 214, 10), (52, 199, 89), (0, 199, 190), (10, 132, 255), (255, 59, 48),
        (191, 90, 242), (255, 105, 180), (130, 220, 40), (255, 180, 0), (30, 110, 255)]
 WM = "Mochiverse Sims"
 
@@ -123,7 +123,11 @@ class CircleSim:
         if len(self.cd) < len(w.p): self.cd = np.r_[self.cd, np.zeros(len(w.p) - len(self.cd))]
         self.cd -= dt
         if self.phase in ("run", "full"): self.mech(w, dt)
-        if self.phase == "full": w.v *= max(0.0, 1 - 1.5 * dt)
+        if self.phase == "run":                          # как у образца: чем плотнее круг, тем медленнее шары — укладка без дыр
+            f = self.fill() / self.full_frac; self.speed = self.v0 * min(1.0, max(0.14, 1.12 - f))
+            if f > 0.45: w._relax()
+        if self.phase in ("full", "flash"):
+            self.speed = self.v0 * (0.12 if self.phase == "full" else 0.05); w._relax()
     def on_wall(self, w, idx, pts, ns):
         if self.phase == "run": w.ev("hit", len(idx))
 
@@ -139,14 +143,13 @@ class CircleSim:
     def frame(self, t):
         w = self.w
         if self.phase == "run" and (self.fill() >= self.full_frac or w.n >= self.cap):
-            self.phase = "full"; self.t_full = t; w.normalize = False; w.ev("chime")
+            self.phase = "full"; self.t_full = t; w.ev("chime")
         if self.phase == "full" and t >= self.t_full + self.hold:
             self.phase = "flash"; self.t_flash = t
         if self.phase == "flash" and t >= self.t_flash + 0.5:
             self.phase = "burst"; self.t_burst = t; self.end = t + 1.3; w.ev("boom")
             w.R = 1e7; w.normalize = False; w.e_ball = 0.0; d = w.p - C; dist = np.maximum(np.linalg.norm(d, axis=1), 1)
             w.v = d / dist[:, None] * (self.rng.uniform(700, 1300, len(d)) * (0.45 + dist / R0))[:, None]
-        if self.phase == "flash": w.v *= 0.9
 
     def draw_under(self, im, d, t): pass
     def draw_over(self, im, d, t): pass
@@ -190,7 +193,7 @@ class SaberSim(CircleSim):
     def setup(self):
         k = 430 / 282                                  # превью: R=282 при 1280 → у нас R0=430
         self.sk = k; self.L = (282 - 12) * k; self.th = math.radians(-28); self.om = 0.0; self.ign = (0.12, 0.42)
-        self.w.add(C + np.array([70, -175]) * k, [0, 0], 22 * k, 0); self.cd = np.zeros(1); self.started = False
+        self.w.add(C + np.array([70, -175]) * k, [0, 0], 15 * k, 0); self.cd = np.zeros(1); self.started = False
     def mech(self, w, dt):
         t = w.t
         if not self.started:

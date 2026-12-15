@@ -190,7 +190,10 @@ def bust_field(N):
     return np.clip(out, 0, 255)
 
 
-def make_bust(out, saber_right=False, br=3.1):
+MOCHI = (176, 112, 248)
+
+
+def make_bust(out, saber_right=True, br=3.1, blur=1.6, partial=False):
     im = Image.new("RGBA", (W, H), (0, 0, 0, 255)); N = 2 * R; F = bust_field(N); rng = np.random.default_rng(4); cache = {}
     r = br * S; dx = 2 * r * 1.01; dy = dx * math.sqrt(3) / 2; j = 0
     for yy in np.arange(CY - R, CY + R, dy):
@@ -202,10 +205,18 @@ def make_bust(out, saber_right=False, br=3.1):
             c = tuple(int(min(255, max(0, v * rng.uniform(0.96, 1.04)))) for v in c); key = (c[0] // 5, c[1] // 5, c[2] // 5)
             if key not in cache: cache[key] = ball_sprite(r, (key[0] * 5 + 2, key[1] * 5 + 2, key[2] * 5 + 2))
             im.alpha_composite(cache[key], (int(x_ - r), int(y_ - r)))
+    box = (RX - R, CY - R, RX + R, CY + R); reg = im.crop(box).filter(ImageFilter.GaussianBlur(blur * S))   # блюр поверх рисунка
+    msk = Image.new("L", reg.size, 0); md = ImageDraw.Draw(msk)
+    if partial:                                      # только центр груди, края чёткие, мягкий переход
+        md.ellipse((0.22 * R, 0.55 * R, 1.78 * R, 1.6 * R), fill=255); msk = msk.filter(ImageFilter.GaussianBlur(0.16 * R))
+        cm = Image.new("L", reg.size, 0); ImageDraw.Draw(cm).ellipse((0, 0, 2 * R - 1, 2 * R - 1), fill=255)
+        from PIL import ImageChops; msk = ImageChops.multiply(msk, cm)
+    else: md.ellipse((0, 0, 2 * R - 1, 2 * R - 1), fill=255)
+    im.paste(reg, box[:2], msk)
     glow_ring(im, RX, CY, R + 4 * S, (190, 120, 255))
     if saber_right: saber(im, RX, CY, R - 12 * S, math.radians(-28))
     glow_ring(im, LX, CY, R + 4 * S, (150, 170, 255)); saber(im, LX, CY, R - 12 * S, math.radians(-28))
-    mochi_ball(im, LX + 70 * S, CY - 175 * S, 22 * S, (255, 80, 120))
+    mochi_ball(im, LX + 70 * S, CY - 175 * S, 15 * S, MOCHI)
     ImageDraw.Draw(im).rectangle((W / 2 - 4 * S, 0, W / 2 + 4 * S, H), fill=(255, 255, 255, 255))
     label(im, LX, "1  BALL", (255, 255, 255)); label(im, RX, "9999+ BALLS", (236, 214, 255), glow=(170, 90, 255))
     im.convert("RGB").resize((1280, 720), Image.LANCZOS).save(out, quality=92)
