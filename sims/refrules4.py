@@ -48,13 +48,19 @@ class Katana2(Katana):
         idx = np.where(hit)[0][: max(0, self.cap - w.n)]
         if len(idx):
             nrm = np.array([-u[1], u[0]]); g = w.col[idx] + 1; t = w.t
+            kick = 60 if w.gravity is None or ovf else 230                # с гравитацией половинки разлетаются и скачут
+            up = np.array([0.0, -0.6 * kick]) if kick > 60 else 0
             w.p[idx] += nrm * w.r[idx][:, None] * 0.55
-            w.add(w.p[idx] - nrm * w.r[idx][:, None] * 1.1, w.v[idx] - nrm * 60, self.R, g)
-            w.col[idx] = g; w.v[idx] += nrm * 60
+            w.add(w.p[idx] - nrm * w.r[idx][:, None] * 1.1, w.v[idx] - nrm * kick + up, self.R, g)
+            w.col[idx] = g; w.v[idx] += nrm * kick + up
             cdv = 0.3 if getattr(self, "ovf", False) else 0.7; self.ct[idx] = t; self.cd[idx] = cdv
             self.ct = np.r_[self.ct, np.full(len(idx), t)]; self.cd = np.r_[self.cd, np.full(len(idx), cdv)]
             w.ev("slice", len(idx))
             self.cuts = (getattr(self, "cuts", []) + [(w.p[i].copy(), t) for i in idx[:4]])[-40:]
+    def on_wall(self, w, idx, pts, ns):
+        if getattr(self, "ovf", False): return
+        sp = np.linalg.norm(w.v[idx], axis=1)
+        if (sp > 140).any(): w.ev("hit", int((sp > 140).sum()))     # отскок о стенку — тоже нота
     def milestone(self, w): return w.n >= 256
     def done(self, w): return w.n >= self.cap
     def full(self, w): return getattr(self, "ovf", False) and w.n >= self.final
