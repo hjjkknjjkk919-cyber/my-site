@@ -76,6 +76,8 @@ def ball_sprite(r, col):
 
 
 def glow_ring(im, cx, cy, r, col, w=4 * S):
+    halo = Image.new("RGBA", im.size, (0, 0, 0, 0)); ImageDraw.Draw(halo).ellipse((cx - r, cy - r, cx + r, cy + r), outline=col + (125,), width=w * 7)
+    im.alpha_composite(halo.filter(ImageFilter.GaussianBlur(20 * S)))                       # лёгкое свечение круга
     lay = Image.new("RGBA", im.size, (0, 0, 0, 0)); d = ImageDraw.Draw(lay)
     d.ellipse((cx - r, cy - r, cx + r, cy + r), outline=col + (150,), width=w * 4); lay = lay.filter(ImageFilter.GaussianBlur(10 * S))
     d = ImageDraw.Draw(lay); d.ellipse((cx - r, cy - r, cx + r, cy + r), outline=(255, 255, 255, 255), width=w)
@@ -87,6 +89,10 @@ def saber(im, cx, cy, L, ang, c1=(190, 90, 255), c2=(60, 210, 255), k=S, ext=1.0
     u = np.array([math.cos(ang), math.sin(ang)]); M = int(L + 60 * k); ox, oy = int(cx) - M, int(cy) - M
     lay = Image.new("RGBA", (2 * M, 2 * M), (0, 0, 0, 0)); d = ImageDraw.Draw(lay); C = np.array([cx - ox, cy - oy], float)
     hl = 34 * k; segs = [(C + sg * u * hl, C + sg * u * (hl + (L - hl) * ext), c) for sg, c in ((1, c1), (-1, c2))] if ext > 0.01 else []
+    bl = Image.new("RGBA", (2 * M, 2 * M), (0, 0, 0, 0)); bd = ImageDraw.Draw(bl)                # лёгкое свечение клинка вокруг
+    for a, b, c in segs: bd.line([tuple(a), tuple(b)], fill=c + (105,), width=int(64 * k))
+    bl = bl.filter(ImageFilter.GaussianBlur(26 * k))
+    im.alpha_composite(bl, (ox, oy)) if ox >= 0 and oy >= 0 else im.alpha_composite(bl.crop((max(0, -ox), max(0, -oy), 2 * M, 2 * M)), (max(0, ox), max(0, oy)))
     for a, b, c in segs: d.line([tuple(a), tuple(b)], fill=c + (255,), width=int(26 * k))
     lay = lay.filter(ImageFilter.GaussianBlur(14 * k)); d = ImageDraw.Draw(lay)
     for a, b, c in segs:
@@ -111,12 +117,12 @@ def mochi_ball(im, x, y, r, col):
     im.alpha_composite(lay); im.alpha_composite(sp, (int(x - r), int(y - r)))
 
 
-def label(im, cx, txt, fill, glow=None):
+def label(im, cx, txt, fill, glow=None, stroke=3, ga=170):
     d = ImageDraw.Draw(im); f = ImageFont.truetype(F_BLACK, 86 * S); w = d.textlength(txt, font=f); x = cx - w / 2; y = 22 * S
-    if glow:
-        lay = Image.new("RGBA", im.size, (0, 0, 0, 0)); ImageDraw.Draw(lay).text((x, y), txt, font=f, fill=glow + (255,))
-        im.alpha_composite(lay.filter(ImageFilter.GaussianBlur(12 * S)))
-    ImageDraw.Draw(im).text((x, y), txt, font=f, fill=fill, stroke_width=3 * S, stroke_fill=(0, 0, 0))
+    if glow:                                                                                   # лёгкое свечение за обводкой
+        lay = Image.new("RGBA", im.size, (0, 0, 0, 0)); ImageDraw.Draw(lay).text((x, y), txt, font=f, fill=glow + (ga,), stroke_width=(stroke + 3) * S, stroke_fill=glow + (ga,))
+        im.alpha_composite(lay.filter(ImageFilter.GaussianBlur(13 * S)))
+    ImageDraw.Draw(im).text((x, y), txt, font=f, fill=fill, stroke_width=stroke * S, stroke_fill=(0, 0, 0))
 
 
 def make(out, saber_right=True, br=7.0):
@@ -218,5 +224,6 @@ def make_bust(out, saber_right=True, br=3.1, blur=1.6, partial=False):
     glow_ring(im, LX, CY, R + 4 * S, (150, 170, 255)); saber(im, LX, CY, R - 12 * S, math.radians(-28))
     mochi_ball(im, LX + 70 * S, CY - 175 * S, 15 * S, MOCHI)
     ImageDraw.Draw(im).rectangle((W / 2 - 4 * S, 0, W / 2 + 4 * S, H), fill=(255, 255, 255, 255))
-    label(im, LX, "1  BALL", (255, 255, 255)); label(im, RX, "9999+ BALLS", (236, 214, 255), glow=(170, 90, 255))
+    label(im, LX, "1  BALL", (255, 255, 255), glow=(205, 190, 255))
+    label(im, RX, "9999+ BALLS", (255, 214, 10), glow=(255, 196, 40), stroke=5)                # жёлтая с чёрной обводкой
     im.convert("RGB").resize((1280, 720), Image.LANCZOS).save(out, quality=92)
