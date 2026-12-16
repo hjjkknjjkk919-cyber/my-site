@@ -44,18 +44,41 @@ def make_layers(q, wm_xy=(960, 687)):
     bg = Image.new("RGB", (W, H), (0, 0, 0)); d = ImageDraw.Draw(bg)
     fw = ImageFont.truetype(F_REG, 28); d.text((wm_xy[0] - d.textlength(WM, font=fw) / 2, wm_xy[1] - 16), WM, font=fw, fill=(66, 66, 70))
     tx = Image.new("RGBA", (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(tx)
-    size = 28
-    while size > 18:                                   # как у образца: строки помещаются в левую колонку
-        f = ImageFont.truetype(F_BOLD, size)
-        if max(sum(d.textlength(p if isinstance(p, str) else p[0], font=f) for p in line) for line in q) <= 470: break
-        size -= 1
-    lh = int(size * 1.29); y = 463 - lh * len(q) / 2
+    # крупный читаемый вопрос: перенос по словам в левой колонке (x 40..470, не заходит на сцену)
+    COLW, TCX = 430, 255
+    toks_l = []
     for line in q:
-        ps = [(p, None) if isinstance(p, str) else p for p in line]
-        x = 255 - sum(d.textlength(t, font=f) for t, _ in ps) / 2
-        for t, k in ps:
-            d.text((x, y), t, font=f, fill=KW[k] if k else (255, 255, 255)); x += d.textlength(t, font=f)
+        toks = []
+        for p in line:
+            t, k = (p, None) if isinstance(p, str) else p
+            for j, w in enumerate(t.split(" ")):
+                if not w: continue
+                if j == 0 and toks and not t.startswith(" ") and w[0] in "?!.,:;":
+                    toks.append(("\0" + w, k))                 # знак препинания прилипает к слову
+                else: toks.append((w, k))
+        toks_l.append(toks)
+    for size in range(46, 30, -2):
+        f = ImageFont.truetype(F_BOLD, size); sp = d.textlength(" ", font=f); rows = []
+        for toks in toks_l:
+            row, rw = [], 0.0
+            for w, k in toks:
+                g = w.startswith("\0"); ww = d.textlength(w.lstrip("\0"), font=f)
+                if row and not g and rw + sp + ww > COLW: rows.append(row); row, rw = [], 0.0
+                rw += (sp if row and not g else 0) + ww; row.append((w, k))
+            if row: rows.append(row)
+        if len(rows) <= 5: break
+    lh = int(size * 1.22); hud_gap = 34; hud_h = 50
+    y = 520 - (lh * len(rows) + hud_gap + hud_h) / 2
+    for row in rows:
+        rw = sum(d.textlength(w.lstrip("\0"), font=f) + (0 if w.startswith("\0") or i == 0 else sp) for i, (w, _) in enumerate(row))
+        x = TCX - rw / 2
+        for i, (w, k) in enumerate(row):
+            if i and not w.startswith("\0"): x += sp
+            w = w.lstrip("\0")
+            d.text((x, y), w, font=f, fill=KW[k] if k else (255, 255, 255), stroke_width=4, stroke_fill=(0, 0, 0))
+            x += d.textlength(w, font=f)
         y += lh
+    tx.hud_xy = (TCX, int(y + hud_gap + hud_h / 2))
     return bg, tx
 
 
@@ -63,11 +86,11 @@ def make_bg(q, wm_xy=(960, 687)):
     bg, tx = make_layers(q, wm_xy); bg = bg.convert("RGBA"); bg.alpha_composite(tx); return bg.convert("RGB")
 
 
-def draw_hud(d, val, label="Balls", xy=(1662, 612)):
+def draw_hud(d, val, label="Balls", xy=(1662, 612), size=27, fill=(255, 255, 255)):
     sep = "  " if label.isupper() else ": "                 # как у образца: «SOAKED  1,836», «Balls: 967»
     s = f"{label}{sep}{val:,}" if isinstance(val, (int, np.integer)) else f"{label}{sep}{val}"
-    f = ImageFont.truetype(F_BOLD, 27); d.text((xy[0] - d.textlength(s, font=f) / 2, xy[1] - 16), s, font=f, fill=(255, 255, 255),
-                                              stroke_width=3, stroke_fill=(0, 0, 0))
+    f = ImageFont.truetype(F_BOLD, size); d.text((xy[0] - d.textlength(s, font=f) / 2, xy[1] - size * 0.6), s, font=f, fill=fill,
+                                                stroke_width=max(3, size // 12), stroke_fill=(0, 0, 0))
 
 
 @lru_cache(None)
@@ -521,6 +544,7 @@ def render(num, entry, outdir, preview=None, tmax=45.0, tail=True):
     sim = SIMS[entry["rule"]](entry.get("seed", 1))
     if getattr(sim, "bg", None) is not None: bgw, tx = sim.bg, None
     else: bgw, tx = make_layers(sim.q, getattr(sim, "wm_xy", (960, 687)))
+    sim.hud_xy = getattr(tx, "hud_xy", (1662, 612))                   # счётчик — слева под вопросом
     plan = shatter_plan(first_frame(entry["shatter_from"]), seed=num) if entry.get("shatter_from") and not preview else None
     ff = None if preview else BL.ffmpeg_video(outdir / f"sim{num:02d}.mp4")
     hist = []; frames = {}; fi = 0; sim.th_log = []; keys = []; pv = sorted(preview or [])
@@ -539,7 +563,7 @@ def render(num, entry, outdir, preview=None, tmax=45.0, tail=True):
                 if sim.end is not None and sim.end - t < 0.6:
                     im = Image.blend(Image.new("RGBA", im.size, (0, 0, 0, 255)), im, float(max(0.0, (sim.end - t) / 0.6)))
             if tx is not None: im.alpha_composite(tx)
-            if getattr(sim, "hud", True): draw_hud(ImageDraw.Draw(im), sim.value(), sim.label)
+            if getattr(sim, "hud", True): draw_hud(ImageDraw.Draw(im), sim.value(), sim.label, sim.hud_xy, 50)
             if plan is not None and t < 0.56: draw_shatter(im, plan, t)
             rgb = im.convert("RGB")
             if preview:

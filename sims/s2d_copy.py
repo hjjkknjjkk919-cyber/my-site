@@ -360,10 +360,11 @@ class DoublesSim(PBase):
         d.arc((x - rr, y - rr, x + rr, y + rr), -60, -25, fill=(255, 255, 255, 220), width=2)
         # табло с числом (как у образца: тёмная плашка с подсветкой снизу)
         s = f"{self.N:,}"; size = 44 if len(s) < 14 else (38 if len(s) < 20 else 33); fb = ImageFont.truetype(F_BOLD, size)
-        tw = d.textlength(s, font=fb); xc = min(1664, W - 50 - tw / 2); yt = 606 - size * 0.62; bw = tw / 2 + 26
+        hx, hy = getattr(self, "hud_xy", (255, 640)); hy += 8       # табло слева под вопросом
+        tw = d.textlength(s, font=fb); xc = hx; yt = hy - size * 0.62; bw = tw / 2 + 26
         k = 0.0 if self.fell is None else (t - self.fell)
         if k < 0.45:
-            d.rounded_rectangle((xc - bw, 568, xc + bw, 644), 10, fill=(24, 30, 48, 220)); d.line((xc - bw + 6, 644, xc + bw - 6, 644), fill=col + (255,), width=3)
+            d.rounded_rectangle((xc - bw, hy - 38, xc + bw, hy + 38), 10, fill=(24, 30, 48, 220)); d.line((xc - bw + 6, hy + 38, xc + bw - 6, hy + 38), fill=col + (255,), width=3)
             lay = Image.new("RGBA", im.size, (0, 0, 0, 0)); g = ImageDraw.Draw(lay); g.text((xc - tw / 2, yt), s, font=fb, fill=col + (255,), stroke_width=3, stroke_fill=col + (255,))
             im.alpha_composite(lay.filter(ImageFilter.GaussianBlur(5 + 7 * fl))); d = ImageDraw.Draw(im, "RGBA")
             d.text((xc - tw / 2, yt), s, font=fb, fill=(226, 234, 255))
@@ -605,8 +606,8 @@ class WaffleSim(GBase):
                 x = cx_ + vx * k; y = cy_ + vy * k + 700 * k * k; a = om * k
                 pts = [(x + s * math.cos(a + q), y + s * 0.6 * math.sin(a + q)) for q in (0.5, 2.6, 3.6, 5.7)]
                 d.polygon(pts, fill=(122, 74, 34, 255), outline=(60, 35, 15, 255))
-        bx = 1662; fr = min(1.0, self.value() / 2800)
-        d.rectangle((bx - 80, 640, bx + 80, 644), fill=(70, 70, 76, 255)); d.rectangle((bx - 80, 640, bx - 80 + 160 * fr, 644), fill=(255, 59, 48, 255))
+        bx, by = getattr(self, "hud_xy", (255, 640)); by += 40; fr = min(1.0, self.value() / 2800)
+        d.rectangle((bx - 110, by, bx + 110, by + 6), fill=(70, 70, 76, 255)); d.rectangle((bx - 110, by, bx - 110 + 220 * fr, by + 6), fill=(255, 59, 48, 255))
 
 
 # =============== «Every drop makes the sponge BIGGER / Can it fill the whole JAR?» (A12–A31) ===============
@@ -1658,8 +1659,8 @@ class OrganSim(PBase):
             u = (t - t0) / 0.7
             if 0 <= u < 1:
                 f = ImageFont.truetype(F_BOLD, 30); d.text((960 - 16, self.top[6] - 70 - 50 * u), "+1", font=f, fill=(255, 210, 80, int(255 * (1 - u))))
-        f = ImageFont.truetype(F_BOLD, 27); s_ = f"Balls: {len(self.p):,}"; red = self.drop_t is not None
-        d.text((1662 - d.textlength(s_, font=f) / 2, 612 - 16), s_, font=f, fill=(255, 64, 64, 255) if red else (255, 255, 255, 255), stroke_width=3, stroke_fill=(0, 0, 0))
+        S.draw_hud(d, len(self.p), "Balls", getattr(self, "hud_xy", (255, 640)), 50,
+                   (255, 64, 64, 255) if self.drop_t is not None else (255, 255, 255, 255))
 
 
 S.SIMS["s2organ"] = OrganSim
