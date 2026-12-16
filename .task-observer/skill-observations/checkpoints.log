@@ -78,3 +78,8 @@
 2026-12-15 02:41 loaded task-observer — 0 open observations
 2026-12-15 02:41 [my-site] workspace: created=none
 2026-12-15 02:41 [my-site] session-start scan: files=4 parsed=4 principles=0
+2026-12-15 23:05 loaded task-observer — 0 open observations
+2026-12-15 23:05 [my-site] session-start scan: files=4 parsed=4 principles=0
+2026-12-16 00:08 loaded task-observer — 0 open observations
+2026-12-16 00:08 [sims] session-start scan: files=4 parsed=4 principles=0
+2026-12-16 00:34 [sims] checkpoint after task #12 (spiral+organ built): observations on disk 0001-0004 (all open, none new this stretch); no user correction since restart; incidents: worker restart killed 2 renders (environment, re-run), spiral cut by renderer tmax=45 (own code default, caught by duration check, fixed), PIL draws on RGBA replaced instead of blending so every translucent trail/glow rendered solid (library behaviour, fixed in renderer, full re-render) — none generalise to a skill rule

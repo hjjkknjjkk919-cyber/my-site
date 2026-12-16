@@ -1,19 +1,86 @@
 {
  "id": "s2d01",
- "title": "12 Most Satisfying Physics Simulations (One Ball Becomes A Quintillion)",
+ "title": "18 Most Satisfying Physics Simulations (One Ball Becomes A Quintillion)",
  "endscreen_sec": 10,
  "sims": [
-  {"rule": "s2saber", "seed": 1},
-  {"rule": "s2katana", "seed": 1},
-  {"rule": "s2cog", "seed": 1},
-  {"rule": "s2multiply", "seed": 1},
-  {"rule": "s2star", "seed": 1},
-  {"rule": "s2doubles", "seed": 1, "shatter": true},
-  {"rule": "s2waffle", "seed": 1},
-  {"rule": "s2sponge", "seed": 1, "shatter": true},
-  {"rule": "s2gates", "seed": 1},
-  {"rule": "s2strings", "seed": 1, "shatter": true},
-  {"rule": "s2jaws", "seed": 1},
-  {"rule": "s2pendulum", "seed": 1, "shatter": true}
+  {
+   "rule": "s2saber",
+   "seed": 1
+  },
+  {
+   "rule": "s2katana",
+   "seed": 1
+  },
+  {
+   "rule": "s2cog",
+   "seed": 1
+  },
+  {
+   "rule": "s2multiply",
+   "seed": 1
+  },
+  {
+   "rule": "s2star",
+   "seed": 1
+  },
+  {
+   "rule": "s2doubles",
+   "seed": 1,
+   "shatter": true
+  },
+  {
+   "rule": "s2waffle",
+   "seed": 1
+  },
+  {
+   "rule": "s2sponge",
+   "seed": 1,
+   "shatter": true
+  },
+  {
+   "rule": "s2gates",
+   "seed": 1
+  },
+  {
+   "rule": "s2strings",
+   "seed": 1,
+   "shatter": true
+  },
+  {
+   "rule": "s2jaws",
+   "seed": 1
+  },
+  {
+   "rule": "s2pendulum",
+   "seed": 1,
+   "shatter": true
+  },
+  {
+   "rule": "s2sides",
+   "seed": 1
+  },
+  {
+   "rule": "s2funnel",
+   "seed": 1,
+   "shatter": true
+  },
+  {
+   "rule": "s2pebble",
+   "seed": 1
+  },
+  {
+   "rule": "s2train",
+   "seed": 1,
+   "shatter": true
+  },
+  {
+   "rule": "s2spiral",
+   "seed": 1
+  },
+  {
+   "rule": "s2organ",
+   "seed": 1,
+   "shatter": true
+  }
  ]
 }

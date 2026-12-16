@@ -35,7 +35,7 @@ def render_end(sec, outdir):
     ff = BL.ffmpeg_video(outdir / "end.mp4"); f1 = ImageFont.truetype(s2d.F_BOLD, 64); f2 = ImageFont.truetype(s2d.F_BOLD, 36)
     rng = np.random.default_rng(7); balls = [(rng.uniform(0, W), rng.uniform(-H, 0), rng.uniform(60, 160), int(rng.integers(1, 12)), int(rng.integers(18, 40))) for _ in range(60)]
     for fi in range(int(sec * FPS)):
-        t = fi / FPS; im = Image.new("RGBA", (W, H), (0, 0, 0, 255)); d = ImageDraw.Draw(im, "RGBA")
+        t = fi / FPS; im = Image.new("RGBA", (W, H), (0, 0, 0, 255)); im._blend = True; d = ImageDraw.Draw(im, "RGBA")
         for x, y, v, c, dd in balls:
             yy = (y + v * t) % (H + 80) - 40; im.alpha_composite(s2d.sprite(c, dd), (int(x), int(yy)))
         d = ImageDraw.Draw(im, "RGBA"); a = int(255 * min(1.0, t / 0.6, (sec - t) / 0.5))

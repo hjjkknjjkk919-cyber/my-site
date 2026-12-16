@@ -25,6 +25,20 @@ WM = "Mochiverse Sims"
 
 
 # ---------------- оформление ----------------
+_ID_INIT = ImageDraw.ImageDraw.__init__
+
+
+def _id_init(self, im, mode=None):
+    """Кадр (RGBA, непрозрачный, помечен _blend): полупрозрачные линии/заливки смешиваются с фоном, а не затирают его
+    (иначе PIL пишет цвет как есть, и после convert("RGB") шлейфы, дым и свечения выходят сплошными)."""
+    _ID_INIT(self, im, mode)
+    if mode == "RGBA" and getattr(im, "_blend", False):
+        self.draw = Image.core.draw(self.im, 1); self.ink = self.draw.draw_ink(-1)
+
+
+ImageDraw.ImageDraw.__init__ = _id_init
+
+
 def make_layers(q, wm_xy=(960, 687)):
     """Фон с подписью (масштабируется вместе с симуляцией) и прозрачный слой текста вопроса (не масштабируется)."""
     bg = Image.new("RGB", (W, H), (0, 0, 0)); d = ImageDraw.Draw(bg)
@@ -518,10 +532,10 @@ def render(num, entry, outdir, preview=None, tmax=45.0, tail=True):
         if fi % 2 == 0 and hasattr(sim, "w"): hist = (hist + [sim.w.p.copy()])[-4:]
         keep = preview is None or any(abs(t - x) < 0.5 / FPS for x in pv)
         if keep or getattr(sim, "draw_all", False):          # у механик со следами (звезда) кадр рисуется всегда
-            im = bgw.convert("RGBA"); d = ImageDraw.Draw(im, "RGBA"); sim.draw(im, d, t, hist)
+            im = bgw.convert("RGBA"); im._blend = True; d = ImageDraw.Draw(im, "RGBA"); sim.draw(im, d, t, hist)
             tb = getattr(sim, "t_burst", None)
             if tb is not None and getattr(sim, "zoom_burst", False) and t > tb:
-                u = min(1.0, (t - tb) / 0.6); im = _zoom(im, 1 + 0.85 * (1 - (1 - u) ** 2), getattr(sim, "burst_c", C))
+                u = min(1.0, (t - tb) / 0.6); im = _zoom(im, 1 + getattr(sim, "zoom_amt", 0.85) * (1 - (1 - u) ** 2), getattr(sim, "burst_c", C))
                 if sim.end is not None and sim.end - t < 0.6:
                     im = Image.blend(Image.new("RGBA", im.size, (0, 0, 0, 255)), im, float(max(0.0, (sim.end - t) / 0.6)))
             if tx is not None: im.alpha_composite(tx)
@@ -535,7 +549,7 @@ def render(num, entry, outdir, preview=None, tmax=45.0, tail=True):
                 if fi % 4 == 0 and (tb is None or t <= tb):
                     b = io.BytesIO(); rgb.save(b, "JPEG", quality=88); keys.append(b.getvalue())
         fi += 1
-        if (sim.end is not None and t >= sim.end) or t >= tmax or (preview and t > pv[-1]): break
+        if (sim.end is not None and t >= sim.end) or t >= max(tmax, getattr(sim, "tmax", 0)) or (preview and t > pv[-1]): break
     sec = fi / FPS
     if preview: return frames, sim
     tail_sec = 0.0
