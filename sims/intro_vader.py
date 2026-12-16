@@ -1,6 +1,6 @@
 """Мем-вставка в начало s2d01: меч загорается с наездом камеры -> стоп-кадр ->
 Вейдер (ПАМ) -> стрелка в меч (ПАМ) -> красный овал вокруг меча (ПАМ) ->
-мем «Oké let's go» (0-10 с + 14-конец) -> ролик продолжается с места стопа.
+окошко с мемом «Oké let's go» (10-14 с) на стоп-кадре -> ролик продолжается с места стопа.
 Запуск: python3 intro_vader.py  (берёт out/s2d01/s2d01_long.mp4, vader.jpg, okletsgo.mp4)."""
 import math, subprocess, wave
 from pathlib import Path
@@ -12,9 +12,11 @@ LONG, VADER, CLIP = OUT / "s2d01_long.mp4", OUT / "vader.jpg", OUT / "okletsgo.m
 W, H, FPS, SR = 1920, 1080, 60, 48000
 TF = 0.5                 # момент стоп-кадра (меч полностью зажжён)
 ZMAX, CX, CY = 1.45, 960, 540
-P1, P2, P3, FREEZE = 0.25, 0.85, 1.45, 2.45   # ПАМы и длина стопа
+P1, P2, P3 = 0.25, 0.85, 1.45                  # ПАМы
+M0, M1 = 10.0, 14.0                            # из мема берём только 10-14 с («Oké, let's go!»)
+P4 = P3 + 0.6                                  # окошко с мемом
+FREEZE = P4 + (M1 - M0) + 0.15                 # длина стопа
 ZOUT = 0.45              # отъезд камеры после мема
-CLIP_CUTS = [(0.0, 10.0), (14.0, None)]
 
 
 def ease(x):
@@ -81,17 +83,26 @@ def arrow_poly(a, b, k):
             (bx, by), (hx - nx * hw, hy - ny * hw), (hx - nx * sw1, hy - ny * sw1), (a[0] - nx * sw0, a[1] - ny * sw0)]
 
 
+MEME = []                                       # кадры мема 10-14 с (уже в размере окошка)
+MEME_XY = (1920 - 60 - 656, 1080 - 50 - 376)    # правый низ, как карточка Вейдера
+
+
+def meme_card(fr):
+    c = Image.new("RGBA", (656, 376), (255, 255, 255, 255)); c.paste(fr.resize((640, 360), Image.LANCZOS), (8, 8)); return c
+
+
 def overlay(base, t):
     """Слои стоп-кадра в момент t (с начала стопа)."""
     im = base.convert("RGBA")
     glow = Image.new("RGBA", (W, H), (0, 0, 0, 0)); g = ImageDraw.Draw(glow)
     top = Image.new("RGBA", (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(top)
-    if t >= P3:                                     # овал: обводится за 0.14 с
+    G = t < P4 - 0.04                               # Вейдер, стрелка и овал исчезают перед мемом
+    if G and t >= P3:                                     # овал: обводится за 0.14 с
         k = ease((t - P3) / 0.14)
         pts = [ell_pt(-math.pi * 0.85 + 2 * math.pi * k * i / 180) for i in range(181)]
         for dd, col, wd in ((g, (255, 20, 20, 200), 34), (d, (0, 0, 0, 255), 22), (d, (235, 18, 18, 255), 14)):
             dd.line(pts, fill=col, width=wd, joint="curve")
-    if t >= P2:                                     # стрелка: вылетает за 0.12 с
+    if G and t >= P2:                                     # стрелка: вылетает за 0.12 с
         k = ease((t - P2) / 0.12)
         poly = arrow_poly(ARROW_A, ARROW_B, k)
         g.polygon(poly, fill=(255, 20, 20, 190))
@@ -100,7 +111,7 @@ def overlay(base, t):
         d.line(poly + [poly[0]], fill=(255, 255, 255, 255), width=4, joint="curve")
     im = Image.alpha_composite(im, glow.filter(ImageFilter.GaussianBlur(16)))
     im = Image.alpha_composite(im, top)
-    if t >= P1:                                     # карточка Вейдера: поп с перелётом
+    if G and t >= P1:                                     # карточка Вейдера: поп с перелётом
         x = (t - P1) / 0.22
         s = 1.0 if x >= 1 else max(0.05, 1.12 * math.sin(min(x, 1) * math.pi * 0.62) / math.sin(math.pi * 0.62))
         c = CARD.resize((max(1, round(CARD.width * s)), max(1, round(CARD.height * s))), Image.BICUBIC)
@@ -109,6 +120,16 @@ def overlay(base, t):
                                       CARD_C[0] + c.width / 2 + 10, CARD_C[1] + c.height / 2 + 14], fill=(0, 0, 0, 170))
         im = Image.alpha_composite(im, sh.filter(ImageFilter.GaussianBlur(14)))
         im.alpha_composite(c, (round(CARD_C[0] - c.width / 2), round(CARD_C[1] - c.height / 2)))
+    if t >= P4 and MEME:                            # окошко с мемом: поп + видео 10-14 с
+        x = (t - P4) / 0.22
+        s = 1.0 if x >= 1 else max(0.05, 1.12 * math.sin(min(x, 1) * math.pi * 0.62) / math.sin(math.pi * 0.62))
+        c = MEME[min(len(MEME) - 1, int((t - P4) * 30))]
+        if s != 1.0: c = c.resize((max(1, round(c.width * s)), max(1, round(c.height * s))), Image.BICUBIC)
+        mc = (MEME_XY[0] + 328, MEME_XY[1] + 188)
+        sh = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        ImageDraw.Draw(sh).rectangle([mc[0] - c.width / 2 + 10, mc[1] - c.height / 2 + 14, mc[0] + c.width / 2 + 10, mc[1] + c.height / 2 + 14], fill=(0, 0, 0, 170))
+        im = Image.alpha_composite(im, sh.filter(ImageFilter.GaussianBlur(14)))
+        im.alpha_composite(c, (round(mc[0] - c.width / 2), round(mc[1] - c.height / 2)))
     return im.convert("RGB")
 
 
@@ -153,8 +174,15 @@ def write_wav(path, a):
         wf.writeframes((a * 32767).astype(np.int16).tobytes())
 
 
+def load_meme():
+    p = subprocess.run(["ffmpeg", "-v", "error", "-ss", str(M0), "-i", str(CLIP), "-t", str(M1 - M0), "-vf", "scale=640:360",
+                        "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], capture_output=True, check=True).stdout
+    n = len(p) // (640 * 360 * 3)
+    MEME[:] = [meme_card(Image.frombuffer("RGB", (640, 360), p[i * 640 * 360 * 3:(i + 1) * 640 * 360 * 3])) for i in range(n)]
+
+
 def main():
-    tmp = OUT / "intro_tmp"; tmp.mkdir(exist_ok=True)
+    tmp = OUT / "intro_tmp"; tmp.mkdir(exist_ok=True); load_meme()
     # 1) видео: наезд 0..TF, стоп FREEZE, (мем), отъезд ZOUT
     pre = read_frames(LONG, 0, TF + 1 / FPS)[: int(round(TF * FPS))]
     last = read_frames(LONG, TF, 1 / FPS)[0]
@@ -185,31 +213,24 @@ def main():
     for pt, pi in ((P1, 1.0), (P2, 1.08), (P3, 1.17)):
         s = pam(pi); i0 = int((TF + pt) * SR); seg = s[: na - i0]
         a[i0:i0 + len(seg)] += seg[:, None] * 0.62
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", str(M0), "-t", str(M1 - M0), "-i", str(CLIP), "-af",
+                    f"loudnorm=I=-14:TP=-1.5:LRA=11,aresample={SR},afade=t=in:d=0.02,afade=t=out:st={M1 - M0 - 0.08}:d=0.08",
+                    "-ac", "2", "-ar", str(SR), str(tmp / "m.wav")], check=True)
+    mm = read_audio(tmp / "m.wav", 0, None); i0 = int((TF + P4) * SR); mm = mm[: na - i0]
+    a[i0:i0 + len(mm)] += mm
     write_wav(tmp / "a.wav", a)
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(tmp / "a.mp4"), "-i", str(tmp / "a.wav"), "-c:v", "copy",
                     "-c:a", "pcm_s16le", "-shortest", str(tmp / "A.mov")], check=True)
-
-    # 3) мем: 0-10 + 14-конец, 60 fps, громкость к ролику (-14 LUFS)
-    (a0, a1), (b0, _) = CLIP_CUTS
-    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(CLIP), "-filter_complex",
-                    f"[0:v]trim={a0}:{a1},setpts=PTS-STARTPTS[v1];[0:v]trim=start={b0},setpts=PTS-STARTPTS[v2];"
-                    f"[0:a]atrim={a0}:{a1},asetpts=PTS-STARTPTS,afade=t=out:st={a1 - a0 - 0.03}:d=0.03[x1];"
-                    f"[0:a]atrim=start={b0},asetpts=PTS-STARTPTS,afade=t=in:d=0.03[x2];"
-                    "[v1][x1][v2][x2]concat=n=2:v=1:a=1[v][au];"
-                    f"[v]scale={W}:{H}:flags=lanczos,fps={FPS},format=yuv420p[vo];"
-                    f"[au]aresample={SR},loudnorm=I=-14:TP=-1.5:LRA=11,aresample={SR}[ao]",
-                    "-map", "[vo]", "-map", "[ao]", "-c:v", "libx264", "-preset", "medium", "-crf", "14",
-                    "-c:a", "pcm_s16le", "-ac", "2", str(tmp / "B.mov")], check=True)
 
     # 4) часть C: отъезд + звук оригинала с TF; дальше ролик как есть
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(tmp / "c.mp4"), "-ss", str(TF), "-t", str(ZOUT), "-i", str(LONG),
                     "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "pcm_s16le", "-ar", str(SR), "-ac", "2",
                     str(tmp / "C.mov")], check=True)
     rest = TF + ZOUT
-    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(tmp / "A.mov"), "-i", str(tmp / "B.mov"), "-i", str(tmp / "C.mov"),
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(tmp / "A.mov"), "-i", str(tmp / "C.mov"),
                     "-ss", str(rest), "-i", str(LONG), "-filter_complex",
-                    "[3:v]setpts=PTS-STARTPTS[dv];[3:a]aresample=48000,asetpts=PTS-STARTPTS[da];"
-                    "[0:v][0:a][1:v][1:a][2:v][2:a][dv][da]concat=n=4:v=1:a=1[v][a];"
+                    "[2:v]setpts=PTS-STARTPTS[dv];[2:a]aresample=48000,asetpts=PTS-STARTPTS[da];"
+                    "[0:v][0:a][1:v][1:a][dv][da]concat=n=3:v=1:a=1[v][a];"
                     "[a]alimiter=limit=0.89:level=false[ao]",
                     "-map", "[v]", "-map", "[ao]", "-r", str(FPS), "-c:v", "libx264", "-preset", "fast", "-crf", "18",
                     "-maxrate", "14M", "-bufsize", "28M", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k",
@@ -220,8 +241,8 @@ def main():
 if __name__ == "__main__":
     import sys
     if len(sys.argv) > 1 and sys.argv[1] == "preview":       # быстрый лист кадров стопа
-        last = read_frames(LONG, TF, 1 / FPS)[0]; fz = zoom(last, ZMAX)
-        ts = [0.1, P1 + 0.08, P1 + 0.4, P2 + 0.06, P2 + 0.4, P3 + 0.07, P3 + 0.4, FREEZE - 0.05]
+        load_meme(); last = read_frames(LONG, TF, 1 / FPS)[0]; fz = zoom(last, ZMAX)
+        ts = [P1 + 0.4, P2 + 0.4, P3 + 0.4, P4 + 0.08, P4 + 0.5, P4 + 1.8, P4 + 3.0, FREEZE - 0.05]
         sheet = Image.new("RGB", (1200, 340 * 2 // 1), (0, 0, 0))
         for i, t in enumerate(ts):
             p, sh = punch(t); fr = zoom(overlay(fz, t), 1.0, p, sh) if p > 1e-4 else overlay(fz, t)
