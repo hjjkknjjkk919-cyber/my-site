@@ -26,3 +26,5 @@
 2026-12-15 23:06 [my-site] session start 4-5: activation=CLAUDE.md block present (stamp v3.12.0, not compared) concurrency=per-file log, no guard needed (re-run after compaction)
 2026-12-16 00:08 [sims] session start: 1 storage=ok 2 scan=files 4 parsed 4 3 review=last never, marker absent 6 staged=none 7 log=4 entries 4 stamp=not compared (no activation file named); 4-5 appended by the session
 2026-12-16 00:08 [sims] session start 4-5: activation=CLAUDE.md block present (stamp v3.12.0 < template v3.15.0: lacks literal skill-load command, CONTAINS-wording, TASK_OBSERVER_ROLE=child; report in reply) concurrency=per-file log, no guard needed (worker restart)
+2026-12-16 00:55 [my-site] session start: 1 storage=ok 2 scan=files 4 parsed 4 3 review=last never, marker absent 6 staged=none 7 log=4 entries 4 stamp=not compared (no activation file named); 4-5 appended by the session
+2026-12-16 00:55 [sims] session start 4-5: activation=CLAUDE.md block present (stamp v3.12.0 < v3.15.0, reported) concurrency=per-file log (worker restart #2; skill text already in context, probe+lookup+scan re-run)

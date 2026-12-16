@@ -76,7 +76,11 @@ def main():
                     "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-af", "loudnorm=I=-14:TP=-1.5:LRA=11", "-ar", "48000", "-c:a", "aac", "-b:a", "192k",
                     "-movflags", "+faststart", str(final)], check=True)
     starts = np.r_[0, np.cumsum(secs)].astype(int)
-    def q(rule): return " ".join(p if isinstance(p, str) else p[0] for line in s2d.SIMS[rule].q for p in line).replace("  ", " ").strip()
+    def q(rule):
+        ls = ["".join(p if isinstance(p, str) else p[0] for p in line).replace("  ", " ").strip() for line in s2d.SIMS[rule].q]
+        out = ls[0]
+        for x in ls[1:]: out += (" " if x[:1].islower() or out[-1:] in ".?!" else ". ") + x      # «…в 2. Сможет ли…», но «FASTER until…»
+        return out
     ch = [f"{starts[k] // 60}:{starts[k] % 60:02d} {k + 1:02d} — {q(e['rule'])}" for k, e in enumerate(ents)]
     end = f"{starts[len(ents)] // 60}:{starts[len(ents)] % 60:02d}"
     body = (f"{len(ents)} satisfying physics simulations — every one with its own rule, coded from scratch. Headphones on: every hit plays the next note.\n"

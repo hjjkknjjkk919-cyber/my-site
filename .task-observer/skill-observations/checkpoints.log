@@ -83,3 +83,6 @@
 2026-12-16 00:08 loaded task-observer — 0 open observations
 2026-12-16 00:08 [sims] session-start scan: files=4 parsed=4 principles=0
 2026-12-16 00:34 [sims] checkpoint after task #12 (spiral+organ built): observations on disk 0001-0004 (all open, none new this stretch); no user correction since restart; incidents: worker restart killed 2 renders (environment, re-run), spiral cut by renderer tmax=45 (own code default, caught by duration check, fixed), PIL draws on RGBA replaced instead of blending so every translucent trail/glow rendered solid (library behaviour, fixed in renderer, full re-render) — none generalise to a skill rule
+2026-12-16 00:54 loaded task-observer — 0 open observations
+2026-12-16 00:55 [my-site] session-start scan: files=4 parsed=4 principles=0
+2026-12-16 01:18 [sims] checkpoint after tasks #13 re-render and #10 assembly (s2d01_long.mp4 8:08, selfcheck 0 issues): observations on disk 0001-0004 open, none new; no user correction (user asked for ETA twice, answered); incidents: worker restart #2 killed 4 renders (environment; relaunched detached with setsid), selfcheck lacked faster_whisper and new PyAV broke its decoder (environment/library; script now feeds a PCM array), selfcheck flagged a 2.1 s silent intro in sim05 (fixed with launch plip and riser) - none generalise beyond this task
