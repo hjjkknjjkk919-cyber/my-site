@@ -91,3 +91,4 @@
 2026-12-16 01:45 [my-site] session-start scan: files=4 parsed=4 principles=0
 2026-12-16 02:34 checkpoint: Vader intro + readable captions task — none logged (0001-0004 still open); user corrections: small captions/counter on right (project-specific layout preference, applied in code, not a skill rule)
 2026-12-16 03:44 checkpoint: meme-window fix — none logged (0001-0004 open); user correction: misread clip cut 0-10/14-30 vs keep 10-14 (ambiguous wording, one-off; asking on ambiguity is already covered by 0001's principle)
+2026-12-17 22:40 checkpoint: 6-subagent trend research — none logged (0001-0004 open); subagent hand-backs: audit agent misread intentional intro zoom-crop as clipped label and Dutch meme as Russian speech (verified against our own build, one-off, not a skill gap)
