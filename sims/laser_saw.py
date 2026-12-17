@@ -45,7 +45,7 @@ class LaserSaw:
         self.J = self.A + [self.L1 * math.sin(0.9), self.L1 * math.cos(0.9)]
         self.P = self.J + [self.L2 * math.sin(1.6), self.L2 * math.cos(1.6)]
         self.Jo, self.Po = self.J.copy(), self.P.copy(); self.spin = 0.0; self.sdir = 1.0; self.KICK = 2600.0
-        self.set_mat(mat); self.t = 0.0; self.parts = []; self.sparks = []; self.blade = 1.0
+        self.set_mat(mat); self.t = 0.0; self.parts = []; self.sparks = []; self.blade = 1.0; self.boost = 1.0; self.contact = 0.0; self.ncut = 0
 
     def set_mat(self, name):
         self.mat = name; self.hard, self.style, self.scol = MATS[name]
@@ -85,11 +85,12 @@ class LaserSaw:
                 sub = self.mask[i0:i1, j0:j1]; yy, xx = np.mgrid[i0:i1, j0:j1]
                 dd = np.hypot(xx + 0.5 - cx, yy + 0.5 - cy); inside = sub & (dd < r)
                 if inside.any():
+                    self.contact += dt
                     sp = np.linalg.norm(P - self.Po) / dt
-                    self.dmg[i0:i1, j0:j1][inside] += dt * (30.0 + sp / 20) / self.hard / self.hmap[i0:i1, j0:j1][inside]
+                    self.dmg[i0:i1, j0:j1][inside] += dt * self.boost * (30.0 + sp / 20) / self.hard / self.hmap[i0:i1, j0:j1][inside]
                     cut = inside & (self.dmg[i0:i1, j0:j1] >= 1.0)
                     if cut.any():
-                        ys, xs = np.nonzero(cut); self.mask[i0 + ys, j0 + xs] = False
+                        ys, xs = np.nonzero(cut); self.mask[i0 + ys, j0 + xs] = False; self.ncut += len(ys)
                         for k in self.rng.choice(len(ys), min(len(ys), 3), replace=False):
                             gy, gx = i0 + ys[k], j0 + xs[k]
                             self.parts.append([x0 + gx * SC, y0 + gy * SC, *(self.rng.normal(0, 260, 2) + [0, -260]), self.t, tuple(int(v) for v in self.tex[gy, gx])])
@@ -141,7 +142,11 @@ class LaserSaw:
         im.alpha_composite(lay, (int(P[0] - c), int(P[1] - c)))
 
     def draw(self, t, q):
-        im = q.copy(); im._blend = True; d = ImageDraw.Draw(im, "RGBA")
+        im = q.copy(); im._blend = True; self.draw_scene(im, t); d = ImageDraw.Draw(im, "RGBA")
+        self._hud(im, d); return im.convert("RGB")
+
+    def draw_scene(self, im, t):
+        d = ImageDraw.Draw(im, "RGBA")
         x0, y0, x1, y1 = self.box
         a = (self.mask * 255).astype(np.uint8)
         heat = np.clip(self.dmg, 0, 1)[..., None] * self.mask[..., None]
@@ -157,6 +162,8 @@ class LaserSaw:
         d.line((tuple(self.J), tuple(self.P)), fill=(240, 240, 250, 255), width=6)       # штанга
         d.ellipse((self.J[0] - 9, self.J[1] - 9, self.J[0] + 9, self.J[1] + 9), fill=(250, 250, 255, 255))
         self.draw_saw(im)
+
+    def _hud(self, im, d):
         # HUD слева под вопросом: процент и износ лазера
         x, y = self.hud_xy; f = ImageFont.truetype(S.F_BOLD, 64); f2 = ImageFont.truetype(S.F_BOLD, 30)
         cut = 1 - self.remaining(); s_ = f"{cut * 100:.0f}%"
@@ -166,7 +173,6 @@ class LaserSaw:
         d.text((x - 150, y + 84), "LASER", font=f2, fill=(255, 80, 100, 255))
         d.rounded_rectangle((x - 30, y + 92, x + 150, y + 108), 6, fill=(50, 50, 58, 255))
         d.rounded_rectangle((x - 30, y + 92, x - 30 + 180 * self.blade, y + 108), 6, fill=(255, 50, 80, 255))
-        return im.convert("RGB")
 
 
 def frames(out, times):

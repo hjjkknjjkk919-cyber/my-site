@@ -1,0 +1,87 @@
+"""Раунды красной лазерной пилы: материал за материалом, остаток рассыпается, «CUT!», лестница материалов справа."""
+import math
+import numpy as np
+from PIL import ImageDraw
+import laser_saw as LS
+from laser_ep import Mech, reg, stamp, font, laser_bed, FPS
+
+LS.MATS.update({"ICE": (1.4, "glass", (220, 250, 255)), "DIAMOND": (6.0, "glass", (255, 255, 255)),
+                "TITANIUM": (5.2, "steel", (200, 220, 255)), "BRICK": (2.4, "wood", (255, 140, 90))})
+
+
+class SawRounds(Mech):
+    mats = ["GLASS"]; boost = 4.0; tlim = 20.0; thr = 0.86; sub = 8
+
+    def __init__(self, seed=1):
+        super().__init__(seed); self.ls = LS.LaserSaw(self.mats[0], seed); self.ls.boost = self.boost
+        self.mi = 0; self.t_round = 0.0; self.t_cut = None; self.contact = []; self.stamps = []; self._c0 = 0.0
+        self.dur = len(self.mats) * (self.tlim + 1.6) + 1.0
+
+    def step(self, dt):
+        if self.t_cut is not None and self.t - self.t_cut < 1.3: self.ls.t = self.t; self.ls.frame_free = True; return
+        if self.t_cut is not None:                                       # следующий материал
+            self.mi += 1; self.t_cut = None
+            if self.mi >= len(self.mats): self.end = self.t + 1.2; self.mi = len(self.mats) - 1; self.done = True; return
+            self.ls.set_mat(self.mats[self.mi]); self.ls.dmg[:] = 0; self.t_round = self.t
+            self.sound("ding" if False else "puh", 2, 0.6)
+        if getattr(self, "done", False): return
+        n0 = self.ls.ncut; self.ls.step(dt)
+        if self.ls.ncut - n0 > 0 and self.rng.random() < 0.08: self.sound("tink" if self.ls.style == "glass" else "tyk", self.rng.integers(0, 8), 0.25)
+        cut = 1 - self.ls.remaining()
+        if cut >= self.thr or self.t - self.t_round > self.tlim: self.crumble()
+
+    def crumble(self):
+        ls = self.ls; ys, xs = np.nonzero(ls.mask); x0, y0 = ls.box[0], ls.box[1]
+        for k in self.rng.choice(len(ys), min(len(ys), 500), replace=False) if len(ys) else []:
+            gx, gy = x0 + xs[k] * LS.SC, y0 + ys[k] * LS.SC; a = math.atan2(gy - 775, gx - 960)
+            ls.parts.append([gx, gy, math.cos(a) * self.rng.uniform(100, 700), math.sin(a) * self.rng.uniform(100, 500) - 500, ls.t, tuple(int(v) for v in ls.tex[ys[k], xs[k]])])
+        ls.mask[:] = False; self.t_cut = self.t; self.stamps.append((self.t, "CUT!"))
+        self.sound("crunch", 0, 1.0); self.sound("ding", 0, 0.8)
+
+    def frame(self, t):
+        super().frame(t); ls = self.ls
+        dt = 1 / FPS
+        for p in ls.parts: p[3] += 1500 * 0.8 * dt; p[0] += p[2] * dt; p[1] += p[3] * dt
+        ls.parts = [p for p in ls.parts if t - p[4] < 1.6 and p[1] < 1100]
+        for s in ls.sparks: s[3] += 600 * dt; s[0] += s[2] * dt; s[1] += s[3] * dt
+        ls.sparks = [s for s in ls.sparks if t - s[4] < 0.35]
+        self.contact.append(min(1.0, (ls.contact - self._c0) * FPS)); self._c0 = ls.contact
+
+    def draw(self, im, d, t):
+        self.ls.draw_scene(im, t)
+        d = ImageDraw.Draw(im, "RGBA")
+        if len(self.mats) > 1:                                            # лестница материалов справа
+            x, y0 = 1560, 300
+            for i, m in enumerate(self.mats):
+                y = y0 + i * 70; cur = i == self.mi; done = i < self.mi or (i == self.mi and self.t_cut is not None)
+                col = (255, 214, 10) if cur else ((120, 230, 120) if done else (130, 130, 140))
+                f = font(46 if cur else 36)
+                d.text((x, y), m, font=f, fill=col + (255,), stroke_width=3, stroke_fill=(0, 0, 0))
+                if done: d.line((x - 40, y + 20, x - 30, y + 32, x - 12, y + 6), fill=(120, 230, 120, 255), width=6)
+        for t0, s in self.stamps: stamp(im, s, t, t0, (960, 420), 150)
+
+    def value(self):
+        return f"{(1 - self.ls.remaining()) * 100:.0f}%" if self.t_cut is None else "100%"
+
+    @property
+    def label(self): return self.mats[self.mi]
+
+    hud_col = (255, 214, 10)
+
+    def beds(self, n): return [laser_bed(n, np.array(self.contact)) * 0.7]
+
+
+@reg("saw_glass")
+class SawGlass(SawRounds):
+    q = [["Can the ", ("LASER SAW", "r"), " cut"], [("GLASS", "c"), "?"]]; mats = ["GLASS"]; boost = 7.0; tlim = 22.0
+
+
+@reg("saw_wood")
+class SawWood(SawRounds):
+    q = [["Can the ", ("LASER SAW", "r"), " cut"], [("WOOD", "o"), " and ", ("BRICK", "r"), "?"]]; mats = ["WOOD", "BRICK"]; boost = 6.5; tlim = 11.0
+
+
+@reg("saw_final")
+class SawFinal(SawRounds):
+    q = [["Can the ", ("LASER SAW", "r"), " cut"], [("EVERYTHING", "y"), "?"]]
+    mats = ["STEEL", "GOLD", "TITANIUM", "DIAMOND", "RAINBOW OBSIDIAN"]; boost = 32.0; tlim = 9.0
