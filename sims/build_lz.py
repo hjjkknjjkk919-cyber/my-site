@@ -18,6 +18,15 @@ def job(a):
     return name, L.run(name, OUT)
 
 
+def pad(n, k):
+    """Тихий фоновый аккорд (свой тон у каждой механики), чтобы между звуками не было мёртвой тишины."""
+    t = np.arange(n) / SR; root = 110 * 2 ** ([0, 5, 7, 3, 10, 2, 8][k % 7] / 12)
+    x = sum(np.sin(2 * np.pi * root * m * t + m) * a for m, a in ((1, 1), (1.5, 0.6), (2, 0.45), (3, 0.15)))
+    x *= 0.7 + 0.3 * np.sin(2 * np.pi * 0.13 * t)
+    env = np.clip(t / 0.6, 0, 1) * np.clip((t[-1] - t) / 0.6, 0, 1)
+    return x * env * 0.045
+
+
 def dur(p): return float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(p)], capture_output=True, text=True).stdout)
 
 
@@ -32,7 +41,9 @@ def main():
     parts = ORDER + ["end"]; wav = []; secs = []
     for p in parts:
         with wave.open(str(OUT / f"{p}.wav")) as wf: x = np.frombuffer(wf.readframes(10 ** 9), np.int16)
-        vd = dur(OUT / f"{p}.mp4"); n = int(round(vd * SR)); x = np.r_[x, np.zeros(max(0, n - len(x)), np.int16)][:n]; wav.append(x); secs.append(vd)
+        vd = dur(OUT / f"{p}.mp4"); n = int(round(vd * SR)); x = np.r_[x, np.zeros(max(0, n - len(x)), np.int16)][:n]
+        if p != "end": x = np.clip(x + pad(n, len(secs)) * 32767, -32767, 32767).astype(np.int16)
+        wav.append(x); secs.append(vd)
     (OUT / "list.txt").write_text("".join(f"file '{p}.mp4'\n" for p in parts))
     with wave.open(str(OUT / "all.wav"), "wb") as wf:
         wf.setnchannels(1); wf.setsampwidth(2); wf.setframerate(SR); wf.writeframes(np.concatenate(wav).tobytes())
