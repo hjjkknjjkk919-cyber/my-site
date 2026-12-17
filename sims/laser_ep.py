@@ -153,69 +153,81 @@ def _lp(x, f):
     return sosfilt(butter(2, f, fs=SR, output="sos"), x)
 
 
+PENT = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26, 28, 31]
+
+
+def _pf(base, q): return base * 2 ** (PENT[int(q) % len(PENT)] / 12)
+
+
 @lru_cache(None)
 def snd(kind, q=0):
-    """kind — тип звука, q — квантованная высота/вариант (0..11)."""
-    r = np.random.default_rng(100 + q); t = lambda s: np.arange(int(s * SR)) / SR
-    if kind == "tink":                         # мягкое «тыньк» стекла
-        f = 2200 * 2 ** (q / 12); tt = t(0.5)
-        return sum(np.sin(2 * np.pi * f * m * tt) * a for m, a in ((1, 1), (2.76, 0.35), (5.4, 0.12))) * _env(len(tt), 0.0008, 0.09) * 0.5
-    if kind == "pam":                          # сухое «пам»: короткий низкий щелчок-удар
-        tt = t(0.14); f = 190 * 2 ** (q / 24)
-        x = np.sin(2 * np.pi * np.cumsum(f * (1 + 0.8 * np.exp(-tt / 0.01))) / SR) * _env(len(tt), 0.0005, 0.035)
-        return x + _bp(r.normal(0, 1, len(tt)), 900, 3000) * _env(len(tt), 0.0002, 0.006) * 0.5
-    if kind == "puh":                          # мягкое «пух»: тёплый воздушный выдох
-        tt = t(0.32); x = _lp(r.normal(0, 1, len(tt)), 700 + 60 * q) * _env(len(tt), 0.02, 0.07) * 2.2
-        return x + np.sin(2 * np.pi * 120 * tt) * _env(len(tt), 0.01, 0.05) * 0.3
-    if kind == "bloop":                        # слияние: пузырьковое «блуп» с подъёмом высоты
-        tt = t(0.22); f0 = 260 * 2 ** (q / 12)
-        return np.sin(2 * np.pi * np.cumsum(f0 * (1 + 1.2 * (1 - np.exp(-tt / 0.03)))) / SR) * _env(len(tt), 0.002, 0.06)
-    if kind == "brush":                        # кисть: шорох ворса
-        tt = t(0.18); return _bp(r.normal(0, 1, len(tt)), 2500, 7000) * np.sin(np.pi * tt / tt[-1]) * 0.5
-    if kind == "wrap":                         # пузырчатая плёнка: резкий «пок» с резонансом
-        tt = t(0.06); f = 1300 * 2 ** (q / 18)
-        return (_bp(r.normal(0, 1, len(tt)), 1500, 8000) * _env(len(tt), 0.0001, 0.004) * 1.4
-                + np.sin(2 * np.pi * f * tt) * _env(len(tt), 0.0003, 0.012) * 0.6)
-    if kind == "chime":                        # колокольчик: пентатоника
-        pent = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26]; f = 660 * 2 ** (pent[q % 12] / 12); tt = t(1.4)
-        return sum(np.sin(2 * np.pi * f * m * tt) * a for m, a in ((1, 1), (2.0, 0.2), (3.01, 0.12), (4.2, 0.06))) * _env(len(tt), 0.001, 0.45) * 0.45
-    if kind == "note":                         # мягкая маримба (ноты мелодии)
-        return S.note(60 + q)
-    if kind == "clack":                        # домино: деревянный «клак»
-        tt = t(0.08); f = 1100 * 2 ** (q / 24)
-        return (np.sin(2 * np.pi * f * tt) * 0.6 + np.sin(2 * np.pi * f * 1.58 * tt) * 0.4) * _env(len(tt), 0.0002, 0.014) + _bp(r.normal(0, 1, len(tt)), 2000, 6000) * _env(len(tt), 0.0001, 0.003) * 0.5
-    if kind == "click":                        # шарик падает в бак: тихий щелчок
-        tt = t(0.05); return np.sin(2 * np.pi * (1800 + 120 * q) * tt) * _env(len(tt), 0.0002, 0.008) * 0.7
-    if kind == "tyk":                          # сухой «тык»
-        tt = t(0.07); f = 700 * 2 ** (q / 12)
-        return _lp(np.sin(2 * np.pi * f * tt) + 0.4 * r.normal(0, 1, len(tt)) * np.exp(-tt / 0.002), 4000) * _env(len(tt), 0.0002, 0.016)
-    if kind == "tick":                         # сортировка: высокий тик по высоте цвета
-        tt = t(0.04); return np.sin(2 * np.pi * (900 + 90 * q) * tt) * _env(len(tt), 0.0002, 0.01) * 0.6
+    """Нежные звуки: мягкая атака (1–15 мс), пентатоника, без резких щелчков. kind — тип, q — высота/вариант."""
+    r = np.random.default_rng(100 + int(q)); t = lambda s: np.arange(int(s * SR)) / SR
+    if kind == "tink":                         # стеклянный колокольчик «тыньк»
+        f = _pf(1046, q); tt = t(0.6)
+        return sum(np.sin(2 * np.pi * f * m * tt) * a for m, a in ((1, 1), (2.0, 0.12), (3.0, 0.04))) * _env(len(tt), 0.003, 0.16) * 0.32
+    if kind == "pam":                          # мягкое сухое «пам»: войлочный молоточек
+        tt = t(0.2); f = _pf(196, q) * (1 + 0.25 * np.exp(-tt / 0.012))
+        x = np.sin(2 * np.pi * np.cumsum(f) / SR) + 0.15 * np.sin(4 * np.pi * np.cumsum(f) / SR)
+        return _lp(x * _env(len(tt), 0.003, 0.05) + _lp(r.normal(0, 1, len(tt)), 1200) * _env(len(tt), 0.002, 0.01) * 0.3, 2500) * 0.55
+    if kind == "puh":                          # «пух»: тёплый выдох
+        tt = t(0.35); return _lp(r.normal(0, 1, len(tt)), 450 + 30 * (q % 8)) * _env(len(tt), 0.018, 0.08) * 1.4
+    if kind == "bloop":                        # пузырёк
+        tt = t(0.25); f0 = _pf(262, q)
+        return np.sin(2 * np.pi * np.cumsum(f0 * (1 + 0.6 * (1 - np.exp(-tt / 0.04)))) / SR) * _env(len(tt), 0.004, 0.07) * 0.6
+    if kind == "brush":                        # шорох кисти
+        tt = t(0.28); return _bp(r.normal(0, 1, len(tt)), 1200, 3500) * np.sin(np.pi * tt / tt[-1]) ** 2 * 0.22
+    if kind == "wrap":                         # пузырчатая плёнка, но мягкая
+        tt = t(0.08); f = 900 * 2 ** ((q % 12) / 24)
+        return _lp(_bp(r.normal(0, 1, len(tt)), 700, 3000) * _env(len(tt), 0.0006, 0.006) * 1.1 + np.sin(2 * np.pi * f * tt) * _env(len(tt), 0.001, 0.02) * 0.5, 3200) * 0.6
+    if kind == "chime":                        # звёздный колокольчик
+        f = _pf(784, q); tt = t(1.3)
+        return sum(np.sin(2 * np.pi * f * m * tt) * a for m, a in ((1, 1), (2.0, 0.15), (3.01, 0.06))) * _env(len(tt), 0.004, 0.5) * 0.3
+    if kind == "note":                         # маримба (ноты мелодии)
+        return S.note(60 + q) * 0.7
+    if kind == "clack":                        # домино: деревянное «ток» калимбы
+        tt = t(0.12); f = _pf(523, q)
+        return _lp(np.sin(2 * np.pi * f * tt) + 0.25 * np.sin(2 * np.pi * f * 2.4 * tt), 3000) * _env(len(tt), 0.0012, 0.03) * 0.5
+    if kind == "click":                        # топливо в ракете: калимба
+        tt = t(0.4); f = _pf(659, q)
+        return (np.sin(2 * np.pi * f * tt) + 0.12 * np.sin(2 * np.pi * f * 5.1 * tt) * np.exp(-tt / 0.02)) * _env(len(tt), 0.002, 0.12) * 0.35
+    if kind == "tyk":                          # мягкий деревянный «тык»
+        tt = t(0.1); f = _pf(392, q)
+        return _lp(np.sin(2 * np.pi * f * tt) + 0.3 * np.sin(2 * np.pi * f * 3 * tt), 2200) * _env(len(tt), 0.0015, 0.035) * 0.55
+    if kind == "tick":                         # сортировка: музыкальная шкатулка
+        tt = t(0.5); f = _pf(1046, q)
+        return (np.sin(2 * np.pi * f * tt) + 0.2 * np.sin(2 * np.pi * f * 3 * tt) * np.exp(-tt / 0.05)) * _env(len(tt), 0.002, 0.14) * 0.25
     if kind == "plip":
-        return S.plip(72 + q)
-    if kind == "squish":                       # граната: сочный «чвяк»
-        tt = t(0.25); f = 380 * np.exp(-tt / 0.08) + 120
-        return (_lp(r.normal(0, 1, len(tt)), 1500) * 0.8 + np.sin(2 * np.pi * np.cumsum(f) / SR) * 0.5) * _env(len(tt), 0.003, 0.06)
+        return S.plip(72 + q) * 0.5
+    if kind == "squish":                       # граната: мягкий «чвяк»
+        tt = t(0.3); f = 300 * np.exp(-tt / 0.08) + 110
+        return _lp(_lp(r.normal(0, 1, len(tt)), 800) * 0.7 + np.sin(2 * np.pi * np.cumsum(f) / SR) * 0.5, 1500) * _env(len(tt), 0.006, 0.07) * 0.8
     if kind == "whoosh":
         tt = t(1.4); u = tt / tt[-1]
-        return _bp(r.normal(0, 1, len(tt)), 300, 3000) * np.sin(np.pi * u) ** 2 * 0.9
-    if kind == "crunch":                       # материал рассыпается
-        return S.glass() * 0.8 + _lp(r.normal(0, 1, int(0.9 * SR)), 900) * _env(int(0.9 * SR), 0.002, 0.15) * 0.6
-    if kind == "boom":
-        return S.boom()
-    if kind == "ding":                         # финиш механики: светлый аккорд
-        return sum(S.note(m) for m in (72, 76, 79, 84)) * 0.35
+        return _bp(r.normal(0, 1, len(tt)), 200, 1500) * np.sin(np.pi * u) ** 2 * 0.5
+    if kind == "crunch":                       # материал рассыпается: каскад стеклянных колокольчиков
+        out = np.zeros(int(1.4 * SR))
+        for k in range(9):
+            x = snd("tink", (k * 3 + int(q)) % 14); i = int(k * 0.07 * SR); out[i:i + len(x)] += x[: len(out) - i] * (1 - k * 0.07)
+        return out + _lp(r.normal(0, 1, len(out)), 700) * _env(len(out), 0.01, 0.12) * 0.25
+    if kind == "boom":                         # мягкий низкий «бум»
+        tt = t(1.0); return _lp(np.sin(2 * np.pi * np.cumsum(70 + 50 * np.exp(-tt * 10)) / SR), 300) * _env(len(tt), 0.01, 0.3) * 0.7
+    if kind == "ding":                         # финиш: мягкий аккорд арпеджио
+        out = np.zeros(int(1.6 * SR))
+        for k, m in enumerate((72, 76, 79, 84)):
+            x = S.note(m) * 0.3; i = int(k * 0.06 * SR); out[i:i + len(x)] += x[: len(out) - i]
+        return out
     raise KeyError(kind)
 
 
 def laser_bed(n, contact, ign=0.0):
     """Звук лазерной пилы: гул «светового меча» + шипение реза по силе контакта (contact — по кадрам)."""
     t = np.arange(n) / SR; ph = 2 * np.pi * np.cumsum(96 * (1 + 0.03 * np.sin(t * 2.3))) / SR
-    hum = sum(np.sin(k * ph + 0.3 * k) / k ** 1.25 for k in range(1, 12)); hum = _lp(hum, 1500) * 0.32
+    hum = sum(np.sin(k * ph + 0.3 * k) / k ** 1.25 for k in range(1, 12)); hum = _lp(hum, 900) * 0.16
     on = np.clip((t - ign) / 0.08, 0, 1)
-    ignite = _bp(_rng.normal(0, 1, n), 1800, 6000) * np.exp(-np.maximum(0, t - ign) / 0.18) * (t >= ign) * 0.5
+    ignite = _bp(_rng.normal(0, 1, n), 1800, 6000) * np.exp(-np.maximum(0, t - ign) / 0.18) * (t >= ign) * 0.2
     c = np.interp(t, np.arange(len(contact)) / FPS, contact)
-    sizzle = _bp(_rng.normal(0, 1, n), 2500, 9000) * (0.2 + 0.8 * _lp(c, 20).clip(0, 1)) * c.clip(0, 1) * 0.55
+    sizzle = _lp(_bp(_rng.normal(0, 1, n), 1200, 5000), 4000) * _lp(c, 12).clip(0, 1) * 0.16
     return hum * on + ignite + sizzle
 
 
@@ -224,13 +236,16 @@ def mix(sec, events, beds=()):
     n = int(sec * SR) + SR; out = np.zeros(n); last = {}
     for t, kind, q, g in sorted(events, key=lambda e: e[0]):
         key = kind; tl = last.get(key, [])
-        tl = [x for x in tl if t - x < 0.03]
+        tl = [x for x in tl if t - x < 0.06]
         if len(tl) >= 2: continue
         last[key] = tl + [t]
         s = snd(kind, int(q)); i = int(t * SR)
         if i >= n: continue
-        out[i:i + len(s)] += s[: n - i] * g
+        out[i:i + len(s)] += s[: n - i] * g * (0.75 + 0.25 * _rng.random())
     for b in beds: out[:len(b)] += b[:n]
+    from scipy.signal import fftconvolve
+    tt = np.arange(int(0.9 * SR)) / SR; ir = _lp(_rng.normal(0, 1, len(tt)), 3500) * np.exp(-tt / 0.22); ir /= np.sqrt((ir ** 2).sum())
+    out = _lp(out + fftconvolve(out, ir)[:n] * 0.35, 9000)            # мягкий зал + срез резких верхов
     return out[: int(sec * SR)]
 
 
@@ -255,6 +270,7 @@ class Mech:
 
 
 REG = {}
+LAST = {}
 
 
 def reg(name):
@@ -262,11 +278,11 @@ def reg(name):
     return f
 
 
-def run(name, outdir=None, preview=None, seed=1):
+def run(name, outdir=None, preview=None, seed=1, audio_only=False):
     sim = REG[name](seed)
     bg, tx = S.make_layers(sim.q, sim.wm); sim.hud_xy = tx.hud_xy
     base = bg.convert("RGBA")
-    ff = None if preview else BL.ffmpeg_video(Path(outdir) / f"{name}.mp4")
+    ff = None if (preview or audio_only) else BL.ffmpeg_video(Path(outdir) / f"{name}.mp4")
     pv = sorted(preview or []); frames = {}; fi = 0
     while True:
         t = fi / FPS; sim.t = t
@@ -275,7 +291,7 @@ def run(name, outdir=None, preview=None, seed=1):
         sim.t = t; sim.frame(t)
         tend = sim.end if sim.end is not None else sim.dur
         keep = preview is None or any(abs(t - x) < 0.5 / FPS for x in pv)
-        if keep:
+        if keep and not audio_only:
             im = base.copy(); im._blend = True; d = ImageDraw.Draw(im, "RGBA"); sim.draw(im, d, t)
             im.alpha_composite(tx); d = ImageDraw.Draw(im, "RGBA")
             v = sim.value()
@@ -288,11 +304,11 @@ def run(name, outdir=None, preview=None, seed=1):
             else: ff.stdin.write(rgb.tobytes())
         fi += 1
         if t >= tend or (preview and t > pv[-1]): break
-    sec = fi / FPS
+    sec = fi / FPS; LAST[name] = sim
     if preview: return frames, sim
-    ff.stdin.close(); ff.wait()
+    if ff: ff.stdin.close(); ff.wait()
     n = int(sec * SR); a = mix(sec, sim.ev, sim.beds(n))
-    pk = np.abs(a).max() or 1; a = a / pk * 0.8
+    rms = np.sqrt((a ** 2).mean()) or 1; a = np.tanh(a / rms * 0.07 / 0.8) * 0.8
     BL.write_wav(Path(outdir) / f"{name}.wav", a)
     return sec, sim.value()
 

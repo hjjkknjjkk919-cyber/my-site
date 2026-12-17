@@ -5,7 +5,7 @@ from PIL import ImageDraw
 import laser_saw as LS
 from laser_ep import Mech, reg, stamp, font, laser_bed, FPS
 
-LS.MATS.update({"ICE": (1.4, "glass", (220, 250, 255)), "DIAMOND": (6.0, "glass", (255, 255, 255)),
+LS.MATS.update({"ICE": (1.4, "glass", (220, 250, 255)), "DIAMOND": (6.0, "diamond", (255, 255, 255)), "CONCRETE": (3.6, "stone", (255, 200, 150)),
                 "TITANIUM": (5.2, "steel", (200, 220, 255)), "BRICK": (2.4, "wood", (255, 140, 90))})
 
 
@@ -51,11 +51,11 @@ class SawRounds(Mech):
         self.ls.draw_scene(im, t)
         d = ImageDraw.Draw(im, "RGBA")
         if len(self.mats) > 1:                                            # лестница материалов справа
-            x, y0 = 1560, 300
+            x, y0 = 1470, 300
             for i, m in enumerate(self.mats):
                 y = y0 + i * 70; cur = i == self.mi; done = i < self.mi or (i == self.mi and self.t_cut is not None)
                 col = (255, 214, 10) if cur else ((120, 230, 120) if done else (130, 130, 140))
-                f = font(46 if cur else 36)
+                f = font(40 if cur else 32)
                 d.text((x, y), m, font=f, fill=col + (255,), stroke_width=3, stroke_fill=(0, 0, 0))
                 if done: d.line((x - 40, y + 20, x - 30, y + 32, x - 12, y + 6), fill=(120, 230, 120, 255), width=6)
         for t0, s in self.stamps: stamp(im, s, t, t0, (960, 420), 150)
@@ -64,16 +64,16 @@ class SawRounds(Mech):
         return f"{(1 - self.ls.remaining()) * 100:.0f}%" if self.t_cut is None else "100%"
 
     @property
-    def label(self): return self.mats[self.mi]
+    def label(self): return self.mats[self.mi].split()[-1]
 
     hud_col = (255, 214, 10)
 
     def beds(self, n): return [laser_bed(n, np.array(self.contact)) * 0.7]
 
 
-@reg("saw_glass")
-class SawGlass(SawRounds):
-    q = [["Can the ", ("LASER SAW", "r"), " cut"], [("GLASS", "c"), "?"]]; mats = ["GLASS"]; boost = 7.0; tlim = 22.0
+@reg("saw_steel")
+class SawSteel(SawRounds):
+    q = [["Can the ", ("LASER SAW", "r"), " cut"], [("STEEL", "y"), " and ", ("TITANIUM", "c"), "?"]]; mats = ["STEEL", "TITANIUM"]; boost = 26.0; tlim = 11.0
 
 
 @reg("saw_wood")
@@ -84,4 +84,4 @@ class SawWood(SawRounds):
 @reg("saw_final")
 class SawFinal(SawRounds):
     q = [["Can the ", ("LASER SAW", "r"), " cut"], [("EVERYTHING", "y"), "?"]]
-    mats = ["STEEL", "GOLD", "TITANIUM", "DIAMOND", "RAINBOW OBSIDIAN"]; boost = 32.0; tlim = 9.0
+    mats = ["GOLD", "CONCRETE", "DIAMOND", "RAINBOW OBSIDIAN"]; boost = 30.0; tlim = 9.5

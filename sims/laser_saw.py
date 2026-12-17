@@ -29,12 +29,71 @@ def texture(style, w, h, seed=3):
     elif style == "gold":
         g = 0.75 + 0.25 * np.cos((xx + yy * 0.6) / w * 9)
         t[..., 0] = 255 * g; t[..., 1] = 196 * g; t[..., 2] = 60 * g
+    elif style == "diamond":                                  # грани: треугольники разной яркости + искорки
+        u, v = xx * 0.06, (xx * 0.5 + yy * 0.866) * 0.06; w = (xx * 0.5 - yy * 0.866) * 0.06
+        f = (np.floor(u) * 7.1 + np.floor(v) * 3.3 + np.floor(w) * 5.7) % 1
+        t[:] = (200 + 55 * f)[..., None] * np.array([0.86, 0.96, 1.0])
+        t += (np.abs(np.sin(xx * 0.31) * np.sin(yy * 0.27)) > 0.985)[..., None] * 120
+        hue = (f * 0.5 + xx / w.shape[1] * 0) if False else f
+        t[..., 0] += 30 * np.cos(2 * np.pi * f); t[..., 2] += 30 * np.sin(2 * np.pi * f)
+    elif style == "stone":                                    # бетон: серый с крапом и порами
+        n0 = r.random((h // 4 + 1, w // 4 + 1)); n0 = np.kron(n0, np.ones((4, 4)))[:h, :w]
+        g = 118 + 30 * n0 + 18 * r.standard_normal((h, w))
+        g -= (r.random((h, w)) > 0.992) * 60
+        t[:] = g[..., None] * np.array([1.0, 0.98, 0.94])
     elif style == "glass":
         t[:] = (150, 215, 245); t += (np.sin((xx + yy) * 0.03) > 0.92)[..., None] * 60
     else:                                                     # радужный: вертикальная радуга как у образца
         hue = xx / w
         for k, ph in enumerate((0, 2.1, 4.2)): t[..., k] = 128 + 127 * np.cos(2 * np.pi * hue + ph)
     return t.clip(0, 255)
+
+
+def saw_sprite(R, spin, glow=1.0):
+    """Детальная светящаяся лазерная пила: широкий ореол, раскалённая бело-розовая кромка зубьев,
+    светящиеся прорези в диске, гравированные кольца, ступица с болтами. Возвращает (слой, центр)."""
+    M = int(R * 2.6); n = 2 * M; c = M
+    lay = Image.new("RGBA", (n, n), (0, 0, 0, 0))
+    def blurred(draw_fn, rad):
+        g = Image.new("RGBA", (n, n), (0, 0, 0, 0)); draw_fn(ImageDraw.Draw(g)); return g.filter(ImageFilter.GaussianBlur(rad))
+    teeth = 24; pts = []
+    for i in range(teeth):                                   # зуб с крючком: впадина → подъём → острие
+        a0 = spin + i * 2 * math.pi / teeth; st = 2 * math.pi / teeth
+        for u, rr in ((0.0, 0.80), (0.35, 0.86), (0.78, 1.0), (0.84, 0.97), (0.92, 0.84)):
+            pts.append((c + R * rr * math.cos(a0 + u * st), c + R * rr * math.sin(a0 + u * st)))
+    # 1) широкий ореол и средний огонь
+    lay.alpha_composite(blurred(lambda d: d.ellipse((c - R * 1.9, c - R * 1.9, c + R * 1.9, c + R * 1.9), fill=(255, 20, 50, int(110 * glow))), R * 0.55))
+    lay.alpha_composite(blurred(lambda d: d.polygon(pts, fill=(255, 40, 70, int(230 * glow))), R * 0.16))
+    d = ImageDraw.Draw(lay)
+    d.polygon(pts, fill=(235, 25, 55, 255))
+    # 2) раскалённая кромка зубьев
+    lay.alpha_composite(blurred(lambda dd: dd.line(pts + [pts[0]], fill=(255, 210, 225, 255), width=max(3, int(R * 0.06))), R * 0.035))
+    d = ImageDraw.Draw(lay); d.line(pts + [pts[0]], fill=(255, 245, 248, 255), width=max(2, int(R * 0.022)))
+    # 3) диск: тёмно-красная пластина с градиентом
+    pr = R * 0.76; yy, xx = (np.mgrid[0:n, 0:n] - c); rr = np.hypot(xx, yy) / pr
+    plate = np.zeros((n, n, 4), np.uint8); m = rr < 1
+    shade = (0.55 + 0.45 * np.clip(1 - rr, 0, 1)) * (0.85 + 0.15 * np.cos(np.arctan2(yy, xx) * 2 - spin * 2))
+    plate[..., 0] = (200 * shade).clip(0, 255); plate[..., 1] = (18 * shade).clip(0, 255); plate[..., 2] = (45 * shade).clip(0, 255); plate[..., 3] = m * 255
+    lay.alpha_composite(Image.fromarray(plate, "RGBA")); d = ImageDraw.Draw(lay)
+    # 4) светящиеся прорези-лопасти (6 штук) и гравированные кольца
+    def slots(dd, w):
+        for k in range(6):
+            a = spin * 1.0 + k * math.pi / 3
+            arc = [(c + R * (0.3 + 0.32 * u) * math.cos(a + 0.55 * u), c + R * (0.3 + 0.32 * u) * math.sin(a + 0.55 * u)) for u in np.linspace(0, 1, 10)]
+            dd.line(arc, fill=(255, 235, 240, 255), width=w, joint="curve")
+    lay.alpha_composite(blurred(lambda dd: slots(dd, max(4, int(R * 0.12))), R * 0.06)); d = ImageDraw.Draw(lay); slots(d, max(2, int(R * 0.05)))
+    for k, rk in enumerate((0.70, 0.26)):
+        d.ellipse((c - R * rk, c - R * rk, c + R * rk, c + R * rk), outline=(255, 140, 160, 255), width=max(2, int(R * 0.025)))
+    # 5) ступица с болтами и белым горячим центром
+    hr = R * 0.2; d.ellipse((c - hr, c - hr, c + hr, c + hr), fill=(70, 8, 20, 255), outline=(255, 190, 200, 255), width=max(2, int(R * 0.02)))
+    for k in range(5):
+        a = -spin * 0.5 + k * 2 * math.pi / 5; bx, by = c + hr * 0.62 * math.cos(a), c + hr * 0.62 * math.sin(a); br = R * 0.028
+        d.ellipse((bx - br, by - br, bx + br, by + br), fill=(255, 220, 225, 255))
+    lay.alpha_composite(blurred(lambda dd: dd.ellipse((c - R * .12, c - R * .12, c + R * .12, c + R * .12), fill=(255, 255, 255, 255)), R * 0.05))
+    d = ImageDraw.Draw(lay); d.ellipse((c - R * .07, c - R * .07, c + R * .07, c + R * .07), fill=(255, 255, 255, 255))
+    # 6) блик по диску
+    lay.alpha_composite(blurred(lambda dd: dd.ellipse((c - R * 0.55, c - R * 0.62, c - R * 0.05, c - R * 0.38), fill=(255, 255, 255, 70)), R * 0.06))
+    return lay, c
 
 
 class LaserSaw:
@@ -122,24 +181,8 @@ class LaserSaw:
         self.sparks = [s for s in self.sparks if t - s[4] < 0.35]
 
     def draw_saw(self, im):
-        P = self.P; R = self.RS; M = int(R * 2.4)
-        lay = Image.new("RGBA", (2 * M, 2 * M), (0, 0, 0, 0)); d = ImageDraw.Draw(lay); c = M
-        teeth = 22; pts = []
-        for i in range(teeth * 2):
-            a = self.spin + i * math.pi / teeth; rr = R if i % 2 == 0 else R * 0.84
-            a2 = a + (0.09 if i % 2 == 0 else 0)
-            pts.append((c + rr * math.cos(a2), c + rr * math.sin(a2)))
-        gl = Image.new("RGBA", lay.size, (0, 0, 0, 0)); ImageDraw.Draw(gl).ellipse((c - R * 1.25, c - R * 1.25, c + R * 1.25, c + R * 1.25), fill=(255, 30, 60, 150))
-        lay.alpha_composite(gl.filter(ImageFilter.GaussianBlur(R * 0.35)))
-        d.polygon(pts, fill=(255, 45, 70, 255), outline=(255, 170, 180, 255))
-        d.ellipse((c - R * 0.74, c - R * 0.74, c + R * 0.74, c + R * 0.74), fill=(200, 20, 45, 255))
-        for k in range(3):                                          # лазерные кольца
-            rr = R * (0.32 + 0.14 * k); d.ellipse((c - rr, c - rr, c + rr, c + rr), outline=(255, 120, 140, 255), width=3)
-        for k in range(4):                                          # вращающиеся прорези
-            a = self.spin * 0.6 + k * math.pi / 2
-            d.line((c + R * 0.2 * math.cos(a), c + R * 0.2 * math.sin(a), c + R * 0.6 * math.cos(a), c + R * 0.6 * math.sin(a)), fill=(255, 210, 215, 255), width=4)
-        d.ellipse((c - R * 0.13, c - R * 0.13, c + R * 0.13, c + R * 0.13), fill=(255, 245, 248, 255))
-        im.alpha_composite(lay, (int(P[0] - c), int(P[1] - c)))
+        lay, c = saw_sprite(self.RS, self.spin)
+        P = self.P; im.alpha_composite(lay, (int(P[0] - c), int(P[1] - c)))
 
     def draw(self, t, q):
         im = q.copy(); im._blend = True; self.draw_scene(im, t); d = ImageDraw.Draw(im, "RGBA")

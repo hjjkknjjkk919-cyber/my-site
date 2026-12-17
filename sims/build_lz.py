@@ -7,13 +7,14 @@ import numpy as np
 import laser_ep as L, build_s2d as BS
 
 HERE = Path(__file__).parent; OUT = HERE / "out" / "lz"; SR = L.SR
-ORDER = ["saw_glass", "panes", "popcorn", "lavaice", "merge", "paint", "balloons", "blackhole", "sides",
+ORDER = ["saw_steel", "panes", "popcorn", "lavaice", "merge", "paint", "balloons", "blackhole", "sides",
          "domino", "saw_wood", "rocket", "hotair", "cage", "sort", "maze", "pomegranate", "saw_final"]
 TITLE = "Can the LASER SAW Cut EVERYTHING? 18 Satisfying Physics Simulations"
 
 
 def job(a):
-    name, resume = a
+    name, resume, audio = a
+    if audio: return name, L.run(name, OUT, audio_only=True)
     if resume and (OUT / f"{name}.mp4").exists() and (OUT / f"{name}.wav").exists(): return name, None
     return name, L.run(name, OUT)
 
@@ -24,35 +25,60 @@ def pad(n, k):
     x = sum(np.sin(2 * np.pi * root * m * t + m) * a for m, a in ((1, 1), (1.5, 0.6), (2, 0.45), (3, 0.15)))
     x *= 0.7 + 0.3 * np.sin(2 * np.pi * 0.13 * t)
     env = np.clip(t / 0.6, 0, 1) * np.clip((t[-1] - t) / 0.6, 0, 1)
-    return x * env * 0.045
+    return x * env * 0.03
+
+
+def make_hook():
+    """Хук 0–4.6 с: финальный рез радужного обсидиана (открытая петля), стоп-кадр и толстая надпись."""
+    from PIL import Image, ImageDraw, ImageFont
+    L.run("saw_final", OUT, audio_only=True); sim = L.LAST["saw_final"]
+    s0 = [t for t, _ in sim.stamps][-2] + 1.3; a0, seg, hold = s0 + 1.2, 3.0, 1.6
+    fb = "/usr/share/fonts/opentype/inter/InterDisplay-Black.otf"; im = Image.new("RGBA", (1920, 1080), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    for txt, sz, y, col in (("CAN IT CUT THIS?", 128, 150, (255, 214, 10)), ("ANSWER AT THE END", 60, 268, (255, 255, 255))):
+        f = ImageFont.truetype(fb, sz); d.text((1110, y + 7), txt, font=f, anchor="mm", fill=(0, 0, 0, 200), stroke_width=sz // 7, stroke_fill=(0, 0, 0, 200))
+        d.text((1110, y), txt, font=f, anchor="mm", fill=col + (255,), stroke_width=sz // 7, stroke_fill=(0, 0, 0, 255))
+    im.save(OUT / "hook_text.png")
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", f"{a0:.3f}", "-t", f"{seg}", "-i", str(OUT / "saw_final.mp4"), "-loop", "1", "-i", str(OUT / "hook_text.png"),
+                    "-filter_complex", f"[0:v]tpad=stop_mode=clone:stop_duration={hold}[v];[v][1:v]overlay=0:0:enable='gte(t,0.15)'[o]", "-map", "[o]",
+                    "-t", f"{seg + hold}", "-r", "60", "-c:v", "libx264", "-preset", "medium", "-crf", "17", "-pix_fmt", "yuv420p", str(OUT / "hook.mp4")], check=True)
+    with wave.open(str(OUT / "saw_final.wav")) as wf: x = np.frombuffer(wf.readframes(10 ** 9), np.int16).astype(float) / 32767
+    a = x[int(a0 * SR): int((a0 + seg) * SR)]; n = int((seg + hold) * SR); out = np.zeros(n); out[:len(a)] = a
+    tl = a[-int(0.4 * SR):]; k = len(a)
+    for j in range(4): q = tl * (0.5 ** (j + 1)); i = k + j * len(tl); out[i:i + len(q)] += q[: n - i]   # хвост гула затухает
+    b = L.snd("boom", 0) * 0.6; out[k:k + len(b)] += b[: n - k]
+    BL_write(OUT / "hook.wav", out)
+
+
+def BL_write(p, a):
+    import build_long as BL; BL.write_wav(p, a)
 
 
 def dur(p): return float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(p)], capture_output=True, text=True).stdout)
 
 
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument("--only"); ap.add_argument("--jobs", type=int, default=4); ap.add_argument("--resume", action="store_true"); a = ap.parse_args()
+    ap = argparse.ArgumentParser(); ap.add_argument("--only"); ap.add_argument("--jobs", type=int, default=4); ap.add_argument("--resume", action="store_true"); ap.add_argument("--audio", action="store_true"); a = ap.parse_args()
     OUT.mkdir(parents=True, exist_ok=True); names = a.only.split(",") if a.only else ORDER
     big = {"saw_final": 0, "blackhole": 1, "pomegranate": 2, "merge": 3}
     with Pool(a.jobs) as pool:
-        for name, r in pool.imap_unordered(job, [(n, a.resume) for n in sorted(names, key=lambda n: big.get(n, 9))]): print(name, r, flush=True)
+        for name, r in pool.imap_unordered(job, [(n, a.resume, a.audio) for n in sorted(names, key=lambda n: big.get(n, 9))]): print(name, r, flush=True)
     if a.only: return
-    BS.render_end(10, OUT)
-    parts = ORDER + ["end"]; wav = []; secs = []
+    BS.render_end(10, OUT); make_hook()
+    parts = ["hook"] + ORDER + ["end"]; wav = []; secs = []
     for p in parts:
         with wave.open(str(OUT / f"{p}.wav")) as wf: x = np.frombuffer(wf.readframes(10 ** 9), np.int16)
         vd = dur(OUT / f"{p}.mp4"); n = int(round(vd * SR)); x = np.r_[x, np.zeros(max(0, n - len(x)), np.int16)][:n]
-        if p != "end": x = np.clip(x + pad(n, len(secs)) * 32767, -32767, 32767).astype(np.int16)
+        if p not in ("end", "hook"): x = np.clip(x + pad(n, len(secs)) * 32767, -32767, 32767).astype(np.int16)
         wav.append(x); secs.append(vd)
     (OUT / "list.txt").write_text("".join(f"file '{p}.mp4'\n" for p in parts))
     with wave.open(str(OUT / "all.wav"), "wb") as wf:
         wf.setnchannels(1); wf.setsampwidth(2); wf.setframerate(SR); wf.writeframes(np.concatenate(wav).tobytes())
     final = OUT / "lz01_long.mp4"
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(OUT / "list.txt"), "-i", str(OUT / "all.wav"), "-map", "0:v", "-map", "1:a",
-                    "-c:v", "copy", "-af", "loudnorm=I=-14:TP=-1.5:LRA=11", "-ar", "48000", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", str(final)], check=True)
+                    "-c:v", "copy", "-af", "loudnorm=I=-17:TP=-2:LRA=11", "-ar", "48000", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", str(final)], check=True)
     st = np.r_[0, np.cumsum(secs)].astype(int)
     def q(n): return " ".join("".join(p if isinstance(p, str) else p[0] for p in line) for line in L.REG[n].q).replace("  ", " ")
-    ch = "\n".join(f"{st[k] // 60}:{st[k] % 60:02d} {k + 1:02d} — {q(n)}" for k, n in enumerate(ORDER))
+    ch = "0:00 Can it cut THIS?\n" + "\n".join(f"{st[k + 1] // 60}:{st[k + 1] % 60:02d} {k + 1:02d} — {q(n)}" for k, n in enumerate(ORDER))
     desc = (f"{TITLE}\n\nA red LASER SAW vs glass, wood, brick, steel, gold, titanium, diamond and rainbow obsidian — plus 15 more satisfying physics sims, "
             "each with its own sound: glass tinks, popcorn pams, bubble-wrap pops and a laser hum. Headphones on.\n"
             "Which material should the laser saw face next? Comment below 👇\n\n" + ch + f"\n{st[-2] // 60}:{st[-2] % 60:02d} end\n\n"
