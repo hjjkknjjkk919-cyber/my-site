@@ -79,8 +79,8 @@ def main():
     st = np.r_[0, np.cumsum(secs)].astype(int)
     def q(n): return " ".join("".join(p if isinstance(p, str) else p[0] for p in line) for line in L.REG[n].q).replace("  ", " ")
     ch = "0:00 Can it cut a DIAMOND?\n" + "\n".join(f"{st[k + 1] // 60}:{st[k + 1] % 60:02d} {k + 1:02d} — {q(n)}" for k, n in enumerate(ORDER))
-    desc = (f"{TITLE}\n\nA red LASER SAW vs glass, wood, brick, steel, gold, titanium, diamond and rainbow obsidian — plus 15 more satisfying physics sims, "
-            "each with its own sound: glass tinks, popcorn pams, bubble-wrap pops and a laser hum. Headphones on.\n"
+    desc = (f"{TITLE}\n\nA glowing red LASER SAW vs steel, titanium, wood, brick, gold, concrete, DIAMOND and rainbow obsidian — plus 15 more satisfying physics sims, "
+            "each with its own sound: soft glass tinks, popcorn pops, bubble-wrap pops and a calm laser hum. Headphones on.\n"
             "Which material should the laser saw face next? Comment below 👇\n\n" + ch + f"\n{st[-2] // 60}:{st[-2] % 60:02d} end\n\n"
             "#satisfying #lasersaw #physicssimulation #oddlysatisfying #asmr #relaxing #satisfyingvideo #simulation #mochiversesims\n")
     (OUT / "description.txt").write_text(desc); print(final, f"{sum(secs):.1f}s")
