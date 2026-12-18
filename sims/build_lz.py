@@ -9,7 +9,7 @@ import laser_ep as L, build_s2d as BS
 HERE = Path(__file__).parent; OUT = HERE / "out" / "lz"; SR = L.SR
 ORDER = ["saw_steel", "panes", "popcorn", "lavaice", "merge", "paint", "balloons", "blackhole", "sides",
          "domino", "saw_wood", "rocket", "hotair", "cage", "sort", "maze", "pomegranate", "saw_final"]
-TITLE = "Normal Saw vs LASER SAW: Can It Cut a DIAMOND?"
+TITLE = "Normal Saw vs LASER SAW: Can It Cut a DIAMOND? | Satisfying Physics"
 
 
 def job(a):
