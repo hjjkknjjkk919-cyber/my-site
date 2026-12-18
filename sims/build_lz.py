@@ -7,8 +7,8 @@ import numpy as np
 import laser_ep as L, build_s2d as BS
 
 HERE = Path(__file__).parent; OUT = HERE / "out" / "lz"; SR = L.SR
-ORDER = ["saw_steel", "panes", "popcorn", "lavaice", "merge", "paint", "balloons", "blackhole", "sides",
-         "domino", "saw_wood", "rocket", "hotair", "cage", "sort", "maze", "pomegranate", "saw_final"]
+ORDER = ["saw_wood", "saw_steel", "saw_final", "panes", "popcorn", "lavaice", "merge", "paint", "balloons", "blackhole", "sides",
+         "domino", "rocket", "hotair", "cage", "sort", "maze", "pomegranate"]
 TITLE = "Normal Saw vs LASER SAW: Can It Cut a DIAMOND? | Satisfying Physics"
 
 
@@ -58,25 +58,46 @@ def dur(p): return float(subprocess.run(["ffprobe", "-v", "error", "-show_entrie
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--only"); ap.add_argument("--jobs", type=int, default=4); ap.add_argument("--resume", action="store_true"); ap.add_argument("--audio", action="store_true"); a = ap.parse_args()
-    OUT.mkdir(parents=True, exist_ok=True); names = a.only.split(",") if a.only else ORDER
-    big = {"saw_final": 0, "blackhole": 1, "pomegranate": 2, "merge": 3}
+    OUT.mkdir(parents=True, exist_ok=True); names = a.only.split(",") if a.only else ["hook_diamond"] + ORDER
+    big = {"saw_final": 0, "hook_diamond": 0, "blackhole": 1, "pomegranate": 2, "merge": 3}
     with Pool(a.jobs) as pool:
         for name, r in pool.imap_unordered(job, [(n, a.resume, a.audio) for n in sorted(names, key=lambda n: big.get(n, 9))]): print(name, r, flush=True)
     if a.only: return
-    BS.render_end(10, OUT); make_hook()
-    parts = ["hook"] + ORDER + ["end"]; wav = []; secs = []
-    for p in parts:
-        with wave.open(str(OUT / f"{p}.wav")) as wf: x = np.frombuffer(wf.readframes(10 ** 9), np.int16)
-        vd = dur(OUT / f"{p}.mp4"); n = int(round(vd * SR)); x = np.r_[x, np.zeros(max(0, n - len(x)), np.int16)][:n]
-        if p not in ("end", "hook"): x = np.clip(x + pad(n, len(secs)) * 32767, -32767, 32767).astype(np.int16)
-        wav.append(x); secs.append(vd)
-    (OUT / "list.txt").write_text("".join(f"file '{p}.mp4'\n" for p in parts))
-    with wave.open(str(OUT / "all.wav"), "wb") as wf:
-        wf.setnchannels(1); wf.setsampwidth(2); wf.setframerate(SR); wf.writeframes(np.concatenate(wav).tobytes())
+    BS.render_end(10, OUT)
+    parts = ["hook_diamond"] + ORDER + ["end"]; XF = 0.8
+    clips = []                                                   # (имя, начало, конец) — срезаем свои затемнения, склеиваем наплывом
+    for k, p in enumerate(parts):
+        vd = dur(OUT / f"{p}.mp4"); s0 = 0.0 if k == 0 else 0.25; s1 = vd if p == "end" else vd - 0.3
+        clips.append((p, s0, s1))
+    # звук: те же отрезки, наплыв равной мощности
+    out = np.zeros(0); starts = []
+    for k, (p, s0, s1) in enumerate(clips):
+        with wave.open(str(OUT / f"{p}.wav")) as wf: x = np.frombuffer(wf.readframes(10 ** 9), np.int16).astype(float) / 32767
+        n_all = int(round(dur(OUT / f"{p}.mp4") * SR)); x = np.r_[x, np.zeros(max(0, n_all - len(x)))][:n_all]
+        if p not in ("end", "hook_diamond"): x = x + pad(len(x), k)
+        x = x[int(s0 * SR): int(s1 * SR)]
+        if k == 0: starts.append(0.0); out = x; continue
+        nx = int(XF * SR); starts.append(len(out) / SR - XF); u = np.linspace(0, 1, nx)
+        head = out[:-nx]; mixz = out[-nx:] * np.cos(u * np.pi / 2) + x[:nx] * np.sin(u * np.pi / 2)
+        out = np.r_[head, mixz, x[nx:]]
+    BL_write(OUT / "all.wav", out)
+    # видео: trim + xfade цепочкой
+    args = ["ffmpeg", "-y", "-loglevel", "error"]
+    for p, s0, s1 in clips: args += ["-i", str(OUT / f"{p}.mp4")]
+    fc = []; acc = 0.0
+    for k, (p, s0, s1) in enumerate(clips):
+        fc.append(f"[{k}:v]trim=start={s0:.3f}:end={s1:.3f},setpts=PTS-STARTPTS,fps=60,format=yuv420p[v{k}]")
+    last = "v0"; acc = clips[0][2] - clips[0][1]
+    for k in range(1, len(clips)):
+        off = acc - XF; fc.append(f"[{last}][v{k}]xfade=transition=fade:duration={XF}:offset={off:.3f}[x{k}]"); last = f"x{k}"
+        acc = off + (clips[k][2] - clips[k][1])
     final = OUT / "lz01_long.mp4"
-    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(OUT / "list.txt"), "-i", str(OUT / "all.wav"), "-map", "0:v", "-map", "1:a",
-                    "-c:v", "copy", "-af", "loudnorm=I=-17:TP=-2:LRA=11", "-ar", "48000", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", str(final)], check=True)
-    st = np.r_[0, np.cumsum(secs)].astype(int)
+    args += ["-i", str(OUT / "all.wav"), "-filter_complex", ";".join(fc), "-map", f"[{last}]", "-map", f"{len(clips)}:a",
+             "-c:v", "libx264", "-preset", "medium", "-crf", "18", "-maxrate", "14M", "-bufsize", "28M", "-pix_fmt", "yuv420p",
+             "-af", "loudnorm=I=-17:TP=-2:LRA=11", "-ar", "48000", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", str(final)]
+    subprocess.run(args, check=True)
+    secs = list(np.diff(starts + [acc]))
+    st = np.array(starts + [acc]).astype(int)
     def q(n): return " ".join("".join(p if isinstance(p, str) else p[0] for p in line) for line in L.REG[n].q).replace("  ", " ")
     ch = "0:00 Can it cut a DIAMOND?\n" + "\n".join(f"{st[k + 1] // 60}:{st[k + 1] % 60:02d} {k + 1:02d} — {q(n)}" for k, n in enumerate(ORDER))
     desc = (f"{TITLE}\n\nA glowing red LASER SAW vs steel, titanium, wood, brick, gold, concrete, DIAMOND and rainbow obsidian — plus 15 more satisfying physics sims, "

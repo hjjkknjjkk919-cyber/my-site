@@ -294,6 +294,7 @@ def run(name, outdir=None, preview=None, seed=1, audio_only=False):
         keep = preview is None or any(abs(t - x) < 0.5 / FPS for x in pv)
         if keep and not audio_only:
             im = base.copy(); im._blend = True; d = ImageDraw.Draw(im, "RGBA"); sim.draw(im, d, t)
+            if hasattr(sim, "cam"): z, cc = sim.cam(t); im = S._zoom(im, z, cc); im._blend = True
             im.alpha_composite(tx); d = ImageDraw.Draw(im, "RGBA")
             v = sim.value()
             if v is not None:

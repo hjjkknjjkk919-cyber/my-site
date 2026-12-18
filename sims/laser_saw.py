@@ -183,8 +183,10 @@ class LaserSaw:
                         # фонтан искр из точки реза: по касательной вращения + отскок от материала
                         cp = P - n * self.RS * 0.95; k = 7 if len(self.sparks) < 1400 else 2
                         for _ in range(k):
-                            sp = self.rng.uniform(500, 1500) * (0.8 + 0.1 * self.hard ** 0.5)
-                            dv = -tg * sp + n * sp * self.rng.uniform(0.1, 0.6) + self.rng.normal(0, 160, 2)
+                            # как у настоящей циркулярки: узкая струя по касательной к ободу в сторону вращения зубьев
+                            sp = self.rng.uniform(700, 1500) * (0.85 + 0.08 * self.hard ** 0.5); da = self.rng.normal(0, 0.1)
+                            tv = np.array([n[1], -n[0]]) * np.sign(self.sdir); ca, sa = math.cos(da), math.sin(da)
+                            dv = np.array([tv[0] * ca - tv[1] * sa, tv[0] * sa + tv[1] * ca]) * sp
                             self.sparks.append([cp[0], cp[1], dv[0], dv[1], self.t, self.rng.uniform(0.25, 0.7), int(self.rng.random() < 0.35)])
         self.spin += dt * 14 * self.sdir
         # «мотор»: держим энергию, чтобы хаос не затухал
@@ -230,7 +232,7 @@ class LaserSaw:
     def draw_scene(self, im, t):
         d = ImageDraw.Draw(im, "RGBA")
         x0, y0, x1, y1 = self.box
-        a = (self.mask * 255).astype(np.uint8)
+        a = (self.mask * 255 * getattr(self, "mat_alpha", 1.0)).astype(np.uint8)
         heat = np.clip(self.dmg, 0, 1)[..., None] * self.mask[..., None]
         rgb = self.tex * (1 - heat * 0.6) + np.array([255, 60, 40]) * heat * 0.6      # раскалённая кромка
         blk = Image.fromarray(np.dstack([rgb.clip(0, 255).astype(np.uint8), a]), "RGBA").resize((x1 - x0, y1 - y0), Image.BILINEAR)
