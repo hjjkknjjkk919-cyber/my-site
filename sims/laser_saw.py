@@ -13,16 +13,25 @@ G = 1500.0
 MATS = {  # имя: (прочность, стиль, цвет искр)
     "GLASS": (1.0, "glass", (210, 245, 255)), "WOOD": (2.0, "wood", (255, 170, 60)),
     "STEEL": (4.5, "steel", (255, 215, 120)), "GOLD": (3.0, "gold", (255, 230, 120)),
-    "RAINBOW OBSIDIAN": (9.0, "rainbow", (255, 255, 255))}
+    "RAINBOW OBSIDIAN": (9.0, "obsidian", (255, 200, 255))}
 
 
 def texture(style, w, h, seed=3):
     r = np.random.default_rng(seed); yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
     t = np.zeros((h, w, 3), np.float32)
-    if style == "steel":
-        brush = r.standard_normal((1, w)).astype(np.float32) * 10
-        g = 150 + 60 * np.cos((xx / w - 0.55) * 7) * np.exp(-((xx / w - 0.62) ** 2) * 18) + brush
-        t[:] = g[..., None] * np.array([0.92, 0.96, 1.05])
+    cx0, cy0 = w / 2, h / 2; rad = np.hypot(xx - cx0, yy - cy0); ang = np.arctan2(yy - cy0, xx - cx0)
+    lathe = np.interp(rad, np.arange(int(rad.max()) + 2), r.standard_normal(int(rad.max()) + 2)).astype(np.float32)   # токарные кольца
+    aniso = lambda a0, p: np.cos(ang - a0) ** 2 ** 0 * 0 + np.abs(np.cos(ang - a0)) ** p      # анизотропный блик металла
+    if style in ("steel", "gold", "titanium"):
+        spec = 0.75 * aniso(-0.8, 10) + 0.45 * aniso(-0.8 + np.pi / 2, 16)
+        base = 0.62 + 0.38 * spec + 0.035 * lathe + 0.04 * np.sin(rad * 0.9)
+        if style == "steel": t[:] = (base * 215)[..., None] * np.array([0.93, 0.97, 1.04])
+        elif style == "gold":
+            t[..., 0] = 255 * base ** 0.6; t[..., 1] = 205 * base ** 0.9; t[..., 2] = 80 * base ** 1.6
+        else:                                                   # титан: анодированный перелив синий → фиолетовый → золотистый
+            hue = 0.70 + 0.14 * np.sin(rad / max(w, h) * 9 + ang * 0.5)
+            for k, ph in enumerate((0, 2.1, 4.2)): t[..., k] = (150 + 70 * np.cos(2 * np.pi * hue + ph)) * base
+        t += (spec > 0.97)[..., None] * 40
     elif style == "wood":
         g = np.sin(yy * 0.09 + 3 * np.sin(xx * 0.01) + 1.2 * np.sin(xx * 0.037)) * 0.5 + 0.5
         t[..., 0] = 125 + 75 * g; t[..., 1] = 75 + 45 * g; t[..., 2] = 38 + 22 * g
@@ -41,6 +50,11 @@ def texture(style, w, h, seed=3):
         g = 118 + 30 * n0 + 18 * r.standard_normal((h, w))
         g -= (r.random((h, w)) > 0.992) * 60
         t[:] = g[..., None] * np.array([1.0, 0.98, 0.94])
+    elif style == "obsidian":                                 # радужный обсидиан: чёрное стекло с переливом
+        sheen = np.sin(xx * 0.035 + 4 * np.sin(yy * 0.02) + 2 * np.sin(rad * 0.05)) * 0.5 + 0.5
+        hue = (xx / w * 0.8 + yy / h * 0.3 + 0.3 * np.sin(rad * 0.03)) % 1
+        for k, ph in enumerate((0, 2.1, 4.2)): t[..., k] = 18 + sheen ** 2 * (110 + 100 * np.cos(2 * np.pi * hue + ph))
+        t += (np.exp(-((ang + 2.3) ** 2) * 6) * np.exp(-((rad / (w / 2) - 0.8) ** 2) * 30))[..., None] * 160
     elif style == "glass":
         t[:] = (150, 215, 245); t += (np.sin((xx + yy) * 0.03) > 0.92)[..., None] * 60
     else:                                                     # радужный: вертикальная радуга как у образца
@@ -99,16 +113,16 @@ def saw_sprite(R, spin, glow=1.0):
 class LaserSaw:
     def __init__(self, mat="STEEL", seed=1):
         self.rng = np.random.default_rng(seed)
-        self.A = np.array([960.0, -300.0])                     # точка подвеса нити (за кадром сверху)
-        self.L1, self.L2 = 1010.0, 190.0; self.RS = 78.0           # нить, штанга, радиус пилы
+        self.A = np.array([960.0, -260.0])                     # точка подвеса нити (за кадром сверху)
+        self.L1, self.L2 = 610.0, 190.0; self.RS = 92.0           # нить, штанга, радиус пилы
         self.J = self.A + [self.L1 * math.sin(0.9), self.L1 * math.cos(0.9)]
         self.P = self.J + [self.L2 * math.sin(1.6), self.L2 * math.cos(1.6)]
         self.Jo, self.Po = self.J.copy(), self.P.copy(); self.spin = 0.0; self.sdir = 1.0; self.KICK = 2600.0
-        self.set_mat(mat); self.t = 0.0; self.parts = []; self.sparks = []; self.blade = 1.0; self.boost = 1.0; self.contact = 0.0; self.ncut = 0
+        self.set_mat(mat); self.t = 0.0; self.parts = []; self.sparks = []; self.blade = 1.0; self.boost = 1.0; self.contact = 0.0; self.ncut = 0; self.contact_glow = 0.0; self._cprev = 0.0
 
     def set_mat(self, name):
         self.mat = name; self.hard, self.style, self.scol = MATS[name]
-        RD, RC, cxy = 255, 105, (960, 775)                       # диск материала с твёрдым ядром (как у образца)
+        RD, RC, cxy = 340, 140, (960, 540)                       # диск материала с твёрдым ядром (как у образца)
         x0, y0, x1, y1 = cxy[0] - RD, cxy[1] - RD, cxy[0] + RD, cxy[1] + RD
         self.box = (x0, y0, x1, y1)
         w, h = (x1 - x0) // SC, (y1 - y0) // SC
@@ -166,19 +180,44 @@ class LaserSaw:
                         tg = np.array([-n[1], n[0]]) * self.sdir
                         self.Po = self.Po - tg * self.KICK * dt * dt
                         if self.rng.random() < dt * 0.35: self.sdir = -self.sdir
-                    if self.rng.random() < 0.6:
-                        a = self.rng.uniform(0, 2 * np.pi); s = self.rng.uniform(300, 900)
-                        self.sparks.append([P[0] + math.cos(a) * self.RS, P[1] + math.sin(a) * self.RS, math.cos(a) * s, math.sin(a) * s, self.t])
+                        # фонтан искр из точки реза: по касательной вращения + отскок от материала
+                        cp = P - n * self.RS * 0.95; k = 7 if len(self.sparks) < 1400 else 2
+                        for _ in range(k):
+                            sp = self.rng.uniform(500, 1500) * (0.8 + 0.1 * self.hard ** 0.5)
+                            dv = -tg * sp + n * sp * self.rng.uniform(0.1, 0.6) + self.rng.normal(0, 160, 2)
+                            self.sparks.append([cp[0], cp[1], dv[0], dv[1], self.t, self.rng.uniform(0.25, 0.7), int(self.rng.random() < 0.35)])
         self.spin += dt * 14 * self.sdir
         # «мотор»: держим энергию, чтобы хаос не затухал
         v = (P - self.Po) / dt; e = 0.5 * (v @ v) + G * (self.A[1] + self.L1 + self.L2 - P[1])
 
     def frame(self, t):
         dt = 1 / FPS
+        self.contact_glow = self.contact_glow * 0.85 + 0.15 * min(1.0, (self.contact - self._cprev) * FPS * 1.5); self._cprev = self.contact
         for p in self.parts: p[3] += G * 0.8 * dt; p[0] += p[2] * dt; p[1] += p[3] * dt
         self.parts = [p for p in self.parts if t - p[4] < 1.3 and p[1] < H + 20]
-        for s in self.sparks: s[3] += G * 0.4 * dt; s[0] += s[2] * dt; s[1] += s[3] * dt
-        self.sparks = [s for s in self.sparks if t - s[4] < 0.35]
+        for s in self.sparks: s[3] += G * 0.55 * dt; s[2] *= 0.985; s[0] += s[2] * dt; s[1] += s[3] * dt
+        self.sparks = [s for s in self.sparks if t - s[4] < s[5]]
+
+    def draw_sparks(self, im, t):
+        """Искры: размытое свечение (в половинном разрешении) + чёткие штрихи: белый жар → цвет материала → красный."""
+        if not self.sparks: return
+        Wi, Hi = im.size; gl = Image.new("RGBA", (Wi // 2, Hi // 2), (0, 0, 0, 0)); dg = ImageDraw.Draw(gl); d = ImageDraw.Draw(im, "RGBA")
+        sc = np.array(self.scol, float); segs = []
+        for x, y, vx, vy, t0, life, k in self.sparks:
+            u = min(1.0, (t - t0) / life); hot = 1 - u
+            col = sc * hot + np.array([255, 50, 40]) * (1 - hot) if k == 0 else np.array([255, 245, 225]) * hot + sc * (1 - hot)
+            col = tuple(int(c) for c in col); a = int(255 * (1 - u * u)); L = 0.028 * (1.3 - u)
+            seg = (x, y, x - vx * L, y - vy * L); segs.append((seg, col, a))
+            dg.line(tuple(v / 2 for v in seg), fill=col + (int(a * 0.8),), width=4)
+        g = gl.filter(ImageFilter.GaussianBlur(5)).resize((Wi, Hi), Image.BILINEAR); im.alpha_composite(g); im.alpha_composite(g)
+        d = ImageDraw.Draw(im, "RGBA")
+        for seg, col, a in segs: d.line(seg, fill=col + (a,), width=4)
+        for seg, col, a in segs[::3]: d.line(seg[:2] + ((seg[0] + seg[2]) / 2, (seg[1] + seg[3]) / 2), fill=(255, 255, 255, a), width=2)
+        # красный отсвет от точки реза на материал
+        if self.contact_glow > 0:
+            P = self.P; r = self.RS * 1.6; gg = Image.new("RGBA", (int(4 * r), int(4 * r)), (0, 0, 0, 0))
+            ImageDraw.Draw(gg).ellipse((r, r, 3 * r, 3 * r), fill=(255, 70, 40, int(110 * self.contact_glow)))
+            im.alpha_composite(gg.filter(ImageFilter.GaussianBlur(r * 0.4)), (int(P[0] - 2 * r), int(P[1] - 2 * r)))
 
     def draw_saw(self, im):
         lay, c = saw_sprite(self.RS, self.spin)
@@ -199,8 +238,7 @@ class LaserSaw:
         d = ImageDraw.Draw(im, "RGBA")
         for p in self.parts:
             d.rectangle((p[0] - 3, p[1] - 3, p[0] + 3, p[1] + 3), fill=p[5] + (230,))
-        for s in self.sparks:
-            u = (t - s[4]) / 0.35; d.line((s[0], s[1], s[0] - s[2] * 0.02, s[1] - s[3] * 0.02), fill=(255, 90 + int(120 * (1 - u)), 80, int(255 * (1 - u))), width=3)
+        self.draw_sparks(im, t)
         d.line((tuple(self.A), tuple(self.J)), fill=(235, 235, 245, 200), width=2)       # нить
         d.line((tuple(self.J), tuple(self.P)), fill=(240, 240, 250, 255), width=6)       # штанга
         d.ellipse((self.J[0] - 9, self.J[1] - 9, self.J[0] + 9, self.J[1] + 9), fill=(250, 250, 255, 255))

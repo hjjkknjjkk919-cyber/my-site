@@ -13,7 +13,8 @@ import build_long as BL
 W, H, FPS = 1920, 1080, 60
 SR = S.SR
 C = np.array([960.0, 540.0]); R0 = 430.0
-F_BOLD = S.F_BOLD
+F_BOLD = "/usr/share/fonts/truetype/jetbrains-mono/JetBrainsMono-ExtraBold.ttf"   # красивый моноширинный шрифт
+S.F_BOLD = F_BOLD
 _FONTS = {}
 
 
@@ -295,7 +296,11 @@ def run(name, outdir=None, preview=None, seed=1, audio_only=False):
             im = base.copy(); im._blend = True; d = ImageDraw.Draw(im, "RGBA"); sim.draw(im, d, t)
             im.alpha_composite(tx); d = ImageDraw.Draw(im, "RGBA")
             v = sim.value()
-            if v is not None: S.draw_hud(d, v, sim.label, sim.hud_xy, 50, getattr(sim, "hud_col", (255, 255, 255)))
+            if v is not None:
+                lab = sim.label; sep = "  " if lab.isupper() else ": "; txt = f"{lab}{sep}{v:,}" if isinstance(v, (int, np.integer)) else f"{lab}{sep}{v}"
+                sz = 50
+                while sz > 26 and d.textlength(txt, font=font(sz)) > 430: sz -= 2       # счётчик всегда влезает в колонку
+                S.draw_hud(d, v, lab, sim.hud_xy, sz, getattr(sim, "hud_col", (255, 255, 255)))
             if hasattr(sim, "overlay"): sim.overlay(im, t)
             fade = min(1.0, t / 0.25, max(0.0, (tend - t) / 0.3))
             if fade < 1: im = Image.blend(Image.new("RGBA", im.size, (0, 0, 0, 255)), im, fade)

@@ -6,7 +6,7 @@ import laser_saw as LS
 from laser_ep import Mech, reg, stamp, font, laser_bed, FPS
 
 LS.MATS.update({"ICE": (1.4, "glass", (220, 250, 255)), "DIAMOND": (6.0, "diamond", (255, 255, 255)), "CONCRETE": (3.6, "stone", (255, 200, 150)),
-                "TITANIUM": (5.2, "steel", (200, 220, 255)), "BRICK": (2.4, "wood", (255, 140, 90))})
+                "TITANIUM": (5.2, "titanium", (200, 220, 255)), "BRICK": (2.4, "wood", (255, 140, 90))})
 
 
 class SawRounds(Mech):
@@ -33,7 +33,7 @@ class SawRounds(Mech):
     def crumble(self):
         ls = self.ls; ys, xs = np.nonzero(ls.mask); x0, y0 = ls.box[0], ls.box[1]
         for k in self.rng.choice(len(ys), min(len(ys), 500), replace=False) if len(ys) else []:
-            gx, gy = x0 + xs[k] * LS.SC, y0 + ys[k] * LS.SC; a = math.atan2(gy - 775, gx - 960)
+            gx, gy = x0 + xs[k] * LS.SC, y0 + ys[k] * LS.SC; a = math.atan2(gy - 540, gx - 960)
             ls.parts.append([gx, gy, math.cos(a) * self.rng.uniform(100, 700), math.sin(a) * self.rng.uniform(100, 500) - 500, ls.t, tuple(int(v) for v in ls.tex[ys[k], xs[k]])])
         ls.mask[:] = False; self.t_cut = self.t; self.stamps.append((self.t, "CUT!"))
         self.sound("crunch", 0, 1.0); self.sound("ding", 0, 0.8)
@@ -43,8 +43,9 @@ class SawRounds(Mech):
         dt = 1 / FPS
         for p in ls.parts: p[3] += 1500 * 0.8 * dt; p[0] += p[2] * dt; p[1] += p[3] * dt
         ls.parts = [p for p in ls.parts if t - p[4] < 1.6 and p[1] < 1100]
-        for s in ls.sparks: s[3] += 600 * dt; s[0] += s[2] * dt; s[1] += s[3] * dt
-        ls.sparks = [s for s in ls.sparks if t - s[4] < 0.35]
+        for s in ls.sparks: s[3] += 820 * dt; s[2] *= 0.985; s[0] += s[2] * dt; s[1] += s[3] * dt
+        ls.sparks = [s for s in ls.sparks if t - s[4] < s[5]]
+        ls.contact_glow = ls.contact_glow * 0.85 + 0.15 * min(1.0, (ls.contact - self._c0) * FPS * 1.5)
         self.contact.append(min(1.0, (ls.contact - self._c0) * FPS)); self._c0 = ls.contact
 
     def draw(self, im, d, t):

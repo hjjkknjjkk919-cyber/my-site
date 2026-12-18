@@ -9,7 +9,7 @@ import laser_ep as L, build_s2d as BS
 HERE = Path(__file__).parent; OUT = HERE / "out" / "lz"; SR = L.SR
 ORDER = ["saw_steel", "panes", "popcorn", "lavaice", "merge", "paint", "balloons", "blackhole", "sides",
          "domino", "saw_wood", "rocket", "hotair", "cage", "sort", "maze", "pomegranate", "saw_final"]
-TITLE = "Can the LASER SAW Cut EVERYTHING? 18 Satisfying Physics Simulations"
+TITLE = "Normal Saw vs LASER SAW: Can It Cut RAINBOW OBSIDIAN?"
 
 
 def job(a):
@@ -34,7 +34,7 @@ def make_hook():
     L.run("saw_final", OUT, audio_only=True); sim = L.LAST["saw_final"]
     s0 = [t for t, _ in sim.stamps][-2] + 1.3; a0, seg, hold = s0 + 1.2, 3.0, 1.6
     fb = "/usr/share/fonts/opentype/inter/InterDisplay-Black.otf"; im = Image.new("RGBA", (1920, 1080), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
-    for txt, sz, y, col in (("CAN IT CUT THIS?", 128, 150, (255, 214, 10)), ("ANSWER AT THE END", 60, 268, (255, 255, 255))):
+    for txt, sz, y, col in (("CAN IT CUT OBSIDIAN?", 112, 150, (255, 214, 10)), ("ANSWER AT THE END", 60, 268, (255, 255, 255))):
         f = ImageFont.truetype(fb, sz); d.text((1110, y + 7), txt, font=f, anchor="mm", fill=(0, 0, 0, 200), stroke_width=sz // 7, stroke_fill=(0, 0, 0, 200))
         d.text((1110, y), txt, font=f, anchor="mm", fill=col + (255,), stroke_width=sz // 7, stroke_fill=(0, 0, 0, 255))
     im.save(OUT / "hook_text.png")
@@ -78,7 +78,7 @@ def main():
                     "-c:v", "copy", "-af", "loudnorm=I=-17:TP=-2:LRA=11", "-ar", "48000", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", str(final)], check=True)
     st = np.r_[0, np.cumsum(secs)].astype(int)
     def q(n): return " ".join("".join(p if isinstance(p, str) else p[0] for p in line) for line in L.REG[n].q).replace("  ", " ")
-    ch = "0:00 Can it cut THIS?\n" + "\n".join(f"{st[k + 1] // 60}:{st[k + 1] % 60:02d} {k + 1:02d} — {q(n)}" for k, n in enumerate(ORDER))
+    ch = "0:00 Can it cut OBSIDIAN?\n" + "\n".join(f"{st[k + 1] // 60}:{st[k + 1] % 60:02d} {k + 1:02d} — {q(n)}" for k, n in enumerate(ORDER))
     desc = (f"{TITLE}\n\nA red LASER SAW vs glass, wood, brick, steel, gold, titanium, diamond and rainbow obsidian — plus 15 more satisfying physics sims, "
             "each with its own sound: glass tinks, popcorn pams, bubble-wrap pops and a laser hum. Headphones on.\n"
             "Which material should the laser saw face next? Comment below 👇\n\n" + ch + f"\n{st[-2] // 60}:{st[-2] % 60:02d} end\n\n"
