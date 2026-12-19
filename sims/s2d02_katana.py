@@ -12,7 +12,7 @@ from engine import W, H, CX, CY, R0
 C = np.array([CX, CY], float)
 DUR = 30.0
 BG_IN, BG_OUT = np.array([30, 36, 72]), np.array([8, 10, 26])          # тёплый индиго → слива
-MOCHI = [(255, 160, 90), (95, 205, 210), (255, 210, 110), (150, 215, 110), (120, 165, 255), (255, 140, 150), (255, 236, 215)]  # нейтрально: оранж, бирюза, золото, лайм, синий, коралл, крем
+MOCHI = [(255, 214, 190), (255, 190, 200), (255, 170, 185), (255, 228, 205), (250, 160, 190), (255, 200, 170)]
 SAKURA, GOLD, CREAM = (255, 170, 200), (255, 205, 120), (255, 240, 225)
 CAP_CIRCLE = 9000                                                      # в круге; дальше — разлив до 99,999
 
@@ -161,7 +161,7 @@ def draw_katana(im, half, sim, hist):
         pts = []
         for s in np.linspace(0.25, 1.0, 9): pts.append(tuple((C + L * s * np.array([math.cos(a0), math.sin(a0)])) / 2))
         for s in np.linspace(1.0, 0.25, 9): pts.append(tuple((C + L * s * np.array([math.cos(a1), math.sin(a1)])) / 2))
-        g.polygon(pts, fill=lerp(GOLD, (130, 200, 255), f) + (int(70 * f * f),))
+        g.polygon(pts, fill=lerp(GOLD, SAKURA, f) + (int(70 * f * f),))
     tr = tr.filter(ImageFilter.GaussianBlur(5)).resize((W, H), Image.BILINEAR); im.alpha_composite(tr)
     blade, edge, guard, handle = katana_poly(sim.th, L)
     lay = Image.new("RGBA", (W, H), (0, 0, 0, 0)); g = ImageDraw.Draw(lay)
