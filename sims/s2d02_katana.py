@@ -20,7 +20,7 @@ CAP_CIRCLE = 9000                                                      # в кр
 
 # ---------------- физика ----------------
 class KatanaSim(S.CircleSim):
-    q = [["Each ball the"], [("KATANA", "o"), " cuts"], ["splits in 2."], ["Can ONE ball make ", ("99,999", "y"), "?"]]
+    q = [["Each ball the"], [("KATANA", "m"), " cuts"], ["splits in 2."], ["Can ONE ball make ", ("99,999", "y"), "?"]]
     tune = None; r0 = 22.0; v0 = 720.0; full_frac = 0.8; cap = CAP_CIRCLE
     def setup(self):
         self.th = -math.pi / 2 - 0.55; self.om = 0.0; self.L = R0 - 8; self.vt = 0.0; self.ev9 = []
@@ -189,7 +189,7 @@ class Petals:
             age = t - q[4]
             if age > q[5]: continue
             q[0] += q[2] * dt; q[1] += q[3] * dt; q[2] *= 0.96; q[3] = q[3] * 0.96 + 140 * dt; q[6] += q[7] * dt
-            a = int(230 * (1 - age / q[5])); s = 9 if not q[8] else 4
+            a = int(230 * (1 - age / q[5])); s = 7 if not q[8] else 3.5
             ca, sa = math.cos(q[6]), math.sin(q[6])
             pts = [(q[0] + ca * s * 1.6 * kx - sa * s * ky, q[1] + sa * s * 1.6 * kx + ca * s * ky) for kx, ky in ((1, 0), (0, .55), (-1, 0), (0, -.55))]
             d.polygon(pts, fill=(GOLD if q[8] else SAKURA) + (a,)); keep.append(q)
@@ -244,8 +244,8 @@ class Flood:
             ev.append((vt, "bubble", float((self.p[idx, 0].mean() - CX) / (W / 2)), 0.2, self.rng.uniform(0.2, 1)))
     def make_pile(self):
         # плотная «гора» моти на весь экран: кружки r=5 с бликом, рисуем раз и потом показываем снизу до уровня пола
-        g = Image.new("RGBA", (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(g); rr = self.rng
-        for _ in range(52000):
+        g = Image.new("RGBA", (W, H), (196, 118, 140, 255)); d = ImageDraw.Draw(g); rr = self.rng   # подложка — без чёрных дыр
+        for _ in range(70000):
             x, y = rr.uniform(-6, W + 6), rr.uniform(-6, H + 6); c = MOCHI[rr.integers(len(MOCHI))]; r = rr.uniform(4, 6.5)
             sh = tuple(int(v * 0.72) for v in c)
             d.ellipse((x - r, y - r, x + r, y + r), fill=sh + (255,)); d.ellipse((x - r * .8, y - r * .9, x + r * .7, y + r * .6), fill=c + (255,))
@@ -272,7 +272,7 @@ def run(out, fps=30, probe=False):
     bg, boke, wave = (None, None, None) if probe else make_bg(); ring = None if probe else ring_layer(); glass = None if probe else LiquidGlass(CX, CY, R0, W, H)
     _, tx = S.make_layers(sim.q); bgw = Image.new("RGBA", (W, H))
     petals, flies = Petals(rng), (None if probe else Fireflies(rng))
-    f_v = ImageFont.truetype(S.F_BOLD, 120); hist = []; flood = None; t_burst = t_full = None; first_cut = None
+    f_v = ImageFont.truetype(S.F_BOLD, 120); hist = []; flood = None; t_burst = t_full = t99 = None; first_cut = None
     ff = None if probe else subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(fps), "-i", "-",
                                             "-c:v", "libx264", "-preset", "medium", "-crf", "18", "-pix_fmt", "yuv420p", out + ".v.mp4"], stdin=subprocess.PIPE)
     nf = int(DUR * fps); log = []
@@ -320,8 +320,9 @@ def run(out, fps=30, probe=False):
         im = zoom(im, z, zc)
         im.alpha_composite(tx); d = ImageDraw.Draw(im)
         S.draw_hud(d, int(count), "Balls", tx.hud_xy, 50, fill=CREAM)
-        if flood is not None and count >= 99_999 or vt > DUR - 2.2 and flood is not None:
-            k = smooth((vt - max(t_burst, DUR - 2.6)) / 0.4); txt = "99,999+!"
+        if flood is not None and count >= 99_999 and t99 is None: t99 = vt
+        if t99 is not None:
+            k = smooth((vt - t99) / 0.4); txt = "99,999+!"
             if k > 0:
                 fs = int(120 * (0.8 + 0.2 * k)); f = ImageFont.truetype(S.F_BOLD, fs)
                 d.text((CX - d.textlength(txt, font=f) / 2, H - 230), txt, font=f, fill=GOLD + (int(255 * k),), stroke_width=6, stroke_fill=(40, 20, 40))
