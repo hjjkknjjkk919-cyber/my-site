@@ -326,15 +326,6 @@ def run(out, fps=30, probe=False):
         im = zoom(im, z, zc)
         im.alpha_composite(tx); d = ImageDraw.Draw(im)
         S.draw_hud(d, int(count), "Balls", tx.hud_xy, 50, fill=CREAM)
-        if flood is not None and count >= 99_999 and t99 is None: t99 = vt
-        if t99 is not None:
-            k = smooth((vt - t99) / 0.4); txt = "99,999+!"
-            if k > 0:
-                fs = int(120 * (0.8 + 0.2 * k)); f = ImageFont.truetype(S.F_BOLD, fs)
-                d.text((CX - d.textlength(txt, font=f) / 2, H - 230), txt, font=f, fill=GOLD + (int(255 * k),), stroke_width=6, stroke_fill=(40, 20, 40))
-        if vt > DUR - 0.6:                                                   # вихрь лепестков — переход в №2
-            u = (vt - (DUR - 0.6)) / 0.6
-            for _ in range(8): a = rng.uniform(0, 6.28); rr = rng.uniform(0, 900) * u; petals.burst(CX + rr * math.cos(a), CY + rr * math.sin(a), vt, k=1, sp=600)
         ff.stdin.write(im.convert("RGB").tobytes())
     if probe:
         for t in (1, 3, 5, 8, 10, 12, 15, 18, 20, 21.5, 23, 25, 27, 29.9):
