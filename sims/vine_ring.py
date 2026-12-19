@@ -4,8 +4,8 @@ import math
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
-STEM, STEM_D, STEM_L = (64, 128, 58), (34, 78, 36), (120, 180, 90)
-LEAF, LEAF_D = (88, 168, 74), (46, 104, 48)
+STEM, STEM_D, STEM_L = (28, 100, 62), (12, 56, 34), (72, 150, 98)     # тёмный изумруд
+LEAF, LEAF_D = (36, 128, 74), (16, 72, 42)
 PETAL, PETAL_D, CORE = (255, 150, 185), (225, 95, 140), (255, 214, 110)
 
 
@@ -32,7 +32,7 @@ def vine_ring(cx, cy, R, W, H, seed=1, flowers=14, k=2):
     ring(lambda t: -1.5 * k, 8 * k, STEM)
     ring(lambda t: -3.5 * k, 2 * k, STEM_L + (200,))
     # две тонкие лозы спиралью обвивают стебель (передняя часть поверх, задняя темнее)
-    for ph, col in ((0.0, STEM), (math.pi, (78, 146, 66))):
+    for ph, col in ((0.0, STEM), (math.pi, (40, 118, 74))):
         n = 22
         for seg in range(n * 2):
             a0, a1 = seg * math.pi / n, (seg + 1) * math.pi / n
@@ -59,12 +59,12 @@ def vine_ring(cx, cy, R, W, H, seed=1, flowers=14, k=2):
         nx, ny = -diry, dirx
         pts = [(bx + dirx * L * u + nx * Wd * math.sin(math.pi * u) * s_, by + diry * L * u + ny * Wd * math.sin(math.pi * u) * s_)
                for s_ in (1, -1) for u in (np.linspace(0, 1, 12) if s_ == 1 else np.linspace(1, 0, 12))]
-        d.polygon(pts, fill=LEAF if rng.random() < 0.6 else (104, 184, 84))
+        d.polygon(pts, fill=LEAF if rng.random() < 0.6 else (52, 148, 88))
         d.line([(bx, by), (bx + dirx * L * 0.85, by + diry * L * 0.85)], fill=LEAF_D, width=max(1, k))
     # розовые цветочки (5 лепестков, жёлтая серединка)
     for t0 in np.linspace(0, 2 * math.pi, flowers, endpoint=False) + rng.uniform(0, 0.25, flowers):
         rr = Rk + rng.uniform(-4, 6) * k; fx, fy = c + rr * math.cos(t0), c + rr * math.sin(t0)
-        s = rng.uniform(9, 13) * k; rot = rng.uniform(0, 2 * math.pi)
+        s = rng.uniform(6.5, 9) * k; rot = rng.uniform(0, 2 * math.pi)
         for j in range(5):
             a = rot + j * 2 * math.pi / 5; px, py = fx + math.cos(a) * s * 0.62, fy + math.sin(a) * s * 0.62
             d.ellipse((px - s * 0.52, py - s * 0.52, px + s * 0.52, py + s * 0.52), fill=PETAL_D)
@@ -73,11 +73,11 @@ def vine_ring(cx, cy, R, W, H, seed=1, flowers=14, k=2):
         d.ellipse((fx - s * 0.12, fy - s * 0.2, fx + s * 0.02, fy - s * 0.06), fill=(255, 250, 220))
         if rng.random() < 0.6:                                            # бутон рядом
             b = t0 + rng.choice([-1, 1]) * 0.07; bx, by = c + (Rk + 9 * k) * math.cos(b), c + (Rk + 9 * k) * math.sin(b)
-            d.ellipse((bx - 4 * k, by - 5 * k, bx + 4 * k, by + 5 * k), fill=PETAL_D)
+            d.ellipse((bx - 3 * k, by - 4 * k, bx + 3 * k, by + 4 * k), fill=PETAL_D)
     small = big.resize((S, S), Image.LANCZOS)
     out = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     glow = Image.new("RGBA", (W, H), (0, 0, 0, 0)); gd = ImageDraw.Draw(glow)
-    gd.ellipse((cx - R, cy - R, cx + R, cy + R), outline=(150, 230, 140, 70), width=22)
+    gd.ellipse((cx - R, cy - R, cx + R, cy + R), outline=(90, 200, 140, 55), width=22)
     out.alpha_composite(glow.filter(ImageFilter.GaussianBlur(16)))
     out.alpha_composite(small, (x0, y0))
     return out

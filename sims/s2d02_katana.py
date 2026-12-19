@@ -116,17 +116,28 @@ def mochi(r, ci):
     return Image.fromarray(np.dstack([np.clip(rgb, 0, 255), a * 255]).astype(np.uint8), "RGBA")
 
 
+_OFF = [(dx, dy, (1.0 if dx * dx + dy * dy <= 4.5 else 0.5)) for dx in range(-3, 4) for dy in range(-3, 4) if dx * dx + dy * dy <= 10]
+
+
+def splat(im, xs, ys, cols):
+    """Тысячи мелких моти за один проход: диск r≈3, светлый край-ореол и белый блик сверху-слева."""
+    ok = (xs > 3) & (xs < W - 4) & (ys > 3) & (ys < H - 4); xs, ys = xs[ok], ys[ok]
+    cs = np.array(MOCHI, np.float32)[cols[ok] % len(MOCHI)]; n = len(xs)
+    arr = np.zeros((H, W, 4), np.float32)
+    for dx, dy, kw in _OFF:
+        sh = 1.0 - 0.12 * (dx + dy) / 3                                   # объём: свет сверху-слева
+        np.add.at(arr, (ys + dy, xs + dx), np.c_[np.clip(cs * sh, 0, 255) * kw, np.full(n, 255 * kw)])
+    np.add.at(arr, (ys - 1, xs - 1), np.c_[np.full((n, 3), 255.0) * 1.6, np.full(n, 255 * 1.6)])
+    a = np.clip(arr[..., 3], 0, 255); rgb = arr[..., :3] / np.maximum(arr[..., 3:4] / 255, 1e-3)
+    im.alpha_composite(Image.fromarray(np.dstack([np.clip(rgb, 0, 255), a]).astype(np.uint8), "RGBA"))
+
+
+
 def draw_mochi(im, sim, hist_fade=1.0):
     w = sim.w; p, r, col = w.p, w.r, w.col; sim._grow(len(p)); sq, sn = sim.squash, sim.sq_n
     small = r < 6.5
-    if small.any():                                                     # тысячи мелких — быстрый сплэт точками
-        arr = np.zeros((H, W, 4), np.float32); idx = np.where(small)[0]
-        xs, ys = p[idx, 0].astype(int), p[idx, 1].astype(int); ok = (xs > 2) & (xs < W - 3) & (ys > 2) & (ys < H - 3)
-        cs = np.array(MOCHI, np.float32)[col[idx][ok] % len(MOCHI)]
-        for dx, dy, k in ((0, 0, 1.0), (1, 0, .8), (-1, 0, .8), (0, 1, .8), (0, -1, .8), (1, 1, .5), (-1, -1, .5), (1, -1, .5), (-1, 1, .5), (2, 0, .25), (-2, 0, .25), (0, 2, .25), (0, -2, .25)):
-            np.add.at(arr, (ys[ok] + dy, xs[ok] + dx), np.c_[cs * k, np.full(ok.sum(), 255 * k)])
-        a = np.clip(arr[..., 3], 0, 255); rgb = arr[..., :3] / np.maximum(arr[..., 3:4] / 255, 1e-3)
-        lay = Image.fromarray(np.dstack([np.clip(rgb, 0, 255), a]).astype(np.uint8), "RGBA"); im.alpha_composite(lay)
+    if small.any():                                                     # тысячи мелких — быстрый сплэт
+        idx = np.where(small)[0]; splat(im, p[idx, 0].astype(int), p[idx, 1].astype(int), col[idx])
     for i in np.where(~small)[0]:
         sp = mochi(round(float(r[i])), int(col[i]) % len(MOCHI))
         if sq[i] > 0.05:                                                # сплющивание о стенку и пружинка
@@ -179,7 +190,7 @@ def draw_katana(im, half, sim, hist):
 class Petals:
     def __init__(self, rng): self.rng, self.p = rng, []
     def burst(self, x, y, t, k=6, sp=260):
-        if len(self.p) > 320: return
+        if len(self.p) > 80: return
         for _ in range(k):
             a = self.rng.uniform(0, 2 * math.pi); v = self.rng.uniform(0.3, 1) * sp
             self.p.append([x, y, math.cos(a) * v, math.sin(a) * v - 60, t, self.rng.uniform(0.9, 1.6), self.rng.uniform(0, 6.28), self.rng.uniform(-6, 6), self.rng.random() < 0.3])
@@ -244,7 +255,7 @@ class Flood:
             ev.append((vt, "bubble", float((self.p[idx, 0].mean() - CX) / (W / 2)), 0.2, self.rng.uniform(0.2, 1)))
     def make_pile(self):
         # плотная «гора» моти на весь экран: кружки r=5 с бликом, рисуем раз и потом показываем снизу до уровня пола
-        g = Image.new("RGBA", (W, H), (196, 118, 140, 255)); d = ImageDraw.Draw(g); rr = self.rng   # подложка — без чёрных дыр
+        g = Image.new("RGBA", (W, H), (228, 150, 172, 255)); d = ImageDraw.Draw(g); rr = self.rng   # подложка — без чёрных дыр
         for _ in range(70000):
             x, y = rr.uniform(-6, W + 6), rr.uniform(-6, H + 6); c = MOCHI[rr.integers(len(MOCHI))]; r = rr.uniform(4, 6.5)
             sh = tuple(int(v * 0.72) for v in c)
@@ -258,12 +269,7 @@ class Flood:
             xs_ = np.arange(W); top = fl + 6 + 10 * np.sin(xs_ / 70 + vt * 2.0) + 6 * np.sin(xs_ / 23 - vt * 3.1)
             m = (np.arange(H)[:, None] > top[None, :]).astype(np.uint8) * 255
             im.paste(self.pile, (0, 0), Image.fromarray(np.minimum(np.array(self.pile.getchannel("A")), m)))
-        arr = np.zeros((H, W, 4), np.float32); xs, ys = self.p[:, 0].astype(int), self.p[:, 1].astype(int)
-        ok = (xs > 2) & (xs < W - 3) & (ys > 2) & (ys < H - 3); cs = np.array(MOCHI, np.float32)[self.col[ok] % len(MOCHI)]
-        for dx, dy, k in ((0, 0, 1.0), (1, 0, .8), (-1, 0, .8), (0, 1, .8), (0, -1, .8), (1, 1, .6), (-1, -1, .6), (1, -1, .6), (-1, 1, .6), (2, 0, .3), (-2, 0, .3), (0, 2, .3), (0, -2, .3)):
-            np.add.at(arr, (ys[ok] + dy, xs[ok] + dx), np.c_[cs * k, np.full(ok.sum(), 255 * k)])
-        a = np.clip(arr[..., 3], 0, 255); rgb = arr[..., :3] / np.maximum(arr[..., 3:4] / 255, 1e-3)
-        im.alpha_composite(Image.fromarray(np.dstack([np.clip(rgb, 0, 255), a]).astype(np.uint8), "RGBA"))
+        splat(im, self.p[:, 0].astype(int), self.p[:, 1].astype(int), self.col)
 
 
 # ---------------- рендер ----------------
@@ -286,14 +292,14 @@ def run(out, fps=30, probe=False):
             if t_full is None and (sim.fill() >= sim.full_frac or sim.w.n >= sim.cap or vt >= 21.5): t_full = vt; sim.phase = "full"; sim.ev9.append((vt, "chime", 0, 0, 1))
             if t_full is not None and vt >= t_full + 0.9 and flood is None:
                 t_burst = vt; flood = Flood(sim, rng); sim.ev9.append((vt, "cascade", 0, 0, 1.0)); sim.ev9.append((vt, "boom", 0, 0, 1))
-                for a in np.linspace(0, 2 * math.pi, 40, endpoint=False): petals.burst(CX + R0 * math.cos(a), CY + R0 * math.sin(a), vt, k=3, sp=420)
+                for a in np.linspace(0, 2 * math.pi, 40, endpoint=False): petals.burst(CX + R0 * math.cos(a), CY + R0 * math.sin(a), vt, k=1, sp=420)
         else:
             for _ in range(3): flood.step(1 / fps / 3, sim.ev9, vt)
         count = flood.n if flood is not None else sim.w.n
         log.append((round(vt, 2), int(count)))
         fresh = [c for c in sim.cuts if c[2] >= vt - 1 / fps]
-        kk = 5 if len(fresh) <= 2 else 2
-        for x, y, tc in (fresh if len(fresh) <= 6 else [fresh[i] for i in rng.choice(len(fresh), 6, replace=False)]):
+        kk = 3 if len(sim.w.p) < 40 else 1
+        for x, y, tc in (fresh if len(fresh) <= 2 else [fresh[i] for i in rng.choice(len(fresh), 2, replace=False)]):
             petals.burst(x, y, vt, k=kk)
         sim.cuts = [c for c in sim.cuts if c[2] >= vt - 1 / fps]
         if probe: continue
@@ -315,8 +321,8 @@ def run(out, fps=30, probe=False):
             sh = glass.shine if gk >= 1 else Image.blend(Image.new("RGBA", (W, H), (0, 0, 0, 0)), glass.shine, gk)
             im.alpha_composite(sh)
         petals.draw(im, vt, 1 / fps)
-        z = 1.0 + 0.75 * (1 - smooth((vt - 1.4) / 4.5))                      # кино-камера: близко у клинка → отъезд
-        zc = C * (1 - (1 - smooth((vt - 1.4) / 4.5))) + np.array([CX + 60, CY - 150]) * (1 - smooth((vt - 1.4) / 4.5))
+        z = 1.0 + 0.35 * (1 - smooth((vt - 1.4) / 4.5))                      # кино-камера: близко у клинка → отъезд
+        zc = C * (1 - (1 - smooth((vt - 1.4) / 4.5))) + np.array([878, 400]) * (1 - smooth((vt - 1.4) / 4.5))
         im = zoom(im, z, zc)
         im.alpha_composite(tx); d = ImageDraw.Draw(im)
         S.draw_hud(d, int(count), "Balls", tx.hud_xy, 50, fill=CREAM)
@@ -328,7 +334,7 @@ def run(out, fps=30, probe=False):
                 d.text((CX - d.textlength(txt, font=f) / 2, H - 230), txt, font=f, fill=GOLD + (int(255 * k),), stroke_width=6, stroke_fill=(40, 20, 40))
         if vt > DUR - 0.6:                                                   # вихрь лепестков — переход в №2
             u = (vt - (DUR - 0.6)) / 0.6
-            for _ in range(30): a = rng.uniform(0, 6.28); rr = rng.uniform(0, 900) * u; petals.burst(CX + rr * math.cos(a), CY + rr * math.sin(a), vt, k=1, sp=600)
+            for _ in range(8): a = rng.uniform(0, 6.28); rr = rng.uniform(0, 900) * u; petals.burst(CX + rr * math.cos(a), CY + rr * math.sin(a), vt, k=1, sp=600)
         ff.stdin.write(im.convert("RGB").tobytes())
     if probe:
         for t in (1, 3, 5, 8, 10, 12, 15, 18, 20, 21.5, 23, 25, 27, 29.9):
