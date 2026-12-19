@@ -50,6 +50,44 @@ def splash(seed=0, dur=0.25):
     return s / np.abs(s).max()
 
 
+@lru_cache(None)
+def pop(seed=0):
+    """Пупырчатая плёнка «пуф-чпок»: спад синуса 500→110 Гц за 15 мс + микро-шум 1.5–4.5 кГц 10 мс."""
+    rng = np.random.default_rng(seed); n = int(0.09 * SR); t = np.arange(n) / SR
+    f = 110 + 390 * np.exp(-t / 0.006); ph = 2 * np.pi * np.cumsum(f) / SR
+    body = np.sin(ph) * np.clip(t / 0.001, 0, 1) * np.exp(-t / 0.022)
+    nz = rng.normal(0, 1, n); nz = sosfilt(butter(2, [1500, 4500], "band", fs=SR, output="sos"), nz) * np.exp(-t / 0.0035) * 0.6
+    s = body + nz; return s / np.abs(s).max()
+
+
+@lru_cache(None)
+def whoosh(seed=0, dur=0.22):
+    """Шёлковый «вжух»: полосовой шум с ползущей частотой и мягкой огибающей."""
+    rng = np.random.default_rng(seed); n = int(dur * SR); t = np.arange(n) / SR
+    nz = rng.normal(0, 1, n); out = np.zeros(n); seg = n // 8
+    for i in range(8):
+        fc = 700 + 2200 * (i / 7); a, b = i * seg, min(n, (i + 1) * seg + seg // 2)
+        out[a:b] += sosfilt(butter(2, [fc * 0.7, fc * 1.3], "band", fs=SR, output="sos"), nz[a:b])
+    env = np.sin(np.pi * np.clip(t / dur, 0, 1)) ** 1.5; s = out * env; return s / np.abs(s).max()
+
+
+@lru_cache(None)
+def furin(m=84):
+    """Стеклянный колокольчик-фурин: неровные обертоны, долгий мягкий хвост."""
+    f = hz(m); n = int(1.6 * SR); t = np.arange(n) / SR; s = np.zeros(n)
+    for k, (r, a, tau) in enumerate(((1, 1, .5), (2.76, .35, .25), (5.4, .18, .12), (8.9, .08, .06))):
+        s += a * np.sin(2 * np.pi * f * r * t + k) * np.exp(-t / tau)
+    s *= np.clip(t / 0.002, 0, 1); return s / np.abs(s).max()
+
+
+@lru_cache(None)
+def soft_boom():
+    n = int(1.2 * SR); t = np.arange(n) / SR
+    s = np.sin(2 * np.pi * (55 + 40 * np.exp(-t / 0.08)) * t) * np.exp(-t / 0.35) * np.clip(t / 0.004, 0, 1)
+    s += _lp(np.random.default_rng(9).normal(0, 1, n), 900, 2) * np.exp(-t / 0.12) * 0.5
+    return s / np.abs(s).max()
+
+
 def spatial(sig, x, z=0.0):
     """Равномощное панорамирование ±0.9 + ITD (дальнее ухо позже на 0.3–0.6 мс) + тень головы (срез верхов дальнего уха)."""
     pan = float(np.clip(x, -1, 1)) * 0.9
@@ -91,6 +129,12 @@ def mix(sec, events, wet=0.3, limit=(2, 0.06), seed=1):
             put(kalimba(PENT[idx], round(min(1.0, p), 1)), t, x, z, 0.5)
         elif kind == "bubble":
             f0 = int(300 + 600 * p + rng.integers(-40, 41)); put(bubble(f0, int(rng.integers(35, 61)), int(rng.integers(50, 81))), t, x, z, 0.32)
+        elif kind == "pop": put(pop(int(rng.integers(0, 6))), t, x, z, 0.42)
+        elif kind == "whoosh": put(whoosh(int(rng.integers(0, 4))), t, x, z, 0.16)
+        elif kind == "furin": put(furin(PENT[int(rng.integers(6, len(PENT)))]), t, x, z, 0.14)
+        elif kind == "chime":
+            for j, m in enumerate((79, 84, 88)): put(furin(m), t + j * 0.07, (j - 1) * 0.6, z, 0.22)
+        elif kind == "boom": put(soft_boom(), t, x, z, 0.5)
         elif kind == "cascade":                                    # 5–15 микро-бульков с задержками 10–25 мс + всплеск
             k = int(5 + 10 * p); tt = t
             for j in range(k):
