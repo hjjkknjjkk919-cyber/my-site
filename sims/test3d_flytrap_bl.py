@@ -92,52 +92,67 @@ def ball(loc, r, ci, squash=0.92):
 GREEN = mat("trap_out", srgb((60, 190, 90)), rough=0.4, sss=0.15, coat=0.4)
 PINK = mat("trap_in", srgb((255, 80, 130)), rough=0.3, sss=0.4, coat=0.5, emit=srgb((255, 60, 120)), es=0.6)
 LASH = mat("lash", srgb((170, 255, 160)), rough=0.3, emit=srgb((150, 255, 140)), es=2.5)
-HX, HZ = -2.25, 0.55; LW, LD, LH = 1.95, 1.05, 0.75                 # шарнир слева, пасть вправо
+PX, PZ = -0.6, 0.35; LW, LD, LH = 1.95, 1.05, 0.62          # центр ловушки; средняя жилка вдоль оси X
+OPEN, SHUT = 38.0, 90.0                                             # угол створки от плоского положения: открыта / сомкнута
+TRAP = bpy.data.objects.new("trap", None); scn.collection.objects.link(TRAP)
+TRAP.location = (PX, 0, PZ); TRAP.rotation_euler = (math.radians(52), math.radians(-10), math.radians(-8))
 
 
-def jaw(up):
-    bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=48, v_segments=24, radius=1.0)
-    for v in bm.verts: v.co = Vector((v.co.x * LW + LW, v.co.y * LD, v.co.z * LH))
-    bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(0, 0, 0), plane_no=(0, 0, 1), clear_inner=up, clear_outer=not up)
+def jaw(side):
+    """Створка-ракушка: четверть эллипсоида (z<=0, y по одну сторону шва). Вращается вокруг шва (ось X), как страница книжки.
+    Снаружи выпуклая зелёная оболочка, внутри (Solidify-слой) розовая. Зубы по краю со сдвигом на полшага — смыкаются в замок."""
+    bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=64, v_segments=32, radius=1.0)
+    for v in bm.verts: v.co = Vector((v.co.x * LW, v.co.y * LD, v.co.z * LH))
+    g = lambda: bm.verts[:] + bm.edges[:] + bm.faces[:]
+    bmesh.ops.bisect_plane(bm, geom=g(), plane_co=(0, 0, 0), plane_no=(0, 0, 1), clear_outer=True)            # оставляем низ (чаша)
+    bmesh.ops.bisect_plane(bm, geom=g(), plane_co=(0, 0, 0), plane_no=(0, side, 0), clear_inner=True)         # и одну сторону шва
     me = bpy.data.meshes.new("jaw"); bm.to_mesh(me); bm.free()
-    o = bpy.data.objects.new("jaw", me); scn.collection.objects.link(o)
+    o = bpy.data.objects.new("jaw", me); scn.collection.objects.link(o); o.parent = TRAP
     for p in me.polygons: p.use_smooth = True
     me.materials.append(GREEN); me.materials.append(PINK)
-    sd = o.modifiers.new("s", "SOLIDIFY"); sd.thickness = 0.12; sd.material_offset = 1; sd.offset = -1
-    for i in range(0, 48, 2):                                         # реснички по краю (тонкие, без когтей)
-        t = 2 * math.pi * i / 48; x, y = LW + LW * math.cos(t), LD * math.sin(t)
-        if x < 0.35: continue
-        nrm = Vector((math.cos(t) / LW, math.sin(t) / LD, 0)).normalized()
-        bpy.ops.mesh.primitive_cylinder_add(radius=0.03, depth=0.42, vertices=8)
+    sd = o.modifiers.new("s", "SOLIDIFY"); sd.thickness = 0.1; sd.material_offset = 1; sd.offset = -1
+    n_t = 22; ph = 0.5 if side > 0 else 0.0
+    for i in range(n_t):                                              # зубы по дуге края (плоскость z=0), наружу по радиусу
+        t = math.pi * (i + 0.5 + ph * 0.5) / (n_t + 0.5); x, y = LW * math.cos(t), side * LD * math.sin(t)
+        if abs(x) > LW * 0.93: continue
+        nrm = Vector((math.cos(t) / LW, side * math.sin(t) / LD, 0)).normalized()
+        bpy.ops.mesh.primitive_cone_add(radius1=0.045, radius2=0.012, depth=0.46, vertices=10)
         c = bpy.context.object; c.data.materials.append(LASH); bpy.ops.object.shade_smooth()
-        c.location = Vector((x, y, 0)) + nrm * 0.2 + Vector((0, 0, 0.06 if up else -0.06))
-        c.rotation_euler = Vector((nrm.x, nrm.y, 0.35 if up else -0.35)).to_track_quat("Z", "Y").to_euler(); c.parent = o
-    o.location = (HX, 0, HZ)
-    o.rotation_euler = Euler((math.radians(-34 if up else 42), math.radians(-26 if up else 30), 0), "YXZ")   # створки к камере, пасть раскрыта
+        c.location = Vector((x, y, 0)) + nrm * 0.2; c.rotation_euler = nrm.to_track_quat("Z", "Y").to_euler(); c.parent = o
+    for k in range(3):                                                # волоски-триггеры внутри — прячутся при закрытии
+        bpy.ops.mesh.primitive_cone_add(radius1=0.025, radius2=0.006, depth=0.26, vertices=8)
+        c = bpy.context.object; c.data.materials.append(LASH); c.parent = o
+        c.location = ((k - 1) * 0.6, side * 0.45, -LH * 0.62); c.rotation_euler = (0, 0, 0)
+    o.rotation_euler = (side * math.radians(OPEN), 0, 0)
     return o
 
 
-J1 = jaw(True); J2 = jaw(False); BALLS = []
+def set_jaws(phi, frame=None):
+    for o, sd in ((J1, 1), (J2, -1)):
+        o.rotation_euler = (sd * math.radians(phi), 0, 0)
+        if frame is not None: o.keyframe_insert("rotation_euler", frame=frame)
+
+
+J1 = jaw(1); J2 = jaw(-1); BALLS = []
 # стебель и листья
 cu = bpy.data.curves.new("stem", "CURVE"); cu.dimensions = "3D"; cu.bevel_depth = 0.17; cu.bevel_resolution = 6
 sp = cu.splines.new("BEZIER"); sp.bezier_points.add(2)
-for bp, co in zip(sp.bezier_points, [(-0.4, 0.3, -RS + 0.15), (-1.6, 0.1, -1.9), (HX, 0, HZ - 0.1)]):
+for bp, co in zip(sp.bezier_points, [(-0.4, 0.3, -RS + 0.15), (-0.9, 0.2, -2.0), (PX - 0.2, 0.15, PZ - 0.75)]):
     bp.co = co; bp.handle_left_type = bp.handle_right_type = "AUTO"
 so = bpy.data.objects.new("stem", cu); scn.collection.objects.link(so); cu.materials.append(GREEN)
 for s in (-1, 1):
     bpy.ops.mesh.primitive_uv_sphere_add(radius=1, location=(-0.4 + s * 0.9, 0.4, -RS + 0.35)); lf = bpy.context.object; bpy.ops.object.shade_smooth()
     lf.scale = (1.1, 0.45, 0.14); lf.rotation_euler = (0, s * 0.35, 0); lf.data.materials.append(GREEN)
 
-# раздавленный шарик в пасти + 3 новых вылетают + искры
-VIC = ball((HX + 1.75, -0.35, HZ + 0.12), 0.42, 0, squash=0.5); VIC.scale = (0.62, 0.5, 0.24)
-for k, (dx, dz) in enumerate(((1.1, 1.3), (1.9, 0.5), (0.5, 1.9))):
-    ball((HX + 2.6 + dx * 0.6, -0.6, HZ + 0.2 + dz * 0.6), 0.24, k + 1)
-SPK = mat("spark", (1, 1, 1), emit=(1.0, 0.85, 0.6), es=25)
+# шарик в пасти (внутри ловушки) + 3 новых вылетают + вспышка искр только в момент укуса
+VIC = ball((0, 0, 0), 0.38, 0, squash=0.9); VIC.parent = TRAP; VIC.location = (0.3, 0, 0.32)
+NEW = [ball((PX + 1.2 + dx, -0.9, PZ + 0.9 + dz), 0.24, k + 1) for k, (dx, dz) in enumerate(((0.6, 0.9), (1.5, 0.2), (0.0, 1.5)))]
+SPK = mat("spark", (1, 1, 1), emit=(1.0, 0.85, 0.6), es=25); SPARKS = []
 for _ in range(26):
-    a = RNG.uniform(-1.2, 1.6); Ln = RNG.uniform(0.25, 0.8); base = Vector((HX + 2.05, -0.5, HZ + 0.15))
-    d = Vector((math.cos(a), -0.2, math.sin(a))).normalized()
+    a_ = RNG.uniform(-0.3, math.pi + 0.3); Ln = RNG.uniform(0.35, 1.0); base = Vector((PX + 0.3, -0.8, PZ + 0.6))
+    d = Vector((math.cos(a_), -0.25, math.sin(a_))).normalized()
     bpy.ops.mesh.primitive_cylinder_add(radius=0.012, depth=Ln * 0.5, vertices=6); c = bpy.context.object
-    c.location = base + d * Ln; c.rotation_euler = d.to_track_quat("Z", "Y").to_euler(); c.data.materials.append(SPK)
+    c.location = base + d * Ln; c.rotation_euler = d.to_track_quat("Z", "Y").to_euler(); c.data.materials.append(SPK); SPARKS.append(c)
 
 # шарики: куча снизу + летящие, не закрывают пасть
 n = 0
@@ -145,19 +160,22 @@ while n < 330:
     p = RNG.uniform(-1, 1, 3) * (RS - 0.35)
     if np.linalg.norm(p) > RS - 0.35: continue
     if RNG.random() > (0.2 + 0.8 * (1 - (p[2] + RS) / (2 * RS))) ** 2: continue
-    if -3.0 < p[0] < 1.4 and -1.4 < p[2] < 2.2 and p[1] < 1.2: continue
+    if -2.9 < p[0] < 1.8 and -1.0 < p[2] < 2.4 and p[1] < 1.5: continue
     BALLS.append(ball(tuple(p), RNG.uniform(0.15, 0.2), int(RNG.integers(len(PAL))))); n += 1
 
 
 if len(sys.argv) > 4 and sys.argv[4] == "anim":                    # черновой 3-секундный тест: замер скорости
     import time, subprocess, os
     NF = int(sys.argv[5]) if len(sys.argv) > 5 else 90; scn.render.fps = 30; scn.frame_start, scn.frame_end = 1, NF
-    def key_jaws(f, a_up, a_dn):
-        J1.rotation_euler = Euler((math.radians(-34), math.radians(a_up), 0), "YXZ"); J1.keyframe_insert("rotation_euler", frame=f)
-        J2.rotation_euler = Euler((math.radians(42), math.radians(a_dn), 0), "YXZ"); J2.keyframe_insert("rotation_euler", frame=f)
-    for f, au, ad in ((1, -26, 30), (28, -26, 30), (34, -6, 10), (46, -6, 10), (62, -26, 30), (NF, -26, 30)): key_jaws(f, au, ad)
-    VIC.scale = (0.62, 0.5, 0.24); VIC.keyframe_insert("scale", frame=30); VIC.scale = (0.75, 0.6, 0.08); VIC.keyframe_insert("scale", frame=36)
-    VIC.scale = (0.001, 0.001, 0.001); VIC.keyframe_insert("scale", frame=37)
+    for f, ph in ((1, OPEN), (26, OPEN), (33, SHUT), (48, SHUT), (60, OPEN), (NF, OPEN)): set_jaws(ph, f)
+    for f, sc in ((1, 1.0), (31, 1.0), (33, 0.55), (34, 0.001)):
+        VIC.scale = (0.38 * sc, 0.38 * sc, 0.35 * sc); VIC.keyframe_insert("scale", frame=f)
+    for c in SPARKS:
+        for f, h in ((1, True), (33, False), (39, True)): c.hide_render = h; c.keyframe_insert("hide_render", frame=f)
+    for o in NEW:
+        tgt = o.location.copy(); o.location = Vector((PX + 0.3, -0.6, PZ + 0.5)); sc0 = o.scale.copy()
+        o.scale = (0.001,) * 3; o.keyframe_insert("scale", frame=1); o.keyframe_insert("scale", frame=59); o.keyframe_insert("location", frame=60)
+        o.scale = sc0; o.keyframe_insert("scale", frame=60); o.location = tgt; o.keyframe_insert("location", frame=74)
     for o in BALLS:                                                   # лёгкий дрейф + падение
         v = Vector(RNG.normal(0, 0.25, 3)); z0 = o.location.copy(); o.keyframe_insert("location", frame=1)
         o.location = z0 + v * 3 + Vector((0, 0, -0.6)); o.location.z = max(o.location.z, -RS + 0.35)
@@ -166,6 +184,14 @@ if len(sys.argv) > 4 and sys.argv[4] == "anim":                    # черно�
     cam.keyframe_insert("location", frame=1); cam.location = (0, -23.8, 0.3); cam.keyframe_insert("location", frame=NF)
     d = "/tmp/claude-0/s/436718148641/scratchpad/anim/"; os.makedirs(d, exist_ok=True)
     scn.render.filepath = d + "f"; scn.render.image_settings.file_format = "PNG"
+    if len(sys.argv) > 6:                                              # контакт-лист: только выбранные кадры
+        from PIL import Image
+        fr = [int(x) for x in sys.argv[6].split(",")]; ims = []
+        for f in fr:
+            scn.frame_set(f); scn.render.filepath = d + f"s{f:04d}.png"; bpy.ops.render.render(write_still=True); ims.append(Image.open(scn.render.filepath).convert("RGB"))
+        w_, h_ = ims[0].size; sh = Image.new("RGB", (w_ * 2, h_ * 2))
+        for i, im_ in enumerate(ims): sh.paste(im_, ((i % 2) * w_, (i // 2) * h_))
+        sh.thumbnail((1200, 1200)); sh.save(OUT, quality=75); print(OUT); sys.exit(0)
     t0 = time.time(); bpy.ops.render.render(animation=True); dt = time.time() - t0
     print(f"TIME {dt:.1f}s for {NF} frames = {dt / NF:.2f} s/frame at {scn.render.resolution_x}x{scn.render.resolution_y}, {SPP} spp")
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", "30", "-i", d + "f%04d.png", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "20", OUT], check=True)
