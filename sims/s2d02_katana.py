@@ -6,19 +6,20 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 import s2d as S
 import audio9d as A
+from vine_ring import vine_ring
 from engine import W, H, CX, CY, R0
 
 C = np.array([CX, CY], float)
 DUR = 30.0
-BG_IN, BG_OUT = np.array([46, 30, 78]), np.array([14, 9, 30])          # тёплый индиго → слива
-MOCHI = [(255, 214, 190), (255, 190, 200), (255, 170, 185), (255, 228, 205), (250, 160, 190), (255, 200, 170)]
+BG_IN, BG_OUT = np.array([30, 36, 72]), np.array([8, 10, 26])          # тёплый индиго → слива
+MOCHI = [(255, 160, 90), (95, 205, 210), (255, 210, 110), (150, 215, 110), (120, 165, 255), (255, 140, 150), (255, 236, 215)]  # нейтрально: оранж, бирюза, золото, лайм, синий, коралл, крем
 SAKURA, GOLD, CREAM = (255, 170, 200), (255, 205, 120), (255, 240, 225)
 CAP_CIRCLE = 9000                                                      # в круге; дальше — разлив до 99,999
 
 
 # ---------------- физика ----------------
 class KatanaSim(S.CircleSim):
-    q = [["Every ball the ", ("KATANA", "m"), " cuts splits in 2"], ["Can ONE ball make ", ("99,999", "y"), "?"]]
+    q = [["Each ball the"], [("KATANA", "o"), " cuts"], ["splits in 2."], ["Can ONE ball make ", ("99,999", "y"), "?"]]
     tune = None; r0 = 22.0; v0 = 720.0; full_frac = 0.8; cap = CAP_CIRCLE
     def setup(self):
         self.th = -math.pi / 2 - 0.55; self.om = 0.0; self.L = R0 - 8; self.vt = 0.0; self.ev9 = []
@@ -64,25 +65,23 @@ def make_bg(seed=4):
     boke = Image.new("RGBA", (W * 2, H), (0, 0, 0, 0)); g = ImageDraw.Draw(boke)
     for _ in range(70):                                                  # тёплые огоньки-гирлянда вдалеке
         x, y, r = rng.uniform(0, W * 2), rng.uniform(0, H), rng.uniform(10, 46)
-        c = [(255, 190, 130), (255, 160, 190), (255, 220, 160), (200, 170, 255)][rng.integers(4)]
+        c = [(255, 190, 130), (120, 200, 230), (255, 220, 160), (150, 170, 255)][rng.integers(4)]
         g.ellipse((x - r, y - r, x + r, y + r), fill=c + (int(rng.uniform(25, 60)),))
     boke = boke.filter(ImageFilter.GaussianBlur(9))
     wave = Image.new("RGBA", (W * 2, H), (0, 0, 0, 0)); g = ImageDraw.Draw(wave)
     for k in range(3):                                                    # медленные мягкие волны
         pts = [(x, H * (0.62 + 0.11 * k) + 40 * math.sin(x / 260 + k * 1.7)) for x in range(0, W * 2 + 20, 20)]
-        g.polygon(pts + [(W * 2, H), (0, H)], fill=(120, 80, 170, 22 - k * 5))
+        g.polygon(pts + [(W * 2, H), (0, H)], fill=(70, 90, 170, 22 - k * 5))
     wave = wave.filter(ImageFilter.GaussianBlur(30))
     return Image.fromarray(base.astype(np.uint8)).convert("RGBA"), boke, wave
 
 
 def ring_layer():
     lay = Image.new("RGBA", (W, H), (0, 0, 0, 0)); g = ImageDraw.Draw(lay)
-    g.ellipse((CX - R0, CY - R0, CX + R0, CY + R0), fill=(255, 220, 200, 10))
-    for w_, a in ((26, 40), (14, 90)): g.ellipse((CX - R0, CY - R0, CX + R0, CY + R0), outline=(255, 205, 170, a), width=w_)
-    glow = lay.filter(ImageFilter.GaussianBlur(14)); g2 = ImageDraw.Draw(glow)
-    g2.ellipse((CX - R0, CY - R0, CX + R0, CY + R0), outline=(255, 236, 214, 255), width=5)
-    g2.arc((CX - R0 + 14, CY - R0 + 14, CX + R0 - 14, CY + R0 - 14), 200, 260, fill=(255, 255, 255, 90), width=4)
-    return glow
+    g.ellipse((CX - R0, CY - R0, CX + R0, CY + R0), fill=(200, 230, 255, 10))            # стекло арены
+    g.arc((CX - R0 + 22, CY - R0 + 22, CX + R0 - 22, CY + R0 - 22), 200, 260, fill=(255, 255, 255, 60), width=4)
+    lay.alpha_composite(vine_ring(CX, CY, R0 + 4, W, H, seed=3))
+    return lay
 
 
 @lru_cache(None)
@@ -146,7 +145,7 @@ def draw_katana(im, half, sim, hist):
         pts = []
         for s in np.linspace(0.25, 1.0, 9): pts.append(tuple((C + L * s * np.array([math.cos(a0), math.sin(a0)])) / 2))
         for s in np.linspace(1.0, 0.25, 9): pts.append(tuple((C + L * s * np.array([math.cos(a1), math.sin(a1)])) / 2))
-        g.polygon(pts, fill=lerp(GOLD, SAKURA, f) + (int(70 * f * f),))
+        g.polygon(pts, fill=lerp(GOLD, (130, 200, 255), f) + (int(70 * f * f),))
     tr = tr.filter(ImageFilter.GaussianBlur(5)).resize((W, H), Image.BILINEAR); im.alpha_composite(tr)
     blade, edge, guard, handle = katana_poly(sim.th, L)
     lay = Image.new("RGBA", (W, H), (0, 0, 0, 0)); g = ImageDraw.Draw(lay)
@@ -165,6 +164,7 @@ def draw_katana(im, half, sim, hist):
 class Petals:
     def __init__(self, rng): self.rng, self.p = rng, []
     def burst(self, x, y, t, k=6, sp=260):
+        if len(self.p) > 320: return
         for _ in range(k):
             a = self.rng.uniform(0, 2 * math.pi); v = self.rng.uniform(0.3, 1) * sp
             self.p.append([x, y, math.cos(a) * v, math.sin(a) * v - 60, t, self.rng.uniform(0.9, 1.6), self.rng.uniform(0, 6.28), self.rng.uniform(-6, 6), self.rng.random() < 0.3])
@@ -210,22 +210,42 @@ class Flood:
         w = sim.w; d = w.p - C; dist = np.maximum(np.linalg.norm(d, axis=1), 1)
         self.p = w.p.copy(); self.v = d / dist[:, None] * rng.uniform(250, 900, len(d))[:, None] + [0, -120]
         self.col = w.col.copy(); self.rng = rng; self.target = target; self.n = len(self.p); self.cd = np.zeros(self.n)
+        self.n0 = self.n; self.pile = None
+    def floor(self):
+        u = max(0.0, (self.n - self.n0) / (self.target - self.n0))
+        return H - 6 - 0.86 * H * u ** 0.75
     def step(self, dt, ev, vt):
+        fl = self.floor()
         self.v[:, 1] += 900 * dt; self.p += self.v * dt; self.cd -= dt
-        hit = ((self.p[:, 1] > H - 6) | (self.p[:, 0] < 4) | (self.p[:, 0] > W - 4)) & (self.cd <= 0)
-        self.p[:, 0] = np.clip(self.p[:, 0], 4, W - 4); self.p[:, 1] = np.minimum(self.p[:, 1], H - 6)
-        bot = self.p[:, 1] >= H - 6; self.v[bot, 1] = -np.abs(self.v[bot, 1]) * 0.62; self.v[bot, 0] *= 0.9
+        hit = ((self.p[:, 1] > fl) | (self.p[:, 0] < 4) | (self.p[:, 0] > W - 4)) & (self.cd <= 0)
+        self.p[:, 0] = np.clip(self.p[:, 0], 4, W - 4); self.p[:, 1] = np.minimum(self.p[:, 1], fl)
+        bot = self.p[:, 1] >= fl; self.v[bot, 1] = -np.abs(self.v[bot, 1]) * 0.62; self.v[bot, 0] *= 0.9
         side = (self.p[:, 0] <= 4) | (self.p[:, 0] >= W - 4); self.v[side, 0] *= -0.7
-        idx = np.where(hit & (self.rng.random(self.n) < 0.45))[0][: max(0, self.target - self.n)]
+        idx = np.where(hit & (self.rng.random(self.n) < 0.12))[0][: max(0, self.target - self.n)]
         if len(idx):
-            self.cd[idx] = 0.5; nv = self.v[idx] * [-0.8, 0.9] + self.rng.normal(0, 120, (len(idx), 2))
+            self.cd[idx] = 0.7; nv = self.v[idx] * [-0.8, 0.9] + self.rng.normal(0, 120, (len(idx), 2))
             self.p = np.r_[self.p, self.p[idx]]; self.v = np.r_[self.v, nv]; self.col = np.r_[self.col, self.rng.integers(0, len(MOCHI), len(idx))]
-            self.cd = np.r_[self.cd, np.full(len(idx), 0.5)]; self.n = len(self.p)
+            self.cd = np.r_[self.cd, np.full(len(idx), 0.7)]; self.n = len(self.p)
             ev.append((vt, "bubble", float((self.p[idx, 0].mean() - CX) / (W / 2)), 0.2, self.rng.uniform(0.2, 1)))
-    def draw(self, im):
+    def make_pile(self):
+        # плотная «гора» моти на весь экран: кружки r=5 с бликом, рисуем раз и потом показываем снизу до уровня пола
+        g = Image.new("RGBA", (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(g); rr = self.rng
+        for _ in range(52000):
+            x, y = rr.uniform(-6, W + 6), rr.uniform(-6, H + 6); c = MOCHI[rr.integers(len(MOCHI))]; r = rr.uniform(4, 6.5)
+            sh = tuple(int(v * 0.72) for v in c)
+            d.ellipse((x - r, y - r, x + r, y + r), fill=sh + (255,)); d.ellipse((x - r * .8, y - r * .9, x + r * .7, y + r * .6), fill=c + (255,))
+            d.ellipse((x - r * .45, y - r * .6, x - r * .05, y - r * .25), fill=(255, 250, 245, 200))
+        self.pile = g
+    def draw(self, im, vt):
+        if self.pile is None: self.make_pile()
+        fl = self.floor()
+        if fl < H - 7:
+            xs_ = np.arange(W); top = fl + 6 + 10 * np.sin(xs_ / 70 + vt * 2.0) + 6 * np.sin(xs_ / 23 - vt * 3.1)
+            m = (np.arange(H)[:, None] > top[None, :]).astype(np.uint8) * 255
+            im.paste(self.pile, (0, 0), Image.fromarray(np.minimum(np.array(self.pile.getchannel("A")), m)))
         arr = np.zeros((H, W, 4), np.float32); xs, ys = self.p[:, 0].astype(int), self.p[:, 1].astype(int)
-        ok = (xs > 1) & (xs < W - 2) & (ys > 1) & (ys < H - 2); cs = np.array(MOCHI, np.float32)[self.col[ok] % len(MOCHI)]
-        for dx, dy, k in ((0, 0, 1.0), (1, 0, .7), (-1, 0, .7), (0, 1, .7), (0, -1, .7), (1, 1, .35), (-1, -1, .35), (1, -1, .35), (-1, 1, .35)):
+        ok = (xs > 2) & (xs < W - 3) & (ys > 2) & (ys < H - 3); cs = np.array(MOCHI, np.float32)[self.col[ok] % len(MOCHI)]
+        for dx, dy, k in ((0, 0, 1.0), (1, 0, .8), (-1, 0, .8), (0, 1, .8), (0, -1, .8), (1, 1, .6), (-1, -1, .6), (1, -1, .6), (-1, 1, .6), (2, 0, .3), (-2, 0, .3), (0, 2, .3), (0, -2, .3)):
             np.add.at(arr, (ys[ok] + dy, xs[ok] + dx), np.c_[cs * k, np.full(ok.sum(), 255 * k)])
         a = np.clip(arr[..., 3], 0, 255); rgb = arr[..., :3] / np.maximum(arr[..., 3:4] / 255, 1e-3)
         im.alpha_composite(Image.fromarray(np.dstack([np.clip(rgb, 0, 255), a]).astype(np.uint8), "RGBA"))
@@ -256,8 +276,10 @@ def run(out, fps=30, probe=False):
             for _ in range(3): flood.step(1 / fps / 3, sim.ev9, vt)
         count = flood.n if flood is not None else sim.w.n
         log.append((round(vt, 2), int(count)))
-        for x, y, tc in sim.cuts:
-            if tc >= vt - 1 / fps: petals.burst(x, y, vt, k=5)
+        fresh = [c for c in sim.cuts if c[2] >= vt - 1 / fps]
+        kk = 5 if len(fresh) <= 2 else 2
+        for x, y, tc in (fresh if len(fresh) <= 6 else [fresh[i] for i in rng.choice(len(fresh), 6, replace=False)]):
+            petals.burst(x, y, vt, k=kk)
         sim.cuts = [c for c in sim.cuts if c[2] >= vt - 1 / fps]
         if probe: continue
         hist = (hist + [sim.th])[-9:]
@@ -269,7 +291,7 @@ def run(out, fps=30, probe=False):
             if flood is not None: rl = ring.copy(); rl.putalpha(rl.getchannel("A").point(lambda v: int(v * max(0, 1 - (vt - t_burst) / 0.25))))
             im.alpha_composite(rl)
         if flood is None: draw_mochi(im, sim)
-        else: flood.draw(im)
+        else: flood.draw(im, vt)
         if flood is None or vt - t_burst < 0.3: draw_katana(im, None, sim, hist)
         petals.draw(im, vt, 1 / fps)
         z = 1.0 + 0.75 * (1 - smooth((vt - 1.4) / 4.5))                      # кино-камера: близко у клинка → отъезд
