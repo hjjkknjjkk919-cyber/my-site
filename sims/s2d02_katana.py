@@ -7,6 +7,7 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 import s2d as S
 import audio9d as A
 from vine_ring import vine_ring
+from liquid_glass import LiquidGlass
 from engine import W, H, CX, CY, R0
 
 C = np.array([CX, CY], float)
@@ -94,8 +95,6 @@ def make_bg(seed=4):
 
 def ring_layer():
     lay = Image.new("RGBA", (W, H), (0, 0, 0, 0)); g = ImageDraw.Draw(lay)
-    g.ellipse((CX - R0, CY - R0, CX + R0, CY + R0), fill=(200, 230, 255, 10))            # стекло арены
-    g.arc((CX - R0 + 22, CY - R0 + 22, CX + R0 - 22, CY + R0 - 22), 200, 260, fill=(255, 255, 255, 60), width=4)
     lay.alpha_composite(vine_ring(CX, CY, R0 + 4, W, H, seed=3))
     return lay
 
@@ -270,7 +269,7 @@ class Flood:
 # ---------------- рендер ----------------
 def run(out, fps=30, probe=False):
     rng = np.random.default_rng(5); sim = KatanaSim(1)
-    bg, boke, wave = (None, None, None) if probe else make_bg(); ring = None if probe else ring_layer()
+    bg, boke, wave = (None, None, None) if probe else make_bg(); ring = None if probe else ring_layer(); glass = None if probe else LiquidGlass(CX, CY, R0, W, H)
     _, tx = S.make_layers(sim.q); bgw = Image.new("RGBA", (W, H))
     petals, flies = Petals(rng), (None if probe else Fireflies(rng))
     f_v = ImageFont.truetype(S.F_BOLD, 120); hist = []; flood = None; t_burst = t_full = None; first_cut = None
@@ -303,6 +302,8 @@ def run(out, fps=30, probe=False):
         pul = 0.55 + 0.45 * math.sin(vt * 1.3) ** 2                         # свет из трещин мягко дышит
         im.alpha_composite(Image.blend(Image.new("RGBA", (W, H), (0, 0, 0, 0)), wave, pul)); im.alpha_composite(boke.crop((off, 0, off + W, H)))
         flies.draw(im, vt)
+        gk = 1.0 if flood is None else max(0.0, 1 - (vt - t_burst) / 0.25)    # стекло исчезает вместе с ободком при взрыве
+        if gk > 0: glass.refract(im)
         if flood is None or vt - t_burst < 0.25:
             rl = ring
             if flood is not None: rl = ring.copy(); rl.putalpha(rl.getchannel("A").point(lambda v: int(v * max(0, 1 - (vt - t_burst) / 0.25))))
@@ -310,6 +311,9 @@ def run(out, fps=30, probe=False):
         if flood is None: draw_mochi(im, sim)
         else: flood.draw(im, vt)
         if flood is None or vt - t_burst < 0.3: draw_katana(im, None, sim, hist)
+        if gk > 0:
+            sh = glass.shine if gk >= 1 else Image.blend(Image.new("RGBA", (W, H), (0, 0, 0, 0)), glass.shine, gk)
+            im.alpha_composite(sh)
         petals.draw(im, vt, 1 / fps)
         z = 1.0 + 0.75 * (1 - smooth((vt - 1.4) / 4.5))                      # кино-камера: близко у клинка → отъезд
         zc = C * (1 - (1 - smooth((vt - 1.4) / 4.5))) + np.array([CX + 60, CY - 150]) * (1 - smooth((vt - 1.4) / 4.5))
