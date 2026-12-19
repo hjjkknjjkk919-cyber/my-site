@@ -1,0 +1,112 @@
+"""9D-звук для симуляций: тёплая калимба по пентатонике, водные «бульки», стерео с ITD и тенью головы,
+широкий стерео-реверб, ограничение плотности и мягкий лимитер. Основной движок не трогает — отдельный модуль.
+
+Событие: (t, kind, x, z, p) — kind: "hit" | "bubble" | "cascade";
+x ∈ [-1, 1] — позиция по экрану слева направо; z ∈ [0, 1] — дальность (0 = близко, сухо; 1 = далеко, больше реверба);
+p ∈ [0, 1] — «размер/сила»: меньше шарик или быстрее удар → выше нота и ярче атака."""
+from functools import lru_cache
+import numpy as np
+from scipy.signal import fftconvolve, butter, sosfilt
+
+SR = 48000
+PENT = [60, 62, 64, 67, 69, 72, 74, 76, 79, 81, 84]           # пентатоника C4–C6
+
+
+def hz(m): return 440.0 * 2 ** ((m - 69) / 12)
+
+
+def _lp(x, fc, order=2):
+    return sosfilt(butter(order, fc, "low", fs=SR, output="sos"), x)
+
+
+@lru_cache(None)
+def kalimba(m, bright=0.5):
+    """Удар: синус + мягкая 2-я гармоника (×0.25) + щелчок атаки 4 мс; затухание 180–350 мс (ярче удар — короче)."""
+    f = hz(m); dur = 0.35 - 0.17 * bright; n = int((dur + 0.15) * SR); t = np.arange(n) / SR
+    tau = dur / 3.2
+    att = np.clip(t / 0.004, 0, 1)
+    body = np.sin(2 * np.pi * f * t) + 0.25 * np.sin(2 * np.pi * 2 * f * t + 0.3) * np.exp(-t / (tau * 0.55))
+    body *= att * np.exp(-t / tau)
+    rng = np.random.default_rng(m)
+    click = _lp(rng.normal(0, 1, n), 2500 + 3500 * bright) * np.exp(-t / 0.0015) * (0.25 + 0.35 * bright)
+    s = body + click
+    return s / np.abs(s).max()
+
+
+@lru_cache(None)
+def bubble(f0, T_ms=45, dec_ms=65):
+    """Пузырёк: синус с экспоненциальным подъёмом частоты f0 → 1.8·f0 за T, атака 3 мс, затухание 50–80 мс."""
+    T = T_ms / 1000; n = int((T + dec_ms / 1000 * 5) * SR); t = np.arange(n) / SR
+    k = np.log(1.8) / T
+    ph = np.where(t < T, f0 * (np.exp(k * t) - 1) / k, f0 * (1.8 - 1) / k + 1.8 * f0 * (t - T))
+    s = np.sin(2 * np.pi * ph) * np.clip(t / 0.003, 0, 1) * np.exp(-t / (dec_ms / 1000))
+    return s / np.abs(s).max()
+
+
+@lru_cache(None)
+def splash(seed=0, dur=0.25):
+    n = int(dur * SR); t = np.arange(n) / SR
+    s = _lp(np.random.default_rng(seed).normal(0, 1, n), 1800, 4) * np.clip(t / 0.006, 0, 1) * np.exp(-t / 0.07)
+    return s / np.abs(s).max()
+
+
+def spatial(sig, x, z=0.0):
+    """Равномощное панорамирование ±0.9 + ITD (дальнее ухо позже на 0.3–0.6 мс) + тень головы (срез верхов дальнего уха)."""
+    pan = float(np.clip(x, -1, 1)) * 0.9
+    a = (pan + 1) * np.pi / 4; gl, gr = np.cos(a), np.sin(a)
+    g = 1.0 - 0.45 * z
+    near = sig * g; far = sig * g
+    if abs(pan) > 0.02:
+        d = int(round((0.0003 + 0.0003 * abs(pan)) * SR))
+        far = np.r_[np.zeros(d), _lp(far, 9000 - 5500 * abs(pan), 1)][: len(sig) + d]
+        near = np.r_[near, np.zeros(d)]
+    else: far = far.copy()
+    if pan >= 0: L, R = far * gl, near * gr                    # звук справа → левое ухо дальнее
+    else: L, R = near * gl, far * gr
+    return L, R
+
+
+def _ir(seed, sec=1.3):
+    n = int(sec * SR); t = np.arange(n) / SR
+    ir = np.random.default_rng(seed).normal(0, 1, n) * np.exp(-t / 0.26) * np.clip(t / 0.012, 0, 1)
+    ir = _lp(ir, 3500, 2); ir[: int(0.018 * SR)] *= 0.3     # мягкий пре-дилей, без «песка» на хвосте
+    return ir / np.sqrt((ir ** 2).sum())
+
+
+def mix(sec, events, wet=0.3, limit=(2, 0.06), seed=1):
+    """events: (t, kind, x, z, p). Ограничение плотности: не больше limit[0] событий одного вида за limit[1] с."""
+    n = int(sec * SR) + SR * 2; L = np.zeros(n); R = np.zeros(n); sendL = np.zeros(n); sendR = np.zeros(n)
+    rng = np.random.default_rng(seed); last = {}
+    def put(sig, t, x, z, gain):
+        l, r = spatial(sig, x, z); i = int(t * SR); e = min(n, i + len(l))
+        if i >= n or e <= i: return
+        L[i:e] += l[: e - i] * gain; R[i:e] += r[: e - i] * gain
+        s = gain * (0.35 + 0.65 * z); sendL[i:e] += l[: e - i] * s; sendR[i:e] += r[: e - i] * s
+    for t, kind, x, z, p in sorted(events, key=lambda e: e[0]):
+        q = [u for u in last.get(kind, []) if t - u < limit[1]]
+        if len(q) >= limit[0]: continue
+        last[kind] = q + [t]
+        if kind == "hit":
+            idx = int(np.clip(round(p * (len(PENT) - 1) + rng.integers(-1, 2)), 0, len(PENT) - 1))
+            put(kalimba(PENT[idx], round(min(1.0, p), 1)), t, x, z, 0.5)
+        elif kind == "bubble":
+            f0 = int(300 + 600 * p + rng.integers(-40, 41)); put(bubble(f0, int(rng.integers(35, 61)), int(rng.integers(50, 81))), t, x, z, 0.32)
+        elif kind == "cascade":                                    # 5–15 микро-бульков с задержками 10–25 мс + всплеск
+            k = int(5 + 10 * p); tt = t
+            for j in range(k):
+                tt += rng.uniform(0.010, 0.025); xx = float(np.clip(x + rng.normal(0, 0.25), -1, 1))
+                put(bubble(int(rng.integers(300, 901)), int(rng.integers(35, 61)), int(rng.integers(50, 81))), tt, xx, z, 0.22)
+            put(splash(int(rng.integers(0, 4))), t, x, z, 0.18 + 0.12 * p)
+    wl = fftconvolve(sendL, _ir(11))[:n]; wr = fftconvolve(sendR, _ir(23))[:n]     # разные хвосты слева/справа = ширина
+    L = L * (1 - wet) + wl * wet * 2.2; R = R * (1 - wet) + wr * wet * 2.2
+    st = np.stack([L, R], 1)[: int(sec * SR)]
+    rms = np.sqrt((st ** 2).mean()) + 1e-9; st = np.tanh(st / rms * 0.12) / 0.12 * rms        # мягкий лимитер
+    pk = np.abs(st).max()
+    return st * (0.891 / pk) if pk > 0 else st                      # нормализация до −1 dBFS
+
+
+def write_wav(path, st):
+    import wave
+    a = (np.clip(st, -1, 1) * 32767).astype(np.int16)
+    with wave.open(str(path), "wb") as wf:
+        wf.setnchannels(2); wf.setsampwidth(2); wf.setframerate(SR); wf.writeframes(a.tobytes())

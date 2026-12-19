@@ -40,7 +40,11 @@ def obj_add(o, m=None):
 
 # камера: сфера по центру кадра, радиус ≈ 430 px из 1080
 cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam")); scn.collection.objects.link(cam); scn.camera = cam
-cam.location = (0, -25.5, 0.3); cam.rotation_euler = (math.radians(90.7), 0, 0); cam.data.lens = 50
+CAM_EL = math.radians(0.7); CAM_D = 25.5; AIM = Vector((0, 0, 0))                 # камера спереди, как в первом тесте
+def cam_at(dist):
+    cam.location = AIM + Vector((0, -math.cos(CAM_EL), math.sin(CAM_EL))) * dist
+    cam.rotation_euler = (AIM - cam.location).to_track_quat("-Z", "Y").to_euler()
+cam_at(CAM_D); cam.data.lens = 50
 
 # стеклянная сфера + неоновый френель-обод (градиент фиолет → циан снизу вверх)
 bpy.ops.mesh.primitive_uv_sphere_add(radius=RS, segments=96, ring_count=48); g = bpy.context.object; bpy.ops.object.shade_smooth()
@@ -167,21 +171,31 @@ while n < 330:
 if len(sys.argv) > 4 and sys.argv[4] == "anim":                    # черновой 3-секундный тест: замер скорости
     import time, subprocess, os
     NF = int(sys.argv[5]) if len(sys.argv) > 5 else 90; scn.render.fps = 30; scn.frame_start, scn.frame_end = 1, NF
-    for f, ph in ((1, OPEN), (26, OPEN), (33, SHUT), (48, SHUT), (60, OPEN), (NF, OPEN)): set_jaws(ph, f)
-    for f, sc in ((1, 1.0), (31, 1.0), (33, 0.55), (34, 0.001)):
-        VIC.scale = (0.38 * sc, 0.38 * sc, 0.35 * sc); VIC.keyframe_insert("scale", frame=f)
-    for c in SPARKS:
-        for f, h in ((1, True), (33, False), (39, True)): c.hide_render = h; c.keyframe_insert("hide_render", frame=f)
-    for o in NEW:
-        tgt = o.location.copy(); o.location = Vector((PX + 0.3, -0.6, PZ + 0.5)); sc0 = o.scale.copy()
-        o.scale = (0.001,) * 3; o.keyframe_insert("scale", frame=1); o.keyframe_insert("scale", frame=59); o.keyframe_insert("location", frame=60)
-        o.scale = sc0; o.keyframe_insert("scale", frame=60); o.location = tgt; o.keyframe_insert("location", frame=74)
+    CY_ = 75; ncy = max(1, NF // CY_); NEWS = []                     # цикл укуса каждые 2.5 с
+    for k in range(ncy):
+        o0 = k * CY_
+        for f, ph in ((o0 + 1, OPEN), (o0 + 26, OPEN), (o0 + 33, SHUT), (o0 + 48, SHUT), (o0 + 60, OPEN)): set_jaws(ph, f)
+        for f, sc in ((o0 + 1, 0.001), (o0 + 2, 0.6), (o0 + 10, 1.0), (o0 + 31, 1.0), (o0 + 33, 0.55), (o0 + 34, 0.001)):
+            VIC.scale = (0.38 * sc, 0.38 * sc, 0.35 * sc); VIC.keyframe_insert("scale", frame=f)
+        for c in SPARKS:
+            for f, h in ((o0 + 1, True), (o0 + 33, False), (o0 + 39, True)): c.hide_render = h; c.keyframe_insert("hide_render", frame=f)
+        for j in range(3):                                            # 3 новых шарика из пасти
+            src = NEW[j] if k == 0 else ball((0, 0, 0), 0.24, int(RNG.integers(len(PAL))))
+            ang = RNG.uniform(0.2, math.pi - 0.2); tgt = Vector((PX + 0.3 + 2.6 * math.cos(ang), -0.8 + RNG.uniform(-1, 1), PZ + 0.6 + 2.2 * math.sin(ang) * 0.8))
+            if tgt.length > RS - 0.4: tgt = tgt.normalized() * (RS - 0.4)
+            fall = Vector((tgt.x, tgt.y, -RS + 0.5 + RNG.uniform(0, 0.6)))
+            if fall.length > RS - 0.3: fall = fall.normalized() * (RS - 0.3)
+            src.scale = (0.001,) * 3; src.keyframe_insert("scale", frame=1); src.keyframe_insert("scale", frame=o0 + 59)
+            src.location = Vector((PX + 0.3, -0.6, PZ + 0.5)); src.keyframe_insert("location", frame=o0 + 60)
+            src.scale = (0.24, 0.24, 0.22); src.keyframe_insert("scale", frame=o0 + 60)
+            src.location = tgt; src.keyframe_insert("location", frame=o0 + 72)
+            src.location = fall; src.keyframe_insert("location", frame=min(NF, o0 + 72 + 40))
     for o in BALLS:                                                   # лёгкий дрейф + падение
         v = Vector(RNG.normal(0, 0.25, 3)); z0 = o.location.copy(); o.keyframe_insert("location", frame=1)
         o.location = z0 + v * 3 + Vector((0, 0, -0.6)); o.location.z = max(o.location.z, -RS + 0.35)
         if o.location.length > RS - 0.3: o.location = o.location.normalized() * (RS - 0.3)
         o.keyframe_insert("location", frame=NF)
-    cam.keyframe_insert("location", frame=1); cam.location = (0, -23.8, 0.3); cam.keyframe_insert("location", frame=NF)
+    cam.keyframe_insert("location", frame=1); cam_at(CAM_D - 1.7); cam.keyframe_insert("location", frame=NF)
     d = "/tmp/claude-0/s/436718148641/scratchpad/anim/"; os.makedirs(d, exist_ok=True)
     scn.render.filepath = d + "f"; scn.render.image_settings.file_format = "PNG"
     if len(sys.argv) > 6:                                              # контакт-лист: только выбранные кадры
@@ -194,7 +208,7 @@ if len(sys.argv) > 4 and sys.argv[4] == "anim":                    # черно�
         sh.thumbnail((1200, 1200)); sh.save(OUT, quality=75); print(OUT); sys.exit(0)
     t0 = time.time(); bpy.ops.render.render(animation=True); dt = time.time() - t0
     print(f"TIME {dt:.1f}s for {NF} frames = {dt / NF:.2f} s/frame at {scn.render.resolution_x}x{scn.render.resolution_y}, {SPP} spp")
-    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", "30", "-i", d + "f%04d.png", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "20", OUT], check=True)
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", "30", "-i", d + "f%04d.png", "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "20", OUT], check=True)
     print(OUT); sys.exit(0)
 
 scn.render.filepath = "/tmp/claude-0/s/436718148641/scratchpad/bl_raw.png"
