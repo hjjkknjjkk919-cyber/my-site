@@ -102,3 +102,4 @@
 2026-12-18 00:30:43 checkpoint: none logged — user direction: struggle hook w/ camera, tangential sparks, saw park fix, saws-first order, crossfades (project-specific)
 2026-12-18 lz01 rebuild 8:38 delivered — none logged
 2026-12-19 03:12 loaded task-observer — 0 open observations
+2026-12-19 03:35:29 checkpoint s2d02-katana: none logged — user corrections (neutral palette then revert to pink, gold-crack bg, liquid glass, vine ring) are per-episode style preferences, not skill observations; render IndexError fixed in-task (code bug, not methodology)
