@@ -59,21 +59,37 @@ def lerp(a, b, k): return tuple(int(a[i] + (b[i] - a[i]) * k) for i in range(3))
 
 
 def make_bg(seed=4):
+    """Чёрный фон с тонкими золотыми трещинами (кинцуги), из трещин пробивается тёплый свет. Возвращает (bg, пыль, свет-пульс)."""
+    rng = np.random.default_rng(seed); K = 2
     yy, xx = np.mgrid[0:H, 0:W]; d = np.clip(np.hypot(xx - CX, yy - CY) / 1150, 0, 1)[..., None]
-    base = BG_IN[None, None] * (1 - d) + BG_OUT[None, None] * d
-    rng = np.random.default_rng(seed)
-    boke = Image.new("RGBA", (W * 2, H), (0, 0, 0, 0)); g = ImageDraw.Draw(boke)
-    for _ in range(70):                                                  # тёплые огоньки-гирлянда вдалеке
-        x, y, r = rng.uniform(0, W * 2), rng.uniform(0, H), rng.uniform(10, 46)
-        c = [(255, 190, 130), (120, 200, 230), (255, 220, 160), (150, 170, 255)][rng.integers(4)]
-        g.ellipse((x - r, y - r, x + r, y + r), fill=c + (int(rng.uniform(25, 60)),))
-    boke = boke.filter(ImageFilter.GaussianBlur(9))
-    wave = Image.new("RGBA", (W * 2, H), (0, 0, 0, 0)); g = ImageDraw.Draw(wave)
-    for k in range(3):                                                    # медленные мягкие волны
-        pts = [(x, H * (0.62 + 0.11 * k) + 40 * math.sin(x / 260 + k * 1.7)) for x in range(0, W * 2 + 20, 20)]
-        g.polygon(pts + [(W * 2, H), (0, H)], fill=(70, 90, 170, 22 - k * 5))
-    wave = wave.filter(ImageFilter.GaussianBlur(30))
-    return Image.fromarray(base.astype(np.uint8)).convert("RGBA"), boke, wave
+    base = np.array([14, 12, 10])[None, None] * (1 - d) + np.array([3, 3, 3])[None, None] * d
+    lines = Image.new("L", (W * K, H * K), 0); g = ImageDraw.Draw(lines)
+    def crack(x, y, a, L, w, depth):
+        pts = [(x, y)]
+        for _ in range(int(L / 14)):
+            a += rng.normal(0, 0.22); x += math.cos(a) * 14 * K; y += math.sin(a) * 14 * K; pts.append((x, y))
+            if depth < 3 and rng.random() < 0.045: crack(x, y, a + rng.choice([-1, 1]) * rng.uniform(0.5, 1.1), L * rng.uniform(0.3, 0.6), max(1, w - 1), depth + 1)
+        g.line(pts, fill=int(255 * (1 - depth * 0.22)), width=w * K, joint="curve")
+    for _ in range(11):                                                   # редкие трещины по всему экрану, мимо центра
+        while True:
+            x, y = rng.uniform(0, W), rng.uniform(0, H)
+            if math.hypot(x - CX, y - CY) > 380: break
+        crack(x * K, y * K, rng.uniform(0, 2 * math.pi), rng.uniform(260, 620), 2, 0)
+    lines = lines.resize((W, H), Image.LANCZOS); L_ = np.array(lines, np.float32) / 255
+    gold = np.array([255, 196, 96], np.float32)
+    halo = np.array(lines.filter(ImageFilter.GaussianBlur(6)), np.float32) / 255
+    wide = np.array(lines.filter(ImageFilter.GaussianBlur(26)), np.float32) / 255
+    img = base + (L_[..., None] * 0.45 * gold + halo[..., None] * 0.8 * gold * 0.5 + wide[..., None] * 1.8 * gold * 0.18)
+    bg = Image.fromarray(np.clip(img, 0, 255).astype(np.uint8)).convert("RGBA")
+    # свет «пробивается»: отдельный слой мягкого сияния — в run пульсирует медленной волной
+    glow = np.clip(wide * 3.0 + halo * 1.2, 0, 1)
+    shine = Image.fromarray(np.dstack([np.full((H, W), v, np.uint8) for v in (255, 205, 120)] + [(glow * 120).astype(np.uint8)]), "RGBA")
+    dust = Image.new("RGBA", (W * 2, H), (0, 0, 0, 0)); g = ImageDraw.Draw(dust)
+    for _ in range(140):                                                  # редкие золотые пылинки
+        x, y, r = rng.uniform(0, W * 2), rng.uniform(0, H), rng.uniform(0.8, 2.2)
+        g.ellipse((x - r, y - r, x + r, y + r), fill=(255, 210, 130, int(rng.uniform(40, 130))))
+    dust = dust.filter(ImageFilter.GaussianBlur(0.8))
+    return bg, dust, shine
 
 
 def ring_layer():
@@ -284,7 +300,8 @@ def run(out, fps=30, probe=False):
         if probe: continue
         hist = (hist + [sim.th])[-9:]
         im = bg.copy(); off = int(vt * 14) % W
-        im.alpha_composite(boke.crop((off, 0, off + W, H))); im.alpha_composite(wave.crop(((int(vt * 30)) % W, 0, (int(vt * 30)) % W + W, H)))
+        pul = 0.55 + 0.45 * math.sin(vt * 1.3) ** 2                         # свет из трещин мягко дышит
+        im.alpha_composite(Image.blend(Image.new("RGBA", (W, H), (0, 0, 0, 0)), wave, pul)); im.alpha_composite(boke.crop((off, 0, off + W, H)))
         flies.draw(im, vt)
         if flood is None or vt - t_burst < 0.25:
             rl = ring
