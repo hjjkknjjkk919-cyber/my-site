@@ -9,7 +9,7 @@ from refrules import HookWorld
 from engine import World
 from mochi_style import (W, H, CX, CY, R0, C, MOCHI, SAKURA, GOLD, CREAM, smooth, lerp, make_bg, ring_layer, mochi, jelly_mochi, _bend_env,
                          Fireflies, zoom, question_layer, draw_counter, Transition, LiquidGlass,
-                         draw_couple_member, draw_heart, hud_layer, draw_big_counter)
+                         draw_couple_member, draw_heart, hud_layer, draw_big_counter, total_count, draw_total)
 
 DUR = 30.0
 HS = 1.5                                         # хук неспешный: сценарное время хука ×1.5
@@ -222,12 +222,12 @@ def run(out, fps=30, probe=False, t_from=0.0):
     sim = KatanaSim(1)
     bg, dust, shine = (None, None, None) if probe else make_bg(); ring = None if probe else ring_layer()
     glass = None if probe else LiquidGlass(CX, CY, R0, W, H); flies = None if probe else Fireflies(np.random.default_rng(3))
-    tx, hud_xy = hud_layer("#01", [["Can ONE ball"], ["make ", ("8,000?", True)]], [["Each ball the ", ("KATANA", True)], ["cuts splits in 2"]])
+    tx, hud_xy = hud_layer("#01", [["Can ONE ball"], ["make ", ("8,000?", True)]], [["Each ball the ", ("KATANA", True)], ["cuts splits in 2"]], top=170)
     trans = None if probe else Transition(["HYDRAULIC", "PRESS"], 2, make_bg(shogun=False)[0], pair=True)
     TDUR = Transition.R(2.06 + Transition.DL) + 0.5; meet = None
     plate = None
     if not probe:                                                         # мягкая тёмная подложка под текстом (без рамки)
-        x0, y0, x1, y1 = tx.getbbox(); x0, x1 = min(x0, hud_xy[0] - 250), max(x1, hud_xy[0] + 250); y1 = max(y1, hud_xy[1] + 150)
+        x0, y0, x1, y1 = tx.getbbox(); x0, x1 = min(x0, hud_xy[0] - 250), max(x1, hud_xy[0] + 250); y1 = max(y1, hud_xy[1] + 300)
         pl = Image.new("RGBA", (W, H), (0, 0, 0, 0)); ImageDraw.Draw(pl).rounded_rectangle((x0 - 40, y0 - 34, x1 + 40, y1 + 34), 40, fill=(4, 6, 14, 175))
         plate = pl.filter(ImageFilter.GaussianBlur(26))
     t_tr, end, fall_v = None, 36.0, None
@@ -318,7 +318,7 @@ def run(out, fps=30, probe=False, t_from=0.0):
             kp = 0.0 if sim.t_burst is None else smooth((st - sim.t_burst) / 1.0)
             hud = Image.new("RGBA", (W, H), (0, 0, 0, 0))
             if kp > 0: hud.alpha_composite(plate if kp >= 1 else Image.blend(hud, plate, kp))
-            hud.alpha_composite(tx); draw_big_counter(hud, sim.n, hud_xy)
+            hud.alpha_composite(tx); draw_big_counter(hud, sim.n, hud_xy); draw_total(hud, total_count(1, sim.n, TARGET), hud_xy)
             if u is not None and u > 0: ktx *= 1 - smooth(u / 0.8)
             if ktx < 1: hud.putalpha(hud.getchannel("A").point(lambda v: int(v * ktx)))
             im.alpha_composite(hud)

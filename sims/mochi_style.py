@@ -43,7 +43,7 @@ def make_bg(seed=4, shogun=True):
         for x, y, ang, L, w in lst: draw_branch(l, rb, x * K, y * K, ang, L * K, w * K, bloom)
         return l.resize((W, H), Image.LANCZOS)
     m = Image.new("L", (W, H), 255); ImageDraw.Draw(m).ellipse((CX - R0 - 60, CY - R0 - 60, CX + R0 + 60, CY + R0 + 60), fill=0)
-    ImageDraw.Draw(m).rectangle((0, 190, 540, 880), fill=0); m = np.array(m.filter(ImageFilter.GaussianBlur(26)))
+    ImageDraw.Draw(m).rectangle((0, 150, 540, 920), fill=0); m = np.array(m.filter(ImageFilter.GaussianBlur(26)))
     def put(l, blur=0, a=1.0, shadow=True):
         l.putalpha(Image.fromarray((np.minimum(np.array(l.getchannel("A")), m) * a).astype(np.uint8)))
         if blur: l = l.filter(ImageFilter.GaussianBlur(blur))
@@ -370,6 +370,29 @@ def hud_layer(tag, q_lines, rule_lines, tcx=265, top=215):
             y += lh
         y += 22
     return lay, (tcx, int(y + 95))
+
+
+TOTAL_END, TOTAL_N, TOTAL_FIRST = 1e12, 19, 8000                         # общий счётчик ролика: к финалу — как на обложке
+
+
+def total_count(k, n, target):
+    """Общий счётчик TOTAL на механике k (1..19): стартует там, где кончилась прошлая, растёт синхронно с её счётчиком
+    (по логарифму n/target) и к последней механике доходит до TOTAL_END. В #1 — честный n."""
+    if k <= 1: return int(n)
+    end = lambda j: 1.0 if j < 1 else TOTAL_FIRST * (TOTAL_END / TOTAL_FIRST) ** ((j - 1) / (TOTAL_N - 1))
+    f = min(1.0, math.log(max(n, 1)) / math.log(target)); lo, hi = end(k - 1), end(k)
+    return int(round(lo * (hi / lo) ** f))
+
+
+def draw_total(im, v, xy, a=1.0):
+    """Строка под гигантским счётчиком: золотое TOTAL-число и подпись."""
+    f = ImageFont.truetype(F_TXT, 52); fu = ImageFont.truetype(F_TXT, 24); s = f"{v:,}"
+    lay = Image.new("RGBA", (560, 110), (0, 0, 0, 0)); d = ImageDraw.Draw(lay)
+    while d.textlength(s, font=f) > 520: f = ImageFont.truetype(F_TXT, f.size - 2)
+    tw = d.textlength(s, font=f); _shadow_text(lay, (280 - tw / 2, 0), s, f, GOLD)
+    u = "TOTAL IN THIS VIDEO"; uw = d.textlength(u, font=fu); _shadow_text(lay, (280 - uw / 2, 66), u, fu, (236, 214, 170))
+    if a < 1: lay.putalpha(lay.getchannel("A").point(lambda v: int(v * a)))
+    im.alpha_composite(lay, (int(xy[0] - 280), int(xy[1] + 175)))
 
 
 def draw_big_counter(im, n, xy, unit="BALLS", a=1.0):

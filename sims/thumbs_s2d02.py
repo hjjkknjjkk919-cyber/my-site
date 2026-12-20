@@ -159,21 +159,12 @@ def two_sides(right_label, left_fn, couple_r=50):
     return im
 
 
-def divider(im, x, cy):
-    """Разделитель: тонкая светящаяся линия, тает к краям, по центру — цветок сакуры."""
-    a = np.zeros((H, W), np.uint8); ys = np.arange(H); k = np.clip(1 - np.abs(ys - cy) / (H * 0.47), 0, 1) ** 0.7
-    col = (k * 255).astype(np.uint8)
-    for dx in range(-2, 3): a[:, x + dx] = col
-    ln = Image.new("RGBA", (W, H), (255, 228, 240, 0)); ln.putalpha(Image.fromarray(a))
-    gl = Image.new("RGBA", (W, H), (255, 140, 190, 0)); gl.putalpha(Image.fromarray(a).filter(ImageFilter.MaxFilter(9)).filter(ImageFilter.GaussianBlur(14)))
-    im.alpha_composite(gl); im.alpha_composite(ln)
-    glow(im, x, cy, 70, col=(255, 150, 200), a=150); d = ImageDraw.Draw(im)
-    for j in range(5):                                                  # цветок сакуры
-        an = -math.pi / 2 + j * 2 * math.pi / 5; px, py = x + math.cos(an) * 20, cy + math.sin(an) * 20
-        d.ellipse((px - 17, py - 17, px + 17, py + 17), fill=(255, 196, 222)); 
-    for j in range(5):
-        an = -math.pi / 2 + j * 2 * math.pi / 5; d.line([(x, cy), (x + math.cos(an) * 30, cy + math.sin(an) * 30)], fill=(255, 150, 190), width=3)
-    d.ellipse((x - 9, cy - 9, x + 9, cy + 9), fill=(255, 214, 120))
+def divider(im, x, cy=None):
+    """Разделитель как у аутлайера: ровная белая линия строго по центру кадра, одинаковые отступы сверху/снизу, мягкое свечение."""
+    y0, y1 = 70, H - 70
+    gl = Image.new("RGBA", (W, H), (0, 0, 0, 0)); ImageDraw.Draw(gl).rounded_rectangle((x - 9, y0, x + 9, y1), 9, fill=(255, 190, 220, 150))
+    im.alpha_composite(gl.filter(ImageFilter.GaussianBlur(12)))
+    ImageDraw.Draw(im).rounded_rectangle((x - 4, y0, x + 4, y1), 4, fill=(255, 255, 255, 255))
 
 
 def lonely(im, c, R):                                                   # одна моти катится, за ней розовый шлейф
