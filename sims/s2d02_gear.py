@@ -1,8 +1,8 @@
-"""s2d02 №4 — Гигантская шестерня (весна, девочка с зонтом, дождь с молниями). Сюжет: ПРЕДЛОЖЕНИЕ.
-Хук: пара падает на дно круга, влюблены → в центре со скрежетом оживает маленькая розово-золотая шестерня → игра.
-Шестерня крутится и давит шары зубьями: раздавленный делится на 2, а шестерня РАСТЁТ. Кольцо-шестерня теснит шары →
-круг переполняется → лопается; на месте круга — золотой «паз» с зубьями. На 10,000 шестерня встаёт в паз идеально
-(щелчок), на ней вспыхивает розовый бриллиант — шестерня стала кольцом; маленькое колечко летит к паре.
+"""s2d02 №4 — Шестерня на зубчатом венце (весна, девочка с зонтом, дождь с молниями). Сюжет: ПРЕДЛОЖЕНИЕ.
+Внутри круга — золотой зубчатый венец (кольцо). Хук: пара падает на зубья внизу, влюблены → маленькая розово-золотая
+шестерня внизу слева со скрежетом оживает и КАТИТСЯ ПО ЗУБЬЯМ венца, раскачиваясь маятником. Раздавленный ею шар
+делится на 2, а шестерня растёт (+1 зуб). Круг переполняется → лопается; венец остаётся. На 10,000 у шестерни столько же
+зубьев, сколько у венца: она встаёт в кольцо идеально (щелчок), на венце вспыхивает розовый бриллиант, колечко летит к паре.
 Запуск: python3 s2d02_gear.py render [out.mp4] [fps] [t_from]  |  python3 s2d02_gear.py probe"""
 import math
 import numpy as np
@@ -10,51 +10,92 @@ from PIL import Image, ImageChops, ImageDraw, ImageFilter
 import s2d02_base as B
 from s2d02_base import BaseSim, sparkle, HS
 from mochi_style import W, H, CX, CY, R0, C, GOLD, smooth, draw_heart
-from refrules2 import gear_poly
 
-TEETH, DEPTH, RG0 = 22, 18, 62
-R_FIT = R0 - 8 - DEPTH                               # зубья шестерни упираются в бывший круг
+NR, D, N0 = 60, 18, 10                                # зубьев у венца, глубина зуба, зубьев у шестерни на старте
+ROUT = R0 - 6; RROOT = R0 - 22; RTIP = RROOT - D; RP = RROOT - D / 2   # венец: обод, впадины, вершины, делительная окружность
+AMP, OM, TAU0 = 0.8, 2 * math.pi / 6.5, 1.0 * HS      # маятник по низу венца; TAU0 — сколько он уже катился в хуке
 SPEC = dict(tag="#04", q=[["Will the GEAR"], ["fit at ", ("10,000?", True)]],
             rule=[["Each ball the ", ("GEAR", True), " crushes"], ["splits in 2 — and it grows"]],
-            k=4, pal="spring", next_words=["WEDDING", "CAKE"], next_pal="spring", kiss=False, wseed=4)
+            k=4, pal="spring", next_words=["WEDDING", "ROAD"], next_pal="spring", kiss=False, wseed=4)
+
+
+def rp_of(N): return RP * N / NR
+def alpha_at(tau): return math.pi / 2 + AMP * math.cos(OM * tau)          # τ=0 — низ-лево, дальше качается по зубьям
+def cog_pose(tau, N, rp):
+    """Центр, поворот, скорость центра и угловая скорость шестерни, катящейся без проскальзывания внутри венца."""
+    al = alpha_at(tau); ald = -AMP * OM * math.sin(OM * tau); dc = RP - rp; u = np.array([math.cos(al), math.sin(al)])
+    th = al * (1 - NR / N)                                                 # зуб шестерни всегда во впадине венца в точке касания
+    return C + u * dc, th, dc * ald * np.array([-u[1], u[0]]), ald * (1 - NR / N), al
+
+
+def teeth_poly(cx, cy, rp, N, th, dep, inward=False):
+    """Трапецеидальные зубья вокруг делительной окружности rp: наружу (шестерня) или внутрь (венец)."""
+    st = 2 * math.pi / N; rt, rb = (rp - dep / 2, rp + dep / 2) if inward else (rp + dep / 2, rp - dep / 2); P = []
+    for k in range(N):
+        a = th + k * st
+        for da, r in ((-0.29, rb), (-0.17, rt), (0.17, rt), (0.29, rb)): P.append((cx + r * math.cos(a + da * st), cy + r * math.sin(a + da * st)))
+        for f in (0.43, 0.57): P.append((cx + rb * math.cos(a + f * st), cy + rb * math.sin(a + f * st)))
+    return P
 
 
 class Sim(BaseSim):
-    R = 6.4; TARGET = 10000; SPEEDK = 1.6
+    R = 6.4; TARGET = 10000; SPEEDK = 1.6; FLOOR = RTIP; AIM = 3.0; PULL = 0.4
     PAL = [(255, 206, 120), (255, 170, 120), (246, 140, 118), (255, 222, 160), (232, 180, 110), (255, 190, 150)]   # латунь, коралл, золото — в тон шестерне
     def __init__(self):
-        self.rg = RG0; self.th = 0.0; self.om = 1.5; self.t_click = None; super().__init__(seed=5)
-    def rg_goal(self): return RG0 + (R_FIT - RG0) * (max(0, self.n - 2) / (self.TARGET - 2)) ** 0.45
-    def tool_area(self): return math.pi * (self.rg + DEPTH * 0.5) ** 2
+        self.N = N0; self.rpv = rp_of(N0); self.tau = TAU0; self.t_click = None; self.t_grow = -9.0
+        self.cc, self.th, self.vc, self.omc, self.al = cog_pose(self.tau, self.N, self.rpv); super().__init__(seed=5)
+        self.w.R = RTIP + 4
+    def n_goal(self): return int(N0 + (NR - 1 - N0) * (max(0, self.n - 2) / (self.TARGET - 2)) ** 0.45)
+    def tool_area(self): return math.pi * (self.rpv + D * 0.5) ** 2
+    def pull_center(self): return self.cc
+    def hit_center(self, p0): return self.cc
     def tool_step(self, dt):
-        self.rg += (self.rg_goal() - self.rg) * min(1.0, dt * 6)
-        om_t = 0.0 if self.t_done is not None else 1.5 + 0.8 * min(1.0, self.vt / 18)
-        self.om += (om_t - self.om) * min(1.0, dt * 2); self.th += self.om * dt
+        if self.t_done is None:
+            self.tau += dt; ng = self.n_goal()
+            if ng > self.N: self.N = ng; self.t_grow = self.vt; self.ev9.append((self.vt, "grow", float((self.cc[0] - CX) / (W / 2)), 0.1, 0.5))
+        self.rpv += (rp_of(self.N) - self.rpv) * min(1.0, dt * 10)
+        self.cc, self.th, self.vc, self.omc, self.al = cog_pose(self.tau, self.N, self.rpv)
+        if self.t_done is not None: self.vc = self.vc * 0; self.omc = 0.0
     def collide(self, w, dt):
-        rel = w.p - C; dist = np.maximum(np.linalg.norm(rel, axis=1), 1e-6); lim = self.rg + DEPTH * 0.6 + w.r
-        m = dist < lim; hit = np.zeros(len(w.p), bool)
+        hit = np.zeros(len(w.p), bool); rel = w.p - self.cc; dist = np.maximum(np.linalg.norm(rel, axis=1), 1e-6)
+        lim = self.rpv + D * 0.3 + w.r; m = dist < lim
         if not m.any(): return hit
-        idx = np.where(m)[0]; nrm = rel[idx] / dist[idx][:, None]
-        w.p[idx] = C + nrm * lim[idx][:, None]
-        vb = self.om * np.c_[-rel[idx, 1], rel[idx, 0]]                       # зубья тянут шар по ходу вращения
+        idx = np.where(m)[0]; nrm = rel[idx] / dist[idx][:, None]; w.p[idx] = self.cc + nrm * lim[idx][:, None]
+        if self.phase != "screen":                                         # зажат между шестернёй и зубьями венца → выдавливается вбок
+            q = w.p[idx] - C; wr = w.R - w.r[idx]; o = np.linalg.norm(q, axis=1) > wr
+            if o.any():
+                j = idx[o]; ang = np.arctan2(q[o, 1], q[o, 0]); sg = np.sign((ang - self.al + math.pi) % (2 * math.pi) - math.pi); sg[sg == 0] = 1
+                for _ in range(3):
+                    pp = C + wr[o][:, None] * np.c_[np.cos(ang), np.sin(ang)]; short = lim[j] - np.linalg.norm(pp - self.cc, axis=1)
+                    ang = ang + sg * np.maximum(short, 0) / wr[o] * 1.2
+                w.p[j] = C + wr[o][:, None] * np.c_[np.cos(ang), np.sin(ang)]
+                nrm[o] = np.c_[-np.sin(ang) * sg, np.cos(ang) * sg] * 0.7 - np.c_[np.cos(ang), np.sin(ang)] * 0.7
+        rr = w.p[idx] - self.cc; vb = self.vc + self.omc * np.c_[-rr[:, 1], rr[:, 0]]   # зубья тащат шар по ходу качения
         vr = np.einsum("ij,ij->i", w.v[idx] - vb, nrm); g = vr < 0
-        w.v[idx[g]] -= ((1.9 if self.phase != "screen" else 1.0) * vr[g])[:, None] * nrm[g]; w.v[idx] += vb * 0.25   # на экране шары «едут» по зубьям
+        w.v[idx[g]] -= ((1.9 if self.phase != "screen" else 1.0) * vr[g])[:, None] * nrm[g]; w.v[idx] += vb * 0.3
         hit[idx] = True; return hit
-    def on_done(self): self.t_click = self.vt; self.rg = R_FIT; self.ev9.append((self.vt, "click", 0, 0, 1))
+    def on_done(self): self.t_click = self.vt; self.N = NR; self.ev9.append((self.vt, "click", 0, 0, 1))
 
 
 # ---------------- графика ----------------
 ROSE, ROSE_HI, ROSE_LO, PLUM = (238, 170, 160), (255, 222, 206), (170, 96, 104), (54, 26, 46)
 
 
-def gear_layer(rg, th, alpha=1.0, gem=0.0, click=0.0):
-    """Розово-золотая шестерня 2× с даунскейлом: тень, металлический градиент с бликом, глубокие зубья, фаска,
-    5 изогнутых спиц с окнами-«лепестками», золотая ступица с винтами."""
-    K = 2; dep = max(DEPTH, rg * 0.11); S = int((rg + dep + 40) * 2 * K); c = S / 2; L = Image.new("RGBA", (S, S), (0, 0, 0, 0))
-    P = gear_poly(c, c, rg * K, TEETH, th, dep * K)
-    sh = Image.new("RGBA", (S, S), (0, 0, 0, 0)); ImageDraw.Draw(sh).polygon([(x + 8 * K, y + 12 * K) for x, y in P], fill=(10, 4, 16, 150))
+def gear_layer(rp, N, th, alpha=1.0, click=0.0, grow=0.0):
+    """Розово-золотая шестерня 2× с даунскейлом: тень, металл с бликом, зубья под шаг венца, фаска,
+    5 изогнутых спиц с окнами-«лепестками», золотая ступица с винтами. Центр слоя = центр шестерни."""
+    K = 2; rg = rp - D / 2; S = int((rp + D / 2 + 40) * 2 * K); c = S / 2; L = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+    P = teeth_poly(c, c, rp * K, N, th, D * K)
+    ro, ri, sw = rg * 0.76 * K, rg * 0.32 * K, max(5.0, rg * 0.075) * K; wins = []
+    for j in range(6):                                                    # 6 тонких спиц, окна между ними — сквозные
+        a0 = th + j * math.pi / 3; a1 = a0 + math.pi / 3; pts = []
+        for s_ in np.linspace(0, 1, 16): a_ = a0 + math.asin(sw / ro) + (a1 - a0 - 2 * math.asin(sw / ro)) * s_; pts.append((c + ro * math.cos(a_), c + ro * math.sin(a_)))
+        for s_ in np.linspace(1, 0, 8): a_ = a0 + math.asin(min(0.95, sw / ri)) + (a1 - a0 - 2 * math.asin(min(0.95, sw / ri))) * s_; pts.append((c + ri * math.cos(a_), c + ri * math.sin(a_)))
+        wins.append(pts)
+    m = Image.new("L", (S, S), 0); md = ImageDraw.Draw(m); md.polygon(P, fill=255)
+    for pts in wins: md.polygon(pts, fill=0)
+    sh = Image.new("RGBA", (S, S), (10, 4, 16, 0)); sh.putalpha(ImageChops.offset(m, 8 * K, 12 * K).point(lambda v: int(v * 0.6)))   # тень — со сквозными окнами
     L.alpha_composite(sh.filter(ImageFilter.GaussianBlur(10 * K)))
-    m = Image.new("L", (S, S), 0); ImageDraw.Draw(m).polygon(P, fill=255)
     yy, xx = np.mgrid[0:S, 0:S]; q = np.clip(((xx - c) * 0.6 + (yy - c) * 0.8) / (rg * K * 2) + 0.5, 0, 1)   # металл: светлый верх-лево → тёмный низ-право
     hi, lo = np.array([255, 214, 196]), np.array([196, 112, 118]); body = np.zeros((S, S, 4), np.uint8)
     for ch in range(3): body[..., ch] = (hi[ch] + (lo[ch] - hi[ch]) * q).astype(np.uint8)
@@ -62,12 +103,8 @@ def gear_layer(rg, th, alpha=1.0, gem=0.0, click=0.0):
     d.polygon(P, outline=(150, 78, 92), width=3 * K)
     for rr_, col, w_ in ((0.86, (176, 96, 106), 4), (0.83, (255, 226, 210), 2)):                   # фаска у корня зубьев
         r_ = rg * rr_ * K; d.ellipse((c - r_, c - r_, c + r_, c + r_), outline=col, width=w_ * K)
-    win_o, win_i = rg * 0.74 * K, rg * 0.34 * K
-    for j in range(5):                                                    # окна между изогнутыми спицами
-        a0 = th + j * 2 * math.pi / 5 + 0.22; a1 = a0 + 2 * math.pi / 5 - 0.44; pts = []
-        for s_ in np.linspace(0, 1, 14): a_ = a0 + (a1 - a0) * s_ + 0.12 * math.sin(s_ * math.pi); pts.append((c + win_o * math.cos(a_), c + win_o * math.sin(a_)))
-        for s_ in np.linspace(1, 0, 10): a_ = a0 + 0.1 + (a1 - a0 - 0.2) * s_; pts.append((c + win_i * math.cos(a_), c + win_i * math.sin(a_)))
-        d.polygon(pts, fill=(92, 42, 64)); d.line(pts[:14], fill=(140, 70, 90), width=3 * K)
+    for pts in wins:                                                      # кромка окон: тёмная фаска + светлый блик
+        d.line(pts + pts[:1], fill=(150, 78, 92), width=3 * K); d.line(pts[16:], fill=(255, 226, 210), width=K)
     hub = max(16, rg * 0.2) * K
     d.ellipse((c - hub - 5 * K, c - hub - 5 * K, c + hub + 5 * K, c + hub + 5 * K), fill=(150, 90, 60))
     d.ellipse((c - hub, c - hub, c + hub, c + hub), fill=GOLD); d.ellipse((c - hub * 0.5, c - hub * 0.5, c + hub * 0.5, c + hub * 0.5), fill=(255, 236, 180))
@@ -76,7 +113,8 @@ def gear_layer(rg, th, alpha=1.0, gem=0.0, click=0.0):
         d.ellipse((x - r_, y - r_, x + r_, y + r_), fill=(150, 100, 50))
     gl = Image.new("L", (S, S), 0); ImageDraw.Draw(gl).ellipse((c - rg * 0.8 * K, c - rg * 0.95 * K, c + rg * 0.1 * K, c - rg * 0.25 * K), fill=90)
     L.alpha_composite(Image.merge("RGBA", (Image.new("L", (S, S), 255),) * 3 + (ImageChops.multiply(gl.filter(ImageFilter.GaussianBlur(14 * K)), m),)))
-    if click > 0:                                                         # щелчок зацепления: зубья вспыхивают золотом
+    click = max(click, grow * 0.6)
+    if click > 0:                                                         # щелчок / новый зуб: зубья вспыхивают золотом
         g = Image.new("RGBA", (S, S), (0, 0, 0, 0)); ImageDraw.Draw(g).polygon(P, outline=(255, 230, 150, int(255 * click)), width=10 * K)
         L.alpha_composite(g.filter(ImageFilter.GaussianBlur(8 * K))); L.alpha_composite(g)
     L = L.resize((S // K, S // K), Image.LANCZOS)
@@ -94,27 +132,53 @@ def draw_gem(d, x, y, s, a=255):
     d.polygon([(x - s * 0.4, y - s * 0.45), (x - s * 0.15, y - s * 0.45), (x - s * 0.5, y - s * 0.05)], fill=(255, 245, 250, a))
 
 
-def draw_slot(im, th, k):
-    """Золотой «паз» — куда шестерня должна встать: виден с первой секунды, пульсирует."""
-    if k <= 0: return
-    g = Image.new("RGBA", (W, H), (0, 0, 0, 0)); gd = ImageDraw.Draw(g)
-    P = gear_poly(CX, CY, R_FIT, TEETH, th, DEPTH); pul = 0.65 + 0.35 * math.sin(th * 3) ** 2
-    seg = [P[i:i + 3] for i in range(0, len(P), 4)]                       # пунктир по зубьям
-    for s_ in seg: gd.line(s_, fill=(255, 214, 120, int(220 * k * pul)), width=9)
-    im.alpha_composite(g.filter(ImageFilter.GaussianBlur(9)))
-    g2 = Image.new("RGBA", (W, H), (0, 0, 0, 0)); gd2 = ImageDraw.Draw(g2)
-    for s_ in seg: gd2.line(s_, fill=(255, 240, 190, int(240 * k * pul)), width=4)
-    im.alpha_composite(g2)
+_RING = {}
+
+
+def ring_layer_gear():
+    """Золотой зубчатый венец (2× → даунскейл, кэш): тень внутрь круга, металл, гравировка-канавка, фаска зубьев.
+    Возвращает (слой, свечение зубьев для щелчка); левый верх слоя = (CX - ROUT - 30, CY - ROUT - 30)."""
+    if "L" in _RING: return _RING["L"], _RING["G"]
+    K = 2; S = int((ROUT + 30) * 2 * K); c = S / 2; L = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+    P = teeth_poly(c, c, RP * K, NR, 0.0, D * K, inward=True)
+    m = Image.new("L", (S, S), 0); md = ImageDraw.Draw(m); md.ellipse((c - ROUT * K, c - ROUT * K, c + ROUT * K, c + ROUT * K), fill=255); md.polygon(P, fill=0)
+    sh = Image.new("RGBA", (S, S), (10, 4, 16, 0)); sh.putalpha(m.point(lambda v: int(v * 0.6)))
+    L.alpha_composite(ImageChops.offset(sh, 6 * K, 10 * K).filter(ImageFilter.GaussianBlur(9 * K)))
+    yy, xx = np.mgrid[0:S, 0:S]; rr = np.hypot(xx - c, yy - c) / K
+    q = np.clip(((xx - c) * 0.55 + (yy - c) * 0.8) / (ROUT * K * 2) + 0.5, 0, 1)
+    band = np.clip(1 - np.abs(rr - (RROOT + 6)) / 14, 0, 1) ** 2                       # блик по середине обода
+    hi, lo = np.array([255, 228, 160]), np.array([184, 120, 62]); body = np.zeros((S, S, 4), np.uint8)
+    for ch in range(3): body[..., ch] = np.clip(hi[ch] + (lo[ch] - hi[ch]) * q + 40 * band, 0, 255).astype(np.uint8)
+    body[..., 3] = np.array(m); L.alpha_composite(Image.fromarray(body)); d = ImageDraw.Draw(L)
+    d.polygon(P, outline=(140, 86, 40), width=3 * K)
+    for r_, col, w_ in ((ROUT - 1, (150, 96, 44), 3), (RROOT + 7, (176, 118, 58), 2), (RROOT + 9, (255, 240, 196), 1)):
+        d.ellipse((c - r_ * K, c - r_ * K, c + r_ * K, c + r_ * K), outline=col, width=w_ * K)
+    Pi = teeth_poly(c, c, (RP + 2) * K, NR, 0.0, D * K, inward=True)                  # фаска: светлая кромка по зубьям
+    d.line(Pi + Pi[:1], fill=(255, 238, 190), width=K)
+    G = Image.new("RGBA", (S, S), (0, 0, 0, 0)); ImageDraw.Draw(G).polygon(P, outline=(255, 226, 140, 255), width=10 * K)
+    G = Image.alpha_composite(G.filter(ImageFilter.GaussianBlur(8 * K)), G)
+    _RING["L"] = L.resize((S // K, S // K), Image.LANCZOS); _RING["G"] = G.resize((S // K, S // K), Image.LANCZOS)
+    return _RING["L"], _RING["G"]
+
+
+def draw_under(im, sim, alpha):
+    """Венец — под шарами (шары после взрыва пролетают поверх него)."""
+    if alpha <= 0: return
+    L, G = ring_layer_gear(); o = (int(CX - ROUT - 30), int(CY - ROUT - 30))
+    if alpha < 1: L = L.copy(); L.putalpha(L.getchannel("A").point(lambda v: int(v * alpha)))
+    im.alpha_composite(L, o)
+    ck = 0.0 if sim.t_click is None else max(0.0, 1 - (sim.vt - sim.t_click) / 0.8)
+    if ck > 0: G2 = G.copy(); G2.putalpha(G.getchannel("A").point(lambda v: int(v * ck * alpha))); im.alpha_composite(G2, o)
 
 
 def draw_tool(im, sim, alpha, hook_hv):
-    if hook_hv is not None:                                               # хук: стоит → с 1.3 оживает рывком
-        k = max(0.0, hook_hv - 1.3); th = 0.2 + (0.0 if k <= 0 else 0.25 * math.sin(k * 30) * math.exp(-k * 6) + 1.5 * HS * k * min(1, k / 0.5))
-        draw_slot(im, hook_hv * 2, smooth((hook_hv - 1.3) / 0.4))
-        L = gear_layer(RG0, th); im.alpha_composite(L, (int(CX - L.width / 2), int(CY - L.height / 2))); return
-    if sim.t_done is None: draw_slot(im, sim.vt * 3 / HS + 2.6 * HS, alpha)
+    if hook_hv is not None:                                               # хук: стоит внизу слева → с 1.3 оживает и катится
+        k = max(0.0, hook_hv - 1.3); tau = k * HS
+        cc, th, *_ = cog_pose(tau, N0, rp_of(N0)); th += 0.0 if k <= 0 else 0.12 * math.sin(k * 30) * math.exp(-k * 6)
+        L = gear_layer(rp_of(N0), N0, th); im.alpha_composite(L, (int(cc[0] - L.width / 2), int(cc[1] - L.height / 2))); return
     ck = 0.0 if sim.t_click is None else max(0.0, 1 - (sim.vt - sim.t_click) / 0.6)
-    L = gear_layer(sim.rg, sim.th, alpha, click=ck); im.alpha_composite(L, (int(CX - L.width / 2), int(CY - L.height / 2)))
+    gr = max(0.0, 1 - (sim.vt - sim.t_grow) / 0.25)
+    L = gear_layer(sim.rpv, sim.N, sim.th, alpha, click=ck, grow=gr); im.alpha_composite(L, (int(sim.cc[0] - L.width / 2), int(sim.cc[1] - L.height / 2)))
 
 
 def hook_prop(im, hv, poses):
@@ -132,7 +196,7 @@ def hook_prop(im, hv, poses):
 
 def story(im, sim, fin, h):
     """Предложение: на шестерне-кольце вспыхивает бриллиант → маленькое колечко летит к паре и висит над ними."""
-    d = ImageDraw.Draw(im, "RGBA"); gx, gy = CX, CY - sim.rg - max(DEPTH, sim.rg * 0.11) - 30
+    d = ImageDraw.Draw(im, "RGBA"); gx, gy = CX, CY - ROUT + 4                  # бриллиант садится на верх венца
     fa = 1 - smooth((h - B.HOLD) / 0.35)                                  # люк: бриллиант гаснет вместе с шестернёй
     kp = smooth(h / 0.35); s = 46 * (kp + 0.25 * math.sin(math.pi * min(1, h / 0.35))) * fa
     if s > 1:
@@ -166,6 +230,7 @@ def story_events(th0):
 
 def sound(kind, t, x, z, p):
     if kind == "split": return [(t, "thump", x, z, 0.35 + 0.4 * p), (t + 0.02, "pop", x, z, p)]
+    if kind == "grow": return [(t, "hit", x, z, 0.35), (t + 0.03, "tynk", x, z, 1)]
     if kind == "click": return [(t, "hit", 0, 0.1, 1.0), (t + 0.04, "thump", 0, 0.1, 1.0), (t + 0.1, "chime", 0, 0.2, 1.0)]
     return [(t, kind, x, z, p)]
 

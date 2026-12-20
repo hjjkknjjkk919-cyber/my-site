@@ -26,15 +26,16 @@ class BaseSim:
     SCREEN = True                                # False: финал внутри круга (круг забит под завязку, без взрыва)
     PAL = MOCHI                                  # палитра шаров механики (в тон фону)
     T_FULL_C = 18.0                              # темп для финала в круге
+    FLOOR = R0 - 8                                                       # радиус «пола» круга (у шестерни — вершины зубьев венца)
     SPEEDK = 1.0; AIM = 1.2; PULL = 1.0; CD_CIRCLE = 0.25; CD_SCREEN = 0.05                                   # лёгкое притяжение к инструменту — только в круге (на экране нельзя, ПРАВИЛО)
     def __init__(self, seed=3):
         self.rng = np.random.default_rng(seed); self.V = V0 * self.SPEEDK
-        self.w = HookWorld(self.rng, self, v0=V0*self.SPEEDK, normalize=True, R=R0)
+        self.w = HookWorld(self.rng, self, v0=V0*self.SPEEDK, normalize=True, R=self.FLOOR + 8)
         self.phase = "circle"; self.vt = 0.0; self.ev9 = []; self.speed = self.V; self.left = 0
         self.cd = np.zeros(0); self.cut_t = np.zeros(0); self.t_full = self.t_burst = self.t_done = None
         self.flash = []; self.n_b = None; self.ks = 0.0                     # ks — 0..1 «инструмент вырос под экран»
-        yb = CY + R0 - 8 - self.R
-        p0 = np.array([[CX - 22, yb], [CX + 22, yb]]); dv = C - p0; dv /= np.linalg.norm(dv, axis=1)[:, None]   # сразу к инструменту: первый удар без паузы
+        yb = CY + self.FLOOR - self.R
+        p0 = np.array([[CX - 22, yb], [CX + 22, yb]]); dv = self.pull_center() - p0; dv /= np.linalg.norm(dv, axis=1)[:, None]   # сразу к инструменту: первый удар без паузы
         dv = dv + np.array([[-0.18, 0], [0.18, 0]]); dv /= np.linalg.norm(dv, axis=1)[:, None]
         self._add(p0, dv * self.V, np.array([0, 1]))
     # --- инструмент (переопределяется) ---
@@ -42,6 +43,7 @@ class BaseSim:
     def tool_step(self, dt): pass
     def collide(self, w, dt): return np.zeros(len(w.p), bool)
     def hit_fx(self, idx, p0): pass
+    def pull_center(self): return C
     # --- общее ---
     def _add(self, p, v, col):
         p = np.atleast_2d(p); k = len(p)
@@ -49,9 +51,9 @@ class BaseSim:
     @property
     def n(self): return len(self.w.p)
     def fill(self):
-        A_ = (math.pi * R0 * R0 if self.phase != "screen" else W * H) - self.tool_area()
+        A_ = (math.pi * (self.FLOOR + 8) ** 2 if self.phase != "screen" else W * H) - self.tool_area()
         return self.n * math.pi * self.R * self.R / max(A_, 1.0)
-    def n_full_est(self): return FULL_CIRCLE * (math.pi * R0 * R0 - self.tool_area()) / (math.pi * self.R ** 2) * 1.04
+    def n_full_est(self): return FULL_CIRCLE * (math.pi * (self.FLOOR + 8) ** 2 - self.tool_area()) / (math.pi * self.R ** 2) * 1.04
     def n_des(self, t):
         if not self.SCREEN: return 2 * (self.TARGET / 2) ** min(1.0, max(0.0, t / self.T_FULL_C))
         if self.phase != "screen": return 2 * (self.n_full_est() / 2) ** min(1.0, max(0.0, t / T_FULL))
@@ -64,7 +66,8 @@ class BaseSim:
     def on_wall(self, w, idx, pts, ns):
         if len(idx) and self.phase == "circle":                           # отскок чуть к центру: ломает «вечные хорды» бильярда
             v = w.v[idx]; sp = np.maximum(np.linalg.norm(v, axis=1), 1e-6)[:, None]
-            nv = v / sp - ns * self.AIM + self.rng.normal(0, 0.18, (len(idx), 2)); w.v[idx] = nv / np.maximum(np.linalg.norm(nv, axis=1), 1e-6)[:, None] * sp
+            tg = self.pull_center() - w.p[idx]; tg /= np.maximum(np.linalg.norm(tg, axis=1), 1e-6)[:, None]
+            nv = v / sp + tg * self.AIM + self.rng.normal(0, 0.18, (len(idx), 2)); w.v[idx] = nv / np.maximum(np.linalg.norm(nv, axis=1), 1e-6)[:, None] * sp
             self.ev9.append((self.vt, "hit", float((pts[:, 0].mean() - CX) / (W / 2)), 0.15, 0.5))
     def substep(self, w, dt):
         self.cd -= dt; self.tool_step(dt)
@@ -75,7 +78,7 @@ class BaseSim:
             for _ in range(2): w._relax()
         if self.phase == "screen": self.walls(w)
         if self.phase != "screen" and self.PULL > 0:
-            rel = w.p - C; dist = np.maximum(np.linalg.norm(rel, axis=1), 1)[:, None]; w.v -= rel / dist * (self.PULL * self.V * dt)
+            rel = w.p - self.pull_center(); dist = np.maximum(np.linalg.norm(rel, axis=1), 1)[:, None]; w.v -= rel / dist * (self.PULL * self.V * dt)
         hit = self.collide(w, dt)
         if self.phase in ("circle", "screen") and self.t_done is None:
             cand = np.where(hit & (self.cd <= 0))[0]
@@ -146,18 +149,19 @@ def sparkle(d, x, y, r, a=230, col=(255, 248, 252)):
                (x - r, y), (x - r * 0.22, y - r * 0.22)], fill=col + (int(a),))
 
 
-def draw_hook_pair(im, hv, sim_R, faces=None):
+def draw_hook_pair(im, hv, sim_R, faces=None, floor=R0 - 8, land=None):
     """Пара выпадает из люка заставки на дно круга (он, потом она) → смотрят друг на друга, сердечки → инструмент
     оживает (1.3): ахают → 1.62 решимость → 1.95 уменьшаются до шариков игры. faces(hv, sg) может переопределить лицо."""
-    yb = CY + R0 - 8; r0 = 40; sh = smooth((hv - 1.95) / 0.3); r = r0 + (sim_R - r0) * sh; poses = []
+    yb = CY + floor; r0 = 40; sh = smooth((hv - 1.95) / 0.3); r = r0 + (sim_R - r0) * sh; poses = []
     for sg, t0, acc in ((-1, 0.05, "tie"), (1, 0.3, "bow")):
         if hv < t0: continue
         tl = t0 + 0.55
         if hv < tl:
-            k = (hv - t0) / 0.55; x = CX + sg * (r0 * 0.95 + 4); y = -80 + (yb + 80) * k * k; s = -0.22 * min(1, k * 1.5); ang = 0
+            k = (hv - t0) / 0.55; x = (CX if land is None else land[0]) + sg * (r0 * 0.95 + 4); y = -80 + ((yb if land is None else land[1]) + 80) * k * k; s = -0.22 * min(1, k * 1.5); ang = 0
         else:
-            a = math.pi / 2 - sg * (r0 * 0.95 + 4) / (R0 - 8) * (1 - sh) - sg * 22 / (R0 - 8) * sh
-            x = CX + (R0 - 8) * math.cos(a); y = CY + (R0 - 8) * math.sin(a); s = 0.38 * _bend_env(hv - tl); ang = -math.degrees(a - math.pi / 2)
+            a = math.pi / 2 - sg * (r0 * 0.95 + 4) / floor * (1 - sh) - sg * 22 / floor * sh
+            x = CX + floor * math.cos(a); y = CY + floor * math.sin(a); s = 0.38 * _bend_env(hv - tl); ang = -math.degrees(a - math.pi / 2)
+            if land is not None: x = land[0] + sg * ((r0 * 0.95 + 4) * (1 - sh) + 22 * sh); y = land[1]; ang = 0   # плоская площадка (трасса)
         face = "happy"
         if hv >= 1.62: face = "happy"
         elif hv >= 1.3: face = "shock"
@@ -170,7 +174,7 @@ def draw_hook_pair(im, hv, sim_R, faces=None):
     for j in range(3):
         t0 = 1.0 + 0.12 * j
         if t0 < hv < min(t0 + 0.6, 1.3):
-            q = (hv - t0) / 0.6; draw_heart(d, CX + 8 * math.sin(q * 6 + j * 2), yb - 70 - 90 * q, 8 + 3 * j, 255 * (1 - q) ** 1.2)
+            q = (hv - t0) / 0.6; hx_, hy_ = (CX, yb) if land is None else land; draw_heart(d, hx_ + 8 * math.sin(q * 6 + j * 2), hy_ - 70 - 90 * q, 8 + 3 * j, 255 * (1 - q) ** 1.2)
     return poses
 
 
@@ -220,6 +224,7 @@ def run(M, out, fps=30, probe=False, t_from=0.0):
         wth.back(im, vt); flies.draw(im, vt)
         gk = 1.0 if sim.t_burst is None else max(0.0, 1 - (st - sim.t_burst) / 0.25)
         if u is not None and u >= 0: gk *= 1 - smooth(u / 0.6)                # финал в круге: круг тает вместе с люком
+        if getattr(M, "NO_GLASS", False): gk = 0.0                          # механика без круга (трасса)
         if gk > 0:
             glass.refract(im)
             jit = 0.0 if sim.phase == "screen" else max(0.0, sim.fill() / FULL_CIRCLE - 0.72) / 0.28 * (2.5 if sim.phase == "circle" else 5.0)
@@ -228,19 +233,21 @@ def run(M, out, fps=30, probe=False, t_from=0.0):
         zf, zc = 1.0, C
         ta = 1.0 if u is None or u < 0 else 1 - smooth(u / 0.7)                # инструмент не пропадает до люка
         if st >= 0:
+            if hasattr(M, "draw_under"): M.draw_under(im, sim, ta)
             if getattr(M, "TOOL_UNDER", False): M.draw_tool(im, sim, ta, None)
             draw_balls(im, sim); draw_flash(im, sim)
             if not getattr(M, "TOOL_UNDER", False): M.draw_tool(im, sim, ta, None)
             zf, zc = fin.draw(im, sim.w.p[0], sim.w.p[1], u); zc = C if zc is None else zc
             if u is not None and u > -HOLD: M.story(im, sim, fin, u + HOLD)
         else:
-            M.draw_tool(im, sim, 1.0, hv); poses = draw_hook_pair(im, hv, sim.R, getattr(M, "hook_faces", None))
+            if hasattr(M, "draw_under"): M.draw_under(im, sim, 1.0)
+            M.draw_tool(im, sim, 1.0, hv); poses = draw_hook_pair(im, hv, sim.R, getattr(M, "hook_faces", None), floor=sim.FLOOR, land=getattr(M, "LAND", None))
             if hasattr(M, "hook_prop"): M.hook_prop(im, hv, poses)     # «чеховское ружьё» сюжета в руках пары
         if gk > 0: im.alpha_composite(glass.shine if gk >= 1 else Image.blend(Image.new("RGBA", (W, H), (0, 0, 0, 0)), glass.shine, gk))
         fl = wth.flash(vt)
         if fl > 0: im.alpha_composite(Image.new("RGBA", (W, H), (230, 235, 255, int(255 * fl))))
         if vt < 0.25: im.alpha_composite(Image.new("RGBA", (W, H), (0, 0, 0, int(255 * (1 - smooth(vt / 0.25))))))
-        zk = 1 - smooth((hv - 1.95) / 0.75); im = zoom(im, 1.0 + 0.8 * zk, C * (1 - zk) + HOOK_C * zk)
+        zk = 1 - smooth((hv - 1.95) / 0.75); im = zoom(im, 1.0 + 0.8 * zk, C * (1 - zk) + np.array(getattr(M, "HOOK_C", HOOK_C), float) * zk)
         if zf > 1.001: im = zoom(im, zf, zc)
         ktx = smooth((vt - 2.7 * HS) / 0.4)                                    # HUD — только когда камера отъехала
         if ktx > 0:
