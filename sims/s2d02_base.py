@@ -190,7 +190,7 @@ def run(M, out, fps=30, probe=False, t_from=0.0):
         wth = Weather(S["pal"], 50.0, garland=bg.info.get("garland", ()), seed=S.get("wseed", 3))
     tx, hud_xy = hud_layer(S["tag"], S["q"], S["rule"], top=170)
     trans = None if probe else Transition(S["next_words"], S["k"] + 1, make_bg(shogun=False, palette=S["next_pal"])[0], pair=True)
-    TDUR = Transition.R(2.06 + Transition.DL) + 0.5; fin = CoupleFinale(r=S.get("fin_r", 13), kiss=S.get("kiss", False), zmax=1.6, outline=True)
+    TDUR = Transition.R(2.06 + Transition.DL) + 0.5; fin = CoupleFinale(r=S.get("fin_r", 13), kiss=S.get("kiss", False), zmax=1.6, outline=True); fin.meet_at = S.get("meet")
     plate = None
     if not probe:
         x0, y0, x1, y1 = tx.getbbox(); x0, x1 = min(x0, hud_xy[0] - 250), max(x1, hud_xy[0] + 250); y1 = max(y1, hud_xy[1] + 300)

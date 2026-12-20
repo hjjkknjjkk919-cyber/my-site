@@ -2,7 +2,7 @@
 Стеклянная башня-трасса: ледяная горка → батут → мраморный спуск с лужей лавы → батут → ковровая дорожка к свадебной арке.
 Батут и лава делят шар на 2. Через арку шары возвращаются сверху (портал-сердце) — бег по кругу, пока их не 3,000.
 Хук: пара падает на стартовую площадку, видит арку внизу → трасса оживает (лава булькает, батуты пружинят) → поехали.
-Финал: на 3,000 портал гаснет, шары копятся у арки, на ней звенят колокольчики; пара встречается — фата, поцелуй, конфетти.
+Финал: на 3,000 деление стоп, поток течёт дальше; пара встречается ПОД АРКОЙ — колокольчики, фата, поцелуй, конфетти.
 Запуск: python3 s2d02_road.py render [out.mp4] [fps] [t_from]  |  python3 s2d02_road.py probe"""
 import math
 import numpy as np
@@ -24,11 +24,11 @@ LAVA_X = (820, 960)
 ENTRY = np.array([800.0, 196.0])                      # портал-сердце: шары возвращаются на верх ледяной горки
 ARCH = (1269.0, 872.0, 55.0)                          # центр дуги арки, радиус
 LAND = (700.0, 233.0)                                 # хук: пара стоит на стартовой площадке
-HOOK_C = (900.0, 360.0)
+HOOK_C = (880.0, 300.0)
 NO_GLASS = True
 SPEC = dict(tag="#05", q=[["Will they reach"], ["the altar at ", ("3,000?", True)]],
             rule=[["Every ", ("BOUNCE", True), " or lava splash"], ["splits a ball in 2"]],
-            k=5, pal="spring", next_words=["CRYSTAL", "GEODE"], next_pal="spring", kiss=True, fin_r=13, wseed=7)
+            k=5, pal="spring", next_words=["CRYSTAL", "GEODE"], next_pal="spring", kiss=True, fin_r=13, wseed=7, meet=(1269.0, 976.0))
 
 
 class Sim(BaseSim):
@@ -64,7 +64,7 @@ class Sim(BaseSim):
         for ax, lo, hi in ((0, COLL, COLR), (1, TOP, BOT)):
             m = P[:, ax] < lo + r; P[m, ax] = lo + r[m]; V[m, ax] = np.abs(V[m, ax]) * 0.3
             m = P[:, ax] > hi - r; P[m, ax] = hi - r[m]; V[m, ax] = -np.abs(V[m, ax]) * 0.3
-        if self.t_done is None:                                            # через арку → обратно наверх через портал-сердце
+        if self.t_done is None or self.vt < self.t_done + B.HOLD - 0.05:    # через арку → наверх через портал-сердце (и в финале: арку не засыпает)
             m = (P[:, 0] > ARCH[0] - 43) & (P[:, 1] > 905)
             if m.any():
                 k = int(m.sum()); ex = self.rng.uniform(790, 1060, k); P[m] = np.c_[ex, 246 + (ex - 770) * 80 / 420 - 44 + self.rng.uniform(-10, 10, k)]
@@ -194,7 +194,6 @@ def draw_tool(im, sim, alpha, hook_hv):
         m = (a + b) / 2 + np.array([0, 7 * k + wob]); pts = [tuple(a), tuple(m), tuple(b)]
         d.line(pts, fill=(250, 96, 140, A), width=8, joint="curve"); d.line(pts, fill=(255, 226, 236, A), width=2)
     x0, y0, R_ = ARCH; pk = (0.45 + 0.2 * math.sin(t * 4)) * (0.4 + 0.6 * alive) + 0.35 * max(0.0, 1 - (tt - pt) / 0.25)
-    if sim is not None and sim.t_done is not None: pk *= max(0.0, 1 - (sim.vt - sim.t_done) / 0.5)
     if pk > 0.01:                                                          # портал в арке и портал-сердце наверху
         g = Image.new("RGBA", (W, H), (0, 0, 0, 0)); gd = ImageDraw.Draw(g)
         gd.ellipse((x0 - R_ + 12, y0 - R_ + 14, x0 + R_ - 12, 1000), fill=(255, 150, 200, int(150 * pk * alpha)))

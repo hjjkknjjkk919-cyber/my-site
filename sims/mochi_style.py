@@ -412,6 +412,7 @@ class CoupleFinale:
             h = u + H_
             if self.meet is None:
                 A0, B0 = hpos; M = (A0 + B0) / 2; M = np.array([min(max(M[0], 640), 1300), min(max(M[1], 150), H - 140)])
+                if getattr(self, "meet_at", None) is not None: M = np.array(self.meet_at, float)   # встреча в сюжетном месте (арка)
                 self.meet = (A0, B0, M, 0 if A0[0] <= B0[0] else 1)
             A0, B0, M, lft = self.meet; gap = self.r * (0.95 if self.kiss and h > 1.5 else 1.3)
             dst = [M + [(-gap if lft == 0 else gap), 0], M + [(gap if lft == 0 else -gap), 0]]
