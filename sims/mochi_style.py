@@ -426,6 +426,7 @@ class CoupleFinale:
                 for q in hpos: g_.ellipse((q[0] - 46, q[1] - 46, q[0] + 46, q[1] + 46), fill=0)
                 dl_ = Image.new("RGBA", (W, H), (6, 4, 14, 0)); dl_.putalpha(dk.filter(ImageFilter.GaussianBlur(14))); im.alpha_composite(dl_)
             zz = smooth((h - 1.3) / 0.5) * (1 - smooth((h - 2.2) / 0.45)); zf, zc = 1 + 0.9 * zz, M
+        self.last = hpos                                                    # позиции пары — для сюжетных вставок (фата, малыш)
         for j in range(2): draw_couple_member(im, hpos[j][0], hpos[j][1], self.r, faces[j], "tie" if j == 0 else "bow")
         if u is not None and -H_ + 1.5 < u < 0:                            # сердечки над встретившимися
             d_ = ImageDraw.Draw(im, "RGBA"); h = u + H_; M = self.meet[2]
