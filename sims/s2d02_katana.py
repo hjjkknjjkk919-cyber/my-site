@@ -17,7 +17,8 @@ TARGET = 8000                                    # честно забивает
 V0 = 640.0
 FULL_CIRCLE = 0.80                               # доля площади круга → «тесно», дрожь, взрыв
 FULL_SCREEN = 0.84
-HOLD, DROP = 0.6, 0.35                           # пауза на 8,000 и провал массы вниз (под наплыв заставки)
+HOLD, DROP = 1.0, 2.0                            # пауза на 8,000; под массой открывается люк — плавный провал вниз
+XF = 0.3                                         # заставка наплывает на последние 0.3 с провала
 
 
 class KatanaSim:
@@ -187,7 +188,7 @@ def run(out, fps=30, probe=False, t_from=0.0):
     while True:
         fi += 1; vt = fi / fps; st = vt - T0; on = st >= 0
         if vt >= end: break
-        if t_tr is None and sim.t_done is not None: t_tr = sim.t_done + T0 + HOLD; end = t_tr + Transition.DUR
+        if t_tr is None and sim.t_done is not None: t_tr = sim.t_done + T0 + HOLD; end = t_tr + DROP - XF + Transition.DUR
         u = None if t_tr is None else vt - t_tr
         if not on: sim.th = th_end - 2.4 * (1 - smooth((vt - 0.15) / 0.35))   # интро-взмах
         elif u is None or u < 0:
@@ -200,11 +201,15 @@ def run(out, fps=30, probe=False, t_from=0.0):
         if probe: continue
         hist = (hist + [sim.th])[-9:]
         if vt < t_from: continue                                          # лёгкое превью: только хвост
-        if u is not None and u >= DROP:                                   # заставка-переход
-            im = Image.new("RGBA", (W, H), (0, 0, 0, 255)); trans.draw(im, u); ff.stdin.write(im.convert("RGB").tobytes()); continue
+        u2 = None if u is None else u - (DROP - XF)                       # время заставки
+        if u2 is not None and u2 >= 0.35:                                 # заставка-переход
+            im = Image.new("RGBA", (W, H), (0, 0, 0, 255)); trans.draw(im, u2); ff.stdin.write(im.convert("RGB").tobytes()); continue
         if u is not None and u >= 0:                                      # масса проваливается вниз гравитацией
-            if fall_v is None: fall_v = np.zeros(sim.n); fall_g = np.random.default_rng(5).uniform(0.85, 1.2, sim.n) * 19000
-            fall_v += fall_g / fps; sim.w.p[:, 1] += fall_v / fps
+            if fall_v is None:                                            # люк раскрывается от центра к краям: центр падает первым
+                y0 = sim.w.p[:, 1].copy(); rg = np.random.default_rng(5)
+                dl = 0.45 * np.abs(sim.w.p[:, 0] - CX) / (W / 2) + 0.12 * (1 - y0 / H) + rg.uniform(0, 0.05, sim.n)
+                fall_v = (y0, dl, rg.uniform(0.92, 1.08, sim.n) * 2100)
+            y0, dl, g = fall_v; tt = np.maximum(0.0, u - dl); sim.w.p[:, 1] = y0 + 0.5 * g * tt * tt
         im = bg.copy(); off = int(vt * 14) % W
         pul = 0.55 + 0.45 * math.sin(vt * 1.3) ** 2
         im.alpha_composite(Image.blend(Image.new("RGBA", (W, H), (0, 0, 0, 0)), shine, pul)); im.alpha_composite(dust.crop((off, 0, off + W, H)))
@@ -232,10 +237,10 @@ def run(out, fps=30, probe=False, t_from=0.0):
             hud = Image.new("RGBA", (W, H), (0, 0, 0, 0))
             if kp > 0: hud.alpha_composite(plate if kp >= 1 else Image.blend(hud, plate, kp))
             hud.alpha_composite(tx); draw_counter(hud, f"Balls: {sim.n:,}", hud_xy)
-            if u is not None and u > 0: ktx *= 1 - smooth(u / 0.25)
+            if u is not None and u > 0: ktx *= 1 - smooth(u / 0.8)
             if ktx < 1: hud.putalpha(hud.getchannel("A").point(lambda v: int(v * ktx)))
             im.alpha_composite(hud)
-        if u is not None and u >= 0: trans.draw(im, u)                               # наплыв тьмы заставки поверх провала
+        if u2 is not None and u2 >= 0: trans.draw(im, u2)                               # наплыв тьмы заставки поверх провала
         ff.stdin.write(im.convert("RGB").tobytes())
     if probe:
         for t in (1, 3, 5, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28):
@@ -250,7 +255,10 @@ def run(out, fps=30, probe=False, t_from=0.0):
             k += 1; ev.append((t, "whoosh", math.cos(sim.th), z, p)); ev.append((t + 0.01, "pop" if k % 2 else "bubble", x, z, p))
         else: ev.append((t, kind, x, z, p))
     ev += [(0.15, "whoosh", -0.8, 0.3, 1.0), (0.3, "whoosh", 0.6, 0.3, 0.7), (0.45, "furin", 0.2, 0.4, 0.9)]
-    ev += [(t_tr + t, kd, x, z, p) for t, kd, x, z, p in trans.events] + [(t_tr, "whoosh", 0, 0.3, 1.0)]
+    t0 = t_tr + DROP - XF
+    ev += [(t0 + t, kd, x, z, p) for t, kd, x, z, p in trans.events]
+    ev += [(t_tr, "boom", 0, 0.4, 0.6), (t_tr + 0.05, "cascade", 0, 0.3, 1.0), (t_tr + 0.4, "cascade", -0.5, 0.4, 0.8), (t_tr + 0.75, "cascade", 0.5, 0.5, 0.6),
+           (t_tr + 0.1, "fall", 0, 0.5, 1.0)]                             # люк открылся — масса уходит вниз
     for t in np.arange(1.1, 20, 0.9): ev.append((t, "furin", math.sin(t * 1.3) * 0.8, 0.5, 0.5))
     stw = A.mix(end, ev); nf = int(0.3 * A.SR); stw[-nf:] *= np.linspace(1, 0, nf)[:, None] ** 2   # хвост: плавно в тишину
     A.write_wav(out + ".wav", stw)

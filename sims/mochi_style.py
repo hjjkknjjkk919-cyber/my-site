@@ -244,8 +244,14 @@ class Transition:
     (тон растёт, 9D слева направо) → на цифре моти спотыкается и соскальзывает с края («чпок-плюх») → под ним
     открывается люк со светящимся ободком → моти проваливается (свист вниз) → люк схлопывается с искрами («пуф»)
     → 0.45 с хвост: надпись плавно гаснет. draw(im, u) — u = время от начала; events — для audio9d."""
-    DUR = 2.55
+    SLOW = 1.8                                                           # моти прыгает неспешно: сценарное время ×1.8
     T_LAND = (0.65, 1.0, 1.35)
+
+    @classmethod
+    def R(cls, t): return t if t < 0.35 else 0.35 + (t - 0.35) * cls.SLOW   # сценарное → реальное время
+
+    @classmethod
+    def S(cls, t): return t if t < 0.35 else 0.35 + (t - 0.35) / cls.SLOW
 
     def __init__(self, words, n, bg, seed=7, size=140):
         import cozy
@@ -266,7 +272,7 @@ class Transition:
             pos += 1                                                      # пробел
         firsts.append(len(self.gl) - 1)                                   # цифра
         self.firsts = firsts
-        self.bends = [(t, j, 1.0) for t, j in zip(self.T_LAND, firsts)] + [(1.58, firsts[-1], 0.55)]
+        self.bends = [(self.R(t), j, 1.0) for t, j in zip(self.T_LAND, firsts)] + [(self.R(1.58), firsts[-1], 0.55)]
         mw = int(self.cap * 1.08 * 300 / 240)                             # тело моти ≈ высота буквы
         self.m = {st: self._scale(cozy.mochi(st, False), mw) for st in ("excited", "shock", "calm")}
         xN, gN, wN = self.gl[firsts[-1]]
@@ -274,7 +280,9 @@ class Transition:
         X = lambda x: float(np.clip((x - CX) / (W / 2), -1, 1))
         self.events = [(0.36, "whoosh", -0.9, 0.3, 0.6)]
         self.events += [(t + 0.05, "tynk", X(self.gl[j][0]), 0.15, k) for k, (t, j) in enumerate(zip(self.T_LAND, firsts))]
+        self.events = [(t, *e) for t, *e in self.events]
         self.events += [(1.6, "slip", X(xN + 30), 0.2, 1.0), (1.74, "fall", X(self.hx), 0.3, 1.0), (1.97, "puff", X(self.hx), 0.6, 1.0)]
+        self.events = [(self.R(t), *e) for t, *e in self.events]
         self.sparks = [(self.rng.uniform(math.pi * 1.05, math.pi * 1.95), self.rng.uniform(140, 380), self.rng.random() < 0.4) for _ in range(30)]
         gl = Image.new("RGBA", (W, H), (0, 0, 0, 0)); ImageDraw.Draw(gl).ellipse((CX - tw / 2 - 80, CY - 130, CX + tw / 2 + 80, CY + 130), fill=(255, 150, 190, 52))
         self.glow = gl.filter(ImageFilter.GaussianBlur(80))
@@ -299,40 +307,41 @@ class Transition:
         F = self.firsts; T = self.T_LAND; gx = lambda j: self.gl[j][0]
         if u < 0.35: return None
         if u < T[0]:
-            k = (u - 0.35) / (T[0] - 0.35); x = _lf(-90, gx(F[0]), k); y = _lf(-40, self._top(F[0], u), k) - 140 * 4 * k * (1 - k) * (1 - k)
+            k = (u - 0.35) / (T[0] - 0.35); x = _lf(-90, gx(F[0]), k); y = _lf(-40, self._top(F[0], self.R(u)), k) - 140 * 4 * k * (1 - k) * (1 - k)
             return x, y, "excited", 0.9, 1.12, 0, True
         for a in range(3):
             ta = T[a]; tb = T[a + 1] if a < 2 else None
             if tb is None or u < tb:
                 if u < ta + 0.09 or tb is None and u < 1.43:              # сидит на букве: плющится вместе с прогибом
-                    e = max(0.0, _bend_env(u - ta)); return gx(F[a]), self._top(F[a], u), "excited", 1 + 0.2 * e, 1 - 0.2 * e, 0, True
+                    e = max(0.0, _bend_env(self.R(u) - self.R(ta))); return gx(F[a]), self._top(F[a], self.R(u)), "excited", 1 + 0.2 * e, 1 - 0.2 * e, 0, True
                 if tb is not None:
                     k = (u - ta - 0.09) / (tb - ta - 0.09); x = _lf(gx(F[a]), gx(F[a + 1]), k)
-                    y = _lf(self._top(F[a], u), self._top(F[a + 1], u), k) - 170 * 4 * k * (1 - k)
+                    y = _lf(self._top(F[a], self.R(u)), self._top(F[a + 1], self.R(u)), k) - 170 * 4 * k * (1 - k)
                     return x, y, "excited", 0.94, 1.08, 0, True
                 break
         xN, _, wN = self.gl[F[-1]]; edge = xN + wN * 0.42
         if u < 1.58:                                                      # подпрыгивает к краю цифры
-            k = (u - 1.43) / 0.15; return _lf(xN, edge, k), self._top(F[-1], u) - 48 * 4 * k * (1 - k), "excited", 1, 1, 0, True
+            k = (u - 1.43) / 0.15; return _lf(xN, edge, k), self._top(F[-1], self.R(u)) - 48 * 4 * k * (1 - k), "excited", 1, 1, 0, True
         if u < 1.74:                                                      # спотыкается: плющится набок, балансирует на краю
-            k = (u - 1.58) / 0.16; e = max(0.0, _bend_env(u - 1.58))
+            k = (u - 1.58) / 0.16; e = max(0.0, _bend_env(self.R(u) - self.R(1.58)))
             ang = -12 - 22 * math.sin(k * math.pi * 1.5) * (0.4 + 0.6 * k)
-            return edge + 26 * k, self._top(F[-1], u), "shock", 1.08 + 0.14 * e, 0.92 - 0.14 * e, ang, True
+            return edge + 26 * k, self._top(F[-1], self.R(u)), "shock", 1.08 + 0.14 * e, 0.92 - 0.14 * e, ang, True
         if u < 1.93:                                                      # срывается и проваливается в люк
-            k = (u - 1.74) / 0.19; x = _lf(edge + 26, self.hx, min(1, k * 1.4)); y = _lf(self._top(F[-1], u), self.hy + self.cap * 1.3, k * k)
+            k = (u - 1.74) / 0.19; x = _lf(edge + 26, self.hx, min(1, k * 1.4)); y = _lf(self._top(F[-1], self.R(u)), self.hy + self.cap * 1.3, k * k)
             return x, y, "shock", 0.9, 1.12, -34 - 30 * k, True
         return None
 
     def draw(self, im, u, _ball=None):
         fa = smooth(u / 0.32)
         im.alpha_composite(self.dark if fa >= 1 else Image.blend(Image.new("RGBA", (W, H), (0, 0, 0, 0)), self.dark, fa))
-        out = 1 - smooth((u - 2.06) / 0.45)                                # хвост: надпись плавно гаснет
+        us = self.S(u)
+        out = 1 - smooth((u - self.R(2.06)) / 0.45)                                # хвост: надпись плавно гаснет
         self.petals.draw(im, u + 3.0, fa)
         ka = smooth((u - 0.15) / 0.3) * out
         if ka <= 0: return
         im.alpha_composite(self.glow if ka >= 1 else Image.blend(Image.new("RGBA", (W, H), (0, 0, 0, 0)), self.glow, ka))
         # люк
-        ho = smooth((u - 1.62) / 0.12) * (1 - smooth((u - 1.93) / 0.11)); rx = 78 * ho; ry = rx * 0.3
+        ho = smooth((us - 1.62) / 0.12) * (1 - smooth((us - 1.93) / 0.11)); rx = 78 * ho; ry = rx * 0.3
         if rx > 1:
             hl = Image.new("RGBA", (W, H), (0, 0, 0, 0)); g = ImageDraw.Draw(hl)
             g.ellipse((self.hx - rx - 16, self.hy - ry - 8, self.hx + rx + 16, self.hy + ry + 8), fill=(255, 140, 190, 120))
@@ -348,7 +357,7 @@ class Transition:
             bx = CX + (x - CX) * zin; by = self.base + d - (self.oy + self.cap + 20) * sy
             im.alpha_composite(gg, (int(bx - gg.width / 2), int(by)))
         # моти
-        mp = self._mochi_pos(u)
+        mp = self._mochi_pos(us)
         if mp is not None and out > 0:
             x, y, st, sx, sy, ang, _ = mp; sp = self.m[st]
             sp = sp.resize((max(2, int(sp.width * sx)), max(2, int(sp.height * sy))), Image.BILINEAR)
@@ -356,15 +365,16 @@ class Transition:
             if ang: sp = sp.rotate(ang, resample=Image.BILINEAR, expand=True, center=(sp.width / 2, sp.height * 0.6))
             px, py = int(x - sp.width / 2), int(cyy - sp.height / 2)
             lay = Image.new("RGBA", (W, H), (0, 0, 0, 0)); lay.paste(sp, (px, py), sp)
-            if u >= 1.74:                                                  # маска люка: виден только над люком или внутри него
+            if us >= 1.74:                                                  # маска люка: виден только над люком или внутри него
                 mk = Image.new("L", (W, H), 0); g = ImageDraw.Draw(mk); g.rectangle((0, 0, W, int(self.hy)), fill=255)
                 if rx > 1: g.ellipse((self.hx - rx, self.hy - ry, self.hx + rx, self.hy + ry), fill=255)
                 lay.putalpha(ImageChops.multiply(lay.getchannel("A"), mk))
             im.alpha_composite(lay)
         # искры при схлопывании люка (без сердечек)
-        if 1.95 <= u < 2.55:
-            k = (u - 1.95) / 0.6; d = ImageDraw.Draw(im, "RGBA")
-            fl = max(0.0, 1 - (u - 1.95) / 0.12)
+        t5 = self.R(1.95)
+        if t5 <= u < t5 + 0.6:
+            k = (u - t5) / 0.6; d = ImageDraw.Draw(im, "RGBA")
+            fl = max(0.0, 1 - (u - t5) / 0.12)
             if fl > 0:
                 fg = Image.new("RGBA", (W, H), (0, 0, 0, 0)); ImageDraw.Draw(fg).ellipse((self.hx - 90, self.hy - 50, self.hx + 90, self.hy + 50), fill=(255, 236, 205, int(200 * fl)))
                 im.alpha_composite(fg.filter(ImageFilter.GaussianBlur(18)))
@@ -374,4 +384,5 @@ class Transition:
                 d.ellipse((x - r, y - r, x + r, y + r), fill=c + (al,))
 
 
+Transition.DUR = Transition.R(2.06) + 0.5
 render_transition = Transition                                         # синоним: render_transition(["HYDRAULIC", "PRESS"], 2, bg)
