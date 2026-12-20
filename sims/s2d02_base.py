@@ -14,7 +14,7 @@ from mochi_style import (W, H, CX, CY, R0, C, MOCHI, smooth, make_bg, ring_layer
 
 HS = 1.5                                         # хук неспешный: сценарное время ×1.5
 T0 = 2.3 * HS
-HOOK_C = np.array([960.0, 860.0])
+HOOK_C = np.array([960.0, 770.0])          # наезд хука: видно и дно круга (пара), и инструмент в центре
 V0 = 600.0
 FULL_CIRCLE, FULL_SCREEN = 0.80, 0.84
 HOLD, DROP, XF = CoupleFinale.HOLD, 1.6, 0.6
@@ -23,6 +23,9 @@ T_FULL, T_SCREEN = 15.5, 4.6                     # темп: круг полон
 
 class BaseSim:
     R = 6.5; TARGET = 10000; GAIN = 1            # GAIN — сколько новых шаров даёт один удар
+    SCREEN = True                                # False: финал внутри круга (круг забит под завязку, без взрыва)
+    PAL = MOCHI                                  # палитра шаров механики (в тон фону)
+    T_FULL_C = 18.0                              # темп для финала в круге
     SPEEDK = 1.0; AIM = 1.2; PULL = 1.0; CD_CIRCLE = 0.25; CD_SCREEN = 0.05                                   # лёгкое притяжение к инструменту — только в круге (на экране нельзя, ПРАВИЛО)
     def __init__(self, seed=3):
         self.rng = np.random.default_rng(seed); self.V = V0 * self.SPEEDK
@@ -31,7 +34,9 @@ class BaseSim:
         self.cd = np.zeros(0); self.cut_t = np.zeros(0); self.t_full = self.t_burst = self.t_done = None
         self.flash = []; self.n_b = None; self.ks = 0.0                     # ks — 0..1 «инструмент вырос под экран»
         yb = CY + R0 - 8 - self.R
-        self._add(np.array([[CX - 22, yb], [CX + 22, yb]]), np.array([[-0.4, -0.9], [0.4, -0.9]]) * self.V, np.array([0, 1]))
+        p0 = np.array([[CX - 22, yb], [CX + 22, yb]]); dv = C - p0; dv /= np.linalg.norm(dv, axis=1)[:, None]   # сразу к инструменту: первый удар без паузы
+        dv = dv + np.array([[-0.18, 0], [0.18, 0]]); dv /= np.linalg.norm(dv, axis=1)[:, None]
+        self._add(p0, dv * self.V, np.array([0, 1]))
     # --- инструмент (переопределяется) ---
     def tool_area(self): return 0.0
     def tool_step(self, dt): pass
@@ -48,6 +53,7 @@ class BaseSim:
         return self.n * math.pi * self.R * self.R / max(A_, 1.0)
     def n_full_est(self): return FULL_CIRCLE * (math.pi * R0 * R0 - self.tool_area()) / (math.pi * self.R ** 2) * 1.04
     def n_des(self, t):
+        if not self.SCREEN: return 2 * (self.TARGET / 2) ** min(1.0, max(0.0, t / self.T_FULL_C))
         if self.phase != "screen": return 2 * (self.n_full_est() / 2) ** min(1.0, max(0.0, t / T_FULL))
         k = min(1.0, max(0.0, (t - self.t_burst) / T_SCREEN)); return self.n_b * (self.TARGET / self.n_b) ** k
     def walls(self, w):
@@ -82,7 +88,7 @@ class BaseSim:
         w.v[idx] = out * self.V; self.cd[idx] = self.CD_CIRCLE if self.phase != "screen" else self.CD_SCREEN; self.cut_t[idx] = self.vt
         for g in range(self.GAIN):
             k0 = self.n; sg = 1 if g % 2 == 0 else -1; v = out * 0.7 + tg * sg * 0.7; v /= np.linalg.norm(v, axis=1)[:, None]
-            self._add(p0 + (out * 0.5 + tg * sg) * self.R * 2.0, v * self.V, self.rng.integers(0, len(MOCHI), k)); self.cut_t[k0:] = self.vt
+            self._add(p0 + (out * 0.5 + tg * sg) * self.R * 2.0, v * self.V, self.rng.integers(0, len(self.PAL), k)); self.cut_t[k0:] = self.vt
         for q in p0[:5]: self.flash.append((float(q[0]), float(q[1]), self.vt))
         self.flash = self.flash[-60:]; self.hit_fx(idx, p0)
         self.ev9.append((self.vt, "split", float(np.clip((p0[:, 0].mean() - CX) / (W / 2), -1, 1)), 0.1, min(1.0, k / 20)))
@@ -91,6 +97,9 @@ class BaseSim:
     def update(self, vt, fps=30):
         self.vt = vt; n = self.n
         self.left = int(max(0, math.ceil((self.n_des(vt + 1.0 / fps) - n) / self.GAIN)))
+        if not self.SCREEN:                                                # финал в круге: цель = круг забит
+            if self.t_done is None and n >= self.TARGET: self.t_done = vt; self.ev9.append((vt, "chime", 0, 0, 0.9)); self.on_done()
+            return
         if self.phase == "circle" and self.fill() >= FULL_CIRCLE:
             self.phase = "full"; self.t_full = vt; self.ev9.append((vt, "chime", 0, 0, 1))
         if self.phase == "full" and vt >= self.t_full + 0.9:                 # давление на пике → круг лопается
@@ -105,9 +114,15 @@ class BaseSim:
 
 # ---------------- общая графика ----------------
 def draw_balls(im, sim):
-    w = sim.w; p = w.p; col = w.col % len(MOCHI); age = sim.vt - sim.cut_t
+    w = sim.w; p = w.p; col = w.col % len(sim.PAL); age = sim.vt - sim.cut_t
+    tr = np.where((age < 0.3) & (np.arange(len(p)) > 1))[0][:400]
+    if len(tr):                                                               # «разбрызгиватель»: новорождённые летят со шлейфом
+        d = ImageDraw.Draw(im, "RGBA")
+        for i in tr:
+            k = 1 - age[i] / 0.3; v = w.v[i]; c_ = sim.PAL[col[i]]
+            d.line([(p[i, 0] - v[0] * 0.05 * k, p[i, 1] - v[1] * 0.05 * k), (p[i, 0], p[i, 1])], fill=c_ + (int(150 * k),), width=max(2, int(sim.R * 0.8)))
     fresh = np.where(age < 0.12)[0][:300]; fresh = fresh[fresh > 1]; fm = np.zeros(len(p), bool); fm[fresh] = True; fm[:2] = True   # пару рисуем отдельно
-    sprites = [mochi(int(round(sim.R)), c) for c in range(len(MOCHI))]; off = sprites[0].width / 2
+    sprites = [mochi(int(round(sim.R)), c, sim.PAL) for c in range(len(sim.PAL))]; off = sprites[0].width / 2
     ok = np.where(~fm & (p[:, 0] > -20) & (p[:, 0] < W + 20) & (p[:, 1] > -20) & (p[:, 1] < H + 20))[0]
     for i in ok: im.alpha_composite(sprites[col[i]], (int(p[i, 0] - off), int(p[i, 1] - off)))
     for i in fresh:                                                           # новорождённый: вспух → круглый
@@ -134,7 +149,7 @@ def sparkle(d, x, y, r, a=230, col=(255, 248, 252)):
 def draw_hook_pair(im, hv, sim_R, faces=None):
     """Пара выпадает из люка заставки на дно круга (он, потом она) → смотрят друг на друга, сердечки → инструмент
     оживает (1.3): ахают → 1.62 решимость → 1.95 уменьшаются до шариков игры. faces(hv, sg) может переопределить лицо."""
-    yb = CY + R0 - 8; r0 = 40; sh = smooth((hv - 1.95) / 0.3); r = r0 + (sim_R - r0) * sh
+    yb = CY + R0 - 8; r0 = 40; sh = smooth((hv - 1.95) / 0.3); r = r0 + (sim_R - r0) * sh; poses = []
     for sg, t0, acc in ((-1, 0.05, "tie"), (1, 0.3, "bow")):
         if hv < t0: continue
         tl = t0 + 0.55
@@ -150,11 +165,13 @@ def draw_hook_pair(im, hv, sim_R, faces=None):
         elif hv >= tl: face = "look_r" if sg < 0 else "look_l"
         if faces: face = faces(hv, sg) or face
         sp, ax, ay = jelly_mochi(max(7, int(round(r))), s, face, ang, acc); im.alpha_composite(sp, (int(x - ax), int(y - ay)))
+        poses.append((x, y, r, sg))
     d = ImageDraw.Draw(im, "RGBA")
     for j in range(3):
         t0 = 1.0 + 0.12 * j
         if t0 < hv < min(t0 + 0.6, 1.3):
             q = (hv - t0) / 0.6; draw_heart(d, CX + 8 * math.sin(q * 6 + j * 2), yb - 70 - 90 * q, 8 + 3 * j, 255 * (1 - q) ** 1.2)
+    return poses
 
 
 # ---------------- рендер ----------------
@@ -169,12 +186,12 @@ def run(M, out, fps=30, probe=False, t_from=0.0):
         wth = Weather(S["pal"], 50.0, garland=bg.info.get("garland", ()), seed=S.get("wseed", 3))
     tx, hud_xy = hud_layer(S["tag"], S["q"], S["rule"], top=170)
     trans = None if probe else Transition(S["next_words"], S["k"] + 1, make_bg(shogun=False, palette=S["next_pal"])[0], pair=True)
-    TDUR = Transition.R(2.06 + Transition.DL) + 0.5; fin = CoupleFinale(r=S.get("fin_r", 10), kiss=S.get("kiss", False))
+    TDUR = Transition.R(2.06 + Transition.DL) + 0.5; fin = CoupleFinale(r=S.get("fin_r", 13), kiss=S.get("kiss", False), zmax=1.6, outline=True)
     plate = None
     if not probe:
         x0, y0, x1, y1 = tx.getbbox(); x0, x1 = min(x0, hud_xy[0] - 250), max(x1, hud_xy[0] + 250); y1 = max(y1, hud_xy[1] + 300)
-        pl = Image.new("RGBA", (W, H), (0, 0, 0, 0)); ImageDraw.Draw(pl).rounded_rectangle((x0 - 40, y0 - 34, x1 + 40, y1 + 34), 40, fill=(4, 6, 14, 175))
-        plate = pl.filter(ImageFilter.GaussianBlur(26))
+        pl = Image.new("RGBA", (W, H), (0, 0, 0, 0)); ImageDraw.Draw(pl).rounded_rectangle((x0 - 34, y0 - 30, x1 + 34, y1 + 30), 36, fill=(10, 8, 22, 190))
+        plate = pl.filter(ImageFilter.GaussianBlur(6))                       # одна плотная панель с самого начала (без грязного пятна)
     t_tr, end, fall = None, 46.0, None; log = []
     ff = None if probe else subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(fps), "-i", "-",
                                             "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv420p", out + ".v.mp4"], stdin=subprocess.PIPE)
@@ -202,6 +219,7 @@ def run(M, out, fps=30, probe=False, t_from=0.0):
         im.alpha_composite(Image.blend(Image.new("RGBA", (W, H), (0, 0, 0, 0)), shine, 0.55 + 0.45 * math.sin(vt * 1.3) ** 2)); im.alpha_composite(dust.crop((off, 0, off + W, H)))
         wth.back(im, vt); flies.draw(im, vt)
         gk = 1.0 if sim.t_burst is None else max(0.0, 1 - (st - sim.t_burst) / 0.25)
+        if u is not None and u >= 0: gk *= 1 - smooth(u / 0.6)                # финал в круге: круг тает вместе с люком
         if gk > 0:
             glass.refract(im)
             jit = 0.0 if sim.phase == "screen" else max(0.0, sim.fill() / FULL_CIRCLE - 0.72) / 0.28 * (2.5 if sim.phase == "circle" else 5.0)
@@ -216,18 +234,17 @@ def run(M, out, fps=30, probe=False, t_from=0.0):
             zf, zc = fin.draw(im, sim.w.p[0], sim.w.p[1], u); zc = C if zc is None else zc
             if u is not None and u > -HOLD: M.story(im, sim, fin, u + HOLD)
         else:
-            M.draw_tool(im, sim, 1.0, hv); draw_hook_pair(im, hv, sim.R, getattr(M, "hook_faces", None))
+            M.draw_tool(im, sim, 1.0, hv); poses = draw_hook_pair(im, hv, sim.R, getattr(M, "hook_faces", None))
+            if hasattr(M, "hook_prop"): M.hook_prop(im, hv, poses)     # «чеховское ружьё» сюжета в руках пары
         if gk > 0: im.alpha_composite(glass.shine if gk >= 1 else Image.blend(Image.new("RGBA", (W, H), (0, 0, 0, 0)), glass.shine, gk))
         fl = wth.flash(vt)
         if fl > 0: im.alpha_composite(Image.new("RGBA", (W, H), (230, 235, 255, int(255 * fl))))
-        if vt < 0.5: im.alpha_composite(Image.new("RGBA", (W, H), (0, 0, 0, int(255 * (1 - smooth(vt / 0.5))))))
-        zk = 1 - smooth((hv - 1.95) / 1.1); im = zoom(im, 1.0 + 0.8 * zk, C * (1 - zk) + HOOK_C * zk)
+        if vt < 0.25: im.alpha_composite(Image.new("RGBA", (W, H), (0, 0, 0, int(255 * (1 - smooth(vt / 0.25))))))
+        zk = 1 - smooth((hv - 1.95) / 0.75); im = zoom(im, 1.0 + 0.8 * zk, C * (1 - zk) + HOOK_C * zk)
         if zf > 1.001: im = zoom(im, zf, zc)
-        ktx = smooth((vt - (T0 - 0.2)) / 0.45)
+        ktx = smooth((vt - 2.7 * HS) / 0.4)                                    # HUD — только когда камера отъехала
         if ktx > 0:
-            kp = 0.0 if sim.t_burst is None else smooth((st - sim.t_burst) / 1.0)
-            hud = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-            if kp > 0: hud.alpha_composite(plate if kp >= 1 else Image.blend(hud, plate, kp))
+            hud = Image.new("RGBA", (W, H), (0, 0, 0, 0)); hud.alpha_composite(plate)
             hud.alpha_composite(tx); draw_big_counter(hud, sim.n, hud_xy); draw_total(hud, total_count(S["k"], sim.n, sim.TARGET), hud_xy)
             if u is not None and u > 0: ktx *= 1 - smooth(u / 0.8)
             if ktx < 1: hud.putalpha(hud.getchannel("A").point(lambda v: int(v * ktx)))

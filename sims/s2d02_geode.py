@@ -12,23 +12,26 @@ from s2d02_base import BaseSim, sparkle, HS
 from mochi_style import W, H, CX, CY, R0, C, GOLD, smooth, draw_heart, jelly_mochi
 
 RG = 140.0
-SPEC = dict(tag="#06", q=[["Can the GEODE"], ["free ", ("12,000?", True)]],
+SPEC = dict(tag="#06", q=[["Will the EGG crack"], ["at ", ("2,500?", True)]],
             rule=[["Each HIT on the ", ("GEODE", True)], ["breaks off 2 new balls"]],
-            k=6, pal="spring", next_words=["20", "RINGS"], next_pal="summer", kiss=False, fin_r=10, wseed=11)
+            k=6, pal="spring", next_words=["20", "RINGS"], next_pal="summer", kiss=False, wseed=11)
 
 
 class Sim(BaseSim):
-    R = 6.5; TARGET = 12000; GAIN = 2; SPEEDK = 1.6; CD_CIRCLE = 0.12
+    R = 7.3; TARGET = 2500; GAIN = 2; SPEEDK = 1.6; CD_CIRCLE = 0.12; SCREEN = False; T_FULL_C = 17.0   # финал В КРУГЕ: забит → давление колет яйцо
+    PAL = [(205, 170, 255), (170, 128, 235), (226, 206, 255), (244, 232, 255), (232, 160, 236), (150, 110, 220)]   # аметист: сирень, фиалка, лаванда, жемчуг, орхидея
     def __init__(self):
         self.shake = -9.0; self.chips = []; super().__init__(seed=9)
     def sc(self): return 1.0 + 0.8 * self.ks
     def prog(self): return min(1.0, (self.n / self.TARGET) ** 0.5)
-    def tool_area(self): return math.pi * (RG * self.sc()) ** 2
+    def tool_area(self): return math.pi * RG * RG * EGGX * self.sc() ** 2
     def collide(self, w, dt):
-        rg = RG * self.sc() * 0.97; rel = w.p - C; dist = np.maximum(np.linalg.norm(rel, axis=1), 1e-6); lim = rg + w.r
-        m = dist < lim; hit = np.zeros(len(w.p), bool)
+        ax, by = RG * EGGX * self.sc() * 0.97, RG * self.sc() * 0.97; rel = w.p - C          # яйцо-эллипс
+        q = rel / [ax, by]; dq = np.maximum(np.linalg.norm(q, axis=1), 1e-6); gap = (dq - 1) * min(ax, by)
+        m = gap < w.r; hit = np.zeros(len(w.p), bool)
         if not m.any(): return hit
-        idx = np.where(m)[0]; nrm = rel[idx] / dist[idx][:, None]; w.p[idx] = C + nrm * lim[idx][:, None]
+        idx = np.where(m)[0]; nrm = q[idx] / [ax, by]; nrm /= np.maximum(np.linalg.norm(nrm, axis=1), 1e-6)[:, None]
+        w.p[idx] = C + (q[idx] / dq[idx][:, None]) * [ax, by] + nrm * w.r[idx][:, None]
         vr = np.einsum("ij,ij->i", w.v[idx], nrm); g = vr < 0; w.v[idx[g]] -= ((2.0 if self.phase != "screen" else 1.0) * vr[g])[:, None] * nrm[g]
         hit[idx] = True; return hit
     def hit_fx(self, idx, p0):
@@ -42,8 +45,8 @@ class Sim(BaseSim):
 # ---------------- графика ----------------
 _rg = np.random.default_rng(31)
 NV = 44; ROUGH = 1 + 0.02 * np.sin(np.arange(NV) * 0.9 + 1) + _rg.uniform(-0.018, 0.018, NV)
-EGG = 1.1                                                                 # геод чуть вытянут вверх — «яйцо»
-PATCH = [(float(_rg.uniform(0, 6.283)), float(_rg.uniform(0.15, 0.62)), float(_rg.uniform(0.13, 0.24))) for _ in range(40)]   # окна скорлупы: угол, радиус, размер
+EGGX = 0.84                                                               # яйцо: уже по ширине, верх острее
+PATCH = [(float(_rg.uniform(0, 6.283)), float(_rg.uniform(0.15, 0.6)), float(_rg.uniform(0.12, 0.22)), _rg.uniform(0.55, 1.25, 7)) for _ in range(40)]   # окна скорлупы: угол, радиус, размер
 _CACHE = {}
 
 
@@ -51,7 +54,7 @@ def _textures(S):
     """Камень (скорлупа) и аметист под ней, S — размер текстуры (диаметр 2·RG·K)."""
     if S in _CACHE: return _CACHE[S]
     c = S / 2; r = S / 2 - 4; rng = np.random.default_rng(5)
-    poly = [(c + r / EGG * ROUGH[i] * math.cos(i * 2 * math.pi / NV), c + r / 1.04 * ROUGH[i] * math.sin(i * 2 * math.pi / NV) * (1 - 0.06 * math.sin(i * 2 * math.pi / NV))) for i in range(NV)]
+    poly = [(c + r * EGGX * ROUGH[i] * (1 + 0.1 * math.sin(i * 2 * math.pi / NV)) * math.cos(i * 2 * math.pi / NV), c + r * 0.98 * ROUGH[i] * math.sin(i * 2 * math.pi / NV)) for i in range(NV)]
     m = Image.new("L", (S, S), 0); ImageDraw.Draw(m).polygon(poly, fill=255)
     yy, xx = np.mgrid[0:S, 0:S]; q = np.clip(((xx - c) * 0.6 + (yy - c) * 0.8) / S + 0.5, 0, 1)
     noise = Image.fromarray((rng.uniform(0, 255, (S // 6, S // 6))).astype(np.uint8)).resize((S, S), Image.BICUBIC).filter(ImageFilter.GaussianBlur(3))
@@ -90,9 +93,9 @@ def geode_layer(s, prog, alpha=1.0, open_k=0.0):
     if rock.width != S: rock, cry, m = rock.resize((S, S), Image.LANCZOS), cry.resize((S, S), Image.LANCZOS), m.resize((S, S), Image.LANCZOS)
     c = S / 2; r = S / 2; win = Image.new("L", (S, S), 0); wd = ImageDraw.Draw(win); cr_ = Image.new("RGBA", (S, S), (0, 0, 0, 0)); kd = ImageDraw.Draw(cr_)
     nwin = int(len(PATCH) * prog)
-    for a, rr, sz in PATCH[:nwin]:
-        x, y = c + r * rr * math.cos(a), c + r * rr * math.sin(a); z = r * sz
-        wd.polygon([(x + z * math.cos(a + k * 1.26 + 0.3 * math.sin(k * 3)), y + z * math.sin(a + k * 1.26 + 0.3 * math.sin(k * 3))) for k in range(5)], fill=255)
+    for a, rr, sz, ks_ in PATCH[:nwin]:
+        x, y = c + r * rr * EGGX * math.cos(a), c + r * rr * math.sin(a); z = r * sz
+        wd.polygon([(x + z * ks_[k] * math.cos(a + k * 0.8976), y + z * ks_[k] * math.sin(a + k * 0.8976)) for k in range(7)], fill=255)   # рваное окно скорлупы
         for k in range(3):                                                # трещины от окна
             an = a + k * 2.1 + 0.4; L_ = z * 1.6; kd.line([(x, y), (x + L_ * math.cos(an), y + L_ * math.sin(an)), (x + L_ * 1.5 * math.cos(an + 0.4), y + L_ * 1.5 * math.sin(an + 0.4))], fill=(40, 30, 46, 200), width=max(2, S // 250))
     L = rock.copy(); L.alpha_composite(cr_); L.putalpha(m)
@@ -106,12 +109,12 @@ def geode_layer(s, prog, alpha=1.0, open_k=0.0):
     else:                                                                 # раскол пополам: зигзаг, половинки разъезжаются
         zz = [(c + 0.08 * r * math.sin(k * 2.2) * (1 if k % 2 else -1), -2 + k * S / 9) for k in range(10)]
         lm = Image.new("L", (S, S), 0); ImageDraw.Draw(lm).polygon([(0, 0)] + zz + [(0, S)], fill=255); rm = ImageChops.invert(lm)
-        glow = Image.new("RGBA", (S + 2 * pd, S + 2 * pd), (0, 0, 0, 0)); ImageDraw.Draw(glow).ellipse((pd + c - r * 0.7, pd + c - r * 0.7, pd + c + r * 0.7, pd + c + r * 0.7), fill=(255, 220, 245, int(200 * min(1, open_k * 2))))
-        out.alpha_composite(glow.filter(ImageFilter.GaussianBlur(40)))
-        inner = cry.copy(); inner.putalpha(ImageChops.multiply(m, Image.new("L", (S, S), int(255 * min(1, open_k * 3)))))
-        out.alpha_composite(inner, (pd, pd)); dx = int(r * 0.42 * open_k)
+        cav = cry.copy(); cav.putalpha(ImageChops.multiply(m, Image.new("L", (S, S), int(255 * min(1, open_k * 2.5)))))   # внутри — аметистовая полость
+        out.alpha_composite(cav, (pd, pd)); dx = int(r * 0.42 * open_k)
+        shell = rock.copy(); shell.putalpha(m)                             # половинки — чистая каменная скорлупа (без «призраков»)
         for msk, sg in ((lm, -1), (rm, 1)):
-            half = Image.new("RGBA", (S + 2 * pd, S + 2 * pd), (0, 0, 0, 0)); hp = L.copy(); hp.putalpha(ImageChops.multiply(L.getchannel("A"), msk)); half.alpha_composite(hp, (pd, pd))
+            half = Image.new("RGBA", (S + 2 * pd, S + 2 * pd), (0, 0, 0, 0)); hp = shell.copy(); hp.putalpha(ImageChops.multiply(m, msk)); half.alpha_composite(hp, (pd, pd))
+            hd = ImageDraw.Draw(half); hd.line([(pd + x_, pd + y_) for x_, y_ in zz], fill=(230, 200, 245, 255), width=max(3, S // 160))   # свежий скол
             half = half.rotate(-sg * 12 * open_k, center=(pd + c, pd + S), resample=Image.BICUBIC); out.alpha_composite(half, (sg * dx, 0))
     out = out.resize(((S + 2 * pd) // K, (S + 2 * pd) // K), Image.LANCZOS)
     if alpha < 1: out.putalpha(out.getchannel("A").point(lambda v: int(v * alpha)))
@@ -135,7 +138,7 @@ def draw_tool(im, sim, alpha, hook_hv):
     sim.chips = keep
 
 
-BABY_R = 7
+BABY_R = 10
 
 
 def story(im, sim, fin, h):

@@ -16,11 +16,12 @@ TEETH, DEPTH, RG0 = 22, 18, 62
 R_FIT = R0 - 8 - DEPTH                               # зубья шестерни упираются в бывший круг
 SPEC = dict(tag="#04", q=[["Will the GEAR"], ["fit at ", ("10,000?", True)]],
             rule=[["Each ball the ", ("GEAR", True), " crushes"], ["splits in 2 — and it grows"]],
-            k=4, pal="spring", next_words=["DIAMOND", "CAKE"], next_pal="spring", kiss=False, fin_r=10, wseed=4)
+            k=4, pal="spring", next_words=["WEDDING", "CAKE"], next_pal="spring", kiss=False, wseed=4)
 
 
 class Sim(BaseSim):
-    R = 6.4; TARGET = 10000; SPEEDK = 1.45
+    R = 6.4; TARGET = 10000; SPEEDK = 1.6
+    PAL = [(255, 206, 120), (255, 170, 120), (246, 140, 118), (255, 222, 160), (232, 180, 110), (255, 190, 150)]   # латунь, коралл, золото — в тон шестерне
     def __init__(self):
         self.rg = RG0; self.th = 0.0; self.om = 1.5; self.t_click = None; super().__init__(seed=5)
     def rg_goal(self): return RG0 + (R_FIT - RG0) * (max(0, self.n - 2) / (self.TARGET - 2)) ** 0.45
@@ -93,20 +94,40 @@ def draw_gem(d, x, y, s, a=255):
     d.polygon([(x - s * 0.4, y - s * 0.45), (x - s * 0.15, y - s * 0.45), (x - s * 0.5, y - s * 0.05)], fill=(255, 245, 250, a))
 
 
+def draw_slot(im, th, k):
+    """Золотой «паз» — куда шестерня должна встать: виден с первой секунды, пульсирует."""
+    if k <= 0: return
+    g = Image.new("RGBA", (W, H), (0, 0, 0, 0)); gd = ImageDraw.Draw(g)
+    P = gear_poly(CX, CY, R_FIT, TEETH, th, DEPTH); pul = 0.65 + 0.35 * math.sin(th * 3) ** 2
+    seg = [P[i:i + 3] for i in range(0, len(P), 4)]                       # пунктир по зубьям
+    for s_ in seg: gd.line(s_, fill=(255, 214, 120, int(220 * k * pul)), width=9)
+    im.alpha_composite(g.filter(ImageFilter.GaussianBlur(9)))
+    g2 = Image.new("RGBA", (W, H), (0, 0, 0, 0)); gd2 = ImageDraw.Draw(g2)
+    for s_ in seg: gd2.line(s_, fill=(255, 240, 190, int(240 * k * pul)), width=4)
+    im.alpha_composite(g2)
+
+
 def draw_tool(im, sim, alpha, hook_hv):
     if hook_hv is not None:                                               # хук: стоит → с 1.3 оживает рывком
         k = max(0.0, hook_hv - 1.3); th = 0.2 + (0.0 if k <= 0 else 0.25 * math.sin(k * 30) * math.exp(-k * 6) + 1.5 * HS * k * min(1, k / 0.5))
+        draw_slot(im, hook_hv * 2, smooth((hook_hv - 1.3) / 0.4))
         L = gear_layer(RG0, th); im.alpha_composite(L, (int(CX - L.width / 2), int(CY - L.height / 2))); return
-    if sim.t_burst is not None and sim.t_done is None:                    # золотой «паз» на месте круга — куда шестерня должна встать
-        k = smooth((sim.vt - sim.t_burst - 0.3) / 0.8)
-        if k > 0:
-            g = Image.new("RGBA", (W, H), (0, 0, 0, 0)); gd = ImageDraw.Draw(g)
-            P = gear_poly(CX, CY, R_FIT, TEETH, sim.th, DEPTH); pul = 0.6 + 0.4 * math.sin(sim.vt * 5) ** 2
-            gd.line(P + [P[0]], fill=(255, 214, 120, int(200 * k * pul)), width=9)
-            im.alpha_composite(g.filter(ImageFilter.GaussianBlur(10))); im.alpha_composite(g.filter(ImageFilter.GaussianBlur(10)))
-            g2 = Image.new("RGBA", (W, H), (0, 0, 0, 0)); ImageDraw.Draw(g2).line(P + [P[0]], fill=(255, 240, 190, int(230 * k * pul)), width=4); im.alpha_composite(g2)
+    if sim.t_done is None: draw_slot(im, sim.vt * 3 / HS + 2.6 * HS, alpha)
     ck = 0.0 if sim.t_click is None else max(0.0, 1 - (sim.vt - sim.t_click) / 0.6)
     L = gear_layer(sim.rg, sim.th, alpha, click=ck); im.alpha_composite(L, (int(CX - L.width / 2), int(CY - L.height / 2)))
+
+
+def hook_prop(im, hv, poses):
+    """Чеховское ружьё: у него за спиной красная бархатная коробочка с кольцом (видна до уменьшения)."""
+    a = 1 - smooth((hv - 1.9) / 0.2)
+    if a <= 0: return
+    for x, y, r, sg in poses:
+        if sg > 0: continue
+        d = ImageDraw.Draw(im, "RGBA"); bx, by, s = x - r * 1.35, y - r * 0.45, r * 0.42
+        d.rounded_rectangle((bx - s, by - s * 0.7, bx + s, by + s * 0.7), radius=s * 0.3, fill=(190, 30, 60, int(255 * a)), outline=(120, 10, 40, int(255 * a)), width=2)
+        d.rectangle((bx - s, by - s * 0.15, bx + s, by + s * 0.05), fill=(150, 20, 50, int(255 * a)))
+        d.ellipse((bx - s * 0.4, by - s * 1.35, bx + s * 0.4, by - s * 0.65), outline=(255, 214, 120, int(255 * a)), width=3)
+        draw_gem(d, bx, by - s * 1.5, s * 0.28, int(255 * a)); sparkle(d, bx + s * 0.6, by - s * 1.6, 6 + 3 * math.sin(hv * 9), 230 * a)
 
 
 def story(im, sim, fin, h):

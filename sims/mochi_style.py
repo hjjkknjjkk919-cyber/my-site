@@ -166,13 +166,13 @@ def ring_layer():
 
 
 @lru_cache(None)
-def mochi(r, ci):
-    """Мягкий моти: пастельное тело, тёплый ореол, блик, лёгкая тень снизу."""
+def mochi(r, ci, pal=None):
+    """Мягкий моти: пастельное тело, тёплый ореол, блик, лёгкая тень снизу. pal — своя палитра механики."""
     r = max(2, int(r)); n = 2 * r + 10; c = n / 2
     yy, xx = np.mgrid[0:n, 0:n].astype(float) + 0.5
     nx, ny = (xx - c) / r, (yy - c) / r; d = np.sqrt(nx * nx + ny * ny)
     body = np.clip((1 - d) * r * 1.3, 0, 1)
-    col = np.array(MOCHI[ci], float)
+    col = np.array((pal or MOCHI)[ci], float)
     shade = 0.78 + 0.22 * np.clip(-nx * 0.5 - ny * 0.8 + 0.4, -1, 1)
     spec = np.clip(1 - np.hypot(nx + 0.36, ny + 0.42) / 0.33, 0, 1) ** 2
     rgb = col[None, None] * shade[..., None] + spec[..., None] * 90
@@ -376,8 +376,9 @@ def jelly_mochi(r, s, face="happy", ang=0.0, acc="", rnd=False):
 
 
 _HALO = {}
-def draw_couple_member(im, x, y, r, face, acc, halo=1.0, s=0.0, ang=0.0):
-    """Один из пары: моти с лицом и аксессуаром (bow/tie), центр (x, y), мягкое розовое сияние — видно среди тысяч."""
+def draw_couple_member(im, x, y, r, face, acc, halo=1.0, s=0.0, ang=0.0, outline=False):
+    """Один из пары: моти с лицом и аксессуаром (bow/tie), центр (x, y), мягкое розовое сияние — видно среди тысяч.
+    outline — белая обводка-кольцо (видно даже на мелком экране телефона)."""
     if halo > 0:
         if r not in _HALO:
             g = Image.new("RGBA", (int(r * 6), int(r * 6)), (0, 0, 0, 0)); c = r * 3
@@ -386,6 +387,8 @@ def draw_couple_member(im, x, y, r, face, acc, halo=1.0, s=0.0, ang=0.0):
         h = _HALO[r]
         if halo < 1: h = h.copy(); h.putalpha(h.getchannel("A").point(lambda v: int(v * halo)))
         im.alpha_composite(h, (int(x - h.width / 2), int(y - h.height / 2)))
+    if outline:
+        d = ImageDraw.Draw(im, "RGBA"); q = r * 1.32; d.ellipse((x - q, y - q, x + q, y + q), outline=(255, 255, 255, 210), width=max(2, int(r * 0.16)))
     sp, ax, ay = jelly_mochi(r, s, face, ang, acc); im.alpha_composite(sp, (int(x - ax), int(y + r * 0.8 - ay)))
 
 
@@ -401,7 +404,7 @@ class CoupleFinale:
     u — время от открытия люка (на паузе отрицательное, до цели None). events(th0) — звуки, th0 = начало паузы."""
     HOLD = 2.7
 
-    def __init__(self, r=11, kiss=False): self.r = r; self.meet = None; self.kiss = kiss
+    def __init__(self, r=11, kiss=False, zmax=0.9, outline=False): self.r = r; self.meet = None; self.kiss = kiss; self.zmax = zmax; self.outline = outline
 
     def draw(self, im, P0, P1, u):
         H_ = self.HOLD; hpos = [np.array(P0, float), np.array(P1, float)]; faces = ["happy", "happy"]; zf, zc = 1.0, None
@@ -425,9 +428,12 @@ class CoupleFinale:
                 dk = Image.new("L", (W, H), int(130 * min(1.0, h / 0.35) * (1 - smooth((h - 2.3) / 0.4)))); g_ = ImageDraw.Draw(dk)
                 for q in hpos: g_.ellipse((q[0] - 46, q[1] - 46, q[0] + 46, q[1] + 46), fill=0)
                 dl_ = Image.new("RGBA", (W, H), (6, 4, 14, 0)); dl_.putalpha(dk.filter(ImageFilter.GaussianBlur(14))); im.alpha_composite(dl_)
-            zz = smooth((h - 1.3) / 0.5) * (1 - smooth((h - 2.2) / 0.45)); zf, zc = 1 + 0.9 * zz, M
+            zz = smooth((h - 1.3) / 0.5) * (1 - smooth((h - 2.2) / 0.45)); zf, zc = 1 + self.zmax * zz, M
         self.last = hpos                                                    # позиции пары — для сюжетных вставок (фата, малыш)
-        for j in range(2): draw_couple_member(im, hpos[j][0], hpos[j][1], self.r, faces[j], "tie" if j == 0 else "bow")
+        for j in range(2): draw_couple_member(im, hpos[j][0], hpos[j][1], self.r, faces[j], "tie" if j == 0 else "bow", outline=self.outline)
+        if self.outline and (u is None or u < -H_ + 0.05):                  # в игре над каждым — крошечное сердечко: «вот они»
+            d_ = ImageDraw.Draw(im, "RGBA")
+            for j in range(2): draw_heart(d_, hpos[j][0], hpos[j][1] - self.r * 2.0, self.r * 0.42, 235)
         if u is not None and -H_ + 1.5 < u < 0:                            # сердечки над встретившимися
             d_ = ImageDraw.Draw(im, "RGBA"); h = u + H_; M = self.meet[2]
             for j in range(3):

@@ -8,17 +8,18 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 import s2d02_base as B
 from s2d02_base import BaseSim, sparkle, HS
-from mochi_style import W, H, CX, CY, R0, C, GOLD, smooth, draw_heart
+from mochi_style import W, H, CX, CY, R0, C, GOLD, smooth, draw_heart, jelly_mochi
 
 AX, BY = 150.0, 200.0                                 # полудиагонали ромба (в круге); на экране ×1.5
 CORNER = 46.0                                         # зона «угла»
 SPEC = dict(tag="#05", q=[["Can the CORNERS"], ["make ", ("12,000?", True)]],
             rule=[["Each ball that hits a ", ("CORNER", True)], ["becomes 3"]],
-            k=5, pal="spring", next_words=["CRYSTAL", "GEODE"], next_pal="spring", kiss=True, fin_r=10, wseed=8)
+            k=5, pal="spring", next_words=["CRYSTAL", "GEODE"], next_pal="spring", kiss=True, wseed=8)
 
 
 class Sim(BaseSim):
     R = 6.4; TARGET = 12000; GAIN = 2; SPEEDK = 1.75; CD_CIRCLE = 0.08
+    PAL = [(170, 235, 205), (255, 236, 160), (205, 185, 255), (255, 176, 200), (255, 240, 220), (160, 215, 255)]   # макаруны: мята, лимон, лаванда, клубника, крем, голубой
     def __init__(self):
         self.th = 0.35; self.om = 0.0; self.chit = np.full(4, -9.0); super().__init__(seed=7)
     def sc(self): return 1.0 + 0.9 * self.ks
@@ -62,7 +63,9 @@ def cake_layer(th, s, alpha=1.0, chit=None, vt=0.0, veil=0.0):
     def dia(k, dx=0, dy=0): return [(x + dx, y + dy) for x, y in (P(a * k, 0), P(0, b * k), P(-a * k, 0), P(0, -b * k))]
     L = Image.new("RGBA", (S, S), (0, 0, 0, 0))
     sh = Image.new("RGBA", (S, S), (0, 0, 0, 0)); ImageDraw.Draw(sh).polygon(dia(1.0, 10 * K, 16 * K), fill=(10, 4, 16, 160)); L.alpha_composite(sh.filter(ImageFilter.GaussianBlur(12 * K)))
-    d = ImageDraw.Draw(L)
+    d = ImageDraw.Draw(L); dz = 16 * K * s
+    for j in range(6):                                                                                        # боковина торта: ярусы бисквит/крем (объём)
+        d.polygon(dia(1.0, 0, dz * (1 - j / 6)), fill=[(178, 96, 120), (255, 236, 240), (196, 112, 132), (255, 236, 240), (214, 128, 150), (230, 150, 170)][j])
     d.polygon(dia(1.0), fill=(196, 110, 132)); d.polygon(dia(0.95), fill=(240, 176, 150))                     # бисквит
     d.polygon(dia(0.9), fill=(255, 238, 242)); d.polygon(dia(0.78), fill=(255, 168, 200)); d.polygon(dia(0.74), fill=(255, 190, 214))
     for k_ in (0.9, 0.62):                                                                                    # бордюры из крема
@@ -77,17 +80,12 @@ def cake_layer(th, s, alpha=1.0, chit=None, vt=0.0, veil=0.0):
         if abs(lx) / a + abs(ly) / b > 0.55: continue
         x, y = P(lx, ly); dx, dy = math.cos(ang + th) * 5 * K * s, math.sin(ang + th) * 5 * K * s
         d.line([(x - dx, y - dy), (x + dx, y + dy)], fill=SPRCOL[ci], width=int(3 * K * s))
-    fx, fy = P(0, 0); fr = 26 * K * s                                                                         # сакура-топпер
-    for j in range(5):
-        an = th + j * 2 * math.pi / 5; px, py = fx + math.cos(an) * fr * 0.85, fy + math.sin(an) * fr * 0.85
-        d.ellipse((px - fr * 0.62, py - fr * 0.62, px + fr * 0.62, py + fr * 0.62), fill=(255, 196, 222), outline=(240, 130, 175), width=2 * K)
-    d.ellipse((fx - fr * 0.3, fy - fr * 0.3, fx + fr * 0.3, fy + fr * 0.3), fill=(255, 214, 120))
     for j, (lx, ly) in enumerate(((a, 0), (0, b), (-a, 0), (0, -b))):                                        # клубника на углах
-        x, y = P(lx * 0.9, ly * 0.9); r = 30 * K * s; hk = 0.0 if chit is None else max(0.0, 1 - (vt - chit[j]) / 0.25)
-        if hk > 0:
-            g = Image.new("RGBA", (S, S), (0, 0, 0, 0)); ImageDraw.Draw(g).ellipse((x - r * 2.2, y - r * 2.2, x + r * 2.2, y + r * 2.2), fill=(255, 220, 240, int(200 * hk)))
+        x, y = P(lx * 0.9, ly * 0.9); r = 24 * K * math.sqrt(s); hk = 0.0 if chit is None else max(0.0, 1 - (vt - chit[j]) / 0.2)
+        if hk > 0:                                                                                            # короткая вспышка только в момент удара
+            g = Image.new("RGBA", (S, S), (0, 0, 0, 0)); ImageDraw.Draw(g).ellipse((x - r * 1.6, y - r * 1.6, x + r * 1.6, y + r * 1.6), fill=(255, 230, 240, int(150 * hk)))
             L.alpha_composite(g.filter(ImageFilter.GaussianBlur(10 * K))); d = ImageDraw.Draw(L)
-        rr = r * (1 + 0.25 * hk)
+        rr = r * (1 + 0.15 * hk)
         d.ellipse((x - rr, y - rr * 0.92, x + rr, y + rr * 1.05), fill=(226, 52, 84)); d.ellipse((x - rr * 0.8, y - rr * 0.75, x + rr * 0.4, y + rr * 0.2), fill=(246, 92, 116))
         for q in range(6):
             an = q * 1.05 + 0.4; sx, sy = x + math.cos(an) * rr * 0.55, y + math.sin(an) * rr * 0.55; d.ellipse((sx - 2 * K, sy - 3 * K, sx + 2 * K, sy + 3 * K), fill=(255, 226, 150))
@@ -105,15 +103,26 @@ def draw_tool(im, sim, alpha, hook_hv):
         L = cake_layer(th, 1.0)
     else: L = cake_layer(sim.th, sim.sc(), alpha, sim.chit, sim.vt)
     im.alpha_composite(L, (int(CX - L.width / 2), int(CY - L.height / 2)))
+    s = 1.0 if hook_hv is not None else sim.sc(); r = int(13 * s)                                             # топпер: фигурки жениха и невесты под аркой
+    if alpha > 0.05:
+        d = ImageDraw.Draw(im, "RGBA"); ar = r * 2.6
+        d.arc((CX - ar, CY - ar * 1.15, CX + ar, CY + ar * 0.85), 180, 360, fill=(255, 214, 120, int(255 * alpha)), width=max(3, int(4 * s)))
+        for j in range(7):
+            an = math.pi + j * math.pi / 6; fx, fy = CX + ar * math.cos(an), CY - ar * 0.15 + ar * math.sin(an); fr = 4 * s
+            d.ellipse((fx - fr, fy - fr, fx + fr, fy + fr), fill=(255, 190, 214, int(255 * alpha)))
+        for sg, acc in ((-1, "tie"), (1, "bow")):
+            sp, ax, ay = jelly_mochi(r, 0, "love_r" if sg < 0 else "love_l", 0, acc, rnd=True)
+            if alpha < 1: sp = sp.copy(); sp.putalpha(sp.getchannel("A").point(lambda v: int(v * alpha)))
+            im.alpha_composite(sp, (int(CX + sg * r * 1.0 - ax), int(CY + r * 0.9 - ay)))
 
 
 def draw_veil(im, x, y, r, k, side):
     """Фата: полупрозрачный тюль от макушки назад-вниз (в сторону от жениха) + жемчужный ободок."""
     if k <= 0: return
     g = Image.new("RGBA", (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(g)
-    top = (x + side * r * 0.2, y - r * 1.05); L_ = r * 2.6 * k
-    d.polygon([top, (top[0] + side * r * 1.5, top[1] + L_ * 0.35), (top[0] + side * r * 2.0, top[1] + L_), (top[0] + side * r * 0.4, top[1] + L_ * 0.9), (x + side * r * 0.9, y - r * 0.2)],
-              fill=(255, 255, 255, int(120 * k)))
+    top = (x + side * r * 0.1, y - r * 1.1); L_ = r * 3.4 * k
+    poly = [(top[0] - side * r * 0.5, top[1]), top, (top[0] + side * r * 1.9, top[1] + L_ * 0.3), (top[0] + side * r * 2.7, top[1] + L_), (top[0] + side * r * 0.9, top[1] + L_ * 1.05), (x + side * r * 1.0, y - r * 0.1)]
+    d.polygon(poly, fill=(255, 255, 255, int(140 * k))); d.line(poly[2:5], fill=(255, 255, 255, int(220 * k)), width=2)
     im.alpha_composite(g.filter(ImageFilter.GaussianBlur(1.2))); d = ImageDraw.Draw(im, "RGBA")
     for j in range(5):
         an = math.pi * (1.1 + 0.2 * j) if side < 0 else math.pi * (1.9 - 0.2 * j)
@@ -137,6 +146,22 @@ def story(im, sim, fin, h):
         if a <= 0: continue
         col = [(255, 255, 255), (255, 190, 214), (255, 226, 150)][ci]; r = 3.2
         d.ellipse((x - r, y - r * 0.6, x + r, y + r * 0.6), fill=col + (int(a),))
+
+
+def hook_prop(im, hv, poses):
+    """Чеховское ружьё: у неё букетик (3 цветка сакуры на стебельках) — до уменьшения."""
+    a = 1 - smooth((hv - 1.9) / 0.2)
+    if a <= 0: return
+    for x, y, r, sg in poses:
+        if sg < 0: continue
+        d = ImageDraw.Draw(im, "RGBA"); bx, by = x + r * 1.25, y - r * 0.35
+        for j, (dx, dy) in enumerate(((-6, -14), (4, -18), (10, -9))):
+            fx, fy = bx + dx * r / 30, by + dy * r / 30; d.line([(bx, by + r * 0.35), (fx, fy)], fill=(90, 170, 90, int(255 * a)), width=3)
+            fr = r * 0.17
+            for q in range(5):
+                an = q * 1.2566 + j; px, py = fx + math.cos(an) * fr, fy + math.sin(an) * fr; d.ellipse((px - fr * 0.75, py - fr * 0.75, px + fr * 0.75, py + fr * 0.75), fill=(255, 200, 225, int(255 * a)))
+            d.ellipse((fx - fr * 0.4, fy - fr * 0.4, fx + fr * 0.4, fy + fr * 0.4), fill=(255, 214, 120, int(255 * a)))
+        d.polygon([(bx - r * 0.2, by + r * 0.1), (bx + r * 0.2, by + r * 0.1), (bx, by + r * 0.45)], fill=(255, 255, 255, int(230 * a)))
 
 
 HOOK_EVENTS = [(0.05, "fall", -0.1, 0.4, 1.0), (0.3, "fall", 0.1, 0.4, 0.8), (0.62, "thump", -0.1, 0.2, 0.5), (0.62, "pop", -0.1, 0.1, 0.8),
