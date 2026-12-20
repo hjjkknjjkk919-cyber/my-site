@@ -53,7 +53,7 @@ class Sim(BaseSim):
         super()._add(p, v, col)
         if len(self.esc) < len(self.w.p): self.esc = np.r_[self.esc, np.zeros(len(self.w.p) - len(self.esc), bool)]
     def walls(self, w):
-        P, V, r = w.p, w.v, w.r; ins = ~self.esc; ga = gap_ang(self.vt)
+        P, V, r = w.p, w.v, w.r; ins = ~self.esc; ga = gap_ang(self.t_done if self.t_done is not None else self.vt)   # после финиша дыра замирает (как на рисунке)
         rel = P - [CX, CY]; dist = np.hypot(rel[:, 0], rel[:, 1]); ang = np.arctan2(rel[:, 1], rel[:, 0])
         dg = ang_diff(ang, ga); in_gap = dg < GAPA / 2
         new_esc = list(np.where(ins & in_gap & (dist > RC + r))[0])
