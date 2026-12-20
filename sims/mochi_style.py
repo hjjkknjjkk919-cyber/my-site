@@ -236,6 +236,53 @@ def _bend_env(tau):
     return math.cos(2 * math.pi * (tau - 0.06) / 0.2) * math.exp(-(tau - 0.06) / 0.11)
 
 
+@lru_cache(None)
+def _jelly(r, s, face, ang):
+    """Аккуратный желе-моти: тело мягко деформируется (s>0 — сплющен: плоское дно, раздаётся у низа; s<0 — вытянут),
+    объём сохраняется, лицо не искажается (рисуется поверх по центру тела). Возвращает (спрайт, anchor_x, anchor_y) — точка
+    касания дна. Угол ang — наклон вокруг точки касания."""
+    K = 3; R = r * K; rx = R * (1 + 0.42 * s); ry = R * 0.88 * (1 - 0.32 * s)
+    pad = int(R * 0.9); w = int(2 * rx + 2 * pad); h = int(2 * ry + 2 * pad); cx, cy = w / 2, pad + ry
+    im = Image.new("RGBA", (w, h), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    flat = 0.78 - 0.22 * max(s, 0)                                           # доля полуоси, ниже которой дно плоское
+    pts = []
+    for t in np.linspace(0, 2 * math.pi, 90, endpoint=False):
+        x, y = math.cos(t), math.sin(t)
+        if y > 0: x *= 1 + 0.16 * max(s, 0) * y                             # раздаётся у низа
+        y = min(y, flat + (1 - flat) * 0.35) if y > flat else y
+        pts.append((cx + rx * x, cy + ry * y))
+    bot = max(p[1] for p in pts)
+    d.polygon(pts, fill=(232, 176, 196, 255))
+    inner = [(cx + (px - cx) * (1 - 5 * K / rx), cy + (py - cy) * (1 - 5 * K / ry)) for px, py in pts]
+    d.polygon(inner, fill=(255, 236, 242, 255))
+    sh = Image.new("L", (w, h), 0); ImageDraw.Draw(sh).ellipse((cx - rx * .9, cy + ry * .1, cx + rx * .9, bot + ry * .3), fill=60)
+    shade = Image.new("RGBA", (w, h), (240, 170, 196, 0)); shade.putalpha(ImageChops.multiply(sh.filter(ImageFilter.GaussianBlur(R * .25)), im.getchannel("A")))
+    im.alpha_composite(shade); ov = Image.new("RGBA", (w, h), (0, 0, 0, 0)); d = ImageDraw.Draw(ov)   # лицо/блик — отдельным слоем поверх
+    d.ellipse((cx - rx * .55, cy - ry * .74, cx - rx * .12, cy - ry * .46), fill=(255, 255, 255, 200))      # блик
+    fy = cy + ry * 0.05; ex = R * 0.36 * (1 + 0.25 * s)
+    for sg in (-1, 1): d.ellipse((cx + sg * ex * 1.45 - R * .2, fy + R * .1, cx + sg * ex * 1.45 + R * .2, fy + R * .26), fill=(255, 150, 182, 110))   # румянец
+    if face == "shock":
+        for sg in (-1, 1):
+            ex0 = cx + sg * ex; d.ellipse((ex0 - R * .17, fy - R * .3, ex0 + R * .17, fy + R * .04), fill=(255, 255, 255, 255), outline=(60, 40, 60, 255), width=int(2.2 * K))
+            d.ellipse((ex0 - R * .05, fy - R * .17, ex0 + R * .05, fy - R * .07), fill=(40, 26, 44, 255))
+        d.ellipse((cx - R * .07, fy + R * .12, cx + R * .07, fy + R * .3), fill=(70, 36, 56, 255))
+        d.ellipse((cx + rx * .78, cy - ry * .62, cx + rx * .78 + R * .13, cy - ry * .62 + R * .2), fill=(130, 190, 255, 220))   # капля пота
+    else:
+        for sg in (-1, 1):
+            ex0 = cx + sg * ex; d.ellipse((ex0 - R * .1, fy - R * .24, ex0 + R * .1, fy + R * .02), fill=(52, 30, 50, 255))
+            d.ellipse((ex0 - R * .05, fy - R * .2, ex0 + R * .01, fy - R * .12), fill=(255, 255, 255, 255))
+        d.arc((cx - R * .14, fy - R * .02, cx + R * .14, fy + R * .22), 20, 160, fill=(70, 36, 56, 255), width=int(2.4 * K))
+    ov.putalpha(ImageChops.multiply(ov.getchannel("A"), Image.new("L", (w, h), 255))); im.alpha_composite(ov)
+    im = im.resize((w // K, h // K), Image.LANCZOS); ax, ay = cx / K, bot / K
+    if ang:
+        im = im.rotate(ang, resample=Image.BICUBIC, center=(ax, ay))
+    return im, ax, ay
+
+
+def jelly_mochi(r, s, face="happy", ang=0.0):
+    return _jelly(int(r), round(float(np.clip(s, -0.3, 0.45)) * 50) / 50, face, round(ang / 2) * 2)
+
+
 class Transition:
     """Фирменная заставка-переход (общая для всех механик), ~2.55 с.
     Тьма с ветками сакуры и летящими лепестками наплывает на кадр → по центру «TITLE #N» (#N розовый) →
@@ -254,7 +301,6 @@ class Transition:
     def S(cls, t): return t if t < 0.35 else 0.35 + (t - 0.35) / cls.SLOW
 
     def __init__(self, words, n, bg, seed=7, size=140):
-        import cozy
         self.f = ImageFont.truetype(F_TXT, size); self.rng = np.random.default_rng(seed); self.bg = bg
         self.petals = Petals()
         full = " ".join(words) + " #" + str(n); tw = self.f.getlength(full); x0 = CX - tw / 2
@@ -273,8 +319,7 @@ class Transition:
         firsts.append(len(self.gl) - 1)                                   # цифра
         self.firsts = firsts
         self.bends = [(self.R(t), j, 1.0) for t, j in zip(self.T_LAND, firsts)] + [(self.R(1.58), firsts[-1], 0.55)]
-        mw = int(self.cap * 1.08 * 300 / 240)                             # тело моти ≈ высота буквы
-        self.m = {st: self._scale(cozy.mochi(st, False), mw) for st in ("excited", "shock", "calm")}
+        self.mr = self.cap * 0.54                                           # тело моти ≈ высота буквы
         xN, gN, wN = self.gl[firsts[-1]]
         self.hx, self.hy = xN + wN * 0.5 + 92, self.base + 70             # люк справа-снизу от цифры
         X = lambda x: float(np.clip((x - CX) / (W / 2), -1, 1))
@@ -303,32 +348,34 @@ class Transition:
         return self.base + d - self.cap * sy
 
     def _mochi_pos(self, u):
-        """(x, низ-y, состояние, sx, sy, угол, виден)"""
+        """(x, низ-y, лицо, s, угол): s>0 — сплющен, s<0 — вытянут. Растяжение в полёте: max на взлёте, 0 в верхней точке
+        и мягко сходит перед касанием; на букве s повторяет прогиб (батут), отскок буквы сам даёт натяжку перед взлётом."""
         F = self.firsts; T = self.T_LAND; gx = lambda j: self.gl[j][0]
+        air = lambda k: -0.2 * abs(2 * k - 1) * (1 - smooth((k - 0.8) / 0.2))
         if u < 0.35: return None
         if u < T[0]:
             k = (u - 0.35) / (T[0] - 0.35); x = _lf(-90, gx(F[0]), k); y = _lf(-40, self._top(F[0], self.R(u)), k) - 140 * 4 * k * (1 - k) * (1 - k)
-            return x, y, "excited", 0.9, 1.12, 0, True
+            return x, y, "happy", -0.18 * (1 - smooth((k - 0.8) / 0.2)), 0
         for a in range(3):
             ta = T[a]; tb = T[a + 1] if a < 2 else None
             if tb is None or u < tb:
                 if u < ta + 0.09 or tb is None and u < 1.43:              # сидит на букве: плющится вместе с прогибом
-                    e = max(0.0, _bend_env(self.R(u) - self.R(ta))); return gx(F[a]), self._top(F[a], self.R(u)), "excited", 1 + 0.2 * e, 1 - 0.2 * e, 0, True
+                    e = _bend_env(self.R(u) - self.R(ta)); return gx(F[a]), self._top(F[a], self.R(u)), "happy", 0.34 * e, 0
                 if tb is not None:
                     k = (u - ta - 0.09) / (tb - ta - 0.09); x = _lf(gx(F[a]), gx(F[a + 1]), k)
                     y = _lf(self._top(F[a], self.R(u)), self._top(F[a + 1], self.R(u)), k) - 170 * 4 * k * (1 - k)
-                    return x, y, "excited", 0.94, 1.08, 0, True
+                    return x, y, "happy", air(k), 0
                 break
         xN, _, wN = self.gl[F[-1]]; edge = xN + wN * 0.42
         if u < 1.58:                                                      # подпрыгивает к краю цифры
-            k = (u - 1.43) / 0.15; return _lf(xN, edge, k), self._top(F[-1], self.R(u)) - 48 * 4 * k * (1 - k), "excited", 1, 1, 0, True
-        if u < 1.74:                                                      # спотыкается: плющится набок, балансирует на краю
+            k = (u - 1.43) / 0.15; return _lf(xN, edge, k), self._top(F[-1], self.R(u)) - 48 * 4 * k * (1 - k), "happy", air(k) * 0.6, 0
+        if u < 1.74:                                                      # спотыкается: кренится с края, балансирует
             k = (u - 1.58) / 0.16; e = max(0.0, _bend_env(self.R(u) - self.R(1.58)))
-            ang = -12 - 22 * math.sin(k * math.pi * 1.5) * (0.4 + 0.6 * k)
-            return edge + 26 * k, self._top(F[-1], self.R(u)), "shock", 1.08 + 0.14 * e, 0.92 - 0.14 * e, ang, True
+            ang = -6 - 20 * smooth(k) - 6 * math.sin(k * math.pi * 3) * (1 - k)
+            return edge + 20 * smooth(k), self._top(F[-1], self.R(u)), "shock", 0.08 + 0.22 * e, ang
         if u < 1.93:                                                      # срывается и проваливается в люк
-            k = (u - 1.74) / 0.19; x = _lf(edge + 26, self.hx, min(1, k * 1.4)); y = _lf(self._top(F[-1], self.R(u)), self.hy + self.cap * 1.3, k * k)
-            return x, y, "shock", 0.9, 1.12, -34 - 30 * k, True
+            k = (u - 1.74) / 0.19; x = _lf(edge + 20, self.hx, min(1, k * 1.4)); y = _lf(self._top(F[-1], self.R(u)), self.hy + self.cap * 1.3, k * k)
+            return x, y, "shock", -0.16 * smooth(k / 0.5), -26 - 24 * k
         return None
 
     def draw(self, im, u, _ball=None):
@@ -359,11 +406,8 @@ class Transition:
         # моти
         mp = self._mochi_pos(us)
         if mp is not None and out > 0:
-            x, y, st, sx, sy, ang, _ = mp; sp = self.m[st]
-            sp = sp.resize((max(2, int(sp.width * sx)), max(2, int(sp.height * sy))), Image.BILINEAR)
-            cyy = y - sp.height * (250 / 270 - 0.5) - 3                     # центр спрайта: низ тела стоит на верхе буквы
-            if ang: sp = sp.rotate(ang, resample=Image.BILINEAR, expand=True, center=(sp.width / 2, sp.height * 0.6))
-            px, py = int(x - sp.width / 2), int(cyy - sp.height / 2)
+            x, y, face, sq, ang = mp; sp, ax, ay = jelly_mochi(self.mr, sq, face, ang)
+            px, py = int(round(x - ax)), int(round(y - ay - 2))                 # дно касается верха буквы
             lay = Image.new("RGBA", (W, H), (0, 0, 0, 0)); lay.paste(sp, (px, py), sp)
             if us >= 1.74:                                                  # маска люка: виден только над люком или внутри него
                 mk = Image.new("L", (W, H), 0); g = ImageDraw.Draw(mk); g.rectangle((0, 0, W, int(self.hy)), fill=255)
