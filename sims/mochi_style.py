@@ -337,6 +337,11 @@ def _jelly(r, s, face, ang, acc="", rnd=False):
             ex0 = cx + sg * ex; d.line([(ex0 - R * .12, fy - R * .1), (ex0 + R * .12, fy - R * .1)], fill=DK, width=int(3 * K))
         d.line([(cx - R * .08, fy + R * .16), (cx + R * .08, fy + R * .16)], fill=MO, width=int(2.4 * K))
         d.ellipse((cx + rx * .7 - R * .06, cy - ry * .6, cx + rx * .7 + R * .07, cy - ry * .6 + R * .2), fill=(130, 190, 255, 220))
+    elif kind == "kiss":                                                        # поцелуй: глаза закрыты ^^, губы трубочкой
+        for sg in (-1, 1):
+            ex0 = cx + sg * ex; d.arc((ex0 - R * .13, fy - R * .2, ex0 + R * .13, fy + R * .02), 200, 340, fill=DK, width=int(2.6 * K))
+        mx = cx + look * R * .16; d.ellipse((mx - R * .07, fy + R * .1, mx + R * .07, fy + R * .24), fill=(220, 70, 110, 255))
+        d.ellipse((mx - R * .03, fy + R * .14, mx + R * .02, fy + R * .19), fill=(255, 160, 190, 255))
     elif kind == "love":                                                        # глаза-сердечки
         for sg in (-1, 1):
             ex0 = cx + sg * ex; hs = R * .13; yy = fy - R * .1
@@ -396,7 +401,7 @@ class CoupleFinale:
     u — время от открытия люка (на паузе отрицательное, до цели None). events(th0) — звуки, th0 = начало паузы."""
     HOLD = 2.7
 
-    def __init__(self, r=11): self.r = r; self.meet = None
+    def __init__(self, r=11, kiss=False): self.r = r; self.meet = None; self.kiss = kiss
 
     def draw(self, im, P0, P1, u):
         H_ = self.HOLD; hpos = [np.array(P0, float), np.array(P1, float)]; faces = ["happy", "happy"]; zf, zc = 1.0, None
@@ -405,13 +410,14 @@ class CoupleFinale:
             if self.meet is None:
                 A0, B0 = hpos; M = (A0 + B0) / 2; M = np.array([min(max(M[0], 640), 1300), min(max(M[1], 150), H - 140)])
                 self.meet = (A0, B0, M, 0 if A0[0] <= B0[0] else 1)
-            A0, B0, M, lft = self.meet; gap = self.r * 1.3
+            A0, B0, M, lft = self.meet; gap = self.r * (0.95 if self.kiss and h > 1.5 else 1.3)
             dst = [M + [(-gap if lft == 0 else gap), 0], M + [(gap if lft == 0 else -gap), 0]]
             kk = smooth((h - 0.35) / 1.15); hop = math.sin(math.pi * kk)
             for j, S0 in enumerate((A0, B0)):
                 hpos[j] = S0 + (dst[j] - S0) * kk; hpos[j][1] -= (40 + 0.08 * np.linalg.norm(B0 - A0)) * hop
                 oth = (B0 if j == 0 else A0)[0] - S0[0]
-                faces[j] = ("love_r" if dst[j][0] < M[0] else "love_l") if h > 1.5 else ("look_r" if oth > 0 else "look_l") if h > 0.2 else "happy"
+                fk = "kiss" if self.kiss and 1.5 < h < 2.15 else "love"
+                faces[j] = (fk + "_r" if dst[j][0] < M[0] else fk + "_l") if h > 1.5 else ("look_r" if oth > 0 else "look_l") if h > 0.2 else "happy"
             if u >= 0:                                                      # люк: падают вместе
                 tt = max(0.0, u - (0.45 * abs(M[0] - CX) / (W / 2) + 0.12 * (1 - M[1] / H)))
                 for j in range(2): hpos[j] = dst[j] + [0, 0.5 * 2100 * tt * tt]
@@ -425,7 +431,7 @@ class CoupleFinale:
             d_ = ImageDraw.Draw(im, "RGBA"); h = u + H_; M = self.meet[2]
             for j in range(3):
                 q = (h - 1.55 - 0.18 * j) / 0.8
-                if 0 < q < 1: draw_heart(d_, M[0] + 6 * math.sin(q * 6 + j), M[1] - 26 - 60 * q, 5 + 2 * j, 255 * (1 - q))
+                if 0 < q < 1: draw_heart(d_, M[0] + 6 * math.sin(q * 6 + j), M[1] - 26 - 60 * q, (5 + 2 * j) * (1.8 if self.kiss and j == 0 else 1), 255 * (1 - q))
         return zf, zc
 
     @staticmethod

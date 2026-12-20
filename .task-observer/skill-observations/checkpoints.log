@@ -110,3 +110,5 @@
 2026-12-20 03:09:35 checkpoint: listing observation-log → 0001-0004 open (unchanged); none logged this task; no user corrections since compaction
 2026-12-20 03:40:01 checkpoint: observation-log listing → 0001-0004 open; none logged; user redirect (story arc, HUD, titles) = new creative direction, not a skill correction
 2026-12-20 04:13:08 checkpoint: observation-log listing → 0001-0004 open; none logged; user direction changes (seasons/weather/heroes) are creative briefs, not skill corrections
+2026-12-20 04:21 loaded task-observer — 0 open observations
+2026-12-20 04:21 [sims] session-start scan: files=4 parsed=4 principles=0

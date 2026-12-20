@@ -156,6 +156,15 @@ def rain(sec):
 
 
 @lru_cache(None)
+def whirr(sec):
+    """Мотор блендера: гул-пила 70→190 Гц (разгон 6 с), срез верхов, лёгкое биение; плавные вход/выход."""
+    n = int(sec * SR); t = np.arange(n) / SR
+    f = 70 + 120 * np.clip(t / 6, 0, 1) ** 0.7; ph = 2 * np.pi * np.cumsum(f) / SR
+    s = sum(np.sin(k * ph) / k for k in range(1, 7)) * (0.85 + 0.15 * np.sin(2 * np.pi * 7 * t))
+    s = _lp(s, 900, 2) * np.clip(t / 0.8, 0, 1) * np.clip((sec - t) / 1.2, 0, 1); return s / np.abs(s).max()
+
+
+@lru_cache(None)
 def thunder(seed=0):
     """Гром: треск-раскат + низкий перекатывающийся гул 2.5 с (бурый шум, ФНЧ 180 Гц, неровная огибающая)."""
     n = int(3.2 * SR); t = np.arange(n) / SR; rg = np.random.default_rng(30 + seed)
@@ -221,6 +230,7 @@ def mix(sec, events, wet=0.3, limit=(2, 0.06), seed=1):
         elif kind == "hiss": put(hiss(), t, x, z, 0.07)
         elif kind == "puff": put(puff(), t, x, z, 0.9)
         elif kind == "rain": put(rain(round(float(p), 1)), t, x, z, 0.09)                     # p — длительность ливня
+        elif kind == "whirr": put(whirr(round(float(p), 1)), t, x, z, 0.06)
         elif kind == "thunder": put(thunder(int(rng.integers(0, 3))), t, x, z, 0.5)
         elif kind == "cascade":                                    # 5–15 микро-бульков с задержками 10–25 мс + всплеск
             k = int(5 + 10 * p); tt = t
