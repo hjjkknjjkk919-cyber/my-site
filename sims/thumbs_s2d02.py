@@ -99,10 +99,10 @@ def save(im, name):
 PINKT = (255, 196, 222)                                                 # нежно-розовый для «1 BALL»
 
 
-def grad_field(lay, cx, cy, R, r=7):
+def grad_field(lay, cx, cy, R, r=4.6):
     """Шары забивают весь круг и «впечатаны» в розово-фиолетовый градиент: цвет по диагонали + лёгкий завиток."""
     d = ImageDraw.Draw(lay); rg = np.random.default_rng(2); dy = r * 1.73
-    A, B, Cc = np.array([255, 105, 190]), np.array([228, 80, 255]), np.array([135, 70, 255])   # сочный розовый → маджента → фиолетовый
+    A, B, Cc = np.array([255, 120, 182]), np.array([255, 84, 200]), np.array([226, 80, 245])   # розовый → ярко-розовый → розово-маджентовый
     for j, y in enumerate(np.arange(cy - R, cy + R, dy)):
         for x in np.arange(cx - R + (r if j % 2 else 0), cx + R, 2 * r):
             q = math.hypot(x - cx, y - cy)
@@ -158,9 +158,9 @@ def two_sides(right_label, left_fn, couple_r=50):
     R = 335; L, Rc = (480, 560), (1440, 560); DX = 960                 # круги по центру своих половин и почти по центру кадра
     for c in (L, Rc):                                                   # стекло круга: фон просвечивает
         g = Image.new("RGBA", (W, H), (0, 0, 0, 0)); ImageDraw.Draw(g).ellipse((c[0] - R, c[1] - R, c[0] + R, c[1] + R), fill=(20, 12, 34, 120)); im.alpha_composite(g)
-    hal = Image.new("RGBA", (W, H), (0, 0, 0, 0)); ImageDraw.Draw(hal).ellipse((Rc[0] - R - 40, Rc[1] - R - 40, Rc[0] + R + 40, Rc[1] + R + 40), fill=(230, 80, 255, 170))
+    hal = Image.new("RGBA", (W, H), (0, 0, 0, 0)); ImageDraw.Draw(hal).ellipse((Rc[0] - R - 40, Rc[1] - R - 40, Rc[0] + R + 40, Rc[1] + R + 40), fill=(255, 90, 200, 170))
     im.alpha_composite(hal.filter(ImageFilter.GaussianBlur(40)))                # неоновое свечение вокруг забитого круга
-    lay = Image.new("RGBA", (W, H), (0, 0, 0, 0)); grad_field(lay, *Rc, R); im.alpha_composite(lay)
+    lay = Image.new("RGBA", (W, H), (0, 0, 0, 0)); grad_field(lay, *Rc, R); im.alpha_composite(lay); cracks(im, *Rc, R)
     glow(im, Rc[0], Rc[1], couple_r * 2.4, col=(255, 235, 245), a=120)
     round_mochi(im, Rc[0] - couple_r * 0.95, Rc[1], couple_r, "love_r", "tie"); round_mochi(im, Rc[0] + couple_r * 0.95, Rc[1], couple_r, "love_l", "bow")
     hearts(im, [(Rc[0], Rc[1] - couple_r * 1.7, couple_r * 0.34), (Rc[0] - couple_r * 0.6, Rc[1] - couple_r * 2.35, couple_r * 0.2), (Rc[0] + couple_r * 0.55, Rc[1] - couple_r * 2.7, couple_r * 0.16)])
@@ -187,6 +187,35 @@ def divider(im, x, cy=None):
     for j in range(5):
         an = -math.pi / 2 + j * 2 * math.pi / 5; d.line([(x, cy), (x + math.cos(an) * 30, cy + math.sin(an) * 30)], fill=(255, 150, 190), width=3)
     d.ellipse((x - 9, cy - 9, x + 9, cy + 9), fill=(255, 214, 120))
+
+
+def cracks(im, cx, cy, R, seed=11):
+    """Трещины на стекле переполненного круга: «паутина» от точки удара справа-сверху + ломаные лучи до обода."""
+    rg = np.random.default_rng(seed); ox, oy = cx + R * 0.58, cy - R * 0.5
+    segs = []
+    def walk(x, y, a, L, w, depth):
+        while L > 0:
+            st = rg.uniform(14, 30); a += rg.uniform(-0.35, 0.35); nx, ny = x + math.cos(a) * st, y + math.sin(a) * st
+            if math.hypot(nx - cx, ny - cy) > R - 4 or math.hypot(nx - cx, ny - cy) < 125: break   # пару не перечёркиваем
+            segs.append(((x, y), (nx, ny), w)); x, y, L = nx, ny, L - st
+            if depth < 2 and rg.random() < 0.18: walk(x, y, a + rg.choice([-1, 1]) * rg.uniform(0.5, 0.9), L * 0.45, max(1.5, w - 1), depth + 1)
+    for k in range(8): walk(ox, oy, k * 2 * math.pi / 8 + rg.uniform(-0.2, 0.2), rg.uniform(90, 280), 3.0, 0)
+    for rr in (22, 46):                                              # кольца паутины
+        pts = []
+        for k in range(12):
+            a = k * 2 * math.pi / 12; q = rr * rg.uniform(0.8, 1.2); pts.append((ox + math.cos(a) * q, oy + math.sin(a) * q))
+        for k in range(12):
+            if rg.random() < 0.75: segs.append((pts[k], pts[(k + 1) % 12], 2.0))
+    sh = Image.new("RGBA", (W, H), (0, 0, 0, 0)); hl = Image.new("RGBA", (W, H), (0, 0, 0, 0)); ds, dh = ImageDraw.Draw(sh), ImageDraw.Draw(hl)
+    for (a, b, w) in segs:
+        ds.line([(a[0] + 2, a[1] + 2), (b[0] + 2, b[1] + 2)], fill=(60, 10, 50, 160), width=int(w + 1))
+        dh.line([a, b], fill=(255, 255, 255, 235), width=int(round(w)))
+    m = Image.new("L", (W, H), 0); ImageDraw.Draw(m).ellipse((cx - R + 3, cy - R + 3, cx + R - 3, cy + R - 3), fill=255)
+    gl = hl.filter(ImageFilter.GaussianBlur(5))
+    for lay in (sh, gl, hl):
+        from PIL import ImageChops
+        lay.putalpha(ImageChops.multiply(lay.getchannel("A"), m)); im.alpha_composite(lay)
+    glow(im, ox, oy, 40, col=(255, 255, 255), a=170)
 
 
 def lonely(im, c, R):                                                   # одна моти катится, за ней розовый шлейф
