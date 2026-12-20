@@ -14,7 +14,7 @@ from mochi_style import W, H, CX, CY, R0, C, GOLD, smooth, draw_heart, jelly_moc
 RG = 140.0
 SPEC = dict(tag="#06", q=[["Will the EGG crack"], ["at ", ("2,500?", True)]],
             rule=[["Each HIT on the ", ("GEODE", True)], ["breaks off 2 new balls"]],
-            k=6, pal="spring", next_words=["20", "RINGS"], next_pal="summer", kiss=False, wseed=11)
+            k=6, pal="spring", next_words=["TRIANGLE", "ESCAPE"], next_pal="summer", kiss=False, wseed=11)
 
 
 class Sim(BaseSim):
