@@ -170,8 +170,9 @@ def draw_katana(im, half, sim, hist, intro=False, only_blade=True):
     for k in range(1, len(hist)):
         f = k / len(hist); a0, a1 = hist[k - 1], hist[k]
         pts = []
-        for s in np.linspace(0.25, 1.0, 9): pts.append(tuple((C + L * s * np.array([math.cos(a0), math.sin(a0)])) / 2))
-        for s in np.linspace(1.0, 0.25, 9): pts.append(tuple((C + L * s * np.array([math.cos(a1), math.sin(a1)])) / 2))
+        s0 = 0.62 if intro else 0.25                                        # интро: тонкая дуга-росчерк у кончика, а не веер
+        for s in np.linspace(s0, 1.0, 9): pts.append(tuple((C + L * s * np.array([math.cos(a0), math.sin(a0)])) / 2))
+        for s in np.linspace(1.0, s0, 9): pts.append(tuple((C + L * s * np.array([math.cos(a1), math.sin(a1)])) / 2))
         g.polygon(pts, fill=(lerp(GOLD, (120, 230, 255), f) + (int(150 * f),)) if intro else (lerp(GOLD, SAKURA, f) + (int(70 * f * f),)))
     tr = tr.filter(ImageFilter.GaussianBlur(5)).resize((W, H), Image.BILINEAR); im.alpha_composite(tr)
     blade, edge, guard, handle = katana_poly(sim.th, L)
@@ -218,12 +219,12 @@ class FallPetals:
     def spawn(self, n):
         for _ in range(n):
             z = self.rng.uniform(0.4, 1.3)
-            self.p.append([self.rng.uniform(-40, W + 40), self.rng.uniform(-80, -10), z, self.rng.uniform(0, 6.28), self.rng.uniform(-3, 3),
+            self.p.append([self.rng.uniform(-40, W + 40), self.rng.uniform(-60 - 900 * (len(self.p) < 60), -10), z, self.rng.uniform(0, 6.28), self.rng.uniform(-3, 3),
                            self.rng.random() < 0.15, self.rng.uniform(0, 6.28)])
     def draw(self, im, t, dt, alpha=1.0):
         d = ImageDraw.Draw(im, "RGBA")
         for q in self.p:
-            z = q[2]; q[1] += (70 + 120 * z) * dt; q[0] += (18 * math.sin(t * 1.6 + q[6]) + 25) * z * dt; q[3] += q[4] * dt
+            z = q[2]; q[1] += (150 + 230 * z) * dt; q[0] += (18 * math.sin(t * 1.6 + q[6]) + 25) * z * dt; q[3] += q[4] * dt
             a = int(min(255, 150 + 90 * z) * alpha)
             if q[5]:
                 r = 1.6 * z; d.ellipse((q[0] - r, q[1] - r, q[0] + r, q[1] + r), fill=GOLD + (a,)); continue
@@ -356,7 +357,7 @@ def run(out, fps=30, probe=False):
             if vt < 0.62: draw_katana(dark, None, sim, hist, intro=True, only_blade=vt >= 0.15)
             fl = max(0.0, 1 - abs(vt - 0.5) / 0.12)                         # вспышка в конце взмаха
             im = Image.blend(dark, im, kv)
-            if fl > 0: im.alpha_composite(Image.new("RGBA", (W, H), (255, 236, 205, int(90 * fl))))
+            if fl > 0: im.alpha_composite(Image.new("RGBA", (W, H), (255, 236, 205, int(30 * fl))))
         z = 1.0 + 0.35 * (1 - smooth((vt - 1.4) / 4.5))                      # кино-камера: близко у клинка → отъезд
         zc = C * (1 - (1 - smooth((vt - 1.4) / 4.5))) + np.array([878, 400]) * (1 - smooth((vt - 1.4) / 4.5))
         im = zoom(im, z, zc)
