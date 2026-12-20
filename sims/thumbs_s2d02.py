@@ -83,57 +83,95 @@ def save(im, name):
     im.convert("RGB").resize((1280, 720), Image.LANCZOS).save(f"out/s2d02/{name}", quality=92)
 
 
-def swirl_field(lay, cx, cy, R, r=6, clear=0):
-    """Радужный завиток как у аутлайера: оттенок = угол + закрутка по радиусу; плотные мелкие шары."""
+PINKT = (255, 196, 222)                                                 # нежно-розовый для «1 BALL»
+
+
+def grad_field(lay, cx, cy, R, r=7):
+    """Шары забивают весь круг и «впечатаны» в розово-фиолетовый градиент: цвет по диагонали + лёгкий завиток."""
     d = ImageDraw.Draw(lay); rg = np.random.default_rng(2); dy = r * 1.73
+    A, B, Cc = np.array([255, 170, 214]), np.array([214, 140, 240]), np.array([150, 112, 236])
     for j, y in enumerate(np.arange(cy - R, cy + R, dy)):
         for x in np.arange(cx - R + (r if j % 2 else 0), cx + R, 2 * r):
             q = math.hypot(x - cx, y - cy)
-            if q > R - r or q < clear: continue
-            h = (math.atan2(y - cy, x - cx) / (2 * math.pi) + q / R * 0.55) % 1.0
-            col = tuple(int(v * 255) for v in colorsys.hsv_to_rgb(h, 0.5 + rg.uniform(-.06, .06), 1.0))
-            d.ellipse((x - r, y - r, x + r, y + r), fill=tuple(int(c * .78) for c in col)); d.ellipse((x - r * .85, y - r * .9, x + r * .75, y + r * .7), fill=col)
+            if q > R - r * 0.6: continue
+            k = ((x - cx) * 0.55 + (y - cy) * 0.85) / (R * 2) + 0.5 + 0.09 * math.sin(math.atan2(y - cy, x - cx) * 2 + q / R * 4)
+            k = min(max(k + rg.uniform(-.04, .04), 0), 1)
+            col = (A + (B - A) * k * 2) if k < .5 else (B + (Cc - B) * (k - .5) * 2)
+            col = tuple(int(v) for v in col); dk = tuple(int(v * .74) for v in col); hi = tuple(min(255, int(v * 1.12 + 20)) for v in col)
+            d.ellipse((x - r, y - r, x + r, y + r), fill=dk); d.ellipse((x - r * .86, y - r * .9, x + r * .78, y + r * .74), fill=col)
+            d.ellipse((x - r * .55, y - r * .62, x - r * .1, y - r * .22), fill=hi)
 
 
 _RING = None
 def our_ring(im, cx, cy, R):
-    """Наш фирменный круг: лиана с цветками сакуры (ring_layer) + стеклянный блик, масштабированные под R."""
+    """Наш фирменный круг: лиана с цветками сакуры (ring_layer), масштабированная под R."""
     global _RING
     from mochi_style import ring_layer, CX, CY, R0
     if _RING is None: _RING = ring_layer().crop((CX - R0 - 60, CY - R0 - 60, CX + R0 + 60, CY + R0 + 60))
     k = R / R0; s = int(_RING.width * k); rl = _RING.resize((s, s), Image.LANCZOS); im.alpha_composite(rl, (int(cx - s / 2), int(cy - s / 2)))
 
 
-def two_sides(right_label, left_fn, couple_r=78):
-    bg = make_bg(shogun=False)[0].copy(); bg.alpha_composite(Image.new("RGBA", (W, H), (0, 0, 0, 150))); im = bg
-    R = 375; L, Rc = (480, 625), (1440, 625)
-    for c in (L, Rc):
-        g = Image.new("RGBA", (W, H), (0, 0, 0, 0)); ImageDraw.Draw(g).ellipse((c[0] - R, c[1] - R, c[0] + R, c[1] + R), fill=(28, 16, 44, 255)); im.alpha_composite(g)
-    lay = Image.new("RGBA", (W, H), (0, 0, 0, 0)); swirl_field(lay, *Rc, R, clear=couple_r * 1.9); im.alpha_composite(lay)
-    glow(im, Rc[0], Rc[1], couple_r * 2.2, a=150)
-    couple(im, Rc[0], Rc[1] + couple_r * 0.95, couple_r, couple_r * 0.92)
+def round_mochi(im, x, y, r, face, acc=""):
+    sp, ax, ay = jelly_mochi(r, 0.0, face, 0, acc, rnd=True); im.alpha_composite(sp, (int(x - ax), int(y + r - ay)))
+
+
+def katana_full(im, c, R, ang):
+    """Катана как в ролике: гарда в центре круга, клинок до стенки, рукоять-противовес."""
+    from s2d02_katana import katana_poly
+    import mochi_style as M
+    k = R / M.R0; tmp = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    class S: pass
+    blade, edge, guard, handle = katana_poly(ang, M.R0 - 6)
+    u_ = np.array([math.cos(ang), math.sin(ang)]); n_ = np.array([-u_[1], u_[0]]); C_ = np.array([M.CX, M.CY], float)
+    edge = [tuple(np.array(p) + n_ * 4) for p in edge]; blade = [tuple(np.array(p) - n_ * 14 * (1 - i / 40) ** 0.5) if i < 41 else p for i, p in enumerate(blade)]   # толще для обложки
+    blade = blade[:41] + [blade[41]] + edge[::-1]
+    guard = [tuple(C_ + u_ * 30 + n_ * 40), tuple(C_ + u_ * 50 + n_ * 40), tuple(C_ + u_ * 50 - n_ * 40), tuple(C_ + u_ * 30 - n_ * 40)]
+    handle = [tuple(C_ - u_ * 6 + n_ * 14), tuple(C_ - u_ * 140 + n_ * 13), tuple(C_ - u_ * 146 - n_ * 13), tuple(C_ - u_ * 6 - n_ * 14)]
+    gl = Image.new("RGBA", (W, H), (0, 0, 0, 0)); ImageDraw.Draw(gl).polygon(blade, fill=(255, 170, 210, 190)); tmp.alpha_composite(gl.filter(ImageFilter.GaussianBlur(14)))
+    d = ImageDraw.Draw(tmp); d.polygon(blade, fill=(238, 232, 244, 255)); d.line(edge, fill=(255, 252, 252, 255), width=4); d.line(blade[:41], fill=(255, 205, 120, 255), width=4)
+    d.polygon(handle, fill=(70, 34, 52, 255)); u = np.array([math.cos(ang), math.sin(ang)]); n = np.array([-u[1], u[0]]); C0 = np.array([M.CX, M.CY], float)
+    for j in range(7): c0 = C0 - u * (16 + j * 18); d.line((tuple(c0 + n * 13), tuple(c0 - u * 10 - n * 13)), fill=(255, 175, 200, 255), width=5)
+    d.polygon(guard, fill=(255, 205, 120, 255), outline=(255, 238, 190, 255)); d.ellipse((M.CX - 9, M.CY - 9, M.CX + 9, M.CY + 9), fill=(255, 225, 150, 255))
+    st = C0 + u * (M.R0 - 70) - n * 10
+    for a in (0, math.pi / 2): v = np.array([math.cos(a), math.sin(a)]); d.line([tuple(st - v * 30), tuple(st + v * 30)], fill=(255, 255, 255, 255), width=4)
+    s = int(W * k), int(H * k); tmp = tmp.resize(s, Image.LANCZOS)
+    im.alpha_composite(tmp, (int(c[0] - M.CX * k), int(c[1] - M.CY * k)))
+
+
+def two_sides(right_label, left_fn, couple_r=50):
+    from shogun import shogun_layer
+    im = make_bg(shogun=False)[0].copy(); im.alpha_composite(shogun_layer(W, H)); im.alpha_composite(Image.new("RGBA", (W, H), (0, 0, 0, 40)))
+    R = 335; L, Rc = (425, 655), (1245, 655); DX = 835
+    for c in (L, Rc):                                                   # стекло круга: фон просвечивает
+        g = Image.new("RGBA", (W, H), (0, 0, 0, 0)); ImageDraw.Draw(g).ellipse((c[0] - R, c[1] - R, c[0] + R, c[1] + R), fill=(20, 12, 34, 120)); im.alpha_composite(g)
+    lay = Image.new("RGBA", (W, H), (0, 0, 0, 0)); grad_field(lay, *Rc, R); im.alpha_composite(lay)
+    glow(im, Rc[0], Rc[1], couple_r * 2.4, col=(255, 235, 245), a=120)
+    round_mochi(im, Rc[0] - couple_r * 0.95, Rc[1], couple_r, "love_r", "tie"); round_mochi(im, Rc[0] + couple_r * 0.95, Rc[1], couple_r, "love_l", "bow")
+    hearts(im, [(Rc[0], Rc[1] - couple_r * 1.7, couple_r * 0.34), (Rc[0] - couple_r * 0.6, Rc[1] - couple_r * 2.35, couple_r * 0.2), (Rc[0] + couple_r * 0.55, Rc[1] - couple_r * 2.7, couple_r * 0.16)])
     left_fn(im, L, R)
     for c in (L, Rc): our_ring(im, c[0], c[1], R)
-    dv = Image.new("RGBA", (W, H), (0, 0, 0, 0)); ImageDraw.Draw(dv).line([(W // 2, 30), (W // 2, H - 30)], fill=(255, 255, 255, 255), width=10)
+    dv = Image.new("RGBA", (W, H), (0, 0, 0, 0)); ImageDraw.Draw(dv).line([(DX, 40), (DX, H - 40)], fill=(255, 225, 238, 255), width=8)
     im.alpha_composite(dv.filter(ImageFilter.GaussianBlur(8))); im.alpha_composite(dv)
-    text(im, (480, 40), "1 BALL", 150, (255, 255, 255), "ma")
+    text(im, (L[0], 50), "1 BALL", 150, PINKT, "ma")
     f = 150
-    while ImageFont.truetype(F_TXT, f).getlength(right_label) > 900: f -= 4
-    text(im, (1440, 40 + (150 - f) * 0.7), right_label, f, YEL, "ma")
+    while ImageFont.truetype(F_TXT, f).getlength(right_label) > 800: f -= 4
+    text(im, (Rc[0], 50 + (150 - f) * 0.7), right_label, f, YEL, "ma")
     return im
 
 
 def lonely(im, c, R):                                                   # одна моти катится, за ней розовый шлейф
     d = ImageDraw.Draw(im, "RGBA")
-    pts = [(c[0] - 190 + 300 * t, c[1] - 120 + 260 * t * t) for t in np.linspace(0, 1, 10)]
+    pts = [(c[0] - 170 + 260 * t, c[1] - 110 + 230 * t * t) for t in np.linspace(0, 1, 10)]
     for j, (x, y) in enumerate(pts[:-1]):
-        k = j / 9; r = 6 + 16 * k; d.ellipse((x - r, y - r, x + r, y + r), fill=(255, 150, 200, int(40 + 150 * k)))
-    glow(im, pts[-1][0], pts[-1][1], 110, a=120); mochi_big(im, pts[-1][0], pts[-1][1] + 52, 62, "happy")
+        k = j / 9; r = 5 + 13 * k; d.ellipse((x - r, y - r, x + r, y + r), fill=(255, 160, 205, int(40 + 150 * k)))
+    glow(im, pts[-1][0], pts[-1][1], 80, a=110); round_mochi(im, pts[-1][0], pts[-1][1], 38, "happy")
 
 
-def doomed(im, c, R):                                                   # одна моти в ужасе, на неё идёт катана из центра
-    katana(im, (c[0], c[1]), (c[0] + 250, c[1] + 230), wd=26)
-    glow(im, c[0] + 120, c[1] + 250, 120, col=(120, 160, 255), a=110); mochi_big(im, c[0] + 110, c[1] + 330, 72, "shock_r")
+def doomed(im, c, R):                                                   # катана в полный размер летит на одну моти
+    a = math.radians(48); k = R / 430; m = (c[0] + math.cos(a + 0.42) * (R - 70), c[1] + math.sin(a + 0.42) * (R - 70))
+    glow(im, m[0], m[1], 85, col=(150, 170, 255), a=110)
+    katana_full(im, c, R, a)
+    round_mochi(im, m[0], m[1], 40, "shock_r")
 
 
 def thumb_a():

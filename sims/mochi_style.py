@@ -265,14 +265,14 @@ def _bend_glyph(g, d, base, cap):
 
 
 @lru_cache(None)
-def _jelly(r, s, face, ang, acc=""):
+def _jelly(r, s, face, ang, acc="", rnd=False):
     """Аккуратный желе-моти: тело мягко деформируется (s>0 — сплющен: плоское дно, раздаётся у низа; s<0 — вытянут),
     объём сохраняется, лицо не искажается (рисуется поверх по центру тела). Возвращает (спрайт, anchor_x, anchor_y) — точка
     касания дна. Угол ang — наклон вокруг точки касания."""
-    K = 3; R = r * K; rx = R * (1 + 0.42 * s); ry = R * 0.88 * (1 - 0.32 * s)
+    K = 3; R = r * K; rx = R * (1 + 0.42 * s); ry = rx if rnd else R * 0.88 * (1 - 0.32 * s)   # rnd — круглый моти (обложки)
     pad = int(R * 0.9); w = int(2 * rx + 2 * pad); h = int(2 * ry + 2 * pad); cx, cy = w / 2, pad + ry
     im = Image.new("RGBA", (w, h), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
-    flat = 0.78 - 0.22 * max(s, 0)                                           # доля полуоси, ниже которой дно плоское
+    flat = 1.0 if rnd else 0.78 - 0.22 * max(s, 0)                                           # доля полуоси, ниже которой дно плоское
     pts = []
     for t in np.linspace(0, 2 * math.pi, 90, endpoint=False):
         x, y = math.cos(t), math.sin(t)
@@ -330,8 +330,8 @@ def _jelly(r, s, face, ang, acc=""):
     return im, ax, ay
 
 
-def jelly_mochi(r, s, face="happy", ang=0.0, acc=""):
-    return _jelly(int(r), round(float(np.clip(s, -0.3, 0.45)) * 50) / 50, face, round(ang / 2) * 2, acc)
+def jelly_mochi(r, s, face="happy", ang=0.0, acc="", rnd=False):
+    return _jelly(int(r), round(float(np.clip(s, -0.3, 0.45)) * 50) / 50, face, round(ang / 2) * 2, acc, rnd)
 
 
 _HALO = {}
