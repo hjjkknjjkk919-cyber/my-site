@@ -145,6 +145,26 @@ def pad(sec):
     return s / np.abs(s).max()
 
 
+@lru_cache(None)
+def rain(sec):
+    """Дождь-подложка: розовый шум, полоса 500–7000 Гц, редкие крупные капли, плавный вход 1.2 с / выход 1.5 с."""
+    n = int(sec * SR); t = np.arange(n) / SR; rg = np.random.default_rng(12)
+    s = sosfilt(butter(2, [500, 7000], "band", fs=SR, output="sos"), np.cumsum(rg.normal(0, 1, n)) * 0.02 + rg.normal(0, 1, n))
+    for k in rg.uniform(0, sec, int(sec * 9)):                               # отдельные капли
+        i = int(k * SR); m = min(n - i, int(0.02 * SR)); s[i:i + m] += rg.uniform(1.5, 4) * np.exp(-np.arange(m) / (0.003 * SR)) * np.sin(np.arange(m) * rg.uniform(0.3, 0.6))
+    s *= np.clip(t / 1.2, 0, 1) * np.clip((sec - t) / 1.5, 0, 1); return s / np.abs(s).max()
+
+
+@lru_cache(None)
+def thunder(seed=0):
+    """Гром: треск-раскат + низкий перекатывающийся гул 2.5 с (бурый шум, ФНЧ 180 Гц, неровная огибающая)."""
+    n = int(3.2 * SR); t = np.arange(n) / SR; rg = np.random.default_rng(30 + seed)
+    br = np.cumsum(rg.normal(0, 1, n)); br -= _lp(br, 20, 1); low = _lp(br, 180, 2)
+    env = np.exp(-t / 1.1) * (0.6 + 0.4 * np.abs(np.sin(2 * np.pi * 1.3 * t + rg.uniform(0, 3)))) * np.clip(t / 0.05, 0, 1)
+    crack = sosfilt(butter(2, [300, 3000], "band", fs=SR, output="sos"), rg.normal(0, 1, n)) * np.exp(-t / 0.15)
+    s = low / np.abs(low).max() * env + 0.25 * crack / np.abs(crack).max(); return s / np.abs(s).max()
+
+
 def spatial(sig, x, z=0.0):
     """Равномощное панорамирование ±0.9 + ITD (дальнее ухо позже на 0.3–0.6 мс) + тень головы (срез верхов дальнего уха)."""
     pan = float(np.clip(x, -1, 1)) * 0.9
@@ -200,6 +220,8 @@ def mix(sec, events, wet=0.3, limit=(2, 0.06), seed=1):
         elif kind == "thump": put(thump(), t, x, z, 0.55)
         elif kind == "hiss": put(hiss(), t, x, z, 0.07)
         elif kind == "puff": put(puff(), t, x, z, 0.9)
+        elif kind == "rain": put(rain(round(float(p), 1)), t, x, z, 0.09)                     # p — длительность ливня
+        elif kind == "thunder": put(thunder(int(rng.integers(0, 3))), t, x, z, 0.5)
         elif kind == "cascade":                                    # 5–15 микро-бульков с задержками 10–25 мс + всплеск
             k = int(5 + 10 * p); tt = t
             for j in range(k):

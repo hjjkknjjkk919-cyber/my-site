@@ -32,14 +32,15 @@ BG_IN, BG_OUT = (18, 26, 44), (4, 6, 14)                                      # 
 
 PALETTES = {                                                                 # гамма фона по «временам года» жизни пары:
     # имя: (центр градиента, край, сдвиг оттенка цветов на ветках в градусах, насыщенность цветов)
-    "night":  ((18, 26, 44), (4, 6, 14), 0, 1.0),        # 1–3 знакомство: ночь, розовая сакура
-    "dawn":   ((44, 26, 58), (10, 6, 18), -18, 1.05),    # 4–6 свадьба, малыш: сиреневый рассвет, малиновые цветы
-    "spring": ((16, 40, 44), (4, 12, 14), 70, 0.75),     # 7–9 дети растут: мятная ночь, персиковые цветы
-    "sunset": ((58, 30, 24), (16, 6, 6), 28, 1.1),       # 10–12 разъезд, кризис: закат, оранжево-коралловые
-    "autumn": ((50, 18, 30), (14, 4, 8), 40, 1.2),       # 13–15 седина, внуки: бордо, красный клён
-    "winter": ((22, 32, 52), (6, 10, 18), 0, 0.25),      # 16–18 старость: ледяной синий, белые цветы-снег
-    "stars":  ((26, 18, 52), (4, 2, 12), -40, 0.8),      # 19 финал: глубокий индиго, сиреневые
+    "night":  ((18, 26, 44), (4, 6, 14), 0, 1.0),        # 1–3 знакомство: ночь, розовая сакура, сёгун
+    "spring": ((70, 40, 92), (16, 8, 30), -18, 1.15),    # 4–6 весна: сиреневый рассвет, всё цветёт, частый дождь с молниями
+    "summer": ((34, 104, 110), (8, 30, 36), 70, 1.0),    # 7–9 лето: всё яркое, иногда дождь с молниями
+    "sunset": ((96, 50, 36), (26, 10, 10), 28, 1.15),    # 10–12 закат: оранжево-коралловые, фонарик
+    "autumn": ((84, 28, 48), (22, 6, 14), 40, 1.25),     # 13–15 осень: бордо, жёлтые листья летят, частый дождь
+    "winter": ((38, 56, 88), (10, 16, 30), 0, 0.25),     # 16–18 зима: ледяной синий, белые цветы, гирлянды, иногда снег
+    "stars":  ((44, 30, 88), (8, 4, 22), -40, 0.85),     # 19 финал: глубокий индиго, сиреневые
 }
+BLOOM = {"spring": 1.6, "summer": 1.35}                                       # весной всё расцветает
 
 
 def _regrade(bg, hue, sat):
@@ -57,22 +58,34 @@ def make_bg(seed=4, shogun=True, palette="night"):
     Возвращает (bg, пыль, мерцание): пыль — широкий слой 2W (сдвигается по x), мерцание — крупные звёзды-блики (пульс)."""
     rng = np.random.default_rng(seed); P = PALETTES[palette]; bg = _grad(P[0], P[1])
     from shogun import shogun_layer
-    if shogun: bg.alpha_composite(shogun_layer(W, H))                          # сёгун справа (ближе к кругу), за ветками
+    if shogun:                                                                 # герой справа (ближе к кругу), за ветками
+        if palette == "night": bg.alpha_composite(shogun_layer(W, H))
+        else:
+            from heroes import HEROES; bg.alpha_composite(HEROES[palette](W, H))
+    bk_ = BLOOM.get(palette, 1.0); garl = []
     from sakura_branch import draw_branch
     K = 2; rb = np.random.default_rng(seed + 11)
     def branches(lst, bloom=1.0):
         l = Image.new("RGBA", (W * K, H * K), (0, 0, 0, 0))
-        for x, y, ang, L, w in lst: draw_branch(l, rb, x * K, y * K, ang, L * K, w * K, bloom)
+        for x, y, ang, L, w in lst: draw_branch(l, rb, x * K, y * K, ang, L * K, w * K, bloom * bk_)
         return l.resize((W, H), Image.LANCZOS)
     m = Image.new("L", (W, H), 255); ImageDraw.Draw(m).ellipse((CX - R0 - 60, CY - R0 - 60, CX + R0 + 60, CY + R0 + 60), fill=0)
     ImageDraw.Draw(m).rectangle((0, 150, 540, 920), fill=0); m = np.array(m.filter(ImageFilter.GaussianBlur(26)))
     def put(l, blur=0, a=1.0, shadow=True):
+        l = _regrade(l, P[2], P[3])                                          # гамма: перекрашиваем только цветы на ветках
         l.putalpha(Image.fromarray((np.minimum(np.array(l.getchannel("A")), m) * a).astype(np.uint8)))
         if blur: l = l.filter(ImageFilter.GaussianBlur(blur))
         if shadow:
             sh = Image.new("RGBA", (W, H), (0, 0, 0, 0)); sh.putalpha(l.getchannel("A").point(lambda v: int(v * 0.5)))
             bg.alpha_composite(ImageChops.offset(sh, 6, 8).filter(ImageFilter.GaussianBlur(6)))
         bg.alpha_composite(l)
+        if palette == "winter" and not blur:                                  # гирлянда: огоньки по коре веток
+            a_ = np.array(l)[..., :4]; sat = a_[..., :3].max(-1).astype(int) - a_[..., :3].min(-1)
+            ys, xs = np.where((a_[..., 3] > 200) & (sat < 40) & (a_[..., :3].max(-1) < 120))
+            if len(xs):
+                rr = np.random.default_rng(len(garl) + 5); pick = rr.choice(len(xs), min(len(xs), 70), replace=False)
+                for i in pick:
+                    if all(abs(xs[i] - gx) + abs(ys[i] - gy) > 26 for gx, gy, _ in garl): garl.append((int(xs[i]), int(ys[i]), int(rr.integers(0, 4))))
     put(branches(((W + 20, 30, math.pi + 0.42, 620, 15), (-20, H - 30, -0.36, 600, 14),                  # дальние углы
                   (1400, H + 25, -math.pi / 2 + 0.55, 300, 6))))                                      # тонкая ветка у ног сёгуна
     # виньетка из сакуры: ветки по всем краям + размытые ближние ветки в углах (глубина резкости)
@@ -91,7 +104,7 @@ def make_bg(seed=4, shogun=True, palette="night"):
         x, y, r = rng.uniform(0, W), rng.uniform(0, H), rng.uniform(8, 26)
         if math.hypot(x - CX, y - CY) < R0 + 40: continue
         g.ellipse((x - r, y - r, x + r, y + r), fill=[(255, 170, 200), (255, 220, 230)][rng.integers(2)] + (int(rng.uniform(18, 45)),))
-    bg.alpha_composite(bk.filter(ImageFilter.GaussianBlur(8)))
+    bg.alpha_composite(_regrade(bk, P[2], P[3]).filter(ImageFilter.GaussianBlur(8)))
     dust = Image.new("RGBA", (W * 2, H), (0, 0, 0, 0)); g = ImageDraw.Draw(dust)      # звёздная пыль: мелкие точки разной яркости
     for _ in range(520):
         x, y = rng.uniform(0, W * 2), rng.uniform(0, H); r = rng.choice([0.7, 1.0, 1.4, 2.0], p=[.45, .3, .17, .08])
@@ -106,7 +119,8 @@ def make_bg(seed=4, shogun=True, palette="night"):
         g.line([(x - L, y), (x + L, y)], fill=c + (200,), width=1); g.line([(x, y - L), (x, y + L)], fill=c + (200,), width=1)
         g.ellipse((x - 2, y - 2, x + 2, y + 2), fill=c + (255,))
     halo = tw.filter(ImageFilter.GaussianBlur(3)); halo.alpha_composite(tw)
-    return _regrade(bg, P[2], P[3]), dust, halo
+    bg.info["garland"] = garl
+    return bg, dust, halo
 
 
 def make_bg_cracks(seed=4):
