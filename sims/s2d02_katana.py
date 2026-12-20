@@ -9,7 +9,7 @@ from refrules import HookWorld
 from engine import World
 from mochi_style import (W, H, CX, CY, R0, C, MOCHI, SAKURA, GOLD, CREAM, smooth, lerp, make_bg, ring_layer, mochi, jelly_mochi, _bend_env,
                          Fireflies, zoom, question_layer, draw_counter, Transition, LiquidGlass,
-                         draw_couple_member, draw_heart, hud_layer, draw_big_counter, total_count, draw_total)
+                         draw_couple_member, draw_heart, hud_layer, CoupleFinale, draw_big_counter, total_count, draw_total)
 
 DUR = 30.0
 HS = 1.5                                         # хук неспешный: сценарное время хука ×1.5
@@ -21,7 +21,7 @@ TARGET = 8000                                    # честно забивает
 V0 = 640.0
 FULL_CIRCLE = 0.80                               # доля площади круга → «тесно», дрожь, взрыв
 FULL_SCREEN = 0.84
-HOLD, DROP = 2.7, 1.6                            # на 8,000: двое находят друг друга в толпе; потом люк — плавный провал вниз
+HOLD, DROP = CoupleFinale.HOLD, 1.6                            # на 8,000: двое находят друг друга в толпе; потом люк — плавный провал вниз
 XF = 0.6                                         # заставка наплывает на последние 0.6 с провала (пока падают края)
 
 
@@ -224,7 +224,7 @@ def run(out, fps=30, probe=False, t_from=0.0):
     glass = None if probe else LiquidGlass(CX, CY, R0, W, H); flies = None if probe else Fireflies(np.random.default_rng(3))
     tx, hud_xy = hud_layer("#01", [["Can ONE ball"], ["make ", ("8,000?", True)]], [["Each ball the ", ("KATANA", True)], ["cuts splits in 2"]], top=170)
     trans = None if probe else Transition(["HYDRAULIC", "PRESS"], 2, make_bg(shogun=False)[0], pair=True)
-    TDUR = Transition.R(2.06 + Transition.DL) + 0.5; meet = None
+    TDUR = Transition.R(2.06 + Transition.DL) + 0.5; fin = CoupleFinale()
     plate = None
     if not probe:                                                         # мягкая тёмная подложка под текстом (без рамки)
         x0, y0, x1, y1 = tx.getbbox(); x0, x1 = min(x0, hud_xy[0] - 250), max(x1, hud_xy[0] + 250); y1 = max(y1, hud_xy[1] + 300)
@@ -278,35 +278,7 @@ def run(out, fps=30, probe=False, t_from=0.0):
         else: draw_katana(im, None, sim, hist, intro=hv > 1.45)
         zf, zc = 1.0, C
         if on:                                                            # пара: всегда видна с сиянием; на цели — находят друг друга
-            P = sim.w.p; hpos = [P[0].copy(), P[1].copy()]; faces = ["happy", "happy"]; hl = 1.0
-            if u is not None and u > -HOLD:
-                h = u + HOLD
-                if meet is None:
-                    A0, B0 = hpos; M = (A0 + B0) / 2; M = np.array([min(max(M[0], 640), 1300), min(max(M[1], 150), H - 140)])
-                    lft = 0 if A0[0] <= B0[0] else 1; meet = (A0, B0, M, lft)
-                A0, B0, M, lft = meet; dst = [M + [(-14 if lft == 0 else 14), 0], M + [(14 if lft == 0 else -14), 0]]
-                sp_ = min(1.0, h / 0.35)                                   # затемнение толпы, прожекторы на двоих
-                kk = smooth((h - 0.35) / 1.15); hop = math.sin(math.pi * kk)
-                for j, S0 in enumerate((A0, B0)):
-                    hpos[j] = S0 + (dst[j] - S0) * kk; hpos[j][1] -= (40 + 0.08 * np.linalg.norm(B0 - A0)) * hop
-                    oth = (B0 if j == 0 else A0)[0] - S0[0]
-                    faces[j] = ("love_r" if dst[j][0] < M[0] else "love_l") if h > 1.5 else ("look_r" if oth > 0 else "look_l") if h > 0.2 else "happy"
-                if u >= 0:                                                # люк: падают вместе, держась рядом
-                    tt = max(0.0, u - (0.45 * abs(M[0] - CX) / (W / 2) + 0.12 * (1 - M[1] / H)))
-                    for j in range(2): hpos[j] = dst[j] + [0, 0.5 * 2100 * tt * tt]
-                elif h > 0.05:
-                    dk = Image.new("L", (W, H), int(130 * sp_ * (1 - smooth((h - 2.3) / 0.4))))
-                    g_ = ImageDraw.Draw(dk)
-                    for q in hpos: g_.ellipse((q[0] - 46, q[1] - 46, q[0] + 46, q[1] + 46), fill=0)
-                    dl_ = Image.new("RGBA", (W, H), (6, 4, 14, 0)); dl_.putalpha(dk.filter(ImageFilter.GaussianBlur(14))); im.alpha_composite(dl_)
-                zz = smooth((h - 1.3) / 0.5) * (1 - smooth((h - 2.2) / 0.45)); zf, zc = 1 + 0.9 * zz, M
-            for j in range(2):
-                draw_couple_member(im, hpos[j][0], hpos[j][1], 11, faces[j], "tie" if j == 0 else "bow", hl)
-            if u is not None and -HOLD + 1.5 < u < 0:                    # сердечки над встретившимися
-                d_ = ImageDraw.Draw(im, "RGBA"); h = u + HOLD
-                for j in range(3):
-                    q = (h - 1.55 - 0.18 * j) / 0.8
-                    if 0 < q < 1: draw_heart(d_, M[0] + 6 * math.sin(q * 6 + j), M[1] - 26 - 60 * q, 5 + 2 * j, 255 * (1 - q))
+            zf, zc = fin.draw(im, sim.w.p[0], sim.w.p[1], u); zc = C if zc is None else zc
         if gk > 0: im.alpha_composite(glass.shine if gk >= 1 else Image.blend(Image.new("RGBA", (W, H), (0, 0, 0, 0)), glass.shine, gk))
         fl = max(0.0, 1 - abs(vt - TCUT) / 0.1)                           # вспышка разреза
         if fl > 0: im.alpha_composite(Image.new("RGBA", (W, H), (255, 236, 205, int(26 * fl))))
@@ -350,9 +322,7 @@ def run(out, fps=30, probe=False, t_from=0.0):
     td = t_tr - HOLD; rg = np.random.default_rng(9)                            # на цели звук не обрывается: шары оседают
     for k in range(26):
         tt = td + 0.05 + (k / 26) ** 1.4 * (HOLD + 0.2); ev.append((tt, "bubble" if k % 2 else "pop", float(rg.uniform(-0.8, 0.8)), 0.3, 0.8 * (1 - k / 26)))
-    th0 = t_tr - HOLD                                                      # пара находит друг друга
-    ev += [(th0 + 0.4, "whoosh", -0.4, 0.3, 0.5), (th0 + 0.55, "whoosh", 0.4, 0.3, 0.5), (th0 + 1.5, "tynk", -0.2, 0.15, 1), (th0 + 1.6, "tynk", 0.2, 0.15, 2),
-           (th0 + 1.65, "bubble", 0, 0.3, 0.6), (th0 + 1.85, "bubble", 0, 0.3, 0.6), (th0 + 2.05, "bubble", 0, 0.3, 0.6)]
+    ev += CoupleFinale.events(t_tr - HOLD)                                # пара находит друг друга
     stw = A.mix(end, ev); nf = int(0.3 * A.SR); stw[-nf:] *= np.linspace(1, 0, nf)[:, None] ** 2   # хвост: плавно в тишину
     A.write_wav(out + ".wav", stw)
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", out + ".v.mp4", "-ss", str(t_from), "-i", out + ".wav", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-shortest", out], check=True)

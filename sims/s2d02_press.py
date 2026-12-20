@@ -1,4 +1,5 @@
-"""s2d02 №2 — Гидравлический пресс ×3 (~34 с, 2D). Моти из люка заставки падает в круг; сверху бьёт пресс:
+"""s2d02 №2 — Гидравлический пресс ×3 (~37 с, 2D). Хук: пара (он — бабочка, она — бантик) вдвоём выпадает из люка
+заставки на дно круга, влюблённо смотрит друг на друга → над ними грохает пресс, они ахают → игра. Сверху бьёт пресс:
 моти под плитой сплющивается и лопается на 3 таких же (все одного радиуса R). Ритм ускоряется, круг пакуется →
 лопается → экран забивается до y=0 ровно на 6,561 (= 3⁸) → люк, масса уходит вниз → заставка «BLENDER #3».
 Запуск: python3 s2d02_press.py render [out.mp4] [fps] [t_from]   |   python3 s2d02_press.py probe"""
@@ -8,15 +9,17 @@ from PIL import Image, ImageDraw, ImageFilter
 import audio9d as A
 from refrules import HookWorld
 from engine import World
-from mochi_style import (W, H, CX, CY, R0, C, MOCHI, GOLD, smooth, make_bg, ring_layer, mochi, jelly_mochi,
-                         Fireflies, zoom, question_layer, draw_counter, Transition, LiquidGlass)
+from mochi_style import (W, H, CX, CY, R0, C, MOCHI, GOLD, smooth, make_bg, ring_layer, mochi, jelly_mochi, _bend_env,
+                         Fireflies, zoom, Transition, LiquidGlass, draw_heart, hud_layer, draw_big_counter, total_count, draw_total, CoupleFinale)
 
-T0 = 0.9                                         # интро: моти падает из люка сверху в круг
+HS = 1.5                                         # хук неспешный: сценарное время ×1.5
+T0 = 2.3 * HS                                    # хук: пара падает из люка → влюблены → грохает пресс → ахают
+HOOK_C = np.array([960.0, 860.0])
 R = 9.15                                         # один радиус для всех моти
 TARGET = 6561                                    # 3⁸ — при R=9.15 ровно забивает 1920×1080
 V0 = 600.0
 FULL_CIRCLE, FULL_SCREEN = 0.80, 0.84
-HOLD, DROP, XF = 1.2, 1.6, 0.6                   # пауза на цели; люк; наплыв заставки
+HOLD, DROP, XF = CoupleFinale.HOLD, 1.6, 0.6     # пауза на цели (пара находит друг друга); люк; наплыв заставки
 PT = 36                                          # толщина плиты
 TOPY = CY - R0                                   # верх круга
 
@@ -28,7 +31,8 @@ class PressSim:
         self.phase = "circle"; self.vt = 0.0; self.ev9 = []; self.puffs = []; self.speed = V0; self.kmax = 1
         self.cd = np.zeros(0); self.cut_t = np.zeros(0); self.t_full = self.t_burst = self.t_done = None
         self.ph = 0.55; self.y = 0.0; self.t_thump = -9; self.vy = 0.0; self.left = 0; self.pw = 300.0; self.lift = 0.0
-        self._add(np.array([CX + 30, TOPY + 40.0]), [0, 0], 0); self.dropping = True; self.y = self.press_y()
+        yb = CY + R0 - 8 - R                                               # пара (0 — он, 1 — она) после хука: на дне, разлетаются
+        self._add(np.array([[CX - 30, yb], [CX + 30, yb]]), np.array([[-0.6, -0.8], [0.6, -0.8]]) * V0, np.array([0, 1])); self.dropping = False; self.y = self.press_y()
     def _add(self, p, v, col):
         p = np.atleast_2d(p); k = len(p)
         self.w.add(p, np.atleast_2d(v) if np.ndim(v) > 1 else np.tile(v, (k, 1)), R, col)
@@ -101,13 +105,14 @@ class PressSim:
                 room = (TARGET - self.n) // 2 if self.phase == "screen" else 10 ** 9
                 k = min(len(cand), self.left, max(0, room))
                 if k > 0: self.crush(self.rng.choice(cand, k, replace=False) if k < len(cand) else cand)
+                elif self.phase == "screen" and TARGET - self.n == 1 and len(cand) and self.left > 0: self.crush(cand[:1], one=True)   # из пары n чётное: последний удар ×2
         rod = (np.abs(dx) < 18 + R) & (p[:, 1] < self.y - PT)                # шток
         r = np.where(rod)[0]; p[r, 0] = CX + np.where(dx[r] >= 0, 1, -1) * (18 + R)
-    def crush(self, idx):
+    def crush(self, idx, one=False):
         w = self.w; p0 = w.p[idx].copy(); k = len(idx); self.left -= k
         w.p[idx] = p0 + [0, R * 0.4]; w.v[idx] = np.array([0.0, 1.0]) * V0
         self.cd[idx] = 0.3; self.cut_t[idx] = self.vt
-        for sx in (-1, 1):                                                  # ещё двое — веером в стороны
+        for sx in ((1,) if one else (-1, 1)):                               # ещё двое — веером в стороны
             k0 = self.n; d = np.array([sx * 0.85, 0.55]); d /= np.linalg.norm(d)
             self._add(p0 + [sx * R * 1.9, R * 0.25], np.tile(d * V0, (k, 1)), self.rng.integers(0, len(MOCHI), k))
             self.cut_t[k0:] = self.vt
@@ -168,7 +173,7 @@ def draw_press(im, sim, top):
 
 def draw_balls(im, sim):
     w = sim.w; p = w.p; col = w.col % len(MOCHI); age = sim.vt - sim.cut_t
-    fresh = np.where(age < 0.14)[0][:300]; fm = np.zeros(len(p), bool); fm[fresh] = True
+    fresh = np.where(age < 0.14)[0][:300]; fresh = fresh[fresh > 1]; fm = np.zeros(len(p), bool); fm[fresh] = True; fm[:2] = True   # пару рисуем отдельно
     sprites = [mochi(9, c) for c in range(len(MOCHI))]; off = sprites[0].width / 2
     ok = np.where(~fm & (p[:, 0] > -20) & (p[:, 0] < W + 20) & (p[:, 1] > -20) & (p[:, 1] < H + 20))[0]
     for i in ok: im.alpha_composite(sprites[col[i]], (int(p[i, 0] - off), int(p[i, 1] - off)))
@@ -188,16 +193,50 @@ def draw_puffs(im, sim):
     sim.puffs = keep
 
 
+# ---------------- хук ----------------
+def hook_press_y(sim, hv):
+    """Пресс в хуке: стоит наверху → на 1.4 шипит и грохает вниз до своего нижнего хода (над парой) → медленно вверх."""
+    r, lo = sim.rest(), sim.low()
+    if hv < 1.4: return r
+    if hv < 1.62: return r + (lo - r) * ((hv - 1.4) / 0.22) ** 2
+    if hv < 1.75: return lo
+    return lo + (r - lo) * smooth((hv - 1.75) / 0.8)
+
+
+def draw_hook(im, hv):
+    """Пара вдвоём выпадает из люка сверху на дно круга (он, потом она) → плюх, смотрят друг на друга глазами-сердечками,
+    сердечки → над ними грохает пресс — оба ахают, глядя вверх → уменьшаются до шариков (старт игры)."""
+    yb = CY + R0 - 8; r0 = 40; sh = smooth((hv - 1.95) / 0.3); r = r0 + (R - r0) * sh
+    for j, (sg, t0, acc) in enumerate(((-1, 0.05, "tie"), (1, 0.3, "bow"))):
+        x = CX + sg * (r0 * 0.95 + 4) * (1 - sh) + sg * 30 * sh; tl = t0 + 0.55            # падение 0.55 с
+        if hv < t0: continue
+        if hv < tl:
+            k = (hv - t0) / 0.55; y = -80 + (yb + 80) * k * k; s = -0.22 * min(1, k * 1.5)
+        else:
+            y = yb; s = 0.38 * _bend_env(hv - tl)
+        face = "happy"
+        if hv >= 1.62: face = "shock"
+        elif hv >= 0.95: face = "love_r" if sg < 0 else "love_l"
+        elif hv >= tl: face = "look_r" if sg < 0 else "look_l"
+        sp, ax, ay = jelly_mochi(max(9, int(round(r))), s, face, 0, acc); im.alpha_composite(sp, (int(x - ax), int(y - ay)))
+    d = ImageDraw.Draw(im, "RGBA")
+    for j in range(3):                                                    # сердечки между влюблёнными
+        t0 = 1.0 + 0.16 * j
+        if t0 < hv < min(t0 + 0.7, 1.62):
+            q = (hv - t0) / 0.7; draw_heart(d, CX + 8 * math.sin(q * 6 + j * 2), yb - 70 - 90 * q, 8 + 3 * j, 255 * (1 - q) ** 1.2)
+
+
 # ---------------- рендер ----------------
 def run(out, fps=30, probe=False, t_from=0.0):
     sim = PressSim(); sim.plate_cache = {}
     bg, dust, shine = (None, None, None) if probe else make_bg(); ring = None if probe else ring_layer()
     glass = None if probe else LiquidGlass(CX, CY, R0, W, H); flies = None if probe else Fireflies(np.random.default_rng(3))
-    tx, hud_xy = question_layer([["Each ball the PRESS"], ["crushes becomes 3."], ["Can ONE ball"], ["make ", ("6,561?", True)]])
-    trans = None if probe else Transition(["BLENDER"], 3, make_bg(shogun=False)[0])
+    tx, hud_xy = hud_layer("#02", [["Can TWO balls"], ["make ", ("6,561?", True)]], [["Each ball the ", ("PRESS", True)], ["crushes becomes 3"]], top=170)
+    trans = None if probe else Transition(["BLENDER"], 3, make_bg(shogun=False)[0], pair=True)
+    TDUR = Transition.R(2.06 + Transition.DL) + 0.5; fin = CoupleFinale(r=12)
     plate = None
     if not probe:
-        x0, y0, x1, y1 = tx.getbbox(); y1 = max(y1, hud_xy[1] + 30)
+        x0, y0, x1, y1 = tx.getbbox(); x0, x1 = min(x0, hud_xy[0] - 250), max(x1, hud_xy[0] + 250); y1 = max(y1, hud_xy[1] + 300)
         pl = Image.new("RGBA", (W, H), (0, 0, 0, 0)); ImageDraw.Draw(pl).rounded_rectangle((x0 - 40, y0 - 34, x1 + 40, y1 + 34), 40, fill=(4, 6, 14, 175))
         plate = pl.filter(ImageFilter.GaussianBlur(26))
     t_tr, end, fall = None, 40.0, None; log = []
@@ -207,7 +246,7 @@ def run(out, fps=30, probe=False, t_from=0.0):
     while True:
         fi += 1; vt = fi / fps; st = vt - T0
         if vt >= end: break
-        if t_tr is None and sim.t_done is not None: t_tr = sim.t_done + T0 + HOLD; end = t_tr + DROP - XF + Transition.DUR
+        if t_tr is None and sim.t_done is not None: t_tr = sim.t_done + T0 + HOLD; end = t_tr + DROP - XF + TDUR
         u = None if t_tr is None else vt - t_tr
         if st >= 0 and (u is None or u < 0):
             sim.update(st)
@@ -231,26 +270,28 @@ def run(out, fps=30, probe=False, t_from=0.0):
             jit = 0.0 if sim.phase == "screen" else max(0.0, sim.fill() / FULL_CIRCLE - 0.72) / 0.28 * (2.5 if sim.phase == "circle" else 5.0)
             rl = ring if gk >= 1 else Image.blend(Image.new("RGBA", (W, H), (0, 0, 0, 0)), ring, gk)
             im.alpha_composite(rl, (int(np.random.uniform(-jit, jit)), int(np.random.uniform(-jit, jit))) if jit > 0.3 else (0, 0))
-        if st >= 0 and not (sim.dropping and fi == 0): draw_balls(im, sim)
+        zf, zc = 1.0, C
+        if st >= 0:
+            draw_balls(im, sim); zf, zc = fin.draw(im, sim.w.p[0], sim.w.p[1], u); zc = C if zc is None else zc
         draw_puffs(im, sim)
         if gk > 0: im.alpha_composite(glass.shine if gk >= 1 else Image.blend(Image.new("RGBA", (W, H), (0, 0, 0, 0)), glass.shine, gk))
+        hv = vt / HS
+        if st < 0: sim.y = hook_press_y(sim, hv)                              # хук: пресс грохает над парой
         draw_press(im, sim, -20)
-        if st < 0:                                                            # интро: моти выпадает из люка сверху, уменьшаясь до размера шарика
-            k = smooth((vt - 0.05) / (T0 - 0.05)); kk = k * k
-            r = 55 + (R - 55) * k; y = -90 + (TOPY + 40 + R - (-90)) * kk
-            sp, ax, ay = jelly_mochi(max(int(r), 9), -0.18 * (1 - k), "happy", 0)
-            im.alpha_composite(sp, (int(CX + 30 - ax), max(0, int(y - ay))))
+        if st < 0: draw_hook(im, hv)
         if vt < 0.5:                                                          # тьма заставки уходит
             im.alpha_composite(Image.new("RGBA", (W, H), (0, 0, 0, int(255 * (1 - smooth(vt / 0.5))))))
-        shk = max(0.0, 1 - (st - sim.t_thump) / 0.12) * (3 if sim.phase != "screen" else 5)
-        zk = 1 - smooth((vt - 1.4) / 4.5); cz = C * (1 - zk) + np.array([CX, 430]) * zk + (np.random.uniform(-shk, shk, 2) if shk > 0.3 else 0)
-        im = zoom(im, 1.0 + 0.25 * zk + 0.004 * shk, cz)
-        ktx = smooth((vt - 0.55) / 0.45)
+        tth = (st - sim.t_thump) if st >= 0 else (hv - 1.62) * HS
+        shk = max(0.0, 1 - tth / 0.12) * (3 if sim.phase != "screen" else 5) if tth >= 0 else 0.0
+        zk = 1 - smooth((hv - 1.95) / 1.1); cz = C * (1 - zk) + HOOK_C * zk + (np.random.uniform(-shk, shk, 2) if shk > 0.3 else 0)
+        im = zoom(im, 1.0 + 0.8 * zk + 0.004 * shk, cz)
+        if zf > 1.001: im = zoom(im, zf, zc)
+        ktx = smooth((vt - (T0 - 0.2)) / 0.45)
         if ktx > 0:
             kp = 0.0 if sim.t_burst is None else smooth((st - sim.t_burst) / 1.0)
             hud = Image.new("RGBA", (W, H), (0, 0, 0, 0))
             if kp > 0: hud.alpha_composite(plate if kp >= 1 else Image.blend(hud, plate, kp))
-            hud.alpha_composite(tx); draw_counter(hud, f"Balls: {sim.n:,}", hud_xy)
+            hud.alpha_composite(tx); draw_big_counter(hud, sim.n, hud_xy); draw_total(hud, total_count(2, sim.n, TARGET), hud_xy)
             if u is not None and u > 0: ktx *= 1 - smooth(u / 0.8)
             if ktx < 1: hud.putalpha(hud.getchannel("A").point(lambda v: int(v * ktx)))
             im.alpha_composite(hud)
@@ -268,7 +309,11 @@ def run(out, fps=30, probe=False, t_from=0.0):
         if kind == "crush":
             ev += [(t, "pop", x - 0.05, z, p), (t + 0.03, "bubble", x + 0.05, z, p), (t + 0.06, "pop", x, z, p)]
         else: ev.append((t, kind, x, z, p))
-    ev += [(0.1, "fall", 0.05, 0.4, 1.0), (T0, "hit", 0.05, 0.2, 0.8)]
+    hk = [(0.05, "fall", -0.1, 0.4, 1.0), (0.3, "fall", 0.1, 0.4, 0.8), (0.62, "thump", -0.1, 0.2, 0.5), (0.62, "pop", -0.1, 0.1, 0.8),
+          (0.84, "thump", 0.1, 0.2, 0.5), (0.84, "bubble", 0.1, 0.1, 0.8), (1.02, "tynk", -0.2, 0.15, 1), (1.1, "tynk", 0.2, 0.15, 2),
+          (1.12, "bubble", 0, 0.3, 0.5), (1.3, "bubble", 0, 0.3, 0.6), (1.4, "hiss", 0, 0.4, 0.6), (1.62, "thump", 0, 0.2, 1.0),
+          (1.65, "pop", -0.1, 0.1, 1.0), (1.68, "pop", 0.1, 0.1, 1.0), (2.2, "chime", 0, 0.3, 0.6)]   # хук
+    ev += [(t * HS, *e) for t, *e in hk] + CoupleFinale.events(t_tr - HOLD)
     t0 = t_tr + DROP - XF
     ev += [(t0 + t, kd, x, z, p) for t, kd, x, z, p in trans.events]
     ev += [(t_tr, "boom", 0, 0.4, 0.6), (t_tr + 0.05, "cascade", 0, 0.3, 1.0), (t_tr + 0.4, "cascade", -0.5, 0.4, 0.8), (t_tr + 0.75, "cascade", 0.5, 0.5, 0.6), (t_tr + 0.1, "fall", 0, 0.5, 1.0)]

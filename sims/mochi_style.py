@@ -30,10 +30,32 @@ def _grad(a, b):
 BG_IN, BG_OUT = (18, 26, 44), (4, 6, 14)                                      # ночной сад: тёмно-синий
 
 
-def make_bg(seed=4, shogun=True):
+PALETTES = {                                                                 # гамма фона по «временам года» жизни пары:
+    # имя: (центр градиента, край, сдвиг оттенка цветов на ветках в градусах, насыщенность цветов)
+    "night":  ((18, 26, 44), (4, 6, 14), 0, 1.0),        # 1–3 знакомство: ночь, розовая сакура
+    "dawn":   ((44, 26, 58), (10, 6, 18), -18, 1.05),    # 4–6 свадьба, малыш: сиреневый рассвет, малиновые цветы
+    "spring": ((16, 40, 44), (4, 12, 14), 70, 0.75),     # 7–9 дети растут: мятная ночь, персиковые цветы
+    "sunset": ((58, 30, 24), (16, 6, 6), 28, 1.1),       # 10–12 разъезд, кризис: закат, оранжево-коралловые
+    "autumn": ((50, 18, 30), (14, 4, 8), 40, 1.2),       # 13–15 седина, внуки: бордо, красный клён
+    "winter": ((22, 32, 52), (6, 10, 18), 0, 0.25),      # 16–18 старость: ледяной синий, белые цветы-снег
+    "stars":  ((26, 18, 52), (4, 2, 12), -40, 0.8),      # 19 финал: глубокий индиго, сиреневые
+}
+
+
+def _regrade(bg, hue, sat):
+    """Сдвиг оттенка/насыщенности только у ярких насыщенных пикселей (цветы, боке), тёмный градиент не трогаем."""
+    if hue == 0 and sat == 1.0: return bg
+    a = np.asarray(bg.convert("RGB").convert("HSV")).astype(np.int32)
+    m = (a[..., 1] > 50) & (a[..., 2] > 90)
+    a[..., 0] = np.where(m, (a[..., 0] + int(hue / 360 * 255)) % 256, a[..., 0])
+    a[..., 1] = np.where(m, np.clip(a[..., 1] * sat, 0, 255), a[..., 1])
+    out = Image.fromarray(a.astype(np.uint8), "HSV").convert("RGBA"); out.putalpha(bg.getchannel("A")); return out
+
+
+def make_bg(seed=4, shogun=True, palette="night"):
     """«Ночной сад сакуры»: тёмно-синий градиент, ветки-силуэты с цветами по краям, далёкое боке.
     Возвращает (bg, пыль, мерцание): пыль — широкий слой 2W (сдвигается по x), мерцание — крупные звёзды-блики (пульс)."""
-    rng = np.random.default_rng(seed); bg = _grad(BG_IN, BG_OUT)
+    rng = np.random.default_rng(seed); P = PALETTES[palette]; bg = _grad(P[0], P[1])
     from shogun import shogun_layer
     if shogun: bg.alpha_composite(shogun_layer(W, H))                          # сёгун справа (ближе к кругу), за ветками
     from sakura_branch import draw_branch
@@ -84,7 +106,7 @@ def make_bg(seed=4, shogun=True):
         g.line([(x - L, y), (x + L, y)], fill=c + (200,), width=1); g.line([(x, y - L), (x, y + L)], fill=c + (200,), width=1)
         g.ellipse((x - 2, y - 2, x + 2, y + 2), fill=c + (255,))
     halo = tw.filter(ImageFilter.GaussianBlur(3)); halo.alpha_composite(tw)
-    return bg, dust, halo
+    return _regrade(bg, P[2], P[3]), dust, halo
 
 
 def make_bg_cracks(seed=4):
@@ -352,6 +374,50 @@ def draw_heart(d, x, y, s, a, col=(255, 90, 145)):
     c = col + (int(a),)
     d.ellipse((x - s, y - s * .6, x, y + s * .4), fill=c); d.ellipse((x, y - s * .6, x + s, y + s * .4), fill=c)
     d.polygon([(x - s * .95, y), (x + s * .95, y), (x, y + s * 1.1)], fill=c)
+
+
+class CoupleFinale:
+    """Сквозная сцена всех механик: на цели (HOLD с) толпа темнеет, прожекторы на паре, они перепрыгивают через толпу
+    друг к другу, камера наезжает, сердечки; потом люк — падают вместе. draw(im, P0, P1, u) → (zoom, центр);
+    u — время от открытия люка (на паузе отрицательное, до цели None). events(th0) — звуки, th0 = начало паузы."""
+    HOLD = 2.7
+
+    def __init__(self, r=11): self.r = r; self.meet = None
+
+    def draw(self, im, P0, P1, u):
+        H_ = self.HOLD; hpos = [np.array(P0, float), np.array(P1, float)]; faces = ["happy", "happy"]; zf, zc = 1.0, None
+        if u is not None and u > -H_:
+            h = u + H_
+            if self.meet is None:
+                A0, B0 = hpos; M = (A0 + B0) / 2; M = np.array([min(max(M[0], 640), 1300), min(max(M[1], 150), H - 140)])
+                self.meet = (A0, B0, M, 0 if A0[0] <= B0[0] else 1)
+            A0, B0, M, lft = self.meet; gap = self.r * 1.3
+            dst = [M + [(-gap if lft == 0 else gap), 0], M + [(gap if lft == 0 else -gap), 0]]
+            kk = smooth((h - 0.35) / 1.15); hop = math.sin(math.pi * kk)
+            for j, S0 in enumerate((A0, B0)):
+                hpos[j] = S0 + (dst[j] - S0) * kk; hpos[j][1] -= (40 + 0.08 * np.linalg.norm(B0 - A0)) * hop
+                oth = (B0 if j == 0 else A0)[0] - S0[0]
+                faces[j] = ("love_r" if dst[j][0] < M[0] else "love_l") if h > 1.5 else ("look_r" if oth > 0 else "look_l") if h > 0.2 else "happy"
+            if u >= 0:                                                      # люк: падают вместе
+                tt = max(0.0, u - (0.45 * abs(M[0] - CX) / (W / 2) + 0.12 * (1 - M[1] / H)))
+                for j in range(2): hpos[j] = dst[j] + [0, 0.5 * 2100 * tt * tt]
+            elif h > 0.05:                                                  # толпа темнеет, прожекторы на двоих
+                dk = Image.new("L", (W, H), int(130 * min(1.0, h / 0.35) * (1 - smooth((h - 2.3) / 0.4)))); g_ = ImageDraw.Draw(dk)
+                for q in hpos: g_.ellipse((q[0] - 46, q[1] - 46, q[0] + 46, q[1] + 46), fill=0)
+                dl_ = Image.new("RGBA", (W, H), (6, 4, 14, 0)); dl_.putalpha(dk.filter(ImageFilter.GaussianBlur(14))); im.alpha_composite(dl_)
+            zz = smooth((h - 1.3) / 0.5) * (1 - smooth((h - 2.2) / 0.45)); zf, zc = 1 + 0.9 * zz, M
+        for j in range(2): draw_couple_member(im, hpos[j][0], hpos[j][1], self.r, faces[j], "tie" if j == 0 else "bow")
+        if u is not None and -H_ + 1.5 < u < 0:                            # сердечки над встретившимися
+            d_ = ImageDraw.Draw(im, "RGBA"); h = u + H_; M = self.meet[2]
+            for j in range(3):
+                q = (h - 1.55 - 0.18 * j) / 0.8
+                if 0 < q < 1: draw_heart(d_, M[0] + 6 * math.sin(q * 6 + j), M[1] - 26 - 60 * q, 5 + 2 * j, 255 * (1 - q))
+        return zf, zc
+
+    @staticmethod
+    def events(th0):
+        return [(th0 + 0.4, "whoosh", -0.4, 0.3, 0.5), (th0 + 0.55, "whoosh", 0.4, 0.3, 0.5), (th0 + 1.5, "tynk", -0.2, 0.15, 1), (th0 + 1.6, "tynk", 0.2, 0.15, 2),
+                (th0 + 1.65, "bubble", 0, 0.3, 0.6), (th0 + 1.85, "bubble", 0, 0.3, 0.6), (th0 + 2.05, "bubble", 0, 0.3, 0.6)]
 
 
 def hud_layer(tag, q_lines, rule_lines, tcx=265, top=215):
