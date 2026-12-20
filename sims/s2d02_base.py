@@ -218,7 +218,7 @@ def run(M, out, fps=30, probe=False, t_from=0.0):
         if u is not None and u >= 0:                                          # люк: центр уходит первым (ПРАВИЛО)
             if fall is None:
                 y0 = sim.w.p[:, 1].copy(); rg = np.random.default_rng(5)
-                fall = (y0, 0.45 * np.abs(sim.w.p[:, 0] - CX) / (W / 2) + 0.12 * (1 - y0 / H) + rg.uniform(0, 0.05, sim.n), rg.uniform(0.92, 1.08, sim.n) * 2100)
+                fall = (y0, 0.45 * np.abs(sim.w.p[:, 0] - CX) / (W / 2) + 0.12 * (1 - y0 / H) + rg.uniform(0, 0.05, len(sim.w.p)), rg.uniform(0.92, 1.08, len(sim.w.p)) * 2100)
             y0, dl, g = fall; tt = np.maximum(0.0, u - dl); sim.w.p[:, 1] = y0 + 0.5 * g * tt * tt
         hv = vt / HS
         im = bg.copy(); off = int(vt * 14) % W
@@ -249,12 +249,12 @@ def run(M, out, fps=30, probe=False, t_from=0.0):
         fl = wth.flash(vt)
         if fl > 0: im.alpha_composite(Image.new("RGBA", (W, H), (230, 235, 255, int(255 * fl))))
         if vt < 0.25: im.alpha_composite(Image.new("RGBA", (W, H), (0, 0, 0, int(255 * (1 - smooth(vt / 0.25))))))
-        zk = 1 - smooth((hv - 1.95) / 0.75); im = zoom(im, 1.0 + 0.8 * zk, C * (1 - zk) + np.array(getattr(M, "HOOK_C", HOOK_C), float) * zk)
+        zk = 1 - smooth((hv - 1.95) / 0.75); im = zoom(im, 1.0 + (getattr(M, "HOOK_Z", 1.8) - 1.0) * zk, C * (1 - zk) + np.array(getattr(M, "HOOK_C", HOOK_C), float) * zk)
         if zf > 1.001: im = zoom(im, zf, zc)
         ktx = smooth((vt - 2.7 * HS) / 0.4)                                    # HUD — только когда камера отъехала
         if ktx > 0:
             hud = Image.new("RGBA", (W, H), (0, 0, 0, 0)); hud.alpha_composite(plate)
-            hud.alpha_composite(tx); draw_big_counter(hud, sim.n, hud_xy); draw_total(hud, total_count(S["k"], sim.n, sim.TARGET), hud_xy)
+            hud.alpha_composite(tx); draw_big_counter(hud, sim.n, hud_xy, unit=S.get("unit", "BALLS")); draw_total(hud, total_count(S["k"], sim.n, sim.TARGET), hud_xy)
             if u is not None and u > 0: ktx *= 1 - smooth(u / 0.8)
             if ktx < 1: hud.putalpha(hud.getchannel("A").point(lambda v: int(v * ktx)))
             im.alpha_composite(hud)

@@ -303,6 +303,7 @@ def _alpha(spr, a): L = spr.copy(); L.putalpha(L.getchannel("A").point(lambda v:
 
 
 def draw_under(im, sim, alpha):
+    if sim.tk <= 0: return                                                # в хуке мир рисует draw_tool (камера стоит)
     draw_world(im, sim, alpha)
 
 
