@@ -121,3 +121,4 @@
 2026-12-20 23:12 [sims] session-start scan: files=4 parsed=4 principles=0
 2026-12-20 23:16:41 checkpoint: none logged this stretch (observations 0001-0004 open; no new user correction since compaction; road rejection 'что то не то' already covered by 0004 — copy reference mechanics); tasks: road/triangle/polygon sent, circle #9 + geode re-render in progress
 2026-12-20 23:26:08 checkpoint: none logged (0001-0004 open, re-listed: observation-log has 0001-0004 only); task: assembled first 9 mechanics (5:16) and sent preview; no user correction this stretch
+2026-12-20 23:47:26 checkpoint: none logged (observation-log: 0001-0004 only); task: plan cut to 17 (train, triangle runaways removed; war of colours → cracking ice); user answers were choices, not corrections
