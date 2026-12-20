@@ -8,7 +8,7 @@ import audio9d as A
 from refrules import HookWorld
 from engine import World
 from mochi_style import (W, H, CX, CY, R0, C, MOCHI, SAKURA, GOLD, CREAM, smooth, lerp, make_bg, ring_layer, mochi,
-                         Fireflies, zoom, plain_dark, question_layer, draw_counter, Transition, LiquidGlass)
+                         Fireflies, zoom, question_layer, draw_counter, Transition, LiquidGlass)
 
 DUR = 30.0
 T0 = 0.6                                         # интро: тьма → росчерк катаны → проявление сцены
@@ -17,7 +17,7 @@ TARGET = 8000                                    # честно забивает
 V0 = 640.0
 FULL_CIRCLE = 0.80                               # доля площади круга → «тесно», дрожь, взрыв
 FULL_SCREEN = 0.84
-T_TR = DUR - Transition.DUR                      # старт фирменного перехода
+HOLD, DROP = 0.6, 0.35                           # пауза на 8,000 и провал массы вниз (под наплыв заставки)
 
 
 class KatanaSim:
@@ -167,20 +167,30 @@ def draw_cut_fx(im, sim, fps):
 
 
 # ---------------- рендер ----------------
-def run(out, fps=30, probe=False):
+def run(out, fps=30, probe=False, t_from=0.0):
     sim = KatanaSim(1)
     bg, dust, shine = (None, None, None) if probe else make_bg(); ring = None if probe else ring_layer()
     glass = None if probe else LiquidGlass(CX, CY, R0, W, H); flies = None if probe else Fireflies(np.random.default_rng(3))
     tx, hud_xy = question_layer([["Each ball the KATANA"], ["cuts splits in 2."], ["Can ONE ball"], ["make ", ("8,000?", True)]])
-    dark = None if probe else plain_dark(); trans = None if probe else Transition(2, dark); tball = None if probe else mochi(18, 1)
+    trans = None if probe else Transition(["HYDRAULIC", "PRESS"], 2, make_bg(shogun=False)[0])
+    plate = None
+    if not probe:                                                         # мягкая тёмная подложка под текстом (без рамки)
+        x0, y0, x1, y1 = tx.getbbox(); y1 = max(y1, hud_xy[1] + 30)
+        pl = Image.new("RGBA", (W, H), (0, 0, 0, 0)); ImageDraw.Draw(pl).rounded_rectangle((x0 - 40, y0 - 34, x1 + 40, y1 + 34), 40, fill=(4, 6, 14, 175))
+        plate = pl.filter(ImageFilter.GaussianBlur(26))
+    t_tr, end, fall_v = None, 36.0, None
     th_end = sim.th; hist = []; log = []
     ff = None if probe else subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(fps), "-i", "-",
                                             "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv420p", out + ".v.mp4"], stdin=subprocess.PIPE)
     first_cut = None
-    for fi in range(int(DUR * fps)):
-        vt = fi / fps; st = vt - T0; on = st >= 0
+    fi = -1
+    while True:
+        fi += 1; vt = fi / fps; st = vt - T0; on = st >= 0
+        if vt >= end: break
+        if t_tr is None and sim.t_done is not None: t_tr = sim.t_done + T0 + HOLD; end = t_tr + Transition.DUR
+        u = None if t_tr is None else vt - t_tr
         if not on: sim.th = th_end - 2.4 * (1 - smooth((vt - 0.15) / 0.35))   # интро-взмах
-        else:
+        elif u is None or u < 0:
             slow = first_cut is not None and st - first_cut < 0.45           # короткое замедление на первом разрезе
             sdt = (0.3 if slow else 1.0) / fps
             sim.update(st)
@@ -189,8 +199,12 @@ def run(out, fps=30, probe=False):
         log.append((round(vt, 2), sim.n, sim.phase))
         if probe: continue
         hist = (hist + [sim.th])[-9:]
-        if vt >= T_TR:                                                    # фирменный переход
-            im = bg.copy(); trans.draw(im, vt - T_TR, tball); ff.stdin.write(im.convert("RGB").tobytes()); continue
+        if vt < t_from: continue                                          # лёгкое превью: только хвост
+        if u is not None and u >= DROP:                                   # заставка-переход
+            im = Image.new("RGBA", (W, H), (0, 0, 0, 255)); trans.draw(im, u); ff.stdin.write(im.convert("RGB").tobytes()); continue
+        if u is not None and u >= 0:                                      # масса проваливается вниз гравитацией
+            if fall_v is None: fall_v = np.zeros(sim.n); fall_g = np.random.default_rng(5).uniform(0.85, 1.2, sim.n) * 19000
+            fall_v += fall_g / fps; sim.w.p[:, 1] += fall_v / fps
         im = bg.copy(); off = int(vt * 14) % W
         pul = 0.55 + 0.45 * math.sin(vt * 1.3) ** 2
         im.alpha_composite(Image.blend(Image.new("RGBA", (W, H), (0, 0, 0, 0)), shine, pul)); im.alpha_composite(dust.crop((off, 0, off + W, H)))
@@ -214,9 +228,14 @@ def run(out, fps=30, probe=False):
         zk = 1 - smooth((vt - 1.4) / 4.5); im = zoom(im, 1.0 + 0.35 * zk, C * (1 - zk) + np.array([878, 400]) * zk)
         ktx = smooth((vt - 0.55) / 0.45)
         if ktx > 0:
-            hud = tx.copy(); draw_counter(hud, f"Balls: {sim.n:,}", hud_xy)
+            kp = 0.0 if sim.t_burst is None else smooth((st - sim.t_burst) / 1.0)
+            hud = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+            if kp > 0: hud.alpha_composite(plate if kp >= 1 else Image.blend(hud, plate, kp))
+            hud.alpha_composite(tx); draw_counter(hud, f"Balls: {sim.n:,}", hud_xy)
+            if u is not None and u > 0: ktx *= 1 - smooth(u / 0.25)
             if ktx < 1: hud.putalpha(hud.getchannel("A").point(lambda v: int(v * ktx)))
             im.alpha_composite(hud)
+        if u is not None and u >= 0: trans.draw(im, u)                               # наплыв тьмы заставки поверх провала
         ff.stdin.write(im.convert("RGB").tobytes())
     if probe:
         for t in (1, 3, 5, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28):
@@ -226,18 +245,20 @@ def run(out, fps=30, probe=False):
     ev = []; k = 0
     for t, kind, x, z, p in sim.ev9:
         t += T0
-        if t >= T_TR: continue
+        if t >= t_tr: continue
         if kind == "cut":
             k += 1; ev.append((t, "whoosh", math.cos(sim.th), z, p)); ev.append((t + 0.01, "pop" if k % 2 else "bubble", x, z, p))
         else: ev.append((t, kind, x, z, p))
     ev += [(0.15, "whoosh", -0.8, 0.3, 1.0), (0.3, "whoosh", 0.6, 0.3, 0.7), (0.45, "furin", 0.2, 0.4, 0.9)]
-    ev += [(T_TR + t, kd, x, z, p) for t, kd, x, z, p in trans.events]
+    ev += [(t_tr + t, kd, x, z, p) for t, kd, x, z, p in trans.events] + [(t_tr, "whoosh", 0, 0.3, 1.0)]
     for t in np.arange(1.1, 20, 0.9): ev.append((t, "furin", math.sin(t * 1.3) * 0.8, 0.5, 0.5))
-    stw = A.mix(DUR, ev); A.write_wav(out + ".wav", stw)
-    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", out + ".v.mp4", "-i", out + ".wav", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-shortest", out], check=True)
+    stw = A.mix(end, ev); nf = int(0.3 * A.SR); stw[-nf:] *= np.linspace(1, 0, nf)[:, None] ** 2   # хвост: плавно в тишину
+    A.write_wav(out + ".wav", stw)
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", out + ".v.mp4", "-ss", str(t_from), "-i", out + ".wav", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-shortest", out], check=True)
     print(out)
 
 
 if __name__ == "__main__":
     if sys.argv[1] == "probe": run(None, 30, probe=True)
-    else: run(sys.argv[2] if len(sys.argv) > 2 else "out/s2d02/m01_katana.mp4", int(sys.argv[3]) if len(sys.argv) > 3 else 30)
+    else: run(sys.argv[2] if len(sys.argv) > 2 else "out/s2d02/m01_katana.mp4", int(sys.argv[3]) if len(sys.argv) > 3 else 30,
+              t_from=float(sys.argv[4]) if len(sys.argv) > 4 else 0.0)

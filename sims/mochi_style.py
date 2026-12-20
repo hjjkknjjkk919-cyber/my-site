@@ -30,12 +30,12 @@ def _grad(a, b):
 BG_IN, BG_OUT = (18, 26, 44), (4, 6, 14)                                      # ночной сад: тёмно-синий
 
 
-def make_bg(seed=4):
+def make_bg(seed=4, shogun=True):
     """«Ночной сад сакуры»: тёмно-синий градиент, ветки-силуэты с цветами по краям, далёкое боке.
     Возвращает (bg, пыль, мерцание): пыль — широкий слой 2W (сдвигается по x), мерцание — крупные звёзды-блики (пульс)."""
     rng = np.random.default_rng(seed); bg = _grad(BG_IN, BG_OUT)
     from shogun import shogun_layer
-    bg.alpha_composite(shogun_layer(W, H))                          # сёгун справа (ближе к кругу), за ветками
+    if shogun: bg.alpha_composite(shogun_layer(W, H))                          # сёгун справа (ближе к кругу), за ветками
     from sakura_branch import draw_branch
     K = 2; rb = np.random.default_rng(seed + 11)
     def branches(lst, bloom=1.0):
@@ -199,75 +199,179 @@ def plain_dark():
     return _grad(BG_IN, BG_OUT)
 
 
+class Petals:
+    """Лепестки сакуры на заднем плане: падают, покачиваются, вращаются; крупные — размытые (ближе к камере)."""
+    def __init__(self, n=54, seed=5):
+        r = np.random.default_rng(seed)
+        self.x0, self.y0 = r.uniform(-60, W + 60, n), r.uniform(-80, H + 80, n)
+        self.vy, self.vx = r.uniform(60, 150, n), r.uniform(-40, 10, n)
+        self.amp, self.fq, self.ph = r.uniform(14, 50, n), r.uniform(0.5, 1.4, n), r.uniform(0, 6.3, n)
+        self.rot, self.rs = r.uniform(0, 360, n), r.uniform(-160, 160, n)
+        self.sz = r.choice([0, 0, 0, 1, 1, 2], n); self.al = r.uniform(0.55, 0.95, n)
+        self.sp = []
+        for k, (L, blur) in enumerate(((28, 0), (40, 0.6), (64, 2.8))):        # капля-лепесток с выемкой
+            S = 4; im = Image.new("RGBA", (L * S, L * S), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+            pts = [(L * S * (0.5 + 0.34 * math.sin(a) * (0.45 + 0.55 * (1 + math.cos(a)) / 2)), L * S * (0.5 - 0.42 * math.cos(a))) for a in np.linspace(0, 2 * math.pi, 36)]
+            d.polygon(pts, fill=(255, 190, 212, 255)); d.polygon([(L * S * .42, L * S * .06), (L * S / 2, L * S * .2), (L * S * .58, L * S * .06)], fill=(0, 0, 0, 0))
+            d.line([(L * S / 2, L * S * .3), (L * S / 2, L * S * .85)], fill=(255, 160, 192, 255), width=S)
+            im = im.resize((L, L), Image.LANCZOS)
+            self.sp.append(im.filter(ImageFilter.GaussianBlur(blur)) if blur else im)
+    def draw(self, im, t, a=1.0):
+        for i in range(len(self.x0)):
+            y = (self.y0[i] + self.vy[i] * t + 80) % (H + 160) - 80
+            x = (self.x0[i] + self.vx[i] * t + self.amp[i] * math.sin(self.fq[i] * t * 6.28 + self.ph[i])) % (W + 120) - 60
+            s = self.sp[self.sz[i]].rotate(self.rot[i] + self.rs[i] * t, resample=Image.BILINEAR, expand=True)
+            k = self.al[i] * a
+            if k < 0.99: s.putalpha(s.getchannel("A").point(lambda v: int(v * k)))
+            im.alpha_composite(s, (int(x - s.width / 2), int(y - s.height / 2)))
+
+
+def _lf(a, b, k): return a + (b - a) * k
+
+
+def _bend_env(tau):
+    """Батут: быстрый прогиб (пик через 0.06 с) → 1–2 мягких затухающих колебания."""
+    if tau < 0: return 0.0
+    if tau < 0.06: return math.sin(math.pi / 2 * tau / 0.06)
+    return math.cos(2 * math.pi * (tau - 0.06) / 0.2) * math.exp(-(tau - 0.06) / 0.11)
+
+
 class Transition:
-    """Фирменный переход ~1.5 с: экран гаснет → крупная «Simulation N» со свечением → маскот-моти (тот, с улыбкой)
-    падает и плющится на «S» (тыньк), дугой с влюблёнными глазками прыгает на цифру — цифра пружинит, розовая вспышка,
-    золотые искры и сердечки (пуф) → блик пробегает по надписи. draw(im, u, _) — u = время от начала. events — для звука."""
-    DUR = 1.5
-    def __init__(self, n, dark_bg, seed=7):
+    """Фирменная заставка-переход (общая для всех механик), ~2.55 с.
+    Тьма с ветками сакуры и летящими лепестками наплывает на кадр → по центру «TITLE #N» (#N розовый) →
+    моти размером с букву прилетает слева сверху и прыгает по первым буквам слов к цифре: буква под ним упруго
+    прогибается (squash + вниз 16 px, соседи тянутся следом, 1–2 затухающих колебания), в пик прогиба — «тыньк»
+    (тон растёт, 9D слева направо) → на цифре моти спотыкается и соскальзывает с края («чпок-плюх») → под ним
+    открывается люк со светящимся ободком → моти проваливается (свист вниз) → люк схлопывается с искрами («пуф»)
+    → 0.45 с хвост: надпись плавно гаснет. draw(im, u) — u = время от начала; events — для audio9d."""
+    DUR = 2.55
+    T_LAND = (0.65, 1.0, 1.35)
+
+    def __init__(self, words, n, bg, seed=7, size=140):
         import cozy
-        self.n, self.dark = n, dark_bg; self.f = ImageFont.truetype(F_TXT, 200); self.rng = np.random.default_rng(seed)
-        d = ImageDraw.Draw(Image.new("RGBA", (8, 8))); self.parts = ["S", "imulation ", str(n)]
-        ws = [d.textlength(p, font=self.f) for p in self.parts]; x0 = CX - sum(ws) / 2
-        self.x = [x0, x0 + ws[0], x0 + ws[0] + ws[1]]; self.w = ws
-        bb = self.f.getbbox("S"); self.cap = bb[3] - bb[1]; self.base = CY + self.cap / 2; self.top = self.base - self.cap
-        self.m = {st: self._scale(cozy.mochi(st, False), 230) for st in ("excited", "love", "calm")}
-        self.events = [(0.6, "hit", -0.4, 0.2, 1.0), (0.62, "furin", -0.4, 0.3, 0.6), (1.08, "pop", 0.4, 0.2, 1.0),
-                       (1.09, "bubble", 0.4, 0.2, 0.9), (1.1, "chime", 0.3, 0.3, 0.7)]
-        self.sparks = [(self.rng.uniform(0, 2 * math.pi), self.rng.uniform(160, 420), self.rng.random() < 0.3) for _ in range(40)]
-        # мягкое свечение-подложка за надписью
-        gl = Image.new("RGBA", (W, H), (0, 0, 0, 0)); g = ImageDraw.Draw(gl)
-        g.ellipse((CX - 620, CY - 150, CX + 620, CY + 150), fill=(255, 140, 180, 70))
-        self.glow = gl.filter(ImageFilter.GaussianBlur(70))
+        self.f = ImageFont.truetype(F_TXT, size); self.rng = np.random.default_rng(seed); self.bg = bg
+        self.petals = Petals()
+        full = " ".join(words) + " #" + str(n); tw = self.f.getlength(full); x0 = CX - tw / 2
+        bb = self.f.getbbox("H"); self.cap = bb[3] - bb[1]; self.oy = bb[1]; self.base = CY + self.cap / 2
+        self.gl = []                                                      # буквы: (x центра, глиф, пиксельная ширина)
+        firsts, pos = [], 0
+        for wi, wd in enumerate(words + ["#" + str(n)]):
+            for ci, ch in enumerate(wd):
+                xl = x0 + self.f.getlength(full[:pos]); cw = self.f.getlength(ch)
+                pink = wi == len(words)
+                b = self.f.getbbox(ch); g = Image.new("RGBA", (int(b[2]) + 40, int(b[3]) + 40), (0, 0, 0, 0))
+                _shadow_text(g, (20, 20), ch, self.f, PINK if pink else WHITE)
+                if ci == 0 and wi < len(words): firsts.append(len(self.gl))
+                self.gl.append((xl + cw / 2, g, cw)); pos += 1
+            pos += 1                                                      # пробел
+        firsts.append(len(self.gl) - 1)                                   # цифра
+        self.firsts = firsts
+        self.bends = [(t, j, 1.0) for t, j in zip(self.T_LAND, firsts)] + [(1.58, firsts[-1], 0.55)]
+        mw = int(self.cap * 1.08 * 300 / 240)                             # тело моти ≈ высота буквы
+        self.m = {st: self._scale(cozy.mochi(st, False), mw) for st in ("excited", "shock", "calm")}
+        xN, gN, wN = self.gl[firsts[-1]]
+        self.hx, self.hy = xN + wN * 0.5 + 92, self.base + 70             # люк справа-снизу от цифры
+        X = lambda x: float(np.clip((x - CX) / (W / 2), -1, 1))
+        self.events = [(0.36, "whoosh", -0.9, 0.3, 0.6)]
+        self.events += [(t + 0.05, "tynk", X(self.gl[j][0]), 0.15, k) for k, (t, j) in enumerate(zip(self.T_LAND, firsts))]
+        self.events += [(1.6, "slip", X(xN + 30), 0.2, 1.0), (1.74, "fall", X(self.hx), 0.3, 1.0), (1.97, "puff", X(self.hx), 0.6, 1.0)]
+        self.sparks = [(self.rng.uniform(math.pi * 1.05, math.pi * 1.95), self.rng.uniform(140, 380), self.rng.random() < 0.4) for _ in range(30)]
+        gl = Image.new("RGBA", (W, H), (0, 0, 0, 0)); ImageDraw.Draw(gl).ellipse((CX - tw / 2 - 80, CY - 130, CX + tw / 2 + 80, CY + 130), fill=(255, 150, 190, 52))
+        self.glow = gl.filter(ImageFilter.GaussianBlur(80))
+        self.dark = Image.new("RGBA", (W, H), (0, 0, 0, 0)); self.dark.alpha_composite(bg); self.dark.alpha_composite(Image.new("RGBA", (W, H), (0, 0, 0, 80)))
+
     @staticmethod
     def _scale(im, w): return im.resize((w, int(im.height * w / im.width)), Image.LANCZOS)
-    def _glyph(self, s, sx=1.0, sy=1.0, glow=0.0, shimmer=None):
-        b = self.f.getbbox(s); w, h = b[2] + 40, b[3] + 40
-        g = Image.new("RGBA", (w, h), (0, 0, 0, 0)); _shadow_text(g, (20, 20), s, self.f, (255, 246, 236, 255))
-        if shimmer is not None:                                          # блик-полоса пробегает по буквам
-            m = Image.new("L", (w, h), 0); ImageDraw.Draw(m).polygon([(shimmer, 0), (shimmer + 60, 0), (shimmer - 40, h), (shimmer - 100, h)], fill=200)
-            hl = Image.new("RGBA", (w, h), (255, 225, 160, 255)); hl.putalpha(Image.fromarray(np.minimum(np.array(m), np.array(g.getchannel("A")))))
-            g.alpha_composite(hl)
-        if glow > 0:
-            gl = Image.new("RGBA", (w, h), (0, 0, 0, 0)); ImageDraw.Draw(gl).text((20, 20), s, font=self.f, fill=PINK + (int(255 * glow),))
-            g = Image.alpha_composite(gl.filter(ImageFilter.GaussianBlur(16)), g)
-        if sx != 1 or sy != 1: g = g.resize((max(1, int(w * sx)), max(1, int(h * sy))), Image.BILINEAR)
-        return g
+
+    def _disp(self, i, u):
+        d = 0.0
+        for t, j, amp in self.bends:
+            fo = (1.0, 0.45, 0.18, 0.06)[min(abs(i - j), 3)] if abs(i - j) < 4 else 0.0
+            if fo: d += 16 * amp * fo * _bend_env(u - t)
+        return d
+
+    def _top(self, i, u):
+        d = self._disp(i, u); sy = 1 - 0.14 * d / 16
+        return self.base + d - self.cap * sy
+
+    def _mochi_pos(self, u):
+        """(x, низ-y, состояние, sx, sy, угол, виден)"""
+        F = self.firsts; T = self.T_LAND; gx = lambda j: self.gl[j][0]
+        if u < 0.35: return None
+        if u < T[0]:
+            k = (u - 0.35) / (T[0] - 0.35); x = _lf(-90, gx(F[0]), k); y = _lf(-40, self._top(F[0], u), k) - 140 * 4 * k * (1 - k) * (1 - k)
+            return x, y, "excited", 0.9, 1.12, 0, True
+        for a in range(3):
+            ta = T[a]; tb = T[a + 1] if a < 2 else None
+            if tb is None or u < tb:
+                if u < ta + 0.09 or tb is None and u < 1.43:              # сидит на букве: плющится вместе с прогибом
+                    e = max(0.0, _bend_env(u - ta)); return gx(F[a]), self._top(F[a], u), "excited", 1 + 0.2 * e, 1 - 0.2 * e, 0, True
+                if tb is not None:
+                    k = (u - ta - 0.09) / (tb - ta - 0.09); x = _lf(gx(F[a]), gx(F[a + 1]), k)
+                    y = _lf(self._top(F[a], u), self._top(F[a + 1], u), k) - 170 * 4 * k * (1 - k)
+                    return x, y, "excited", 0.94, 1.08, 0, True
+                break
+        xN, _, wN = self.gl[F[-1]]; edge = xN + wN * 0.42
+        if u < 1.58:                                                      # подпрыгивает к краю цифры
+            k = (u - 1.43) / 0.15; return _lf(xN, edge, k), self._top(F[-1], u) - 48 * 4 * k * (1 - k), "excited", 1, 1, 0, True
+        if u < 1.74:                                                      # спотыкается: плющится набок, балансирует на краю
+            k = (u - 1.58) / 0.16; e = max(0.0, _bend_env(u - 1.58))
+            ang = -12 - 22 * math.sin(k * math.pi * 1.5) * (0.4 + 0.6 * k)
+            return edge + 26 * k, self._top(F[-1], u), "shock", 1.08 + 0.14 * e, 0.92 - 0.14 * e, ang, True
+        if u < 1.93:                                                      # срывается и проваливается в люк
+            k = (u - 1.74) / 0.19; x = _lf(edge + 26, self.hx, min(1, k * 1.4)); y = _lf(self._top(F[-1], u), self.hy + self.cap * 1.3, k * k)
+            return x, y, "shock", 0.9, 1.12, -34 - 30 * k, True
+        return None
+
     def draw(self, im, u, _ball=None):
-        im.alpha_composite(Image.blend(Image.new("RGBA", (W, H), (0, 0, 0, 0)), self.dark, smooth(u / 0.3)))
-        ka = smooth((u - 0.18) / 0.22)
+        fa = smooth(u / 0.32)
+        im.alpha_composite(self.dark if fa >= 1 else Image.blend(Image.new("RGBA", (W, H), (0, 0, 0, 0)), self.dark, fa))
+        out = 1 - smooth((u - 2.06) / 0.45)                                # хвост: надпись плавно гаснет
+        self.petals.draw(im, u + 3.0, fa)
+        ka = smooth((u - 0.15) / 0.3) * out
         if ka <= 0: return
-        gl = self.glow if ka >= 1 else Image.blend(Image.new("RGBA", (W, H), (0, 0, 0, 0)), self.glow, ka); im.alpha_composite(gl)
-        sqS = max(0.0, 1 - abs(u - 0.64) / 0.1); pop = max(0.0, 1 - abs(u - 1.12) / 0.18)
-        sh = None if u < 1.1 else (u - 1.1) / 0.35
-        zin = 0.92 + 0.08 * smooth((u - 0.18) / 0.3)
-        for i, (x, w0) in enumerate(zip(self.x, self.w)):
-            s = self.parts[i]; sx = sy = zin
-            if i == 0: sx, sy = zin * (1 + 0.1 * sqS), zin * (1 - 0.2 * sqS)
-            if i == 2: sx = sy = zin * (1 + 0.3 * pop)
-            SX = self.x[0] - 120 + (self.x[2] + self.w[2] + 240 - self.x[0]) * sh if sh is not None and sh <= 1 else None   # блик в экранных x
-            g = self._glyph(s, sx, sy, glow=pop if i == 2 else 0.0, shimmer=None if SX is None else SX - (x - 20))
-            if ka < 1: g.putalpha(g.getchannel("A").point(lambda v: int(v * ka)))
-            bx = CX + (x + w0 / 2 - CX) * zin
-            im.alpha_composite(g, (int(bx - g.width / 2), int(self.base - (self.f.getbbox(s)[3] + 20) * sy)))
-        # искры, сердечки и розовая вспышка на цифре
-        xN = self.x[2] + self.w[2] / 2
-        if 1.08 <= u < 1.5:
-            k = (u - 1.08) / 0.42; d = ImageDraw.Draw(im, "RGBA")
-            for a, sp, heart in self.sparks:
-                x = xN + math.cos(a) * sp * k; y = self.base - self.cap / 2 + math.sin(a) * sp * k + 120 * k * k; al = int(255 * (1 - k))
-                if heart:
-                    s = 15 * (1 - 0.4 * k); d.ellipse((x - s, y - s * .6, x, y + s * .4), fill=PINK + (al,)); d.ellipse((x, y - s * .6, x + s, y + s * .4), fill=PINK + (al,))
-                    d.polygon([(x - s * .95, y), (x + s * .95, y), (x, y + s * 1.1)], fill=PINK + (al,))
-                else:
-                    r = 5 * (1 - k) + 1.5; d.ellipse((x - r, y - r, x + r, y + r), fill=GOLD + (al,))
-        # маскот-моти
-        if u < 0.3: return
-        xS = self.x[0] + self.w[0] / 2; top = self.top
-        if u < 0.6: k = (u - 0.3) / 0.3; bx, by, st, sq = xS, -120 + (top + 120) * k * k, "excited", 0.0
-        elif u < 0.74: bx, by, st, sq = xS, top, "excited", sqS
-        elif u < 1.08: k = (u - 0.74) / 0.34; bx, by, st, sq = xS + (xN - xS) * k, top - 320 * 4 * k * (1 - k), "love", 0.0
-        else: k = min(1.0, (u - 1.08) / 0.42); bx, by, st, sq = xN, top - 40 * math.sin(math.pi * min(1, k * 1.6)) * (1 - k), "excited", pop * 0.8
-        sp = self.m[st]
-        if sq > 0.05: sp = sp.resize((int(sp.width * (1 + 0.3 * sq)), max(2, int(sp.height * (1 - 0.3 * sq)))), Image.BILINEAR)
-        im.alpha_composite(sp, (int(bx - sp.width / 2), int(by - sp.height + 18)))
+        im.alpha_composite(self.glow if ka >= 1 else Image.blend(Image.new("RGBA", (W, H), (0, 0, 0, 0)), self.glow, ka))
+        # люк
+        ho = smooth((u - 1.62) / 0.12) * (1 - smooth((u - 1.93) / 0.11)); rx = 78 * ho; ry = rx * 0.3
+        if rx > 1:
+            hl = Image.new("RGBA", (W, H), (0, 0, 0, 0)); g = ImageDraw.Draw(hl)
+            g.ellipse((self.hx - rx - 16, self.hy - ry - 8, self.hx + rx + 16, self.hy + ry + 8), fill=(255, 140, 190, 120))
+            hl = hl.filter(ImageFilter.GaussianBlur(10)); g = ImageDraw.Draw(hl)
+            g.ellipse((self.hx - rx, self.hy - ry, self.hx + rx, self.hy + ry), fill=(6, 4, 14, 255), outline=(255, 214, 160, 255), width=3)
+            g.ellipse((self.hx - rx * .8, self.hy - ry * .55, self.hx + rx * .8, self.hy + ry * .9), fill=(0, 0, 0, 255))
+            im.alpha_composite(hl)
+        zin = 0.94 + 0.06 * smooth((u - 0.15) / 0.3)
+        for i, (x, g, cw) in enumerate(self.gl):                            # буквы с упругим прогибом
+            d = self._disp(i, u); sy = (1 - 0.14 * d / 16) * zin; sx = (1 + 0.07 * d / 16) * zin
+            gg = g if abs(sy - 1) < 0.004 and abs(sx - 1) < 0.004 else g.resize((max(1, int(g.width * sx)), max(1, int(g.height * sy))), Image.BILINEAR)
+            if ka < 1: gg = gg.copy(); gg.putalpha(gg.getchannel("A").point(lambda v: int(v * ka)))
+            bx = CX + (x - CX) * zin; by = self.base + d - (self.oy + self.cap + 20) * sy
+            im.alpha_composite(gg, (int(bx - gg.width / 2), int(by)))
+        # моти
+        mp = self._mochi_pos(u)
+        if mp is not None and out > 0:
+            x, y, st, sx, sy, ang, _ = mp; sp = self.m[st]
+            sp = sp.resize((max(2, int(sp.width * sx)), max(2, int(sp.height * sy))), Image.BILINEAR)
+            cyy = y - sp.height * (250 / 270 - 0.5) - 3                     # центр спрайта: низ тела стоит на верхе буквы
+            if ang: sp = sp.rotate(ang, resample=Image.BILINEAR, expand=True, center=(sp.width / 2, sp.height * 0.6))
+            px, py = int(x - sp.width / 2), int(cyy - sp.height / 2)
+            lay = Image.new("RGBA", (W, H), (0, 0, 0, 0)); lay.paste(sp, (px, py), sp)
+            if u >= 1.74:                                                  # маска люка: виден только над люком или внутри него
+                mk = Image.new("L", (W, H), 0); g = ImageDraw.Draw(mk); g.rectangle((0, 0, W, int(self.hy)), fill=255)
+                if rx > 1: g.ellipse((self.hx - rx, self.hy - ry, self.hx + rx, self.hy + ry), fill=255)
+                lay.putalpha(ImageChops.multiply(lay.getchannel("A"), mk))
+            im.alpha_composite(lay)
+        # искры при схлопывании люка (без сердечек)
+        if 1.95 <= u < 2.55:
+            k = (u - 1.95) / 0.6; d = ImageDraw.Draw(im, "RGBA")
+            fl = max(0.0, 1 - (u - 1.95) / 0.12)
+            if fl > 0:
+                fg = Image.new("RGBA", (W, H), (0, 0, 0, 0)); ImageDraw.Draw(fg).ellipse((self.hx - 90, self.hy - 50, self.hx + 90, self.hy + 50), fill=(255, 236, 205, int(200 * fl)))
+                im.alpha_composite(fg.filter(ImageFilter.GaussianBlur(18)))
+            for a, sp_, white in self.sparks:
+                x = self.hx + math.cos(a) * sp_ * k; y = self.hy + math.sin(a) * sp_ * k + 260 * k * k; al = int(255 * (1 - k) ** 1.4)
+                r = 4.2 * (1 - k) + 1.2; c = (255, 248, 236) if white else GOLD
+                d.ellipse((x - r, y - r, x + r, y + r), fill=c + (al,))
+
+
+render_transition = Transition                                         # синоним: render_transition(["HYDRAULIC", "PRESS"], 2, bg)

@@ -88,6 +88,34 @@ def soft_boom():
     return s / np.abs(s).max()
 
 
+@lru_cache(None)
+def jelly_tink(m):
+    """Бархатный «тыньк» желе/калимбы: тон съезжает сверху на место за 25 мс (упругость), стеклянный 3-й обертон, хвост 0.4 с."""
+    f = hz(m); n = int(0.7 * SR); t = np.arange(n) / SR
+    fr = f * (1 + 0.06 * np.exp(-t / 0.012)); ph = 2 * np.pi * np.cumsum(fr) / SR
+    s = np.sin(ph) * np.exp(-t / 0.16) + 0.22 * np.sin(3 * ph + 0.4) * np.exp(-t / 0.05) + 0.12 * np.sin(2 * ph) * np.exp(-t / 0.09)
+    s *= np.clip(t / 0.003, 0, 1); return s / np.abs(s).max()
+
+
+@lru_cache(None)
+def fall_whistle():
+    """Плавный нисходящий свист «вжууух»: 1500 → 260 Гц за 0.32 с + мягкий шумовой воздух."""
+    n = int(0.42 * SR); t = np.arange(n) / SR
+    fr = 260 + 1240 * np.exp(-t / 0.11); ph = 2 * np.pi * np.cumsum(fr) / SR
+    env = np.sin(np.pi * np.clip(t / 0.4, 0, 1)) ** 1.2
+    air = sosfilt(butter(2, [500, 2500], "band", fs=SR, output="sos"), np.random.default_rng(4).normal(0, 1, n)) * 0.35
+    s = (np.sin(ph) * 0.8 + air) * env; return s / np.abs(s).max()
+
+
+@lru_cache(None)
+def puff():
+    """Глухой сочный «хлоп/пуф»: низкий удар 140→55 Гц + тёплый шумовой выдох, плавный спад без щелчков."""
+    n = int(0.6 * SR); t = np.arange(n) / SR
+    body = np.sin(2 * np.pi * np.cumsum(55 + 85 * np.exp(-t / 0.03)) / SR) * np.exp(-t / 0.11)
+    br = _lp(np.random.default_rng(7).normal(0, 1, n), 700, 2) * np.exp(-t / 0.07) * 0.7
+    s = (body + br) * np.clip(t / 0.004, 0, 1) * np.clip((0.6 - t) / 0.15, 0, 1); return s / np.abs(s).max()
+
+
 def spatial(sig, x, z=0.0):
     """Равномощное панорамирование ±0.9 + ITD (дальнее ухо позже на 0.3–0.6 мс) + тень головы (срез верхов дальнего уха)."""
     pan = float(np.clip(x, -1, 1)) * 0.9
@@ -135,6 +163,11 @@ def mix(sec, events, wet=0.3, limit=(2, 0.06), seed=1):
         elif kind == "chime":
             for j, m in enumerate((79, 84, 88)): put(furin(m), t + j * 0.07, (j - 1) * 0.6, z, 0.22)
         elif kind == "boom": put(soft_boom(), t, x, z, 0.5)
+        elif kind == "tynk": put(jelly_tink((76, 79, 83, 86)[int(min(p, 3))]), t, x, z, 0.5)       # тон растёт на каждом слове
+        elif kind == "slip":                                                                      # «чпок-плюх»
+            put(pop(2), t, x, z, 0.4); put(bubble(210, 55, 90), t + 0.09, x + 0.08, z, 0.38)
+        elif kind == "fall": put(fall_whistle(), t, x, z, 0.3)
+        elif kind == "puff": put(puff(), t, x, z, 0.55)
         elif kind == "cascade":                                    # 5–15 микро-бульков с задержками 10–25 мс + всплеск
             k = int(5 + 10 * p); tt = t
             for j in range(k):
