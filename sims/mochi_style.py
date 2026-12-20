@@ -286,18 +286,33 @@ def _jelly(r, s, face, ang):
     im.alpha_composite(shade); ov = Image.new("RGBA", (w, h), (0, 0, 0, 0)); d = ImageDraw.Draw(ov)   # лицо/блик — отдельным слоем поверх
     d.ellipse((cx - rx * .55, cy - ry * .74, cx - rx * .12, cy - ry * .46), fill=(255, 255, 255, 200))      # блик
     fy = cy + ry * 0.05; ex = R * 0.36 * (1 + 0.25 * s)
-    for sg in (-1, 1): d.ellipse((cx + sg * ex * 1.45 - R * .2, fy + R * .1, cx + sg * ex * 1.45 + R * .2, fy + R * .26), fill=(255, 150, 182, 110))   # румянец
-    if face == "shock":
+    look = 1 if face.endswith("_r") else -1 if face.endswith("_l") else 0; kind = face.split("_")[0]
+    cx = cx + look * R * 0.13                                                  # лицо поворачивается в сторону взгляда
+    DK = (52, 30, 50, 255); MO = (70, 36, 56, 255)
+    for sg in (-1, 1): d.ellipse((cx + sg * ex * 1.45 - R * .2, fy + R * .1, cx + sg * ex * 1.45 + R * .2, fy + R * .26), fill=(255, 150, 182, 150 if kind == "love" else 110))   # румянец
+    if kind == "shock":
         for sg in (-1, 1):
             ex0 = cx + sg * ex; d.ellipse((ex0 - R * .17, fy - R * .3, ex0 + R * .17, fy + R * .04), fill=(255, 255, 255, 255), outline=(60, 40, 60, 255), width=int(2.2 * K))
-            d.ellipse((ex0 - R * .05, fy - R * .17, ex0 + R * .05, fy - R * .07), fill=(40, 26, 44, 255))
-        d.ellipse((cx - R * .07, fy + R * .12, cx + R * .07, fy + R * .3), fill=(70, 36, 56, 255))
-        d.ellipse((cx + rx * .78, cy - ry * .62, cx + rx * .78 + R * .13, cy - ry * .62 + R * .2), fill=(130, 190, 255, 220))   # капля пота
-    else:
+            px = ex0 + look * R * .07; d.ellipse((px - R * .05, fy - R * .17, px + R * .05, fy - R * .07), fill=(40, 26, 44, 255))
+        d.ellipse((cx - R * .07, fy + R * .12, cx + R * .07, fy + R * .3), fill=MO)
+        sx_ = cx + rx * .78 * (1 if look >= 0 else -1); d.ellipse((sx_ - R * .06, cy - ry * .62, sx_ + R * .07, cy - ry * .62 + R * .2), fill=(130, 190, 255, 220))   # капля пота
+    elif kind == "meh":                                                         # смирился: -_- и ровный рот
         for sg in (-1, 1):
-            ex0 = cx + sg * ex; d.ellipse((ex0 - R * .1, fy - R * .24, ex0 + R * .1, fy + R * .02), fill=(52, 30, 50, 255))
-            d.ellipse((ex0 - R * .05, fy - R * .2, ex0 + R * .01, fy - R * .12), fill=(255, 255, 255, 255))
-        d.arc((cx - R * .14, fy - R * .02, cx + R * .14, fy + R * .22), 20, 160, fill=(70, 36, 56, 255), width=int(2.4 * K))
+            ex0 = cx + sg * ex; d.line([(ex0 - R * .12, fy - R * .1), (ex0 + R * .12, fy - R * .1)], fill=DK, width=int(3 * K))
+        d.line([(cx - R * .08, fy + R * .16), (cx + R * .08, fy + R * .16)], fill=MO, width=int(2.4 * K))
+        d.ellipse((cx + rx * .7 - R * .06, cy - ry * .6, cx + rx * .7 + R * .07, cy - ry * .6 + R * .2), fill=(130, 190, 255, 220))
+    elif kind == "love":                                                        # глаза-сердечки
+        for sg in (-1, 1):
+            ex0 = cx + sg * ex; hs = R * .13; yy = fy - R * .1
+            d.ellipse((ex0 - hs, yy - hs * .7, ex0, yy + hs * .3), fill=(255, 70, 130, 255)); d.ellipse((ex0, yy - hs * .7, ex0 + hs, yy + hs * .3), fill=(255, 70, 130, 255))
+            d.polygon([(ex0 - hs * .97, yy - hs * .1), (ex0 + hs * .97, yy - hs * .1), (ex0, yy + hs * 1.05)], fill=(255, 70, 130, 255))
+        d.arc((cx - R * .14, fy - R * .02, cx + R * .14, fy + R * .22), 20, 160, fill=MO, width=int(2.4 * K))
+    else:                                                                       # happy / look: зрачки смещены по взгляду
+        for sg in (-1, 1):
+            ex0 = cx + sg * ex; px = ex0 + look * R * .04; d.ellipse((px - R * .1, fy - R * .24, px + R * .1, fy + R * .02), fill=DK)
+            d.ellipse((px - R * .05 + look * R * .03, fy - R * .2, px + R * .01 + look * R * .03, fy - R * .12), fill=(255, 255, 255, 255))
+        d.arc((cx - R * .14, fy - R * .02, cx + R * .14, fy + R * .22), 20, 160, fill=MO, width=int(2.4 * K))
+    cx = cx - look * R * 0.13
     ov.putalpha(ImageChops.multiply(ov.getchannel("A"), Image.new("L", (w, h), 255))); im.alpha_composite(ov)
     im = im.resize((w // K, h // K), Image.LANCZOS); ax, ay = cx / K, bot / K
     if ang:
