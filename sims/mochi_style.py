@@ -35,20 +35,38 @@ def make_bg(seed=4):
     Возвращает (bg, пыль, мерцание): пыль — широкий слой 2W (сдвигается по x), мерцание — крупные звёзды-блики (пульс)."""
     rng = np.random.default_rng(seed); bg = _grad(BG_IN, BG_OUT)
     from shogun import shogun_layer
-    bg.alpha_composite(shogun_layer(W, H))                                    # сёгун справа, за ветками
+    bg.alpha_composite(shogun_layer(W, H, cx=1585))                          # сёгун справа (ближе к кругу), за ветками
     from sakura_branch import draw_branch
-    K = 2; l = Image.new("RGBA", (W * K, H * K), (0, 0, 0, 0)); rb = np.random.default_rng(seed + 11)
-    for x, y, ang, L, w in ((W + 20, 30, math.pi + 0.42, 620, 15), (-20, H - 30, -0.36, 600, 14),          # дальние углы
-                            (W + 30, 600, math.pi - 0.05, 470, 26),                                         # три ветки перед сёгуном:
-                            (W + 30, 780, math.pi + 0.18, 420, 15),                                         # толстая, средняя,
-                            (W + 30, 470, math.pi + 0.32, 380, 7)):                                         # тонкая
-        draw_branch(l, rb, x * K, y * K, ang, L * K, w * K)
-    l = l.resize((W, H), Image.LANCZOS)
+    K = 2; rb = np.random.default_rng(seed + 11)
+    def branches(lst, bloom=1.0):
+        l = Image.new("RGBA", (W * K, H * K), (0, 0, 0, 0))
+        for x, y, ang, L, w in lst: draw_branch(l, rb, x * K, y * K, ang, L * K, w * K, bloom)
+        return l.resize((W, H), Image.LANCZOS)
     m = Image.new("L", (W, H), 255); ImageDraw.Draw(m).ellipse((CX - R0 - 60, CY - R0 - 60, CX + R0 + 60, CY + R0 + 60), fill=0)
-    ImageDraw.Draw(m).rectangle((0, 330, 520, 720), fill=0); m = m.filter(ImageFilter.GaussianBlur(26))
-    l.putalpha(Image.fromarray(np.minimum(np.array(l.getchannel("A")), np.array(m))))
-    sh = Image.new("RGBA", (W, H), (0, 0, 0, 0)); sh.putalpha(l.getchannel("A").point(lambda v: int(v * 0.5)))   # мягкая тень веток
-    bg.alpha_composite(ImageChops.offset(sh, 6, 8).filter(ImageFilter.GaussianBlur(6))); bg.alpha_composite(l)
+    ImageDraw.Draw(m).rectangle((0, 330, 520, 720), fill=0); m = np.array(m.filter(ImageFilter.GaussianBlur(26)))
+    def put(l, blur=0, a=1.0, shadow=True):
+        l.putalpha(Image.fromarray((np.minimum(np.array(l.getchannel("A")), m) * a).astype(np.uint8)))
+        if blur: l = l.filter(ImageFilter.GaussianBlur(blur))
+        if shadow:
+            sh = Image.new("RGBA", (W, H), (0, 0, 0, 0)); sh.putalpha(l.getchannel("A").point(lambda v: int(v * 0.5)))
+            bg.alpha_composite(ImageChops.offset(sh, 6, 8).filter(ImageFilter.GaussianBlur(6)))
+        bg.alpha_composite(l)
+    put(branches(((W + 20, 30, math.pi + 0.42, 620, 15), (-20, H - 30, -0.36, 600, 14),                  # дальние углы
+                  (W + 30, 640, math.pi - 0.02, 640, 26),                                               # три ветки перед сёгуном:
+                  (W + 30, 790, math.pi + 0.16, 500, 15),                                               # толстая, средняя,
+                  (W + 30, 470, math.pi + 0.30, 450, 7),                                                # тонкая
+                  (1780, H + 20, -math.pi / 2 - 0.8, 380, 12))))  # снизу поперёк сёгуна
+    # виньетка из сакуры: ветки по всем краям + размытые ближние ветки в углах (глубина резкости)
+    put(branches(((-25, -15, 0.50, 560, 14), (W + 20, H + 15, math.pi + 0.55, 520, 14),
+                  (700, -25, math.pi / 2 + 0.55, 330, 9), (1240, -25, math.pi / 2 - 0.35, 300, 8),
+                  (620, H + 25, -math.pi / 2 - 0.45, 320, 9), (1300, H + 25, -math.pi / 2 + 0.4, 300, 8),
+                  (-25, 250, -0.15, 340, 8), (-25, 860, 0.25, 360, 9)), bloom=1.2))
+    put(branches(((-60, -40, 0.75, 420, 22), (W + 50, -40, math.pi - 0.75, 420, 22),
+                  (-60, H + 40, -0.75, 420, 22), (W + 50, H + 40, math.pi + 0.75, 400, 22)), bloom=1.4),
+        blur=7, a=0.85, shadow=False)
+    yy, xx = np.mgrid[0:H, 0:W]; v = np.clip((np.hypot((xx - W / 2) / (W / 2), (yy - H / 2) / (H / 2)) - 0.75) / 0.7, 0, 1)
+    vg = Image.new("RGBA", (W, H), (2, 2, 8, 0)); vg.putalpha(Image.fromarray((v ** 1.6 * 150).astype(np.uint8)))
+    bg.alpha_composite(vg)                                                    # тёмная виньетка по краям
     bk = Image.new("RGBA", (W, H), (0, 0, 0, 0)); g = ImageDraw.Draw(bk)
     for _ in range(26):
         x, y, r = rng.uniform(0, W), rng.uniform(0, H), rng.uniform(8, 26)
