@@ -68,6 +68,7 @@ class BlenderSim:
         tang = np.c_[-rel[:, 1], rel[:, 0]] / dist[:, None]
         kv = 0.55 * min(1.0, self.om / 6) * np.clip(1.2 - dist / (R0 * (2.2 if self.phase == "screen" else 1.0)), 0.2, 1)
         ki = 3.2 * min(1.0, self.om / 6) * (dist > self.blade_len() * 0.6)                # воронка тянет к лопастям
+        if self.phase == "screen": kv = kv * 0.12; ki = ki * 0.0                          # после взрыва масса растекается по всему экрану, как в катане
         w.v += (tang * kv[:, None] - rel / dist[:, None] * ki[:, None]) * (V0 * dt)
         L = self.blade_len(); segs = []
         for k in range(4):
