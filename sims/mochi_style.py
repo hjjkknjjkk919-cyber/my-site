@@ -130,40 +130,74 @@ def draw_counter(im, s, xy, size=HUD_SIZE):
 
 
 class Transition:
-    """Фирменный переход ~1.4 с: экран гаснет → «Simulation N» → моти падает, плющится на «S» (тыньк),
-    дугой прыгает на цифру (цифра пружинит, «пуф»). draw(im, u) — u = время от начала перехода. events — для звука."""
-    DUR = 1.4
-    def __init__(self, n, dark_bg):
-        self.n, self.dark = n, dark_bg; self.f = ImageFont.truetype(F_TXT, 84)
+    """Фирменный переход ~1.5 с: экран гаснет → крупная «Simulation N» со свечением → маскот-моти (тот, с улыбкой)
+    падает и плющится на «S» (тыньк), дугой с влюблёнными глазками прыгает на цифру — цифра пружинит, розовая вспышка,
+    золотые искры и сердечки (пуф) → блик пробегает по надписи. draw(im, u, _) — u = время от начала. events — для звука."""
+    DUR = 1.5
+    def __init__(self, n, dark_bg, seed=7):
+        import cozy
+        self.n, self.dark = n, dark_bg; self.f = ImageFont.truetype(F_TXT, 200); self.rng = np.random.default_rng(seed)
         d = ImageDraw.Draw(Image.new("RGBA", (8, 8))); self.parts = ["S", "imulation ", str(n)]
-        ws = [d.textlength(p, font=self.f) for p in self.parts]; x0 = CX - sum(ws) / 2; self.y = CY - 50
+        ws = [d.textlength(p, font=self.f) for p in self.parts]; x0 = CX - sum(ws) / 2
         self.x = [x0, x0 + ws[0], x0 + ws[0] + ws[1]]; self.w = ws
-        self.events = [(0.62, "hit", 0.0, 0.2, 1.0), (1.05, "pop", 0.3, 0.2, 1.0), (1.06, "bubble", 0.3, 0.2, 0.8)]
-    def _glyph(self, s, sx=1.0, sy=1.0, glow=0.0):
-        b = self.f.getbbox(s); w, h = b[2] + 20, b[3] + 20
-        g = Image.new("RGBA", (w, h), (0, 0, 0, 0)); _shadow_text(g, (10, 10), s, self.f, CREAM)
+        bb = self.f.getbbox("S"); self.cap = bb[3] - bb[1]; self.base = CY + self.cap / 2; self.top = self.base - self.cap
+        self.m = {st: self._scale(cozy.mochi(st, False), 230) for st in ("excited", "love", "calm")}
+        self.events = [(0.6, "hit", -0.4, 0.2, 1.0), (0.62, "furin", -0.4, 0.3, 0.6), (1.08, "pop", 0.4, 0.2, 1.0),
+                       (1.09, "bubble", 0.4, 0.2, 0.9), (1.1, "chime", 0.3, 0.3, 0.7)]
+        self.sparks = [(self.rng.uniform(0, 2 * math.pi), self.rng.uniform(160, 420), self.rng.random() < 0.3) for _ in range(40)]
+        # мягкое свечение-подложка за надписью
+        gl = Image.new("RGBA", (W, H), (0, 0, 0, 0)); g = ImageDraw.Draw(gl)
+        g.ellipse((CX - 620, CY - 150, CX + 620, CY + 150), fill=(255, 140, 180, 70))
+        self.glow = gl.filter(ImageFilter.GaussianBlur(70))
+    @staticmethod
+    def _scale(im, w): return im.resize((w, int(im.height * w / im.width)), Image.LANCZOS)
+    def _glyph(self, s, sx=1.0, sy=1.0, glow=0.0, shimmer=None):
+        b = self.f.getbbox(s); w, h = b[2] + 40, b[3] + 40
+        g = Image.new("RGBA", (w, h), (0, 0, 0, 0)); _shadow_text(g, (20, 20), s, self.f, (255, 246, 236, 255))
+        if shimmer is not None:                                          # блик-полоса пробегает по буквам
+            m = Image.new("L", (w, h), 0); ImageDraw.Draw(m).polygon([(shimmer, 0), (shimmer + 60, 0), (shimmer - 40, h), (shimmer - 100, h)], fill=200)
+            hl = Image.new("RGBA", (w, h), (255, 225, 160, 255)); hl.putalpha(Image.fromarray(np.minimum(np.array(m), np.array(g.getchannel("A")))))
+            g.alpha_composite(hl)
         if glow > 0:
-            gl = Image.new("RGBA", (w, h), (0, 0, 0, 0)); ImageDraw.Draw(gl).text((10, 10), s, font=self.f, fill=PINK + (int(255 * glow),))
-            g = Image.alpha_composite(gl.filter(ImageFilter.GaussianBlur(10)), g)
+            gl = Image.new("RGBA", (w, h), (0, 0, 0, 0)); ImageDraw.Draw(gl).text((20, 20), s, font=self.f, fill=PINK + (int(255 * glow),))
+            g = Image.alpha_composite(gl.filter(ImageFilter.GaussianBlur(16)), g)
         if sx != 1 or sy != 1: g = g.resize((max(1, int(w * sx)), max(1, int(h * sy))), Image.BILINEAR)
         return g
-    def draw(self, im, u, ball):
+    def draw(self, im, u, _ball=None):
         im.alpha_composite(Image.blend(Image.new("RGBA", (W, H), (0, 0, 0, 0)), self.dark, smooth(u / 0.3)))
-        ka = smooth((u - 0.2) / 0.2)
+        ka = smooth((u - 0.18) / 0.22)
         if ka <= 0: return
-        sqS = max(0.0, 1 - abs(u - 0.66) / 0.1); pop = max(0.0, 1 - abs(u - 1.1) / 0.16)
-        gS = self._glyph("S", 1 + 0.08 * sqS, 1 - 0.16 * sqS); gM = self._glyph(self.parts[1]); gN = self._glyph(self.parts[2], 1 + 0.25 * pop, 1 + 0.25 * pop, glow=pop)
-        for g, x, w0 in ((gS, self.x[0], self.w[0]), (gM, self.x[1], self.w[1]), (gN, self.x[2], self.w[2])):
+        gl = self.glow if ka >= 1 else Image.blend(Image.new("RGBA", (W, H), (0, 0, 0, 0)), self.glow, ka); im.alpha_composite(gl)
+        sqS = max(0.0, 1 - abs(u - 0.64) / 0.1); pop = max(0.0, 1 - abs(u - 1.12) / 0.18)
+        sh = None if u < 1.1 else (u - 1.1) / 0.35
+        zin = 0.92 + 0.08 * smooth((u - 0.18) / 0.3)
+        for i, (x, w0) in enumerate(zip(self.x, self.w)):
+            s = self.parts[i]; sx = sy = zin
+            if i == 0: sx, sy = zin * (1 + 0.1 * sqS), zin * (1 - 0.2 * sqS)
+            if i == 2: sx = sy = zin * (1 + 0.3 * pop)
+            SX = self.x[0] - 120 + (self.x[2] + self.w[2] + 240 - self.x[0]) * sh if sh is not None and sh <= 1 else None   # блик в экранных x
+            g = self._glyph(s, sx, sy, glow=pop if i == 2 else 0.0, shimmer=None if SX is None else SX - (x - 20))
             if ka < 1: g.putalpha(g.getchannel("A").point(lambda v: int(v * ka)))
-            base = self.y + 10 + self.f.getbbox("S")[3]                       # буквы стоят на базовой линии (проседают вниз)
-            im.alpha_composite(g, (int(x + w0 / 2 - g.width / 2), int(base - g.height + 10)))
-        # моти: падение на «S» (0.3→0.62), сплющивание, дуга на цифру (0.7→1.05), отскок вверх и уход
-        top_S = self.y + 8; sxS = self.x[0] + self.w[0] / 2; sxN = self.x[2] + self.w[2] / 2; r = 18
+            bx = CX + (x + w0 / 2 - CX) * zin
+            im.alpha_composite(g, (int(bx - g.width / 2), int(self.base - (self.f.getbbox(s)[3] + 20) * sy)))
+        # искры, сердечки и розовая вспышка на цифре
+        xN = self.x[2] + self.w[2] / 2
+        if 1.08 <= u < 1.5:
+            k = (u - 1.08) / 0.42; d = ImageDraw.Draw(im, "RGBA")
+            for a, sp, heart in self.sparks:
+                x = xN + math.cos(a) * sp * k; y = self.base - self.cap / 2 + math.sin(a) * sp * k + 120 * k * k; al = int(255 * (1 - k))
+                if heart:
+                    s = 15 * (1 - 0.4 * k); d.ellipse((x - s, y - s * .6, x, y + s * .4), fill=PINK + (al,)); d.ellipse((x, y - s * .6, x + s, y + s * .4), fill=PINK + (al,))
+                    d.polygon([(x - s * .95, y), (x + s * .95, y), (x, y + s * 1.1)], fill=PINK + (al,))
+                else:
+                    r = 5 * (1 - k) + 1.5; d.ellipse((x - r, y - r, x + r, y + r), fill=GOLD + (al,))
+        # маскот-моти
         if u < 0.3: return
-        if u < 0.62: k = (u - 0.3) / 0.32; bx, by = sxS, -40 + (top_S - r + 40) * k * k; sq = 0
-        elif u < 0.72: bx, by = sxS, top_S - r + 4 * sqS; sq = sqS
-        elif u < 1.05: k = (u - 0.72) / 0.33; bx = sxS + (sxN - sxS) * k; by = top_S - r - 150 * 4 * k * (1 - k); sq = 0
-        else: k = min(1.0, (u - 1.05) / 0.35); bx = sxN + 60 * k; by = top_S - r - 220 * k + 300 * k * k; sq = pop
-        sp = ball
-        if sq > 0.05: sp = sp.resize((int(sp.width * (1 + 0.35 * sq)), max(2, int(sp.height * (1 - 0.35 * sq)))), Image.BILINEAR)
-        im.alpha_composite(sp, (int(bx - sp.width / 2), int(by - sp.height / 2 + 0.17 * sq * ball.height)))
+        xS = self.x[0] + self.w[0] / 2; top = self.top
+        if u < 0.6: k = (u - 0.3) / 0.3; bx, by, st, sq = xS, -120 + (top + 120) * k * k, "excited", 0.0
+        elif u < 0.74: bx, by, st, sq = xS, top, "excited", sqS
+        elif u < 1.08: k = (u - 0.74) / 0.34; bx, by, st, sq = xS + (xN - xS) * k, top - 320 * 4 * k * (1 - k), "love", 0.0
+        else: k = min(1.0, (u - 1.08) / 0.42); bx, by, st, sq = xN, top - 40 * math.sin(math.pi * min(1, k * 1.6)) * (1 - k), "excited", pop * 0.8
+        sp = self.m[st]
+        if sq > 0.05: sp = sp.resize((int(sp.width * (1 + 0.3 * sq)), max(2, int(sp.height * (1 - 0.3 * sq)))), Image.BILINEAR)
+        im.alpha_composite(sp, (int(bx - sp.width / 2), int(by - sp.height + 18)))
