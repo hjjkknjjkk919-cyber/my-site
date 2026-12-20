@@ -22,7 +22,57 @@ def smooth(u): u = min(1.0, max(0.0, u)); return u * u * (3 - 2 * u)
 def lerp(a, b, k): return tuple(int(a[i] + (b[i] - a[i]) * k) for i in range(3))
 
 
+def _grad(a, b):
+    yy, xx = np.mgrid[0:H, 0:W]; d = np.clip(np.hypot(xx - CX, yy - CY) / 1150, 0, 1)[..., None]
+    return Image.fromarray((np.array(a)[None, None] * (1 - d) + np.array(b)[None, None] * d).astype(np.uint8)).convert("RGBA")
+
+
+BG_IN, BG_OUT = (18, 26, 44), (4, 6, 14)                                      # ночной сад: тёмно-синий
+
+
 def make_bg(seed=4):
+    """«Ночной сад сакуры»: тёмно-синий градиент, ветки-силуэты с цветами по краям, далёкое боке.
+    Возвращает (bg, пыль, мерцание): пыль — широкий слой 2W (сдвигается по x), мерцание — крупные звёзды-блики (пульс)."""
+    rng = np.random.default_rng(seed); bg = _grad(BG_IN, BG_OUT)
+    l = Image.new("RGBA", (W, H), (0, 0, 0, 0)); g = ImageDraw.Draw(l)
+    def br(x, y, a, L, w, dpt):
+        pts = [(x, y)]
+        for _ in range(int(L / 18)):
+            a += rng.normal(0, 0.18); x += math.cos(a) * 18; y += math.sin(a) * 18; pts.append((x, y))
+            if dpt < 3 and rng.random() < 0.1: br(x, y, a + rng.choice([-1, 1]) * rng.uniform(0.4, 0.9), L * 0.5, max(2, w - 3), dpt + 1)
+        g.line(pts, fill=(30, 22, 30, 255), width=w, joint="curve")
+        for _ in range(int(L / 34)):
+            px, py = pts[rng.integers(len(pts))]; r = rng.uniform(4, 9)
+            g.ellipse((px - r, py - r, px + r, py + r), fill=(255, 170, 200, 220)); g.ellipse((px - r * .35, py - r * .35, px + r * .35, py + r * .35), fill=(255, 225, 160, 230))
+    br(W + 20, 40, math.pi + 0.38, 680, 16, 0); br(-20, H - 40, -0.32, 640, 14, 0)   # правый верх и левый низ — мимо круга и текста
+    m = Image.new("L", (W, H), 255); ImageDraw.Draw(m).ellipse((CX - R0 - 70, CY - R0 - 70, CX + R0 + 70, CY + R0 + 70), fill=0)
+    ImageDraw.Draw(m).rectangle((0, 330, 520, 720), fill=0); m = m.filter(ImageFilter.GaussianBlur(30))
+    l.putalpha(Image.fromarray(np.minimum(np.array(l.getchannel("A")), np.array(m))))
+    bg.alpha_composite(l.filter(ImageFilter.GaussianBlur(2.2)))
+    bk = Image.new("RGBA", (W, H), (0, 0, 0, 0)); g = ImageDraw.Draw(bk)
+    for _ in range(26):
+        x, y, r = rng.uniform(0, W), rng.uniform(0, H), rng.uniform(8, 26)
+        if math.hypot(x - CX, y - CY) < R0 + 40: continue
+        g.ellipse((x - r, y - r, x + r, y + r), fill=[(255, 170, 200), (255, 220, 230)][rng.integers(2)] + (int(rng.uniform(18, 45)),))
+    bg.alpha_composite(bk.filter(ImageFilter.GaussianBlur(8)))
+    dust = Image.new("RGBA", (W * 2, H), (0, 0, 0, 0)); g = ImageDraw.Draw(dust)      # звёздная пыль: мелкие точки разной яркости
+    for _ in range(520):
+        x, y = rng.uniform(0, W * 2), rng.uniform(0, H); r = rng.choice([0.7, 1.0, 1.4, 2.0], p=[.45, .3, .17, .08])
+        c = [(255, 240, 230), (255, 200, 220), (210, 220, 255), (255, 225, 170)][rng.integers(4)]
+        g.ellipse((x - r, y - r, x + r, y + r), fill=c + (int(rng.uniform(60, 200)),))
+    dust = dust.filter(ImageFilter.GaussianBlur(0.6))
+    tw = Image.new("RGBA", (W, H), (0, 0, 0, 0)); g = ImageDraw.Draw(tw)               # редкие звёзды с лучиками (мерцают)
+    for _ in range(22):
+        x, y = rng.uniform(0, W), rng.uniform(0, H)
+        if math.hypot(x - CX, y - CY) < R0 + 30: continue
+        L = rng.uniform(6, 13); c = (255, 238, 225)
+        g.line([(x - L, y), (x + L, y)], fill=c + (200,), width=1); g.line([(x, y - L), (x, y + L)], fill=c + (200,), width=1)
+        g.ellipse((x - 2, y - 2, x + 2, y + 2), fill=c + (255,))
+    halo = tw.filter(ImageFilter.GaussianBlur(3)); halo.alpha_composite(tw)
+    return bg, dust, halo
+
+
+def make_bg_cracks(seed=4):
     """Чёрный фон с тонкими золотыми трещинами (кинцуги), из трещин пробивается тёплый свет. Возвращает (bg, пыль, свет-пульс)."""
     rng = np.random.default_rng(seed); K = 2
     yy, xx = np.mgrid[0:H, 0:W]; d = np.clip(np.hypot(xx - CX, yy - CY) / 1150, 0, 1)[..., None]
@@ -130,10 +180,8 @@ def draw_counter(im, s, xy, size=HUD_SIZE):
 
 
 def plain_dark():
-    """Тот же тёмный градиент, что у фона, но без трещин и пыли — для заставки-перехода."""
-    yy, xx = np.mgrid[0:H, 0:W]; d = np.clip(np.hypot(xx - CX, yy - CY) / 1150, 0, 1)[..., None]
-    base = np.array([14, 12, 10])[None, None] * (1 - d) + np.array([3, 3, 3])[None, None] * d
-    return Image.fromarray(base.astype(np.uint8)).convert("RGBA")
+    """Тот же тёмный градиент, что у фона, но без веток и пыли — для заставки-перехода."""
+    return _grad(BG_IN, BG_OUT)
 
 
 class Transition:
