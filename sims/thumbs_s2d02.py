@@ -160,11 +160,18 @@ def two_sides(right_label, left_fn, couple_r=50):
 
 
 def divider(im, x, cy=None):
-    """Разделитель как у аутлайера: ровная белая линия строго по центру кадра, одинаковые отступы сверху/снизу, мягкое свечение."""
-    y0, y1 = 70, H - 70
-    gl = Image.new("RGBA", (W, H), (0, 0, 0, 0)); ImageDraw.Draw(gl).rounded_rectangle((x - 9, y0, x + 9, y1), 9, fill=(255, 190, 220, 150))
+    """Разделитель: розовая линия через всю обложку (от края до края), мягкое свечение, на уровне центров кругов — цветок сакуры."""
+    cy = cy or H // 2
+    gl = Image.new("RGBA", (W, H), (0, 0, 0, 0)); ImageDraw.Draw(gl).rectangle((x - 10, 0, x + 10, H), fill=(255, 140, 190, 150))
     im.alpha_composite(gl.filter(ImageFilter.GaussianBlur(12)))
-    ImageDraw.Draw(im).rounded_rectangle((x - 4, y0, x + 4, y1), 4, fill=(255, 255, 255, 255))
+    d = ImageDraw.Draw(im); d.rectangle((x - 3, 0, x + 3, H), fill=(255, 196, 222))
+    glow(im, x, cy, 70, col=(255, 150, 200), a=150); d = ImageDraw.Draw(im)
+    for j in range(5):                                                  # цветок сакуры
+        an = -math.pi / 2 + j * 2 * math.pi / 5; px, py = x + math.cos(an) * 20, cy + math.sin(an) * 20
+        d.ellipse((px - 17, py - 17, px + 17, py + 17), fill=(255, 196, 222))
+    for j in range(5):
+        an = -math.pi / 2 + j * 2 * math.pi / 5; d.line([(x, cy), (x + math.cos(an) * 30, cy + math.sin(an) * 30)], fill=(255, 150, 190), width=3)
+    d.ellipse((x - 9, cy - 9, x + 9, cy + 9), fill=(255, 214, 120))
 
 
 def lonely(im, c, R):                                                   # одна моти катится, за ней розовый шлейф
