@@ -89,7 +89,7 @@ PINKT = (255, 196, 222)                                                 # неж
 def grad_field(lay, cx, cy, R, r=7):
     """Шары забивают весь круг и «впечатаны» в розово-фиолетовый градиент: цвет по диагонали + лёгкий завиток."""
     d = ImageDraw.Draw(lay); rg = np.random.default_rng(2); dy = r * 1.73
-    A, B, Cc = np.array([255, 170, 214]), np.array([214, 140, 240]), np.array([150, 112, 236])
+    A, B, Cc = np.array([255, 105, 190]), np.array([228, 80, 255]), np.array([135, 70, 255])   # сочный розовый → маджента → фиолетовый
     for j, y in enumerate(np.arange(cy - R, cy + R, dy)):
         for x in np.arange(cx - R + (r if j % 2 else 0), cx + R, 2 * r):
             q = math.hypot(x - cx, y - cy)
@@ -97,7 +97,7 @@ def grad_field(lay, cx, cy, R, r=7):
             k = ((x - cx) * 0.55 + (y - cy) * 0.85) / (R * 2) + 0.5 + 0.09 * math.sin(math.atan2(y - cy, x - cx) * 2 + q / R * 4)
             k = min(max(k + rg.uniform(-.04, .04), 0), 1)
             col = (A + (B - A) * k * 2) if k < .5 else (B + (Cc - B) * (k - .5) * 2)
-            col = tuple(int(v) for v in col); dk = tuple(int(v * .74) for v in col); hi = tuple(min(255, int(v * 1.12 + 20)) for v in col)
+            col = tuple(int(v) for v in col); dk = tuple(int(v * .7) for v in col); hi = tuple(min(255, int(v * .5 + 140)) for v in col)
             d.ellipse((x - r, y - r, x + r, y + r), fill=dk); d.ellipse((x - r * .86, y - r * .9, x + r * .78, y + r * .74), fill=col)
             d.ellipse((x - r * .55, y - r * .62, x - r * .1, y - r * .22), fill=hi)
 
@@ -145,6 +145,8 @@ def two_sides(right_label, left_fn, couple_r=50):
     R = 360; L, Rc = (480, 640), (1440, 640); DX = 960
     for c in (L, Rc):                                                   # стекло круга: фон просвечивает
         g = Image.new("RGBA", (W, H), (0, 0, 0, 0)); ImageDraw.Draw(g).ellipse((c[0] - R, c[1] - R, c[0] + R, c[1] + R), fill=(20, 12, 34, 120)); im.alpha_composite(g)
+    hal = Image.new("RGBA", (W, H), (0, 0, 0, 0)); ImageDraw.Draw(hal).ellipse((Rc[0] - R - 40, Rc[1] - R - 40, Rc[0] + R + 40, Rc[1] + R + 40), fill=(230, 80, 255, 170))
+    im.alpha_composite(hal.filter(ImageFilter.GaussianBlur(40)))                # неоновое свечение вокруг забитого круга
     lay = Image.new("RGBA", (W, H), (0, 0, 0, 0)); grad_field(lay, *Rc, R); im.alpha_composite(lay)
     glow(im, Rc[0], Rc[1], couple_r * 2.4, col=(255, 235, 245), a=120)
     round_mochi(im, Rc[0] - couple_r * 0.95, Rc[1], couple_r, "love_r", "tie"); round_mochi(im, Rc[0] + couple_r * 0.95, Rc[1], couple_r, "love_l", "bow")
