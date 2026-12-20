@@ -147,7 +147,8 @@ def draw_press(im, sim, top):
     """Цилиндр над кругом (лак + золотые кольца), хромированный шток, плита. top — верх цилиндра на экране."""
     y = sim.y - 560 * smooth(sim.lift); d = ImageDraw.Draw(im, "RGBA")
     cyl_b = (TOPY - 6) if sim.phase != "screen" else 26
-    cyl_b -= 560 * smooth(sim.lift)
+    cyl_b -= 560 * smooth(sim.lift); top -= 560 * smooth(sim.lift)              # в финале пресс целиком уезжает вверх
+    if cyl_b < -40: return
     rod_t = cyl_b - 4
     if y - PT > rod_t:                                                        # шток: хром с бликом
         d.rectangle((CX - 16, rod_t, CX + 16, y - PT + 4), fill=(120, 126, 156))
