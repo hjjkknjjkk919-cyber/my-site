@@ -157,11 +157,13 @@ def draw_hook_pair(im, hv, sim_R, faces=None, floor=R0 - 8, land=None):
         if hv < t0: continue
         tl = t0 + 0.55
         if hv < tl:
-            k = (hv - t0) / 0.55; x = (CX if land is None else land[0]) + sg * (r0 * 0.95 + 4); y = -80 + ((yb if land is None else land[1]) + 80) * k * k; s = -0.22 * min(1, k * 1.5); ang = 0
+            k = (hv - t0) / 0.55; th_ = 0.0 if land is None or len(land) < 3 else land[2]; x = (CX if land is None else land[0]) + sg * (r0 * 0.95 + 4) * math.cos(th_); y = -80 + ((yb if land is None else land[1] + sg * (r0 * 0.95 + 4) * math.sin(th_)) + 80) * k * k; s = -0.22 * min(1, k * 1.5); ang = 0
         else:
             a = math.pi / 2 - sg * (r0 * 0.95 + 4) / floor * (1 - sh) - sg * 22 / floor * sh
             x = CX + floor * math.cos(a); y = CY + floor * math.sin(a); s = 0.38 * _bend_env(hv - tl); ang = -math.degrees(a - math.pi / 2)
-            if land is not None: x = land[0] + sg * ((r0 * 0.95 + 4) * (1 - sh) + 22 * sh); y = land[1]; ang = 0   # плоская площадка (трасса)
+            if land is not None:                                              # площадка трассы: ровная или склон (land[2] — угол спуска вправо)
+                th_ = land[2] if len(land) > 2 else 0.0; off_ = sg * ((r0 * 0.95 + 4) * (1 - sh) + 22 * sh)
+                x = land[0] + off_ * math.cos(th_); y = land[1] + off_ * math.sin(th_); ang = -math.degrees(th_)
         face = "happy"
         if hv >= 1.62: face = "happy"
         elif hv >= 1.3: face = "shock"
@@ -174,7 +176,7 @@ def draw_hook_pair(im, hv, sim_R, faces=None, floor=R0 - 8, land=None):
     for j in range(3):
         t0 = 1.0 + 0.12 * j
         if t0 < hv < min(t0 + 0.6, 1.3):
-            q = (hv - t0) / 0.6; hx_, hy_ = (CX, yb) if land is None else land; draw_heart(d, hx_ + 8 * math.sin(q * 6 + j * 2), hy_ - 70 - 90 * q, 8 + 3 * j, 255 * (1 - q) ** 1.2)
+            q = (hv - t0) / 0.6; hx_, hy_ = (CX, yb) if land is None else land[:2]; draw_heart(d, hx_ + 8 * math.sin(q * 6 + j * 2), hy_ - 70 - 90 * q, 8 + 3 * j, 255 * (1 - q) ** 1.2)
     return poses
 
 
