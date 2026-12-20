@@ -36,3 +36,5 @@
 2026-12-20 04:21:23 [post-compact] session start 4-5: activation=CLAUDE.md block present concurrency=per-file, ok
 2026-12-20 17:45 [sims] session start: 1 storage=ok 2 scan=files 4 parsed 4 3 review=last never, marker absent 6 staged=none 7 log=4 entries 4 stamp=not compared (no activation file named); 4-5 appended by the session
 2026-12-20 17:45:06 [compact-resume] session start 4-5: activation=CLAUDE.md block present concurrency=per-file
+2026-12-20 23:12 [sims] session start: 1 storage=ok 2 scan=files 4 parsed 4 3 review=last never, marker absent 6 staged=none 7 log=4 entries 4 stamp=not compared (no activation file named); 4-5 appended by the session
+2026-12-20 23:12:38 [post-compaction] session start 4-5: activation=CLAUDE.md block present concurrency=per-file log, ok
