@@ -103,3 +103,5 @@
 2026-12-18 lz01 rebuild 8:38 delivered — none logged
 2026-12-19 03:12 loaded task-observer — 0 open observations
 2026-12-19 03:35:29 checkpoint s2d02-katana: none logged — user corrections (neutral palette then revert to pink, gold-crack bg, liquid glass, vine ring) are per-episode style preferences, not skill observations; render IndexError fixed in-task (code bug, not methodology)
+2026-12-20 01:54 loaded task-observer — 0 open observations
+2026-12-20 01:55:18 checkpoint: none logged — user visual tweak (shogun left, sakura vignette) is task-specific, not a skill observation
