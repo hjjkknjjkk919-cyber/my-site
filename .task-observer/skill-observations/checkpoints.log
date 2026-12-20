@@ -105,3 +105,6 @@
 2026-12-19 03:35:29 checkpoint s2d02-katana: none logged — user corrections (neutral palette then revert to pink, gold-crack bg, liquid glass, vine ring) are per-episode style preferences, not skill observations; render IndexError fixed in-task (code bug, not methodology)
 2026-12-20 01:54 loaded task-observer — 0 open observations
 2026-12-20 01:55:18 checkpoint: none logged — user visual tweak (shogun left, sakura vignette) is task-specific, not a skill observation
+2026-12-20 03:02 loaded task-observer — 0 open observations
+2026-12-20 03:02 [sims] session-start scan: files=4 parsed=4 principles=0
+2026-12-20 03:09:35 checkpoint: listing observation-log → 0001-0004 open (unchanged); none logged this task; no user corrections since compaction
