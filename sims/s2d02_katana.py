@@ -71,7 +71,7 @@ class KatanaSim:
         va = w.v[hit] / sp + sn * 1.1; vb = w.v[hit] / sp - sn * 1.1
         va /= np.linalg.norm(va, axis=1)[:, None]; vb /= np.linalg.norm(vb, axis=1)[:, None]
         w.p[hit] = p0 + sn * R * 0.55; w.v[hit] = va * V0; self.cd[hit] = 0.25; self.cut_t[hit] = self.vt; self.cut_n[hit] = sn
-        k0 = self.n; self._add(p0 - sn * R * 0.55, vb * V0, w.col[hit]); self.cut_t[k0:] = self.vt; self.cut_n[k0:] = -sn
+        k0 = self.n; self._add(p0 - sn * R * 0.55, vb * V0, self.rng.integers(0, len(MOCHI), len(hit))); self.cut_t[k0:] = self.vt; self.cut_n[k0:] = -sn
         for p in p0[:6]:
             self.flash.append((float(p[0]), float(p[1]), float(u[0]), float(u[1]), self.vt))
             for s in (-1, 1):
