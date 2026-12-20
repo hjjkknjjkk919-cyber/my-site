@@ -35,7 +35,7 @@ def make_bg(seed=4):
     Возвращает (bg, пыль, мерцание): пыль — широкий слой 2W (сдвигается по x), мерцание — крупные звёзды-блики (пульс)."""
     rng = np.random.default_rng(seed); bg = _grad(BG_IN, BG_OUT)
     from shogun import shogun_layer
-    bg.alpha_composite(shogun_layer(W, H, cx=1585))                          # сёгун справа (ближе к кругу), за ветками
+    bg.alpha_composite(shogun_layer(W, H))                          # сёгун справа (ближе к кругу), за ветками
     from sakura_branch import draw_branch
     K = 2; rb = np.random.default_rng(seed + 11)
     def branches(lst, bloom=1.0):
@@ -52,12 +52,9 @@ def make_bg(seed=4):
             bg.alpha_composite(ImageChops.offset(sh, 6, 8).filter(ImageFilter.GaussianBlur(6)))
         bg.alpha_composite(l)
     put(branches(((W + 20, 30, math.pi + 0.42, 620, 15), (-20, H - 30, -0.36, 600, 14),                  # дальние углы
-                  (W + 30, 640, math.pi - 0.02, 640, 26),                                               # три ветки перед сёгуном:
-                  (W + 30, 790, math.pi + 0.16, 500, 15),                                               # толстая, средняя,
-                  (W + 30, 470, math.pi + 0.30, 450, 7),                                                # тонкая
-                  (1780, H + 20, -math.pi / 2 - 0.8, 380, 12))))  # снизу поперёк сёгуна
+                  (1400, H + 25, -math.pi / 2 + 0.55, 300, 6))))                                      # тонкая ветка у ног сёгуна
     # виньетка из сакуры: ветки по всем краям + размытые ближние ветки в углах (глубина резкости)
-    put(branches(((-25, -15, 0.50, 560, 14), (W + 20, H + 15, math.pi + 0.55, 520, 14),
+    put(branches(((-25, -15, 0.50, 560, 14), (1180, H + 25, -math.pi / 2 - 0.2, 260, 8),
                   (700, -25, math.pi / 2 + 0.55, 330, 9), (1240, -25, math.pi / 2 - 0.35, 300, 8),
                   (620, H + 25, -math.pi / 2 - 0.45, 320, 9), (1300, H + 25, -math.pi / 2 + 0.4, 300, 8),
                   (-25, 250, -0.15, 340, 8), (-25, 860, 0.25, 360, 9)), bloom=1.2))
