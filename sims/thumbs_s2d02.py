@@ -61,6 +61,19 @@ def glow(im, x, y, r, col=(255, 140, 190), a=170):
     im.alpha_composite(g.filter(ImageFilter.GaussianBlur(r * 0.35)))
 
 
+def soft_text(im, xy, s, size, cols, stroke=6):
+    """Мягкий заголовок: вертикальный градиент заливки (светлый верх → тёплый низ), тонкая сливовая обводка, мягкая тень."""
+    f = ImageFont.truetype(F_TXT, size); sh = Image.new("RGBA", im.size, (0, 0, 0, 0))
+    ImageDraw.Draw(sh).text((xy[0] + 4, xy[1] + 8), s, font=f, fill=(0, 0, 0, 170), anchor="ma", stroke_width=stroke, stroke_fill=(0, 0, 0, 170))
+    im.alpha_composite(sh.filter(ImageFilter.GaussianBlur(10)))
+    ImageDraw.Draw(im).text(xy, s, font=f, fill=(46, 18, 48), anchor="ma", stroke_width=stroke, stroke_fill=(46, 18, 48))
+    m = Image.new("L", im.size, 0); ImageDraw.Draw(m).text(xy, s, font=f, fill=255, anchor="ma")
+    bb = m.getbbox(); g = np.zeros((H, W, 4), np.uint8); y0, y1 = bb[1], bb[3]
+    k = np.clip((np.arange(H) - y0) / max(1, y1 - y0), 0, 1)[:, None]
+    for c in range(3): g[..., c] = (cols[0][c] + (cols[1][c] - cols[0][c]) * k).astype(np.uint8)
+    g[..., 3] = np.array(m); im.alpha_composite(Image.fromarray(g))
+
+
 def text(im, xy, s, size, fill, anchor="la", stroke=10):
     f = ImageFont.truetype(F_TXT, size); sh = Image.new("RGBA", im.size, (0, 0, 0, 0))
     ImageDraw.Draw(sh).text((xy[0] + 6, xy[1] + 10), s, font=f, fill=(0, 0, 0, 200), anchor=anchor, stroke_width=stroke, stroke_fill=(0, 0, 0, 200))
@@ -142,7 +155,7 @@ def two_sides(right_label, left_fn, couple_r=50):
     from shogun import shogun_layer
     im = make_bg(shogun=False)[0].copy(); sg = shogun_layer(W, H).filter(ImageFilter.GaussianBlur(2.5))   # сёгун — тенью за кругом
     sg.putalpha(sg.getchannel("A").point(lambda v: int(v * 0.4))); im.alpha_composite(sg); im.alpha_composite(Image.new("RGBA", (W, H), (0, 0, 0, 40)))
-    R = 360; L, Rc = (480, 640), (1440, 640); DX = 960
+    R = 335; L, Rc = (480, 560), (1440, 560); DX = 960                 # круги по центру своих половин и почти по центру кадра
     for c in (L, Rc):                                                   # стекло круга: фон просвечивает
         g = Image.new("RGBA", (W, H), (0, 0, 0, 0)); ImageDraw.Draw(g).ellipse((c[0] - R, c[1] - R, c[0] + R, c[1] + R), fill=(20, 12, 34, 120)); im.alpha_composite(g)
     hal = Image.new("RGBA", (W, H), (0, 0, 0, 0)); ImageDraw.Draw(hal).ellipse((Rc[0] - R - 40, Rc[1] - R - 40, Rc[0] + R + 40, Rc[1] + R + 40), fill=(230, 80, 255, 170))
@@ -154,10 +167,10 @@ def two_sides(right_label, left_fn, couple_r=50):
     left_fn(im, L, R)
     for c in (L, Rc): our_ring(im, c[0], c[1], R)
     divider(im, DX, L[1])
-    text(im, (L[0], 50), "1 BALL", 150, PINKT, "ma")
-    f = 150
-    while ImageFont.truetype(F_TXT, f).getlength(right_label) > 860: f -= 4
-    text(im, (Rc[0], 50 + (150 - f) * 0.7), right_label, f, YEL, "ma")
+    soft_text(im, (L[0], 32), "1 BALL", 130, ((255, 226, 238), (255, 168, 204)))
+    f = 130
+    while ImageFont.truetype(F_TXT, f).getlength(right_label) > 800: f -= 4
+    soft_text(im, (Rc[0], 32 + (130 - f) * 0.7), right_label, f, ((255, 240, 168), (255, 190, 96)))
     return im
 
 
