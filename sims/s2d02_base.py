@@ -122,7 +122,7 @@ def draw_balls(im, sim):
             k = 1 - age[i] / 0.3; v = w.v[i]; c_ = sim.PAL[col[i]]
             d.line([(p[i, 0] - v[0] * 0.05 * k, p[i, 1] - v[1] * 0.05 * k), (p[i, 0], p[i, 1])], fill=c_ + (int(150 * k),), width=max(2, int(sim.R * 0.8)))
     fresh = np.where(age < 0.12)[0][:300]; fresh = fresh[fresh > 1]; fm = np.zeros(len(p), bool); fm[fresh] = True; fm[:2] = True   # пару рисуем отдельно
-    sprites = [mochi(int(round(sim.R)), c, sim.PAL) for c in range(len(sim.PAL))]; off = sprites[0].width / 2
+    pal = tuple(tuple(c_) for c_ in sim.PAL); sprites = [mochi(int(round(sim.R)), c, pal) for c in range(len(pal))]; off = sprites[0].width / 2
     ok = np.where(~fm & (p[:, 0] > -20) & (p[:, 0] < W + 20) & (p[:, 1] > -20) & (p[:, 1] < H + 20))[0]
     for i in ok: im.alpha_composite(sprites[col[i]], (int(p[i, 0] - off), int(p[i, 1] - off)))
     for i in fresh:                                                           # новорождённый: вспух → круглый
