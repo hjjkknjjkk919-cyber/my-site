@@ -140,8 +140,9 @@ def katana_full(im, c, R, ang):
 
 def two_sides(right_label, left_fn, couple_r=50):
     from shogun import shogun_layer
-    im = make_bg(shogun=False)[0].copy(); im.alpha_composite(shogun_layer(W, H)); im.alpha_composite(Image.new("RGBA", (W, H), (0, 0, 0, 40)))
-    R = 335; L, Rc = (425, 655), (1245, 655); DX = 835
+    im = make_bg(shogun=False)[0].copy(); sg = shogun_layer(W, H).filter(ImageFilter.GaussianBlur(2.5))   # сёгун — тенью за кругом
+    sg.putalpha(sg.getchannel("A").point(lambda v: int(v * 0.4))); im.alpha_composite(sg); im.alpha_composite(Image.new("RGBA", (W, H), (0, 0, 0, 40)))
+    R = 360; L, Rc = (480, 640), (1440, 640); DX = 960
     for c in (L, Rc):                                                   # стекло круга: фон просвечивает
         g = Image.new("RGBA", (W, H), (0, 0, 0, 0)); ImageDraw.Draw(g).ellipse((c[0] - R, c[1] - R, c[0] + R, c[1] + R), fill=(20, 12, 34, 120)); im.alpha_composite(g)
     lay = Image.new("RGBA", (W, H), (0, 0, 0, 0)); grad_field(lay, *Rc, R); im.alpha_composite(lay)
@@ -150,13 +151,29 @@ def two_sides(right_label, left_fn, couple_r=50):
     hearts(im, [(Rc[0], Rc[1] - couple_r * 1.7, couple_r * 0.34), (Rc[0] - couple_r * 0.6, Rc[1] - couple_r * 2.35, couple_r * 0.2), (Rc[0] + couple_r * 0.55, Rc[1] - couple_r * 2.7, couple_r * 0.16)])
     left_fn(im, L, R)
     for c in (L, Rc): our_ring(im, c[0], c[1], R)
-    dv = Image.new("RGBA", (W, H), (0, 0, 0, 0)); ImageDraw.Draw(dv).line([(DX, 40), (DX, H - 40)], fill=(255, 225, 238, 255), width=8)
-    im.alpha_composite(dv.filter(ImageFilter.GaussianBlur(8))); im.alpha_composite(dv)
+    divider(im, DX, L[1])
     text(im, (L[0], 50), "1 BALL", 150, PINKT, "ma")
     f = 150
-    while ImageFont.truetype(F_TXT, f).getlength(right_label) > 800: f -= 4
+    while ImageFont.truetype(F_TXT, f).getlength(right_label) > 860: f -= 4
     text(im, (Rc[0], 50 + (150 - f) * 0.7), right_label, f, YEL, "ma")
     return im
+
+
+def divider(im, x, cy):
+    """Разделитель: тонкая светящаяся линия, тает к краям, по центру — цветок сакуры."""
+    a = np.zeros((H, W), np.uint8); ys = np.arange(H); k = np.clip(1 - np.abs(ys - cy) / (H * 0.47), 0, 1) ** 0.7
+    col = (k * 255).astype(np.uint8)
+    for dx in range(-2, 3): a[:, x + dx] = col
+    ln = Image.new("RGBA", (W, H), (255, 228, 240, 0)); ln.putalpha(Image.fromarray(a))
+    gl = Image.new("RGBA", (W, H), (255, 140, 190, 0)); gl.putalpha(Image.fromarray(a).filter(ImageFilter.MaxFilter(9)).filter(ImageFilter.GaussianBlur(14)))
+    im.alpha_composite(gl); im.alpha_composite(ln)
+    glow(im, x, cy, 70, col=(255, 150, 200), a=150); d = ImageDraw.Draw(im)
+    for j in range(5):                                                  # цветок сакуры
+        an = -math.pi / 2 + j * 2 * math.pi / 5; px, py = x + math.cos(an) * 20, cy + math.sin(an) * 20
+        d.ellipse((px - 17, py - 17, px + 17, py + 17), fill=(255, 196, 222)); 
+    for j in range(5):
+        an = -math.pi / 2 + j * 2 * math.pi / 5; d.line([(x, cy), (x + math.cos(an) * 30, cy + math.sin(an) * 30)], fill=(255, 150, 190), width=3)
+    d.ellipse((x - 9, cy - 9, x + 9, cy + 9), fill=(255, 214, 120))
 
 
 def lonely(im, c, R):                                                   # одна моти катится, за ней розовый шлейф
