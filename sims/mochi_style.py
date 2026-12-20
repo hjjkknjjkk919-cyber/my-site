@@ -3,7 +3,7 @@
 import math
 from functools import lru_cache
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 from vine_ring import vine_ring
 from liquid_glass import LiquidGlass
 from engine import W, H, CX, CY, R0
@@ -36,21 +36,19 @@ def make_bg(seed=4):
     rng = np.random.default_rng(seed); bg = _grad(BG_IN, BG_OUT)
     from shogun import shogun_layer
     bg.alpha_composite(shogun_layer(W, H))                                    # сёгун справа, за ветками
-    l = Image.new("RGBA", (W, H), (0, 0, 0, 0)); g = ImageDraw.Draw(l)
-    def br(x, y, a, L, w, dpt):
-        pts = [(x, y)]
-        for _ in range(int(L / 18)):
-            a += rng.normal(0, 0.18); x += math.cos(a) * 18; y += math.sin(a) * 18; pts.append((x, y))
-            if dpt < 3 and rng.random() < 0.1: br(x, y, a + rng.choice([-1, 1]) * rng.uniform(0.4, 0.9), L * 0.5, max(2, w - 3), dpt + 1)
-        g.line(pts, fill=(30, 22, 30, 255), width=w, joint="curve")
-        for _ in range(int(L / 34)):
-            px, py = pts[rng.integers(len(pts))]; r = rng.uniform(4, 9)
-            g.ellipse((px - r, py - r, px + r, py + r), fill=(255, 170, 200, 220)); g.ellipse((px - r * .35, py - r * .35, px + r * .35, py + r * .35), fill=(255, 225, 160, 230))
-    br(W + 20, 40, math.pi + 0.38, 680, 16, 0); br(-20, H - 40, -0.32, 640, 14, 0); br(W + 20, 660, math.pi - 0.12, 420, 13, 1)   # третья ветка — перед сёгуном   # правый верх и левый низ — мимо круга и текста
-    m = Image.new("L", (W, H), 255); ImageDraw.Draw(m).ellipse((CX - R0 - 70, CY - R0 - 70, CX + R0 + 70, CY + R0 + 70), fill=0)
-    ImageDraw.Draw(m).rectangle((0, 330, 520, 720), fill=0); m = m.filter(ImageFilter.GaussianBlur(30))
+    from sakura_branch import draw_branch
+    K = 2; l = Image.new("RGBA", (W * K, H * K), (0, 0, 0, 0)); rb = np.random.default_rng(seed + 11)
+    for x, y, ang, L, w in ((W + 20, 30, math.pi + 0.42, 620, 15), (-20, H - 30, -0.36, 600, 14),          # дальние углы
+                            (W + 30, 600, math.pi - 0.05, 470, 26),                                         # три ветки перед сёгуном:
+                            (W + 30, 780, math.pi + 0.18, 420, 15),                                         # толстая, средняя,
+                            (W + 30, 470, math.pi + 0.32, 380, 7)):                                         # тонкая
+        draw_branch(l, rb, x * K, y * K, ang, L * K, w * K)
+    l = l.resize((W, H), Image.LANCZOS)
+    m = Image.new("L", (W, H), 255); ImageDraw.Draw(m).ellipse((CX - R0 - 60, CY - R0 - 60, CX + R0 + 60, CY + R0 + 60), fill=0)
+    ImageDraw.Draw(m).rectangle((0, 330, 520, 720), fill=0); m = m.filter(ImageFilter.GaussianBlur(26))
     l.putalpha(Image.fromarray(np.minimum(np.array(l.getchannel("A")), np.array(m))))
-    bg.alpha_composite(l.filter(ImageFilter.GaussianBlur(2.2)))
+    sh = Image.new("RGBA", (W, H), (0, 0, 0, 0)); sh.putalpha(l.getchannel("A").point(lambda v: int(v * 0.5)))   # мягкая тень веток
+    bg.alpha_composite(ImageChops.offset(sh, 6, 8).filter(ImageFilter.GaussianBlur(6))); bg.alpha_composite(l)
     bk = Image.new("RGBA", (W, H), (0, 0, 0, 0)); g = ImageDraw.Draw(bk)
     for _ in range(26):
         x, y, r = rng.uniform(0, W), rng.uniform(0, H), rng.uniform(8, 26)
