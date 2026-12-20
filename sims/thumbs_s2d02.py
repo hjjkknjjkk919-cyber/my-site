@@ -1,5 +1,6 @@
-"""Обложки s2d02 (1280×720): A — круг из тысяч радужно-розовых моти, в центре влюблённая пара, летит катана,
-слева «1 BALL → 1 QUINTILLION»; B — две половины: одна моти в ужасе под катаной | пара среди миллионов, сверху «1 → 1 TRILLION».
+"""Обложки s2d02 (1280×720) по формуле «две стороны»: слева «1 BALL» + наш круг с одной моти, справа жёлтое число +
+наш круг, забитый радужным завитком, по центру — влюблённая пара. A — «1 QUINTILLION», одна моти со шлейфом;
+B — «1 TRILLION», одна моти в ужасе под катаной.
 Запуск: python3 thumbs_s2d02.py  → out/s2d02/thumb_A.jpg, thumb_B.jpg"""
 import colorsys, math
 import numpy as np
@@ -82,38 +83,65 @@ def save(im, name):
     im.convert("RGB").resize((1280, 720), Image.LANCZOS).save(f"out/s2d02/{name}", quality=92)
 
 
+def swirl_field(lay, cx, cy, R, r=6, clear=0):
+    """Радужный завиток как у аутлайера: оттенок = угол + закрутка по радиусу; плотные мелкие шары."""
+    d = ImageDraw.Draw(lay); rg = np.random.default_rng(2); dy = r * 1.73
+    for j, y in enumerate(np.arange(cy - R, cy + R, dy)):
+        for x in np.arange(cx - R + (r if j % 2 else 0), cx + R, 2 * r):
+            q = math.hypot(x - cx, y - cy)
+            if q > R - r or q < clear: continue
+            h = (math.atan2(y - cy, x - cx) / (2 * math.pi) + q / R * 0.55) % 1.0
+            col = tuple(int(v * 255) for v in colorsys.hsv_to_rgb(h, 0.5 + rg.uniform(-.06, .06), 1.0))
+            d.ellipse((x - r, y - r, x + r, y + r), fill=tuple(int(c * .78) for c in col)); d.ellipse((x - r * .85, y - r * .9, x + r * .75, y + r * .7), fill=col)
+
+
+_RING = None
+def our_ring(im, cx, cy, R):
+    """Наш фирменный круг: лиана с цветками сакуры (ring_layer) + стеклянный блик, масштабированные под R."""
+    global _RING
+    from mochi_style import ring_layer, CX, CY, R0
+    if _RING is None: _RING = ring_layer().crop((CX - R0 - 60, CY - R0 - 60, CX + R0 + 60, CY + R0 + 60))
+    k = R / R0; s = int(_RING.width * k); rl = _RING.resize((s, s), Image.LANCZOS); im.alpha_composite(rl, (int(cx - s / 2), int(cy - s / 2)))
+
+
+def two_sides(right_label, left_fn, couple_r=78):
+    bg = make_bg(shogun=False)[0].copy(); bg.alpha_composite(Image.new("RGBA", (W, H), (0, 0, 0, 150))); im = bg
+    R = 375; L, Rc = (480, 625), (1440, 625)
+    for c in (L, Rc):
+        g = Image.new("RGBA", (W, H), (0, 0, 0, 0)); ImageDraw.Draw(g).ellipse((c[0] - R, c[1] - R, c[0] + R, c[1] + R), fill=(28, 16, 44, 255)); im.alpha_composite(g)
+    lay = Image.new("RGBA", (W, H), (0, 0, 0, 0)); swirl_field(lay, *Rc, R, clear=couple_r * 1.9); im.alpha_composite(lay)
+    glow(im, Rc[0], Rc[1], couple_r * 2.2, a=150)
+    couple(im, Rc[0], Rc[1] + couple_r * 0.95, couple_r, couple_r * 0.92)
+    left_fn(im, L, R)
+    for c in (L, Rc): our_ring(im, c[0], c[1], R)
+    dv = Image.new("RGBA", (W, H), (0, 0, 0, 0)); ImageDraw.Draw(dv).line([(W // 2, 30), (W // 2, H - 30)], fill=(255, 255, 255, 255), width=10)
+    im.alpha_composite(dv.filter(ImageFilter.GaussianBlur(8))); im.alpha_composite(dv)
+    text(im, (480, 40), "1 BALL", 150, (255, 255, 255), "ma")
+    f = 150
+    while ImageFont.truetype(F_TXT, f).getlength(right_label) > 900: f -= 4
+    text(im, (1440, 40 + (150 - f) * 0.7), right_label, f, YEL, "ma")
+    return im
+
+
+def lonely(im, c, R):                                                   # одна моти катится, за ней розовый шлейф
+    d = ImageDraw.Draw(im, "RGBA")
+    pts = [(c[0] - 190 + 300 * t, c[1] - 120 + 260 * t * t) for t in np.linspace(0, 1, 10)]
+    for j, (x, y) in enumerate(pts[:-1]):
+        k = j / 9; r = 6 + 16 * k; d.ellipse((x - r, y - r, x + r, y + r), fill=(255, 150, 200, int(40 + 150 * k)))
+    glow(im, pts[-1][0], pts[-1][1], 110, a=120); mochi_big(im, pts[-1][0], pts[-1][1] + 52, 62, "happy")
+
+
+def doomed(im, c, R):                                                   # одна моти в ужасе, на неё идёт катана из центра
+    katana(im, (c[0], c[1]), (c[0] + 250, c[1] + 230), wd=26)
+    glow(im, c[0] + 120, c[1] + 250, 120, col=(120, 160, 255), a=110); mochi_big(im, c[0] + 110, c[1] + 330, 72, "shock_r")
+
+
 def thumb_a():
-    im = make_bg(shogun=False)[0].copy(); im.alpha_composite(Image.new("RGBA", (W, H), (0, 0, 0, 70)))
-    cx, cy, R = 1300, 545, 520
-    rim = Image.new("RGBA", (W, H), (0, 0, 0, 0)); ImageDraw.Draw(rim).ellipse((cx - R - 30, cy - R - 30, cx + R + 30, cy + R + 30), fill=(255, 120, 180, 150))
-    im.alpha_composite(rim.filter(ImageFilter.GaussianBlur(30)))
-    lay = Image.new("RGBA", (W, H), (0, 0, 0, 0)); ball_field(lay, cx, cy, R, r=11, clear=(cx, cy + 40, 190)); im.alpha_composite(lay)
-    d = ImageDraw.Draw(im); d.ellipse((cx - R, cy - R, cx + R, cy + R), outline=(70, 150, 90), width=16); d.ellipse((cx - R + 4, cy - R + 4, cx + R - 4, cy + R - 4), outline=(140, 220, 150), width=4)
-    couple(im, cx, cy + 190, 118, 112)
-    katana(im, (1790, 110), (cx + 130, cy - 120), wd=40)
-    text(im, (330, 170), "1 BALL", 150, (255, 255, 255), "ma")
-    d = ImageDraw.Draw(im)                                                # стрелка вниз
-    ax_, ay_ = 330, 360
-    d.polygon([(ax_ - 34, ay_), (ax_ + 34, ay_), (ax_ + 34, ay_ + 90), (ax_ + 80, ay_ + 90), (ax_, ay_ + 170), (ax_ - 80, ay_ + 90), (ax_ - 34, ay_ + 90)], fill=YEL, outline=(20, 8, 24), width=8)
-    text(im, (330, 560), "1", 230, YEL, "ma", 12)
-    text(im, (330, 810), "QUINTILLION", 90, YEL, "ma", 10)
-    save(im, "thumb_A.jpg")
+    save(two_sides("1 QUINTILLION", lonely), "thumb_A.jpg")
 
 
 def thumb_b():
-    im = Image.new("RGBA", (W, H), (0, 0, 0, 255))
-    left = make_bg(shogun=False)[0].copy(); left.alpha_composite(Image.new("RGBA", (W, H), (10, 0, 20, 120)))
-    right = Image.new("RGBA", (W, H), (30, 14, 40, 255)); ball_field(right, 1440, 600, None, r=12, seed=3, clear=(1440, 650, 215))
-    m = Image.new("L", (W, H), 0); ImageDraw.Draw(m).polygon([(1010, 0), (W, 0), (W, H), (880, H)], fill=255)   # диагональный разрез
-    im.alpha_composite(left); right.putalpha(m); im.alpha_composite(right)
-    glow(im, 470, 760, 330, col=(120, 160, 255), a=90)
-    mochi_big(im, 470, 960, 175, "shock_r")
-    katana(im, (150, 230), (720, 580), wd=40)
-    couple(im, 1440, 830, 120, 116)
-    d = ImageDraw.Draw(im); d.line([(1010, 0), (880, H)], fill=(255, 250, 240), width=10)   # линия разреза
-    sl = Image.new("RGBA", (W, H), (0, 0, 0, 0)); ImageDraw.Draw(sl).line([(1010, 0), (880, H)], fill=(255, 200, 230, 255), width=40); im.alpha_composite(sl.filter(ImageFilter.GaussianBlur(16)))
-    text(im, (W // 2, 30), "1 → 1 TRILLION", 170, YEL, "ma", 12)
-    save(im, "thumb_B.jpg")
+    save(two_sides("1 TRILLION", doomed), "thumb_B.jpg")
 
 
 if __name__ == "__main__":
