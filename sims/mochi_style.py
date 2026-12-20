@@ -343,6 +343,8 @@ class Transition:
                 self.gl.append((xl + cw / 2, g, cw)); pos += 1
             pos += 1                                                      # пробел
         firsts.append(len(self.gl) - 1)                                   # цифра
+        if len(firsts) == 2: firsts = [firsts[0], (firsts[0] + firsts[1]) // 2, firsts[1]]   # одно слово: средняя буква
+        elif len(firsts) > 3: firsts = [firsts[0], firsts[len(firsts) // 2], firsts[-1]]
         self.firsts = firsts
         self.bends = [(self.R(t), j, 1.0) for t, j in zip(self.T_LAND, firsts)] + [(self.R(1.58), firsts[-1], 0.55)]
         self.mr = self.cap * 0.54                                           # тело моти ≈ высота буквы
