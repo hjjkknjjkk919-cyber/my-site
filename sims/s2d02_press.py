@@ -74,8 +74,11 @@ class PressSim:
         if f > 0.4:
             for _ in range(2): w._relax()
         if self.phase == "screen": self.walls(w)
-        if self.t_done is not None:                                        # цель взята: пресс уходит вверх
-            self.lift = min(1.0, self.lift + dt / 0.6); return
+        if self.t_done is not None:                                        # цель взята: пресс уходит вверх, след от штока затягивается
+            self.lift = min(1.0, self.lift + dt / 0.6)
+            dx = w.p[:, 0] - CX; m = np.abs(dx) < 520
+            w.v[m, 0] -= np.sign(dx[m]) * 2600 * dt * (1 - np.abs(dx[m]) / 520)
+            self.speed = V0 * 0.35; return
         f0 = self.ph % 1.0; self.ph += dt / self.period(); f1 = self.ph % 1.0
         if f1 < f0:                                                        # новый ход
             self.left = int(self.kmax); self.ev9.append((self.vt, "hiss", 0, 0.4, 0.5))
@@ -270,6 +273,10 @@ def run(out, fps=30, probe=False, t_from=0.0):
     ev += [(t0 + t, kd, x, z, p) for t, kd, x, z, p in trans.events]
     ev += [(t_tr, "boom", 0, 0.4, 0.6), (t_tr + 0.05, "cascade", 0, 0.3, 1.0), (t_tr + 0.4, "cascade", -0.5, 0.4, 0.8), (t_tr + 0.75, "cascade", 0.5, 0.5, 0.6), (t_tr + 0.1, "fall", 0, 0.5, 1.0)]
     for t in np.arange(1.1, 20, 0.9): ev.append((t, "furin", math.sin(t * 1.3) * 0.8, 0.5, 0.5))
+    ev.append((0.0, "pad", 0, 0.6, round(end, 1)))                             # подложка: механика → заставка без обрыва
+    td = t_tr - HOLD; rg = np.random.default_rng(9)                            # на цели звук не обрывается: шары оседают
+    for k in range(26):
+        tt = td + 0.05 + (k / 26) ** 1.4 * (HOLD + 0.2); ev.append((tt, "bubble" if k % 2 else "pop", float(rg.uniform(-0.8, 0.8)), 0.3, 0.8 * (1 - k / 26)))
     stw = A.mix(end, ev); nf = int(0.3 * A.SR); stw[-nf:] *= np.linspace(1, 0, nf)[:, None] ** 2
     A.write_wav(out + ".wav", stw)
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", out + ".v.mp4", "-ss", str(t_from), "-i", out + ".wav", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-shortest", out], check=True)

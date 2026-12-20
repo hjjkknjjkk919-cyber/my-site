@@ -133,6 +133,18 @@ def hiss():
     s *= np.clip(t / 0.04, 0, 1) * np.exp(-t / 0.12); return s / np.abs(s).max()
 
 
+@lru_cache(None)
+def pad(sec):
+    """Тёплая подложка-«дыхание» на всю механику + заставку: мягкий пентатонический аккорд из синусов с медленным
+    вибрато и тремоло, срез верхов, атака 1.5 с, затухание 2.5 с — звук никогда не обрывается в тишину."""
+    n = int(sec * SR); t = np.arange(n) / SR; s = np.zeros(n)
+    for k, (m, a) in enumerate(((57, 1.0), (64, 0.7), (69, 0.55), (76, 0.28), (81, 0.14))):
+        f = hz(m) * (1 + 0.0025 * np.sin(2 * np.pi * (0.13 + 0.05 * k) * t + k))
+        s += a * np.sin(2 * np.pi * np.cumsum(f) / SR) * (0.75 + 0.25 * np.sin(2 * np.pi * (0.09 + 0.03 * k) * t + k * 1.7))
+    s = _lp(s, 1800, 2) * np.clip(t / 1.5, 0, 1) * np.clip((sec - t) / 2.5, 0, 1)
+    return s / np.abs(s).max()
+
+
 def spatial(sig, x, z=0.0):
     """Равномощное панорамирование ±0.9 + ITD (дальнее ухо позже на 0.3–0.6 мс) + тень головы (срез верхов дальнего уха)."""
     pan = float(np.clip(x, -1, 1)) * 0.9
@@ -180,13 +192,14 @@ def mix(sec, events, wet=0.3, limit=(2, 0.06), seed=1):
         elif kind == "chime":
             for j, m in enumerate((79, 84, 88)): put(furin(m), t + j * 0.07, (j - 1) * 0.6, z, 0.22)
         elif kind == "boom": put(soft_boom(), t, x, z, 0.5)
-        elif kind == "tynk": put(jelly_tink((76, 79, 83, 86)[int(min(p, 3))]), t, x, z, 0.5)       # тон растёт на каждом слове
+        elif kind == "tynk": put(jelly_tink((76, 79, 83, 86)[int(min(p, 3))]), t, x, z, 1.0)       # тон растёт на каждом слове
         elif kind == "slip":                                                                      # «чпок-плюх»
-            put(pop(2), t, x, z, 0.4); put(bubble(210, 55, 90), t + 0.09, x + 0.08, z, 0.38)
-        elif kind == "fall": put(fall_whistle(), t, x, z, 0.3)
+            put(pop(2), t, x, z, 0.75); put(bubble(210, 55, 90), t + 0.09, x + 0.08, z, 0.7)
+        elif kind == "fall": put(fall_whistle(), t, x, z, 0.6)
+        elif kind == "pad": put(pad(round(float(p), 1)), t, x, z, 0.16)
         elif kind == "thump": put(thump(), t, x, z, 0.55)
         elif kind == "hiss": put(hiss(), t, x, z, 0.07)
-        elif kind == "puff": put(puff(), t, x, z, 0.55)
+        elif kind == "puff": put(puff(), t, x, z, 0.9)
         elif kind == "cascade":                                    # 5–15 микро-бульков с задержками 10–25 мс + всплеск
             k = int(5 + 10 * p); tt = t
             for j in range(k):
