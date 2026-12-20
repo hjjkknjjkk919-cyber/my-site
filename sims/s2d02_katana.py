@@ -8,18 +8,20 @@ import audio9d as A
 from refrules import HookWorld
 from engine import World
 from mochi_style import (W, H, CX, CY, R0, C, MOCHI, SAKURA, GOLD, CREAM, smooth, lerp, make_bg, ring_layer, mochi, jelly_mochi, _bend_env,
-                         Fireflies, zoom, question_layer, draw_counter, Transition, LiquidGlass)
+                         Fireflies, zoom, question_layer, draw_counter, Transition, LiquidGlass,
+                         draw_couple_member, draw_heart, hud_layer, draw_big_counter)
 
 DUR = 30.0
-T0 = 2.9                                         # хук: моти внизу круга → видит катану → разрез → двое влюбляются
-TCUT = 1.634                                     # момент разреза в хуке (клинок проходит π/2)
-HOOK_C = np.array([960.0, 830.0])                # куда смотрит камера в хуке
+HS = 1.5                                         # хук неспешный: сценарное время хука ×1.5
+T0 = 2.9 * HS                                    # хук: моти внизу круга → видит катану → разрез → двое влюбляются
+TCUT = 1.634                                     # момент разреза в хуке (сценарное время)
+HOOK_C = np.array([960.0, 860.0])                # куда смотрит камера в хуке
 R = 8.3                                          # один радиус для всех моти (рисуем спрайтом r=8)
 TARGET = 8000                                    # честно забивает 1920×1080 при R=8.3 (плотность ~0.84)
 V0 = 640.0
 FULL_CIRCLE = 0.80                               # доля площади круга → «тесно», дрожь, взрыв
 FULL_SCREEN = 0.84
-HOLD, DROP = 1.0, 1.6                            # пауза на 8,000; под массой открывается люк — плавный провал вниз
+HOLD, DROP = 2.7, 1.6                            # на 8,000: двое находят друг друга в толпе; потом люк — плавный провал вниз
 XF = 0.6                                         # заставка наплывает на последние 0.6 с провала (пока падают края)
 
 
@@ -31,7 +33,7 @@ class KatanaSim:
         self.ev9 = []; self.flash = []; self.drops = []; self.speed = V0; self.kmax = 1
         self.cd = np.zeros(0); self.cut_t = np.zeros(0); self.cut_n = np.zeros((0, 2)); self.t_full = self.t_burst = self.t_done = None
         yb = CY + R0 - 8 - R                                           # двое после разреза в хуке: внизу круга, разлетаются
-        self._add(np.array([[CX - 38, yb], [CX + 38, yb]]), np.array([[-0.6, -0.8], [0.6, -0.8]]) * V0, np.array([0, 1])); self.dropping = False
+        self._add(np.array([[CX - 30, yb], [CX + 30, yb]]), np.array([[-0.6, -0.8], [0.6, -0.8]]) * V0, np.array([0, 1])); self.dropping = False   # 0 — он, 1 — она: при разрезе остаются собой, отрезанное — обычный шарик
     def _add(self, p, v, col):
         p = np.atleast_2d(p); k = len(p)
         self.w.add(p, v, R, col); self.cd = np.r_[self.cd, np.full(k, 0.25)]
@@ -113,7 +115,11 @@ def katana_poly(th, L, sg=1.0):
     return blade + [tuple(tip)] + edge[::-1], edge, guard, handle
 
 
-def draw_katana(im, half, sim, hist, intro=False, only_blade=True):
+def draw_katana(im, half, sim, hist, intro=False, only_blade=True, alpha=1.0):
+    if alpha < 1:
+        if alpha <= 0: return
+        lay = Image.new("RGBA", (W, H), (0, 0, 0, 0)); draw_katana(lay, half, sim, hist, intro)
+        lay.putalpha(lay.getchannel("A").point(lambda v: int(v * alpha))); im.alpha_composite(lay); return
     L = sim.L
     tr = Image.new("RGBA", (W // 2, H // 2), (0, 0, 0, 0)); g = ImageDraw.Draw(tr)   # акварельный шлейф (полуразмер, мягко)
     for k in range(1, len(hist)):
@@ -144,9 +150,10 @@ def draw_balls(im, sim):
     w = sim.w; p = w.p; col = w.col % len(MOCHI); age = sim.vt - sim.cut_t
     fresh = np.where(age < 0.15)[0][:260]; fm = np.zeros(len(p), bool); fm[fresh] = True
     sprites = [mochi(8, c) for c in range(len(MOCHI))]; off = sprites[0].width / 2
+    fm[:2] = True                                                       # пару рисуем отдельно
     ok = np.where(~fm & (p[:, 0] > -20) & (p[:, 0] < W + 20) & (p[:, 1] > -20) & (p[:, 1] < H + 20))[0]
     for i in ok: im.alpha_composite(sprites[col[i]], (int(p[i, 0] - off), int(p[i, 1] - off)))
-    for i in fresh:                                                     # половинка округляется: сжата вдоль нормали разреза → 1
+    for i in fresh[fresh > 1]:                                          # половинка округляется: сжата вдоль нормали разреза → 1
         k = age[i] / 0.15; sp = sprites[col[i]]; nx, ny = sim.cut_n[i]; ang = math.degrees(math.atan2(ny, nx))
         s = sp.rotate(-ang, resample=Image.BILINEAR)
         s = s.resize((max(2, int(sp.width * (0.55 + 0.45 * k))), max(2, int(sp.height * (1.18 - 0.18 * k)))), Image.BILINEAR)
@@ -178,28 +185,25 @@ def hook_th(vt):
     k = min(1.0, (vt - 1.5) / 0.15); return 0.78 + (math.pi / 2 + 0.2 - 0.78) * k * k
 
 
-def _heart(d, x, y, s, a):
-    c = (255, 90, 145, a)
-    d.ellipse((x - s, y - s * .6, x, y + s * .4), fill=c); d.ellipse((x, y - s * .6, x + s, y + s * .4), fill=c)
-    d.polygon([(x - s * .95, y), (x + s * .95, y), (x, y + s * 1.1)], fill=c)
+_heart = draw_heart
 
 
 def draw_hook(im, vt):
     """Моти внизу круга: улыбка → смотрит вправо → ахает от катаны → смиряется -_- → разрез пополам →
     две половинки округляются, смотрят друг на друга глазами-сердечками, над ними всплывают сердечки → уменьшаются до шариков."""
-    yb = CY + R0 - 8; r0 = 56
+    yb = CY + R0 - 8; r0 = 40
     if vt < TCUT:
         face = "happy" if vt < 0.55 else "look_r" if vt < 0.9 else "shock_r" if vt < 1.3 else "meh"
         s = 0.04 * math.sin(vt * 7); dy = 0.0
-        if 0.9 <= vt < 1.1: k = (vt - 0.9) / 0.2; dy = -26 * 4 * k * (1 - k); s = -0.14 * (1 - k)
+        if 0.9 <= vt < 1.1: k = (vt - 0.9) / 0.2; dy = -20 * 4 * k * (1 - k); s = -0.14 * (1 - k)
         elif 1.1 <= vt < 1.4: s = 0.26 * _bend_env(vt - 1.1)
         sp, ax, ay = jelly_mochi(r0, s, face, 0); im.alpha_composite(sp, (int(CX - ax), int(yb + dy - ay)))
         return
     k = smooth((vt - TCUT) / 0.3); sh = smooth((vt - 2.55) / 0.3); r1 = r0 / math.sqrt(2); r = r1 + (R - r1) * sh
     for sg in (-1, 1):
-        face = "happy" if vt < 1.95 else ("love_r" if sg < 0 else "love_l")
-        x = CX + sg * (6 + 52 * k); s = -0.22 * (1 - k) + (0.18 * _bend_env(vt - TCUT - 0.3) if vt > TCUT + 0.3 else 0)
-        sp, ax, ay = jelly_mochi(max(8, int(round(r))), s, face, -sg * 10 * (1 - k))
+        face = "happy" if vt < 1.95 else ("love_r" if sg < 0 else "love_l"); acc = "" if vt < 2.0 else ("tie" if sg < 0 else "bow")
+        x = CX + sg * (5 + 25 * k); s = -0.22 * (1 - k) + (0.18 * _bend_env(vt - TCUT - 0.3) if vt > TCUT + 0.3 else 0)
+        sp, ax, ay = jelly_mochi(max(8, int(round(r))), s, face, -sg * 10 * (1 - k), acc)
         im.alpha_composite(sp, (int(x - ax), int(yb - ay)))
     d = ImageDraw.Draw(im, "RGBA"); a = vt - TCUT
     if a < 0.14: d.line([(CX, yb - r0 * 2.2), (CX, yb + 4)], fill=(255, 250, 245, int(255 * (1 - a / 0.14))), width=3)
@@ -210,7 +214,7 @@ def draw_hook(im, vt):
     for j in range(3):                                                    # сердечки между влюблёнными
         t0 = 1.98 + 0.22 * j
         if t0 < vt < t0 + 0.9:
-            q = (vt - t0) / 0.9; _heart(d, CX + 14 * math.sin(q * 6 + j * 2), yb - 95 - 120 * q, 12 + 4 * j, int(255 * (1 - q) ** 1.2))
+            q = (vt - t0) / 0.9; _heart(d, CX + 10 * math.sin(q * 6 + j * 2), yb - 70 - 100 * q, 9 + 3 * j, int(255 * (1 - q) ** 1.2))
 
 
 # ---------------- рендер ----------------
@@ -218,11 +222,12 @@ def run(out, fps=30, probe=False, t_from=0.0):
     sim = KatanaSim(1)
     bg, dust, shine = (None, None, None) if probe else make_bg(); ring = None if probe else ring_layer()
     glass = None if probe else LiquidGlass(CX, CY, R0, W, H); flies = None if probe else Fireflies(np.random.default_rng(3))
-    tx, hud_xy = question_layer([["Each ball the KATANA"], ["cuts splits in 2."], ["Can ONE ball"], ["make ", ("8,000?", True)]])
-    trans = None if probe else Transition(["HYDRAULIC", "PRESS"], 2, make_bg(shogun=False)[0])
+    tx, hud_xy = hud_layer("#01", [["Can ONE ball"], ["make ", ("8,000?", True)]], [["Each ball the ", ("KATANA", True)], ["cuts splits in 2"]])
+    trans = None if probe else Transition(["HYDRAULIC", "PRESS"], 2, make_bg(shogun=False)[0], pair=True)
+    TDUR = Transition.R(2.06 + Transition.DL) + 0.5; meet = None
     plate = None
     if not probe:                                                         # мягкая тёмная подложка под текстом (без рамки)
-        x0, y0, x1, y1 = tx.getbbox(); y1 = max(y1, hud_xy[1] + 30)
+        x0, y0, x1, y1 = tx.getbbox(); x0, x1 = min(x0, hud_xy[0] - 250), max(x1, hud_xy[0] + 250); y1 = max(y1, hud_xy[1] + 150)
         pl = Image.new("RGBA", (W, H), (0, 0, 0, 0)); ImageDraw.Draw(pl).rounded_rectangle((x0 - 40, y0 - 34, x1 + 40, y1 + 34), 40, fill=(4, 6, 14, 175))
         plate = pl.filter(ImageFilter.GaussianBlur(26))
     t_tr, end, fall_v = None, 36.0, None
@@ -234,9 +239,10 @@ def run(out, fps=30, probe=False, t_from=0.0):
     while True:
         fi += 1; vt = fi / fps; st = vt - T0; on = st >= 0
         if vt >= end: break
-        if t_tr is None and sim.t_done is not None: t_tr = sim.t_done + T0 + HOLD; end = t_tr + DROP - XF + Transition.DUR
+        if t_tr is None and sim.t_done is not None: t_tr = sim.t_done + T0 + HOLD; end = t_tr + DROP - XF + TDUR
         u = None if t_tr is None else vt - t_tr
-        if not on: sim.th = hook_th(vt)                                   # хук: клинок крадётся и взмахивает
+        hv = vt / HS                                                      # сценарное время хука
+        if not on: sim.th = hook_th(hv)                                   # хук: клинок крадётся и взмахивает
         elif u is None or u < 0:
             slow = first_cut is not None and st - first_cut < 0.45           # короткое замедление на первом разрезе
             sdt = (0.3 if slow else 1.0) / fps
@@ -267,19 +273,52 @@ def run(out, fps=30, probe=False, t_from=0.0):
             rl = ring if gk >= 1 else Image.blend(Image.new("RGBA", (W, H), (0, 0, 0, 0)), ring, gk)
             im.alpha_composite(rl, (int(np.random.uniform(-jit, jit)), int(np.random.uniform(-jit, jit))) if jit > 0.3 else (0, 0))
         if on: draw_balls(im, sim); draw_cut_fx(im, sim, fps)
-        else: draw_hook(im, vt)
-        if sim.t_burst is None or st - sim.t_burst < 0.3: draw_katana(im, None, sim, hist, intro=not on and vt > 1.45)
+        else: draw_hook(im, hv)
+        if on: draw_katana(im, None, sim, hist, alpha=1.0 if u is None or u < 0 else 1 - smooth(u / 0.7))   # катана остаётся и после взрыва
+        else: draw_katana(im, None, sim, hist, intro=hv > 1.45)
+        zf, zc = 1.0, C
+        if on:                                                            # пара: всегда видна с сиянием; на цели — находят друг друга
+            P = sim.w.p; hpos = [P[0].copy(), P[1].copy()]; faces = ["happy", "happy"]; hl = 1.0
+            if u is not None and u > -HOLD:
+                h = u + HOLD
+                if meet is None:
+                    A0, B0 = hpos; M = (A0 + B0) / 2; M = np.array([min(max(M[0], 640), 1300), min(max(M[1], 150), H - 140)])
+                    lft = 0 if A0[0] <= B0[0] else 1; meet = (A0, B0, M, lft)
+                A0, B0, M, lft = meet; dst = [M + [(-14 if lft == 0 else 14), 0], M + [(14 if lft == 0 else -14), 0]]
+                sp_ = min(1.0, h / 0.35)                                   # затемнение толпы, прожекторы на двоих
+                kk = smooth((h - 0.35) / 1.15); hop = math.sin(math.pi * kk)
+                for j, S0 in enumerate((A0, B0)):
+                    hpos[j] = S0 + (dst[j] - S0) * kk; hpos[j][1] -= (40 + 0.08 * np.linalg.norm(B0 - A0)) * hop
+                    oth = (B0 if j == 0 else A0)[0] - S0[0]
+                    faces[j] = ("love_r" if dst[j][0] < M[0] else "love_l") if h > 1.5 else ("look_r" if oth > 0 else "look_l") if h > 0.2 else "happy"
+                if u >= 0:                                                # люк: падают вместе, держась рядом
+                    tt = max(0.0, u - (0.45 * abs(M[0] - CX) / (W / 2) + 0.12 * (1 - M[1] / H)))
+                    for j in range(2): hpos[j] = dst[j] + [0, 0.5 * 2100 * tt * tt]
+                elif h > 0.05:
+                    dk = Image.new("L", (W, H), int(130 * sp_ * (1 - smooth((h - 2.3) / 0.4))))
+                    g_ = ImageDraw.Draw(dk)
+                    for q in hpos: g_.ellipse((q[0] - 46, q[1] - 46, q[0] + 46, q[1] + 46), fill=0)
+                    dl_ = Image.new("RGBA", (W, H), (6, 4, 14, 0)); dl_.putalpha(dk.filter(ImageFilter.GaussianBlur(14))); im.alpha_composite(dl_)
+                zz = smooth((h - 1.3) / 0.5) * (1 - smooth((h - 2.2) / 0.45)); zf, zc = 1 + 0.9 * zz, M
+            for j in range(2):
+                draw_couple_member(im, hpos[j][0], hpos[j][1], 11, faces[j], "tie" if j == 0 else "bow", hl)
+            if u is not None and -HOLD + 1.5 < u < 0:                    # сердечки над встретившимися
+                d_ = ImageDraw.Draw(im, "RGBA"); h = u + HOLD
+                for j in range(3):
+                    q = (h - 1.55 - 0.18 * j) / 0.8
+                    if 0 < q < 1: draw_heart(d_, M[0] + 6 * math.sin(q * 6 + j), M[1] - 26 - 60 * q, 5 + 2 * j, 255 * (1 - q))
         if gk > 0: im.alpha_composite(glass.shine if gk >= 1 else Image.blend(Image.new("RGBA", (W, H), (0, 0, 0, 0)), glass.shine, gk))
         fl = max(0.0, 1 - abs(vt - TCUT) / 0.1)                           # вспышка разреза
         if fl > 0: im.alpha_composite(Image.new("RGBA", (W, H), (255, 236, 205, int(26 * fl))))
         if vt < 0.3: im.alpha_composite(Image.new("RGBA", (W, H), (0, 0, 0, int(255 * (1 - smooth(vt / 0.3))))))
-        zk = 1 - smooth((vt - 2.45) / 1.6); im = zoom(im, 1.0 + 1.2 * zk, C * (1 - zk) + HOOK_C * zk)
+        zk = 1 - smooth((hv - 2.45) / 1.6); im = zoom(im, 1.0 + 0.8 * zk, C * (1 - zk) + HOOK_C * zk)
+        if zf > 1.001: im = zoom(im, zf, zc)
         ktx = smooth((vt - (T0 - 0.2)) / 0.45)
         if ktx > 0:
             kp = 0.0 if sim.t_burst is None else smooth((st - sim.t_burst) / 1.0)
             hud = Image.new("RGBA", (W, H), (0, 0, 0, 0))
             if kp > 0: hud.alpha_composite(plate if kp >= 1 else Image.blend(hud, plate, kp))
-            hud.alpha_composite(tx); draw_counter(hud, f"Balls: {sim.n:,}", hud_xy)
+            hud.alpha_composite(tx); draw_big_counter(hud, sim.n, hud_xy)
             if u is not None and u > 0: ktx *= 1 - smooth(u / 0.8)
             if ktx < 1: hud.putalpha(hud.getchannel("A").point(lambda v: int(v * ktx)))
             im.alpha_composite(hud)
@@ -297,10 +336,11 @@ def run(out, fps=30, probe=False, t_from=0.0):
         if kind == "cut":
             k += 1; ev.append((t, "whoosh", math.cos(sim.th), z, p)); ev.append((t + 0.01, "pop" if k % 2 else "bubble", x, z, p))
         else: ev.append((t, kind, x, z, p))
-    ev += [(0.1, "furin", 0, 0.4, 0.8), (0.56, "tynk", 0.2, 0.15, 0), (0.92, "pop", 0.1, 0.1, 1.0), (0.95, "whoosh", 0.7, 0.3, 0.6),
+    hk = [(0.1, "furin", 0, 0.4, 0.8), (0.56, "tynk", 0.2, 0.15, 0), (0.92, "pop", 0.1, 0.1, 1.0), (0.95, "whoosh", 0.7, 0.3, 0.6),
            (1.32, "bubble", 0, 0.2, 0.3), (1.5, "whoosh", 0.6, 0.2, 1.0), (TCUT, "pop", 0, 0.1, 1.0), (TCUT + 0.01, "whoosh", 0, 0.1, 1.0),
            (TCUT + 0.08, "bubble", -0.2, 0.2, 0.8), (1.96, "tynk", -0.3, 0.15, 1), (2.06, "tynk", 0.3, 0.15, 2),
            (2.0, "bubble", 0, 0.3, 0.5), (2.22, "bubble", 0, 0.3, 0.6), (2.44, "bubble", 0, 0.3, 0.7), (2.75, "chime", 0, 0.3, 0.6)]   # хук
+    ev += [(t * HS, *e) for t, *e in hk]
     t0 = t_tr + DROP - XF
     ev += [(t0 + t, kd, x, z, p) for t, kd, x, z, p in trans.events]
     ev += [(t_tr, "boom", 0, 0.4, 0.6), (t_tr + 0.05, "cascade", 0, 0.3, 1.0), (t_tr + 0.4, "cascade", -0.5, 0.4, 0.8), (t_tr + 0.75, "cascade", 0.5, 0.5, 0.6),
@@ -310,6 +350,9 @@ def run(out, fps=30, probe=False, t_from=0.0):
     td = t_tr - HOLD; rg = np.random.default_rng(9)                            # на цели звук не обрывается: шары оседают
     for k in range(26):
         tt = td + 0.05 + (k / 26) ** 1.4 * (HOLD + 0.2); ev.append((tt, "bubble" if k % 2 else "pop", float(rg.uniform(-0.8, 0.8)), 0.3, 0.8 * (1 - k / 26)))
+    th0 = t_tr - HOLD                                                      # пара находит друг друга
+    ev += [(th0 + 0.4, "whoosh", -0.4, 0.3, 0.5), (th0 + 0.55, "whoosh", 0.4, 0.3, 0.5), (th0 + 1.5, "tynk", -0.2, 0.15, 1), (th0 + 1.6, "tynk", 0.2, 0.15, 2),
+           (th0 + 1.65, "bubble", 0, 0.3, 0.6), (th0 + 1.85, "bubble", 0, 0.3, 0.6), (th0 + 2.05, "bubble", 0, 0.3, 0.6)]
     stw = A.mix(end, ev); nf = int(0.3 * A.SR); stw[-nf:] *= np.linspace(1, 0, nf)[:, None] ** 2   # хвост: плавно в тишину
     A.write_wav(out + ".wav", stw)
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", out + ".v.mp4", "-ss", str(t_from), "-i", out + ".wav", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-shortest", out], check=True)

@@ -43,7 +43,7 @@ def make_bg(seed=4, shogun=True):
         for x, y, ang, L, w in lst: draw_branch(l, rb, x * K, y * K, ang, L * K, w * K, bloom)
         return l.resize((W, H), Image.LANCZOS)
     m = Image.new("L", (W, H), 255); ImageDraw.Draw(m).ellipse((CX - R0 - 60, CY - R0 - 60, CX + R0 + 60, CY + R0 + 60), fill=0)
-    ImageDraw.Draw(m).rectangle((0, 330, 520, 720), fill=0); m = np.array(m.filter(ImageFilter.GaussianBlur(26)))
+    ImageDraw.Draw(m).rectangle((0, 190, 540, 880), fill=0); m = np.array(m.filter(ImageFilter.GaussianBlur(26)))
     def put(l, blur=0, a=1.0, shadow=True):
         l.putalpha(Image.fromarray((np.minimum(np.array(l.getchannel("A")), m) * a).astype(np.uint8)))
         if blur: l = l.filter(ImageFilter.GaussianBlur(blur))
@@ -265,7 +265,7 @@ def _bend_glyph(g, d, base, cap):
 
 
 @lru_cache(None)
-def _jelly(r, s, face, ang):
+def _jelly(r, s, face, ang, acc=""):
     """Аккуратный желе-моти: тело мягко деформируется (s>0 — сплющен: плоское дно, раздаётся у низа; s<0 — вытянут),
     объём сохраняется, лицо не искажается (рисуется поверх по центру тела). Возвращает (спрайт, anchor_x, anchor_y) — точка
     касания дна. Угол ang — наклон вокруг точки касания."""
@@ -313,6 +313,16 @@ def _jelly(r, s, face, ang):
             d.ellipse((px - R * .05 + look * R * .03, fy - R * .2, px + R * .01 + look * R * .03, fy - R * .12), fill=(255, 255, 255, 255))
         d.arc((cx - R * .14, fy - R * .02, cx + R * .14, fy + R * .22), 20, 160, fill=MO, width=int(2.4 * K))
     cx = cx - look * R * 0.13
+    if acc == "bow":                                                            # она: бантик на макушке справа
+        bx, by = cx + rx * .42, cy - ry * .86; b = R * .2; BC = (255, 78, 128, 255)
+        d.polygon([(bx, by), (bx - b * 1.3, by - b * .8), (bx - b * 1.3, by + b * .8)], fill=BC)
+        d.polygon([(bx, by), (bx + b * 1.3, by - b * .8), (bx + b * 1.3, by + b * .8)], fill=BC)
+        d.ellipse((bx - b * .38, by - b * .38, bx + b * .38, by + b * .38), fill=(255, 140, 175, 255))
+    elif acc == "tie":                                                          # он: бабочка под лицом
+        bx, by = cx, fy + R * .5; b = R * .16; TC = (58, 40, 72, 255)
+        d.polygon([(bx, by), (bx - b * 1.4, by - b * .75), (bx - b * 1.4, by + b * .75)], fill=TC)
+        d.polygon([(bx, by), (bx + b * 1.4, by - b * .75), (bx + b * 1.4, by + b * .75)], fill=TC)
+        d.ellipse((bx - b * .35, by - b * .35, bx + b * .35, by + b * .35), fill=(90, 66, 110, 255))
     ov.putalpha(ImageChops.multiply(ov.getchannel("A"), Image.new("L", (w, h), 255))); im.alpha_composite(ov)
     im = im.resize((w // K, h // K), Image.LANCZOS); ax, ay = cx / K, bot / K
     if ang:
@@ -320,8 +330,56 @@ def _jelly(r, s, face, ang):
     return im, ax, ay
 
 
-def jelly_mochi(r, s, face="happy", ang=0.0):
-    return _jelly(int(r), round(float(np.clip(s, -0.3, 0.45)) * 50) / 50, face, round(ang / 2) * 2)
+def jelly_mochi(r, s, face="happy", ang=0.0, acc=""):
+    return _jelly(int(r), round(float(np.clip(s, -0.3, 0.45)) * 50) / 50, face, round(ang / 2) * 2, acc)
+
+
+_HALO = {}
+def draw_couple_member(im, x, y, r, face, acc, halo=1.0, s=0.0, ang=0.0):
+    """Один из пары: моти с лицом и аксессуаром (bow/tie), центр (x, y), мягкое розовое сияние — видно среди тысяч."""
+    if halo > 0:
+        if r not in _HALO:
+            g = Image.new("RGBA", (int(r * 6), int(r * 6)), (0, 0, 0, 0)); c = r * 3
+            ImageDraw.Draw(g).ellipse((c - r * 1.9, c - r * 1.9, c + r * 1.9, c + r * 1.9), fill=(255, 120, 172, 120))
+            _HALO[r] = g.filter(ImageFilter.GaussianBlur(r * 0.6))
+        h = _HALO[r]
+        if halo < 1: h = h.copy(); h.putalpha(h.getchannel("A").point(lambda v: int(v * halo)))
+        im.alpha_composite(h, (int(x - h.width / 2), int(y - h.height / 2)))
+    sp, ax, ay = jelly_mochi(r, s, face, ang, acc); im.alpha_composite(sp, (int(x - ax), int(y + r * 0.8 - ay)))
+
+
+def draw_heart(d, x, y, s, a, col=(255, 90, 145)):
+    c = col + (int(a),)
+    d.ellipse((x - s, y - s * .6, x, y + s * .4), fill=c); d.ellipse((x, y - s * .6, x + s, y + s * .4), fill=c)
+    d.polygon([(x - s * .95, y), (x + s * .95, y), (x, y + s * 1.1)], fill=c)
+
+
+def hud_layer(tag, q_lines, rule_lines, tcx=265, top=215):
+    """Левая колонка в духе аутлайера: тег #NN (розовая плашка) → вопрос-заголовок крупно (цель розовым) →
+    строка правила (ключевое слово золотом) → место под гигантский счётчик. Возвращает (слой, (x, y) центра счётчика)."""
+    lay = Image.new("RGBA", (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(lay)
+    ft = ImageFont.truetype(F_TXT, 34); tw = d.textlength(tag, font=ft)
+    d.rounded_rectangle((tcx - tw / 2 - 20, top, tcx + tw / 2 + 20, top + 52), 26, fill=PINK + (255,)); d.text((tcx - tw / 2, top + 6), tag, font=ft, fill=WHITE)
+    y = top + 82
+    for lines, size, keyc, base in ((q_lines, 58, PINK, WHITE), (rule_lines, 32, GOLD, (236, 226, 234))):
+        f = ImageFont.truetype(F_TXT, size); lh = int(size * 1.22)
+        for line in lines:
+            parts = [(p, False) if isinstance(p, str) else p for p in line]
+            w_ = sum(d.textlength(t, font=f) for t, _ in parts); x = tcx - w_ / 2
+            for t, k in parts: _shadow_text(lay, (x, y), t, f, keyc if k else base); x += d.textlength(t, font=f)
+            y += lh
+        y += 22
+    return lay, (tcx, int(y + 95))
+
+
+def draw_big_counter(im, n, xy, unit="BALLS", a=1.0):
+    """Гигантский счётчик: число 150 px + подпись единиц под ним."""
+    f = ImageFont.truetype(F_TXT, 150); fu = ImageFont.truetype(F_TXT, 34); s = f"{n:,}"
+    lay = Image.new("RGBA", (560, 260), (0, 0, 0, 0)); d = ImageDraw.Draw(lay)
+    tw = d.textlength(s, font=f); _shadow_text(lay, (280 - tw / 2, 0), s, f, WHITE)
+    uw = d.textlength(unit, font=fu); _shadow_text(lay, (280 - uw / 2, 190), unit, fu, (255, 190, 212))
+    if a < 1: lay.putalpha(lay.getchannel("A").point(lambda v: int(v * a)))
+    im.alpha_composite(lay, (int(xy[0] - 280), int(xy[1] - 95)))
 
 
 class Transition:
@@ -341,7 +399,10 @@ class Transition:
     @classmethod
     def S(cls, t): return t if t < 0.35 else 0.35 + (t - 0.35) / cls.SLOW
 
-    def __init__(self, words, n, bg, seed=7, size=140):
+    DL = 0.16                                                            # пара: она прыгает следом с задержкой
+
+    def __init__(self, words, n, bg, seed=7, size=140, pair=False):
+        self.pair = pair; dl = self.DL if pair else 0.0; self.hc = 1.93 + dl; self.dur = self.R(2.06 + dl) + 0.5
         self.f = ImageFont.truetype(F_TXT, size); self.rng = np.random.default_rng(seed); self.bg = bg
         self.petals = Petals()
         full = " ".join(words) + " #" + str(n); tw = self.f.getlength(full); x0 = CX - tw / 2
@@ -362,6 +423,7 @@ class Transition:
         elif len(firsts) > 3: firsts = [firsts[0], firsts[len(firsts) // 2], firsts[-1]]
         self.firsts = firsts
         self.bends = [(self.R(t), j, 1.0) for t, j in zip(self.T_LAND, firsts)] + [(self.R(1.58), firsts[-1], 0.55)]
+        if pair: self.bends += [(self.R(t + dl), j, 0.7) for t, j in zip(self.T_LAND, firsts)] + [(self.R(1.58 + dl), firsts[-1], 0.4)]
         self.mr = self.cap * 0.54                                           # тело моти ≈ высота буквы
         xN, gN, wN = self.gl[firsts[-1]]
         self.hx, self.hy = xN + wN * 0.5 + 92, self.base + 70             # люк справа-снизу от цифры
@@ -369,7 +431,8 @@ class Transition:
         self.events = [(0.36, "whoosh", -0.9, 0.3, 0.6)]
         self.events += [(t + 0.05, "tynk", X(self.gl[j][0]), 0.15, k) for k, (t, j) in enumerate(zip(self.T_LAND, firsts))]
         self.events = [(t, *e) for t, *e in self.events]
-        self.events += [(1.6, "slip", X(xN + 30), 0.2, 1.0), (1.74, "fall", X(self.hx), 0.3, 1.0), (1.97, "puff", X(self.hx), 0.6, 1.0)]
+        if pair: self.events += [(t + 0.05 + dl, "tynk", X(self.gl[j][0]), 0.15, k + 1) for k, (t, j) in enumerate(zip(self.T_LAND, firsts))]
+        self.events += [(1.6, "slip", X(xN + 30), 0.2, 1.0), (1.74, "fall", X(self.hx), 0.3, 1.0), (1.97 + dl, "puff", X(self.hx), 0.6, 1.0)]
         self.events = [(self.R(t), *e) for t, *e in self.events]
         self.sparks = [(self.rng.uniform(math.pi * 1.05, math.pi * 1.95), self.rng.uniform(140, 380), self.rng.random() < 0.4) for _ in range(30)]
         gl = Image.new("RGBA", (W, H), (0, 0, 0, 0)); ImageDraw.Draw(gl).ellipse((CX - tw / 2 - 80, CY - 130, CX + tw / 2 + 80, CY + 130), fill=(255, 150, 190, 30))
@@ -423,13 +486,13 @@ class Transition:
         fa = smooth(u / 0.32)
         im.alpha_composite(self.dark if fa >= 1 else Image.blend(Image.new("RGBA", (W, H), (0, 0, 0, 0)), self.dark, fa))
         us = self.S(u)
-        out = 1 - smooth((u - self.R(2.06)) / 0.45)                                # хвост: надпись плавно гаснет
+        out = 1 - smooth((u - self.R(2.06 + (self.DL if self.pair else 0))) / 0.45)                                # хвост: надпись плавно гаснет
         self.petals.draw(im, u + 3.0, fa, front=False)
         ka = smooth((u - 0.15) / 0.3) * out
         if ka <= 0: self.petals.draw(im, u + 3.0, fa, front=True); return
         im.alpha_composite(self.glow if ka >= 1 else Image.blend(Image.new("RGBA", (W, H), (0, 0, 0, 0)), self.glow, ka))
         # люк
-        ho = smooth((us - 1.62) / 0.12) * (1 - smooth((us - 1.93) / 0.11)); rx = 78 * ho; ry = rx * 0.3
+        ho = smooth((us - 1.62) / 0.12) * (1 - smooth((us - self.hc) / 0.11)); rx = 78 * ho; ry = rx * 0.3
         if rx > 1:
             hl = Image.new("RGBA", (W, H), (0, 0, 0, 0)); g = ImageDraw.Draw(hl)
             g.ellipse((self.hx - rx - 16, self.hy - ry - 8, self.hx + rx + 16, self.hy + ry + 8), fill=(255, 140, 190, 120))
@@ -445,19 +508,21 @@ class Transition:
             if ka < 1: gg = gg.copy(); gg.putalpha(gg.getchannel("A").point(lambda v: int(v * ka)))
             bx = CX + (x - CX) * zin; by = self.base - (self.oy + self.cap + 20) * zin
             im.alpha_composite(gg, (int(bx - gg.width / 2), int(by)))
-        # моти
-        mp = self._mochi_pos(us)
-        if mp is not None and out > 0:
-            x, y, face, sq, ang = mp; sp, ax, ay = jelly_mochi(self.mr, sq, face, ang)
+        # моти (пара: он впереди с бабочкой, она следом с бантиком)
+        who = [(us, "tie" if self.pair else "")] + ([(us - self.DL, "bow")] if self.pair else [])
+        for uu, acc in who[::-1]:
+          mp = self._mochi_pos(uu)
+          if mp is not None and out > 0:
+            x, y, face, sq, ang = mp; sp, ax, ay = jelly_mochi(self.mr, sq, face, ang, acc)
             px, py = int(round(x - ax)), int(round(y - ay - 2))                 # дно касается верха буквы
             lay = Image.new("RGBA", (W, H), (0, 0, 0, 0)); lay.paste(sp, (px, py), sp)
-            if us >= 1.74:                                                  # маска люка: виден только над люком или внутри него
+            if uu >= 1.74:                                                  # маска люка: виден только над люком или внутри него
                 mk = Image.new("L", (W, H), 0); g = ImageDraw.Draw(mk); g.rectangle((0, 0, W, int(self.hy)), fill=255)
                 if rx > 1: g.ellipse((self.hx - rx, self.hy - ry, self.hx + rx, self.hy + ry), fill=255)
                 lay.putalpha(ImageChops.multiply(lay.getchannel("A"), mk))
             im.alpha_composite(lay)
         # искры при схлопывании люка (без сердечек)
-        t5 = self.R(1.95)
+        t5 = self.R(1.95 + (self.DL if self.pair else 0))
         if t5 <= u < t5 + 0.6:
             k = (u - t5) / 0.6; d = ImageDraw.Draw(im, "RGBA")
             fl = max(0.0, 1 - (u - t5) / 0.12)
