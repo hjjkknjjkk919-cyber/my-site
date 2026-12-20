@@ -34,6 +34,8 @@ def make_bg(seed=4):
     """«Ночной сад сакуры»: тёмно-синий градиент, ветки-силуэты с цветами по краям, далёкое боке.
     Возвращает (bg, пыль, мерцание): пыль — широкий слой 2W (сдвигается по x), мерцание — крупные звёзды-блики (пульс)."""
     rng = np.random.default_rng(seed); bg = _grad(BG_IN, BG_OUT)
+    from shogun import shogun_layer
+    bg.alpha_composite(shogun_layer(W, H))                                    # сёгун справа, за ветками
     l = Image.new("RGBA", (W, H), (0, 0, 0, 0)); g = ImageDraw.Draw(l)
     def br(x, y, a, L, w, dpt):
         pts = [(x, y)]
@@ -44,7 +46,7 @@ def make_bg(seed=4):
         for _ in range(int(L / 34)):
             px, py = pts[rng.integers(len(pts))]; r = rng.uniform(4, 9)
             g.ellipse((px - r, py - r, px + r, py + r), fill=(255, 170, 200, 220)); g.ellipse((px - r * .35, py - r * .35, px + r * .35, py + r * .35), fill=(255, 225, 160, 230))
-    br(W + 20, 40, math.pi + 0.38, 680, 16, 0); br(-20, H - 40, -0.32, 640, 14, 0)   # правый верх и левый низ — мимо круга и текста
+    br(W + 20, 40, math.pi + 0.38, 680, 16, 0); br(-20, H - 40, -0.32, 640, 14, 0); br(W + 20, 660, math.pi - 0.12, 420, 13, 1)   # третья ветка — перед сёгуном   # правый верх и левый низ — мимо круга и текста
     m = Image.new("L", (W, H), 255); ImageDraw.Draw(m).ellipse((CX - R0 - 70, CY - R0 - 70, CX + R0 + 70, CY + R0 + 70), fill=0)
     ImageDraw.Draw(m).rectangle((0, 330, 520, 720), fill=0); m = m.filter(ImageFilter.GaussianBlur(30))
     l.putalpha(Image.fromarray(np.minimum(np.array(l.getchannel("A")), np.array(m))))
