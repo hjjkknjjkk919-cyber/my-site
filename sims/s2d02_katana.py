@@ -8,7 +8,7 @@ import audio9d as A
 from refrules import HookWorld
 from engine import World
 from mochi_style import (W, H, CX, CY, R0, C, MOCHI, SAKURA, GOLD, CREAM, smooth, lerp, make_bg, ring_layer, mochi,
-                         Fireflies, zoom, question_layer, draw_counter, Transition, LiquidGlass)
+                         Fireflies, zoom, plain_dark, question_layer, draw_counter, Transition, LiquidGlass)
 
 DUR = 30.0
 T0 = 0.6                                         # интро: тьма → росчерк катаны → проявление сцены
@@ -172,7 +172,7 @@ def run(out, fps=30, probe=False):
     bg, dust, shine = (None, None, None) if probe else make_bg(); ring = None if probe else ring_layer()
     glass = None if probe else LiquidGlass(CX, CY, R0, W, H); flies = None if probe else Fireflies(np.random.default_rng(3))
     tx, hud_xy = question_layer([["Each ball the KATANA"], ["cuts splits in 2."], ["Can ONE ball"], ["make ", ("8,000?", True)]])
-    dark = None if probe else bg.copy(); trans = None if probe else Transition(2, dark); tball = None if probe else mochi(18, 1)
+    dark = None if probe else plain_dark(); trans = None if probe else Transition(2, dark); tball = None if probe else mochi(18, 1)
     th_end = sim.th; hist = []; log = []
     ff = None if probe else subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(fps), "-i", "-",
                                             "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv420p", out + ".v.mp4"], stdin=subprocess.PIPE)

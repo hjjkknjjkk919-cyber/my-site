@@ -129,6 +129,13 @@ def draw_counter(im, s, xy, size=HUD_SIZE):
     im.alpha_composite(lay, (int(xy[0] - 260), int(xy[1] - size * 0.9)))
 
 
+def plain_dark():
+    """Тот же тёмный градиент, что у фона, но без трещин и пыли — для заставки-перехода."""
+    yy, xx = np.mgrid[0:H, 0:W]; d = np.clip(np.hypot(xx - CX, yy - CY) / 1150, 0, 1)[..., None]
+    base = np.array([14, 12, 10])[None, None] * (1 - d) + np.array([3, 3, 3])[None, None] * d
+    return Image.fromarray(base.astype(np.uint8)).convert("RGBA")
+
+
 class Transition:
     """Фирменный переход ~1.5 с: экран гаснет → крупная «Simulation N» со свечением → маскот-моти (тот, с улыбкой)
     падает и плющится на «S» (тыньк), дугой с влюблёнными глазками прыгает на цифру — цифра пружинит, розовая вспышка,
