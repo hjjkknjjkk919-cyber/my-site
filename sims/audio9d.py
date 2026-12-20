@@ -116,6 +116,23 @@ def puff():
     s = (body + br) * np.clip(t / 0.004, 0, 1) * np.clip((0.6 - t) / 0.15, 0, 1); return s / np.abs(s).max()
 
 
+@lru_cache(None)
+def thump():
+    """Мягкий тяжёлый «тумп» пресса: 90→48 Гц, короткий войлочный щелчок, без жёсткого металла."""
+    n = int(0.5 * SR); t = np.arange(n) / SR
+    s = np.sin(2 * np.pi * np.cumsum(48 + 42 * np.exp(-t / 0.025)) / SR) * np.exp(-t / 0.12)
+    s += _lp(np.random.default_rng(3).normal(0, 1, n), 1200, 2) * np.exp(-t / 0.012) * 0.6
+    s *= np.clip(t / 0.002, 0, 1); return s / np.abs(s).max()
+
+
+@lru_cache(None)
+def hiss():
+    """Гидравлическое «пшш»: полосовой шум 2–6 кГц, мягкая атака, спад 0.3 с."""
+    n = int(0.4 * SR); t = np.arange(n) / SR
+    s = sosfilt(butter(2, [2000, 6000], "band", fs=SR, output="sos"), np.random.default_rng(6).normal(0, 1, n))
+    s *= np.clip(t / 0.04, 0, 1) * np.exp(-t / 0.12); return s / np.abs(s).max()
+
+
 def spatial(sig, x, z=0.0):
     """Равномощное панорамирование ±0.9 + ITD (дальнее ухо позже на 0.3–0.6 мс) + тень головы (срез верхов дальнего уха)."""
     pan = float(np.clip(x, -1, 1)) * 0.9
@@ -167,6 +184,8 @@ def mix(sec, events, wet=0.3, limit=(2, 0.06), seed=1):
         elif kind == "slip":                                                                      # «чпок-плюх»
             put(pop(2), t, x, z, 0.4); put(bubble(210, 55, 90), t + 0.09, x + 0.08, z, 0.38)
         elif kind == "fall": put(fall_whistle(), t, x, z, 0.3)
+        elif kind == "thump": put(thump(), t, x, z, 0.55)
+        elif kind == "hiss": put(hiss(), t, x, z, 0.07)
         elif kind == "puff": put(puff(), t, x, z, 0.55)
         elif kind == "cascade":                                    # 5–15 микро-бульков с задержками 10–25 мс + всплеск
             k = int(5 + 10 * p); tt = t
