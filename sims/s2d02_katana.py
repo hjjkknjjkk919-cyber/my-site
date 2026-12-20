@@ -12,6 +12,7 @@ from engine import W, H, CX, CY, R0
 
 C = np.array([CX, CY], float)
 DUR = 30.0
+T0 = 0.6                                                                    # интро: тьма → росчерк катаны → проявление сцены
 BG_IN, BG_OUT = np.array([30, 36, 72]), np.array([8, 10, 26])          # тёплый индиго → слива
 MOCHI = [(255, 214, 190), (255, 190, 200), (255, 170, 185), (255, 228, 205), (250, 160, 190), (255, 200, 170)]
 SAKURA, GOLD, CREAM = (255, 170, 200), (255, 205, 120), (255, 240, 225)
@@ -116,16 +117,16 @@ def mochi(r, ci):
     return Image.fromarray(np.dstack([np.clip(rgb, 0, 255), a * 255]).astype(np.uint8), "RGBA")
 
 
-_OFF = [(dx, dy, (1.0 if dx * dx + dy * dy <= 4.5 else 0.5)) for dx in range(-3, 4) for dy in range(-3, 4) if dx * dx + dy * dy <= 10]
+_OFF = [(dx, dy, (1.0 if dx * dx + dy * dy <= 9 else 0.45)) for dx in range(-4, 5) for dy in range(-4, 5) if dx * dx + dy * dy <= 17]
 
 
 def splat(im, xs, ys, cols):
     """Тысячи мелких моти за один проход: диск r≈3, светлый край-ореол и белый блик сверху-слева."""
-    ok = (xs > 3) & (xs < W - 4) & (ys > 3) & (ys < H - 4); xs, ys = xs[ok], ys[ok]
+    ok = (xs > 4) & (xs < W - 5) & (ys > 4) & (ys < H - 5); xs, ys = xs[ok], ys[ok]
     cs = np.array(MOCHI, np.float32)[cols[ok] % len(MOCHI)]; n = len(xs)
     arr = np.zeros((H, W, 4), np.float32)
     for dx, dy, kw in _OFF:
-        sh = 1.0 - 0.12 * (dx + dy) / 3                                   # объём: свет сверху-слева
+        sh = 1.0 - 0.12 * (dx + dy) / 4                                   # объём: свет сверху-слева
         np.add.at(arr, (ys + dy, xs + dx), np.c_[np.clip(cs * sh, 0, 255) * kw, np.full(n, 255 * kw)])
     np.add.at(arr, (ys - 1, xs - 1), np.c_[np.full((n, 3), 255.0) * 1.6, np.full(n, 255 * 1.6)])
     a = np.clip(arr[..., 3], 0, 255); rgb = arr[..., :3] / np.maximum(arr[..., 3:4] / 255, 1e-3)
@@ -148,22 +149,22 @@ def draw_mochi(im, sim, hist_fade=1.0):
         im.alpha_composite(sp, (int(p[i, 0] - sp.width / 2), int(p[i, 1] - sp.height / 2)))
 
 
-def katana_poly(th, L):
+def katana_poly(th, L, sg=1.0):
     """Изогнутый лунный клинок от гарды к стенке + рукоять-противовес. Возвращает (клинок, кромка, гарда, рукоять)."""
     u = np.array([math.cos(th), math.sin(th)]); n = np.array([-u[1], u[0]])
     blade, edge = [], []
     for i in range(41):
         s = i / 40; x = 46 + (L - 46) * s; bend = 26 * math.sin(math.pi * s * 0.9) * s
         wdt = 15 * (1 - s ** 3) + 2
-        back = C + u * x - n * bend; front = back + n * wdt
+        front = C + u * x + sg * n * bend; back = front - sg * n * wdt      # выпуклая острая кромка — вперёд по вращению, обух сзади
         blade.append(tuple(back)); edge.append(tuple(front))
-    tip = C + u * (L + 6) - n * 4
+    tip = C + u * (L + 6) - sg * n * 3                                     # кончик чуть загнут назад
     guard = [tuple(C + u * 34 + n * 26 + u * 0), tuple(C + u * 46 + n * 26), tuple(C + u * 46 - n * 26), tuple(C + u * 34 - n * 26)]
     handle = [tuple(C - u * 6 + n * 9), tuple(C - u * 120 + n * 8), tuple(C - u * 124 - n * 8), tuple(C - u * 6 - n * 9)]
     return blade + [tuple(tip)] + edge[::-1], edge, guard, handle
 
 
-def draw_katana(im, half, sim, hist):
+def draw_katana(im, half, sim, hist, intro=False, only_blade=True):
     L = sim.L
     tr = Image.new("RGBA", (W // 2, H // 2), (0, 0, 0, 0)); g = ImageDraw.Draw(tr)   # акварельный шлейф (полуразмер, мягко)
     for k in range(1, len(hist)):
@@ -171,7 +172,7 @@ def draw_katana(im, half, sim, hist):
         pts = []
         for s in np.linspace(0.25, 1.0, 9): pts.append(tuple((C + L * s * np.array([math.cos(a0), math.sin(a0)])) / 2))
         for s in np.linspace(1.0, 0.25, 9): pts.append(tuple((C + L * s * np.array([math.cos(a1), math.sin(a1)])) / 2))
-        g.polygon(pts, fill=lerp(GOLD, SAKURA, f) + (int(70 * f * f),))
+        g.polygon(pts, fill=(lerp(GOLD, (120, 230, 255), f) + (int(150 * f),)) if intro else (lerp(GOLD, SAKURA, f) + (int(70 * f * f),)))
     tr = tr.filter(ImageFilter.GaussianBlur(5)).resize((W, H), Image.BILINEAR); im.alpha_composite(tr)
     blade, edge, guard, handle = katana_poly(sim.th, L)
     lay = Image.new("RGBA", (W, H), (0, 0, 0, 0)); g = ImageDraw.Draw(lay)
@@ -188,23 +189,48 @@ def draw_katana(im, half, sim, hist):
 
 
 class Petals:
+    """Лепестки разреза: вылет от линии, торможение воздухом, покачивание, вращение, гаснут за 0.6–1.1 с. Не больше 40."""
+    CAP = 40
     def __init__(self, rng): self.rng, self.p = rng, []
-    def burst(self, x, y, t, k=6, sp=260):
-        if len(self.p) > 80: return
+    def burst(self, x, y, t, k=2, sp=220):
         for _ in range(k):
-            a = self.rng.uniform(0, 2 * math.pi); v = self.rng.uniform(0.3, 1) * sp
-            self.p.append([x, y, math.cos(a) * v, math.sin(a) * v - 60, t, self.rng.uniform(0.9, 1.6), self.rng.uniform(0, 6.28), self.rng.uniform(-6, 6), self.rng.random() < 0.3])
+            if len(self.p) >= self.CAP: return
+            a = self.rng.uniform(0, 2 * math.pi); v = self.rng.uniform(0.4, 1) * sp
+            self.p.append([x, y, math.cos(a) * v, math.sin(a) * v, t, self.rng.uniform(0.6, 1.1), self.rng.uniform(0, 6.28),
+                           self.rng.uniform(-5, 5), self.rng.random() < 0.25, self.rng.uniform(0, 6.28), self.rng.uniform(0.75, 1.15)])
     def draw(self, im, t, dt):
         d = ImageDraw.Draw(im, "RGBA"); keep = []
         for q in self.p:
             age = t - q[4]
             if age > q[5]: continue
-            q[0] += q[2] * dt; q[1] += q[3] * dt; q[2] *= 0.96; q[3] = q[3] * 0.96 + 140 * dt; q[6] += q[7] * dt
-            a = int(230 * (1 - age / q[5])); s = 7 if not q[8] else 3.5
-            ca, sa = math.cos(q[6]), math.sin(q[6])
-            pts = [(q[0] + ca * s * 1.6 * kx - sa * s * ky, q[1] + sa * s * 1.6 * kx + ca * s * ky) for kx, ky in ((1, 0), (0, .55), (-1, 0), (0, -.55))]
+            dr = math.exp(-4.5 * dt); q[2] *= dr; q[3] = q[3] * dr + 60 * dt       # воздух тормозит, лёгкое оседание
+            q[0] += (q[2] + 26 * math.sin(age * 7 + q[9])) * dt; q[1] += q[3] * dt; q[6] += q[7] * dt
+            a = int(220 * (1 - age / q[5]) ** 1.5); s = (5.5 if not q[8] else 3) * q[10]
+            ca, sa = math.cos(q[6]), math.sin(q[6]); sq = 0.55 * abs(math.cos(age * 5 + q[9])) + 0.2   # «переворот» лепестка
+            pts = [(q[0] + ca * s * 1.6 * kx - sa * s * sq * ky, q[1] + sa * s * 1.6 * kx + ca * s * sq * ky) for kx, ky in ((1, 0), (0, 1), (-1, 0), (0, -1))]
             d.polygon(pts, fill=(GOLD if q[8] else SAKURA) + (a,)); keep.append(q)
         self.p = keep
+
+
+class FallPetals:
+    """Переход: сверху сыплются лепестки сакуры и редкие золотые искры — с глубиной, покачиванием и вращением."""
+    def __init__(self, rng): self.rng, self.p = rng, []
+    def spawn(self, n):
+        for _ in range(n):
+            z = self.rng.uniform(0.4, 1.3)
+            self.p.append([self.rng.uniform(-40, W + 40), self.rng.uniform(-80, -10), z, self.rng.uniform(0, 6.28), self.rng.uniform(-3, 3),
+                           self.rng.random() < 0.15, self.rng.uniform(0, 6.28)])
+    def draw(self, im, t, dt, alpha=1.0):
+        d = ImageDraw.Draw(im, "RGBA")
+        for q in self.p:
+            z = q[2]; q[1] += (70 + 120 * z) * dt; q[0] += (18 * math.sin(t * 1.6 + q[6]) + 25) * z * dt; q[3] += q[4] * dt
+            a = int(min(255, 150 + 90 * z) * alpha)
+            if q[5]:
+                r = 1.6 * z; d.ellipse((q[0] - r, q[1] - r, q[0] + r, q[1] + r), fill=GOLD + (a,)); continue
+            s = 6 * z; ca, sa = math.cos(q[3]), math.sin(q[3]); sq = 0.55 * abs(math.cos(t * 3 + q[6])) + 0.2
+            d.polygon([(q[0] + ca * s * 1.6 * kx - sa * s * sq * ky, q[1] + sa * s * 1.6 * kx + ca * s * sq * ky) for kx, ky in ((1, 0), (0, 1), (-1, 0), (0, -1))],
+                      fill=lerp(SAKURA, (255, 225, 235), 1 - z / 1.3) + (a,))
+        self.p = [q for q in self.p if q[1] < H + 30]
 
 
 class Fireflies:
@@ -277,31 +303,34 @@ def run(out, fps=30, probe=False):
     rng = np.random.default_rng(5); sim = KatanaSim(1)
     bg, boke, wave = (None, None, None) if probe else make_bg(); ring = None if probe else ring_layer(); glass = None if probe else LiquidGlass(CX, CY, R0, W, H)
     _, tx = S.make_layers(sim.q); bgw = Image.new("RGBA", (W, H))
-    petals, flies = Petals(rng), (None if probe else Fireflies(rng))
+    petals, flies = Petals(rng), (None if probe else Fireflies(rng)); fall = FallPetals(rng); t_out = None
+    th_end = sim.th; f_s2 = ImageFont.truetype(S.F_BOLD, 96)
     f_v = ImageFont.truetype(S.F_BOLD, 120); hist = []; flood = None; t_burst = t_full = t99 = None; first_cut = None
     ff = None if probe else subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(fps), "-i", "-",
                                             "-c:v", "libx264", "-preset", "medium", "-crf", "18", "-pix_fmt", "yuv420p", out + ".v.mp4"], stdin=subprocess.PIPE)
     nf = int(DUR * fps); log = []
     for fi in range(nf):
-        vt = fi / fps; sim.vt = vt
+        vt = fi / fps; sim.vt = max(0.0, vt - T0); st_on = vt >= T0
         slow = first_cut is not None and vt - first_cut < 0.45                # короткое замедление на первом разрезе
         sdt = (0.3 if slow else 1.0) / fps
-        if flood is None:
+        if flood is None and not st_on: sim.th = th_end - 2.4 * (1 - smooth((vt - 0.15) / 0.35))   # интро-взмах
+        elif flood is None:
             for _ in range(6): sim.step(sdt / 6)
             if sim.cuts and first_cut is None: first_cut = vt
-            if t_full is None and (sim.fill() >= sim.full_frac or sim.w.n >= sim.cap or vt >= 21.5): t_full = vt; sim.phase = "full"; sim.ev9.append((vt, "chime", 0, 0, 1))
+            if t_full is None and (sim.fill() >= sim.full_frac or sim.w.n >= sim.cap or vt >= 21.5): t_full = vt; sim.phase = "full"; sim.ev9.append((sim.vt, "chime", 0, 0, 1))
             if t_full is not None and vt >= t_full + 0.9 and flood is None:
-                t_burst = vt; flood = Flood(sim, rng); sim.ev9.append((vt, "cascade", 0, 0, 1.0)); sim.ev9.append((vt, "boom", 0, 0, 1))
+                t_burst = vt; flood = Flood(sim, rng); sim.ev9.append((sim.vt, "cascade", 0, 0, 1.0)); sim.ev9.append((sim.vt, "boom", 0, 0, 1))
                 for a in np.linspace(0, 2 * math.pi, 40, endpoint=False): petals.burst(CX + R0 * math.cos(a), CY + R0 * math.sin(a), vt, k=1, sp=420)
         else:
             for _ in range(3): flood.step(1 / fps / 3, sim.ev9, vt)
         count = flood.n if flood is not None else sim.w.n
         log.append((round(vt, 2), int(count)))
-        fresh = [c for c in sim.cuts if c[2] >= vt - 1 / fps]
-        kk = 3 if len(sim.w.p) < 40 else 1
-        for x, y, tc in (fresh if len(fresh) <= 2 else [fresh[i] for i in rng.choice(len(fresh), 2, replace=False)]):
-            petals.burst(x, y, vt, k=kk)
-        sim.cuts = [c for c in sim.cuts if c[2] >= vt - 1 / fps]
+        fresh = [c for c in sim.cuts if c[2] >= sim.vt - 1 / fps]
+        for x, y, tc in fresh[:2]:                                           # 1–2 лепестка на разрез, при >50 шариков — реже
+            if len(sim.w.p) <= 50 or rng.random() < 0.3: petals.burst(x, y, vt, k=2 if len(sim.w.p) <= 50 else 1)
+        sim.cuts = [c for c in sim.cuts if c[2] >= sim.vt - 1 / fps]
+        if flood is not None and count >= 99_999 and t99 is None: t99 = vt
+        if t99 is not None and t_out is None: t_out = min(t99 + 0.9, DUR - 3.0); sim.ev9.append((t_out - T0 + 0.7, "chime", 0, 0, 0.8)); sim.ev9.append((t_out - T0 + 0.4, "whoosh", -0.6, 0.6, 0.5))
         if probe: continue
         hist = (hist + [sim.th])[-9:]
         im = bg.copy(); off = int(vt * 14) % W
@@ -314,18 +343,40 @@ def run(out, fps=30, probe=False):
             rl = ring
             if flood is not None: rl = ring.copy(); rl.putalpha(rl.getchannel("A").point(lambda v: int(v * max(0, 1 - (vt - t_burst) / 0.25))))
             im.alpha_composite(rl)
+        petals.draw(im, vt, 1 / fps)
         if flood is None: draw_mochi(im, sim)
         else: flood.draw(im, vt)
-        if flood is None or vt - t_burst < 0.3: draw_katana(im, None, sim, hist)
+        if flood is None or vt - t_burst < 0.3: draw_katana(im, None, sim, hist, intro=not st_on)
         if gk > 0:
             sh = glass.shine if gk >= 1 else Image.blend(Image.new("RGBA", (W, H), (0, 0, 0, 0)), glass.shine, gk)
             im.alpha_composite(sh)
-        petals.draw(im, vt, 1 / fps)
+        if not st_on or vt < 1.05:                                           # интро: сцена проявляется от вспышки взмаха
+            kv = smooth((vt - 0.45) / 0.55)
+            dark = bg.copy(); dark.alpha_composite(Image.new("RGBA", (W, H), (0, 0, 0, 215)))
+            if vt < 0.62: draw_katana(dark, None, sim, hist, intro=True, only_blade=vt >= 0.15)
+            fl = max(0.0, 1 - abs(vt - 0.5) / 0.12)                         # вспышка в конце взмаха
+            im = Image.blend(dark, im, kv)
+            if fl > 0: im.alpha_composite(Image.new("RGBA", (W, H), (255, 236, 205, int(90 * fl))))
         z = 1.0 + 0.35 * (1 - smooth((vt - 1.4) / 4.5))                      # кино-камера: близко у клинка → отъезд
         zc = C * (1 - (1 - smooth((vt - 1.4) / 4.5))) + np.array([878, 400]) * (1 - smooth((vt - 1.4) / 4.5))
         im = zoom(im, z, zc)
-        im.alpha_composite(tx); d = ImageDraw.Draw(im)
-        S.draw_hud(d, int(count), "Balls", tx.hud_xy, 50, fill=CREAM)
+        ktx = smooth((vt - 0.55) / 0.45)
+        if ktx > 0:
+            hud = tx.copy(); S.draw_hud(ImageDraw.Draw(hud), int(count), "Balls", tx.hud_xy, 50, fill=CREAM)
+            if ktx < 1: hud.putalpha(hud.getchannel("A").point(lambda v: int(v * ktx)))
+            im.alpha_composite(hud)
+        if t_out is not None and vt >= t_out:                                 # переход в №2: темнота, лепестки с неба, «Simulation 2»
+            u = vt - t_out; im.alpha_composite(Image.new("RGBA", (W, H), (4, 3, 3, int(255 * smooth(u / 0.6)))))
+            if u < 1.6: fall.spawn(4)
+            fall.draw(im, vt, 1 / fps, alpha=smooth(u / 0.3))
+            ka = smooth((u - 0.7) / 0.4) * (1 - smooth((u - 1.9) / 0.4))
+            if ka > 0:
+                t2 = "Simulation 2"; lay = Image.new("RGBA", (W, H), (0, 0, 0, 0)); g2 = ImageDraw.Draw(lay)
+                x2 = CX - g2.textlength(t2, font=f_s2) / 2
+                g2.text((x2, CY - 60), t2, font=f_s2, fill=(255, 214, 140, 255))
+                glow2 = lay.filter(ImageFilter.GaussianBlur(14)); g2.text((x2, CY - 60), t2, font=f_s2, fill=(255, 240, 215, 255))
+                for L_ in (glow2, glow2, lay):
+                    L2 = L_.copy(); L2.putalpha(L2.getchannel("A").point(lambda v: int(v * ka))); im.alpha_composite(L2)
         ff.stdin.write(im.convert("RGB").tobytes())
     if probe:
         for t in (1, 3, 5, 8, 10, 12, 15, 18, 20, 21.5, 23, 25, 27, 29.9):
@@ -339,7 +390,9 @@ def run(out, fps=30, probe=False):
             k += 1; ev.append((t, "whoosh", math.cos(sim.th), z, p)); ev.append((t + 0.01, "pop" if k % 2 else "bubble", x, z, p))
         elif kind == "hit": ev.append((t, "hit", x, z, p))
         else: ev.append((t, kind, x, z, p))
-    for t in np.arange(0.5, 21, 0.9): ev.append((t, "furin", math.sin(t * 1.3) * 0.8, 0.5, 0.5))
+    ev = [(t + T0, kd, x, z, p) for t, kd, x, z, p in ev]
+    ev += [(0.15, "whoosh", -0.8, 0.3, 1.0), (0.3, "whoosh", 0.6, 0.3, 0.7), (0.45, "furin", 0.2, 0.4, 0.9)]   # интро-росчерк
+    for t in np.arange(1.1, 21, 0.9): ev.append((t, "furin", math.sin(t * 1.3) * 0.8, 0.5, 0.5))
     st = A.mix(DUR, ev); A.write_wav(out + ".wav", st)
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", out + ".v.mp4", "-i", out + ".wav", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-shortest", out], check=True)
     print(out)
