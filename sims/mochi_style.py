@@ -216,8 +216,9 @@ class Petals:
             d.line([(L * S / 2, L * S * .3), (L * S / 2, L * S * .85)], fill=(255, 160, 192, 255), width=S)
             im = im.resize((L, L), Image.LANCZOS)
             self.sp.append(im.filter(ImageFilter.GaussianBlur(blur)) if blur else im)
-    def draw(self, im, t, a=1.0):
+    def draw(self, im, t, a=1.0, front=None):
         for i in range(len(self.x0)):
+            if front is not None and (self.sz[i] == 2) != front: continue   # крупные размытые — передний план
             y = (self.y0[i] + self.vy[i] * t + 80) % (H + 160) - 80
             x = (self.x0[i] + self.vx[i] * t + self.amp[i] * math.sin(self.fq[i] * t * 6.28 + self.ph[i])) % (W + 120) - 60
             s = self.sp[self.sz[i]].rotate(self.rot[i] + self.rs[i] * t, resample=Image.BILINEAR, expand=True)
@@ -236,6 +237,33 @@ def _bend_env(tau):
     return math.cos(2 * math.pi * (tau - 0.06) / 0.2) * math.exp(-(tau - 0.06) / 0.11)
 
 
+def _press_glyph(size, ch, font, col):
+    """Буква «впечатана» в фон: ровная заливка без жирной тени, внутренняя тень сверху-слева (вдавлена),
+    тонкий светлый край снизу-справа, едва заметная мягкая тень снаружи."""
+    A = Image.new("L", size, 0); ImageDraw.Draw(A).text((20, 20), ch, font=font, fill=255)
+    g = Image.new("RGBA", size, (0, 0, 0, 0))
+    sh = Image.new("RGBA", size, (0, 0, 0, 0)); sh.putalpha(ImageChops.offset(A, 2, 3).point(lambda v: int(v * 0.35)))
+    g.alpha_composite(sh.filter(ImageFilter.GaussianBlur(4)))
+    body = Image.new("RGBA", size, col + (0,)); body.putalpha(A); g.alpha_composite(body)
+    inn = ImageChops.subtract(A, ImageChops.offset(A, 3, 4)).filter(ImageFilter.GaussianBlur(2.2))
+    dk = Image.new("RGBA", size, (70, 40, 70, 0)); dk.putalpha(ImageChops.multiply(inn, A).point(lambda v: int(v * 0.55))); g.alpha_composite(dk)
+    hi = ImageChops.subtract(A, ImageChops.offset(A, -2, -2)).filter(ImageFilter.GaussianBlur(0.8))
+    lt = Image.new("RGBA", size, (255, 255, 255, 0)); lt.putalpha(ImageChops.multiply(hi, A).point(lambda v: int(v * 0.5))); g.alpha_composite(lt)
+    return g
+
+
+def _bend_glyph(g, d, base, cap):
+    """Батутный прогиб буквы: верх по центру опускается на d px (по краям меньше, косинус), базовая линия неподвижна."""
+    from scipy.ndimage import map_coordinates
+    a = np.asarray(g).astype(np.float32); h, w = a.shape[:2]
+    xs = np.arange(w); bump = np.cos(np.clip((xs - w / 2) / (w * 1.0), -1, 1) * math.pi / 2) ** 2
+    sy = 1 - d * bump / cap                                                   # коэффициент сжатия столбца
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    src = base - (base - yy) / sy[None, :]
+    out = np.stack([map_coordinates(a[..., c], [src, xx], order=1, mode="constant") for c in range(4)], -1)
+    return Image.fromarray(np.clip(out, 0, 255).astype(np.uint8))
+
+
 @lru_cache(None)
 def _jelly(r, s, face, ang):
     """Аккуратный желе-моти: тело мягко деформируется (s>0 — сплющен: плоское дно, раздаётся у низа; s<0 — вытянут),
@@ -252,9 +280,7 @@ def _jelly(r, s, face, ang):
         y = min(y, flat + (1 - flat) * 0.35) if y > flat else y
         pts.append((cx + rx * x, cy + ry * y))
     bot = max(p[1] for p in pts)
-    d.polygon(pts, fill=(232, 176, 196, 255))
-    inner = [(cx + (px - cx) * (1 - 5 * K / rx), cy + (py - cy) * (1 - 5 * K / ry)) for px, py in pts]
-    d.polygon(inner, fill=(255, 236, 242, 255))
+    d.polygon(pts, fill=(255, 236, 242, 255))                                # без обводки: форму держит мягкая тень снизу
     sh = Image.new("L", (w, h), 0); ImageDraw.Draw(sh).ellipse((cx - rx * .9, cy + ry * .1, cx + rx * .9, bot + ry * .3), fill=60)
     shade = Image.new("RGBA", (w, h), (240, 170, 196, 0)); shade.putalpha(ImageChops.multiply(sh.filter(ImageFilter.GaussianBlur(R * .25)), im.getchannel("A")))
     im.alpha_composite(shade); ov = Image.new("RGBA", (w, h), (0, 0, 0, 0)); d = ImageDraw.Draw(ov)   # лицо/блик — отдельным слоем поверх
@@ -312,7 +338,7 @@ class Transition:
                 xl = x0 + self.f.getlength(full[:pos]); cw = self.f.getlength(ch)
                 pink = wi == len(words)
                 b = self.f.getbbox(ch); g = Image.new("RGBA", (int(b[2]) + 40, int(b[3]) + 40), (0, 0, 0, 0))
-                _shadow_text(g, (20, 20), ch, self.f, PINK if pink else WHITE)
+                g = _press_glyph(g.size, ch, self.f, PINK if pink else (244, 236, 240))
                 if ci == 0 and wi < len(words): firsts.append(len(self.gl))
                 self.gl.append((xl + cw / 2, g, cw)); pos += 1
             pos += 1                                                      # пробел
@@ -329,7 +355,7 @@ class Transition:
         self.events += [(1.6, "slip", X(xN + 30), 0.2, 1.0), (1.74, "fall", X(self.hx), 0.3, 1.0), (1.97, "puff", X(self.hx), 0.6, 1.0)]
         self.events = [(self.R(t), *e) for t, *e in self.events]
         self.sparks = [(self.rng.uniform(math.pi * 1.05, math.pi * 1.95), self.rng.uniform(140, 380), self.rng.random() < 0.4) for _ in range(30)]
-        gl = Image.new("RGBA", (W, H), (0, 0, 0, 0)); ImageDraw.Draw(gl).ellipse((CX - tw / 2 - 80, CY - 130, CX + tw / 2 + 80, CY + 130), fill=(255, 150, 190, 52))
+        gl = Image.new("RGBA", (W, H), (0, 0, 0, 0)); ImageDraw.Draw(gl).ellipse((CX - tw / 2 - 80, CY - 130, CX + tw / 2 + 80, CY + 130), fill=(255, 150, 190, 30))
         self.glow = gl.filter(ImageFilter.GaussianBlur(80))
         self.dark = Image.new("RGBA", (W, H), (0, 0, 0, 0)); self.dark.alpha_composite(bg); self.dark.alpha_composite(Image.new("RGBA", (W, H), (0, 0, 0, 80)))
 
@@ -339,13 +365,11 @@ class Transition:
     def _disp(self, i, u):
         d = 0.0
         for t, j, amp in self.bends:
-            fo = (1.0, 0.45, 0.18, 0.06)[min(abs(i - j), 3)] if abs(i - j) < 4 else 0.0
-            if fo: d += 16 * amp * fo * _bend_env(u - t)
+            if i == j: d += 12 * amp * _bend_env(u - t)                      # прогибается только буква под моти, чуть
         return d
 
     def _top(self, i, u):
-        d = self._disp(i, u); sy = 1 - 0.14 * d / 16
-        return self.base + d - self.cap * sy
+        return self.base - self.cap + self._disp(i, u)                       # верх буквы по центру (там стоит моти)
 
     def _mochi_pos(self, u):
         """(x, низ-y, лицо, s, угол): s>0 — сплющен, s<0 — вытянут. Растяжение в полёте: max на взлёте, 0 в верхней точке
@@ -383,9 +407,9 @@ class Transition:
         im.alpha_composite(self.dark if fa >= 1 else Image.blend(Image.new("RGBA", (W, H), (0, 0, 0, 0)), self.dark, fa))
         us = self.S(u)
         out = 1 - smooth((u - self.R(2.06)) / 0.45)                                # хвост: надпись плавно гаснет
-        self.petals.draw(im, u + 3.0, fa)
+        self.petals.draw(im, u + 3.0, fa, front=False)
         ka = smooth((u - 0.15) / 0.3) * out
-        if ka <= 0: return
+        if ka <= 0: self.petals.draw(im, u + 3.0, fa, front=True); return
         im.alpha_composite(self.glow if ka >= 1 else Image.blend(Image.new("RGBA", (W, H), (0, 0, 0, 0)), self.glow, ka))
         # люк
         ho = smooth((us - 1.62) / 0.12) * (1 - smooth((us - 1.93) / 0.11)); rx = 78 * ho; ry = rx * 0.3
@@ -398,10 +422,11 @@ class Transition:
             im.alpha_composite(hl)
         zin = 0.94 + 0.06 * smooth((u - 0.15) / 0.3)
         for i, (x, g, cw) in enumerate(self.gl):                            # буквы с упругим прогибом
-            d = self._disp(i, u); sy = (1 - 0.14 * d / 16) * zin; sx = (1 + 0.07 * d / 16) * zin
-            gg = g if abs(sy - 1) < 0.004 and abs(sx - 1) < 0.004 else g.resize((max(1, int(g.width * sx)), max(1, int(g.height * sy))), Image.BILINEAR)
+            d = self._disp(i, u)
+            gg = g if abs(d) < 0.3 else _bend_glyph(g, d, self.oy + self.cap + 20, self.cap)   # прогиб: верх по центру вниз, низ на месте
+            if zin < 0.999: gg = gg.resize((max(1, int(gg.width * zin)), max(1, int(gg.height * zin))), Image.BILINEAR)
             if ka < 1: gg = gg.copy(); gg.putalpha(gg.getchannel("A").point(lambda v: int(v * ka)))
-            bx = CX + (x - CX) * zin; by = self.base + d - (self.oy + self.cap + 20) * sy
+            bx = CX + (x - CX) * zin; by = self.base - (self.oy + self.cap + 20) * zin
             im.alpha_composite(gg, (int(bx - gg.width / 2), int(by)))
         # моти
         mp = self._mochi_pos(us)
@@ -427,6 +452,7 @@ class Transition:
                 r = 4.2 * (1 - k) + 1.2; c = (255, 248, 236) if white else GOLD
                 d.ellipse((x - r, y - r, x + r, y + r), fill=c + (al,))
 
+        self.petals.draw(im, u + 3.0, fa, front=True)                       # крупные лепестки проплывают перед надписью
 
 Transition.DUR = Transition.R(2.06) + 0.5
 render_transition = Transition                                         # синоним: render_transition(["HYDRAULIC", "PRESS"], 2, bg)
