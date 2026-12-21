@@ -35,7 +35,7 @@ def main():
     lst = OUT / f"s2d02_{tag}_list.txt"; lst.write_text("".join(f"file '{p}.mp4.v.mp4'\n" for p, _ in parts))
     full = OUT / f"s2d02_{tag}.mp4"
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(lst), "-i", str(aw), "-map", "0:v", "-map", "1:a",
-                    "-c:v", "copy", "-af", "loudnorm=I=-14:TP=-1.5:LRA=11", "-ar", "48000", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", str(full)], check=True)
+                    "-c:v", "copy", "-af", "loudnorm=I=-16:TP=-1.5:LRA=11", "-ar", "48000", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", str(full)], check=True)
     total = sum(secs); vk = int(a.mb * 8 * 1024 / total - 130)                                       # кбит/с видео под лимит
     prev = OUT / f"s2d02_{tag}_preview.mp4"
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(full), "-vf", "scale=1280:720:flags=lanczos", "-c:v", "libx264", "-preset", "medium",
