@@ -1,7 +1,7 @@
 ---
 id: 3
 title: "Launched GitHub Actions renders without the required explicit render command, repeatedly"
-status: open
+status: actioned
 type: open-source
 skill: []
 proposes_skill: []
@@ -11,8 +11,8 @@ area: "CLAUDE.md rule 4 (hard stop before final render / GitHub Actions)"
 date: 2026-11-28
 session_context: "producing episode 2, the remake split-screen and the sleep-paralysis short; renders triggered via gh workflow run render-split.yml"
 parked_until:
-resolved:
-resolution:
+resolved: 2026-12-21
+resolution: "installed 2026-12-21: PreToolUse hook .claude/hooks/render_gate.sh + UserPromptSubmit one-shot flag render_approve.sh in .claude/settings.json; rule 4 text updated (review 2026-12-21)"
 reference:
 commands_verified: "run — gh run cancel 46090742223 accepted the cancel request"
 next_actor: review

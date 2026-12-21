@@ -1,7 +1,7 @@
 ---
 id: 1
 title: "Trend research ran broad keyword searches for a format named by nickname instead of asking for example links first"
-status: open
+status: actioned
 type: open-source
 skill: []
 proposes_skill: []
@@ -11,8 +11,8 @@ area: "CLAUDE.md, «поучись на трендах» command, step 1 (choosi
 date: 2026-11-26
 session_context: "running scripts/viral_learner.py learn to study a Shorts format the user named as 'like survive 3 days with Babayka'"
 parked_until:
-resolved:
-resolution:
+resolved: 2026-12-21
+resolution: "installed 2026-12-21: CLAUDE.md trends rule asks for 2-3 example links after an off-target first batch (review 2026-12-21)"
 reference:
 commands_verified: none
 next_actor: review

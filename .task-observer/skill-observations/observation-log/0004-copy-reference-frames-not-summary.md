@@ -1,7 +1,7 @@
 ---
 id: 4
 title: "Built a 'like the reference' style from summary measurements and added gravity, instead of copying the reference mechanics frame by frame"
-status: open
+status: actioned
 type: open-source
 skill: []
 proposes_skill: []
@@ -11,8 +11,8 @@ area: "sims pipeline — reworking the video after the user names a competitor t
 date: 2026-12-15
 session_context: "user asked to make the sims video 'like Satisfying 2D Sims: look, sound variety, physics with gravity, but unique'; S2DS copy: per-frame tracking revealed the real mechanics; s2d02 triangle/circle overflow rebuilt after the user flagged mass-spawn explosions (2026-12-21)"
 parked_until:
-resolved:
-resolution:
+resolved: 2026-12-21
+resolution: "installed 2026-12-21: sims/refgate.py gate (SPEC ref needs fresh comparison sheet) + CLAUDE.md sims section; wiring into run() pending first ref mechanic (review 2026-12-21)"
 reference:
 commands_verified: none
 next_actor: review

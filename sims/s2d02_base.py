@@ -194,6 +194,7 @@ def run(M, out, fps=30, probe=False, t_from=0.0):
     """M — модуль механики: Sim, SPEC (tag, q, rule, k, pal, next_words, next_pal, kiss, fin_r),
     draw_tool(im, sim, alpha, hook_hv), story(im, sim, fin, h), hook_events, story_events(th0), sound(kind, t, x, z, p)."""
     S = M.SPEC; sim = M.Sim()
+    if not probe: import refgate; refgate.check(S, M.__file__)       # копия референса — только со свежим листом сравнения
     global HV0, T0                                                       # хук без пустоты: старт, когда пара уже в кадре
     hc_ = np.array(getattr(M, "HOOK_C", HOOK_C), float); hz_ = getattr(M, "HOOK_Z", 1.8)
     if not getattr(M, "NO_GLASS", False): hz_, hc_ = autocam.hook_safe(hz_, hc_)   # круг правее названия

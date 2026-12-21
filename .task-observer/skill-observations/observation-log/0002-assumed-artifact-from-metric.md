@@ -1,7 +1,7 @@
 ---
 id: 2
 title: "Assumed which video was the user's own from a coincidental view count instead of asking"
-status: open
+status: actioned
 type: open-source
 skill: []
 proposes_skill: []
@@ -11,8 +11,8 @@ area: "reviewing 'our' published video performance (the 'what is wrong with us' 
 date: 2026-11-26
 session_context: "user asked why their first video got 1300 views in two days; I picked a reference link with 1395 views as theirs"
 parked_until:
-resolved:
-resolution:
+resolved: 2026-12-21
+resolution: "installed 2026-12-21: CLAUDE.md new-idea step 1 identifies our video only by link or repo match, else asks (review 2026-12-21)"
 reference:
 commands_verified: none
 next_actor: review
