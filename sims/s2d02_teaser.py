@@ -45,7 +45,8 @@ def main():
                            "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv420p", str(OUT / "m00_teaser.mp4.v.mp4")], stdin=subprocess.PIPE)
     for i, (j, fr) in enumerate(seq):
         k0 = i - max([c for c in cuts if c <= i], default=0); zk = 1.0 + 0.05 * k0 / NF           # «наезд-толчок» в каждом клипе
-        w_, h_ = W / zk, H / zk; im = fr.resize((W, H), Image.LANCZOS, box=((W - w_) / 2, (H - h_) / 2, (W + w_) / 2, (H + h_) / 2)).convert("RGBA")
+        bw, bh = 1360 / zk, 765 / zk; cx, cy = 1240, 540                     # только сцена: колонку HUD механики обрезаем
+        im = fr.resize((W, H), Image.LANCZOS, box=(cx - bw / 2, cy - bh / 2, cx + bw / 2, cy + bh / 2)).convert("RGBA")
         im.alpha_composite(Image.new("RGBA", (W, H), (8, 4, 20, 70)))
         shadow_text(im, [("1 BALL → ", WHITE), ("1 TRILLION?", PINK)], 92, 118, 1 + 0.25 * (1 - smooth(i / 5)))
         q = smooth(min(1.0, i / ncnt)) if i < ncnt else 1.0; n = int(round(2 * (5e11) ** q)) if q < 1 else 10 ** 12
