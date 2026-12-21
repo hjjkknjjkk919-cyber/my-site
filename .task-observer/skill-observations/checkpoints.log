@@ -128,3 +128,6 @@
 2026-12-21 00:17:56 checkpoint: critic subagent hand-back (video critique: hooks, pair visibility, empty first half, repeated ring/bg, fake-looking totals, Shorts layout) — no observations: content feedback on the video, no skill friction or user correction
 2026-12-21 00:33:44 checkpoint (3 todo items done: #23 sound packs, #24 hook falls, #26 looks/rings/palettes) — no observations: no user correction, memory write or workaround since the last line
 2026-12-21 00:48:02 task end (s2d02 looks9 delivered: per-mechanic looks/rings/palettes/sounds, preview sent) — observation records: 0001 trend research nickname, 0002 assumed own video, 0003 renders without command, 0004 copy reference frames (all open, none new this task); no user correction this task
+2026-12-21 00:53 loaded task-observer — 0 open observations
+2026-12-21 00:53 [sims] session-start scan: files=4 parsed=4 principles=0
+2026-12-21 16:45 [sims] checkpoint after todos #27-29: no observations — user messages were new requests (HUD minimal, sound separation, fuji edge), not corrections of a skill-governed behaviour; no memory written; no denial workarounds
