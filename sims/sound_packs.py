@@ -289,6 +289,23 @@ PACKS = {
 }
 
 
+@lru_cache(None)
+def _knock(v):
+    """Сухой деревянный щелчок удара (2–4 кГц, 25 мс) — частоты, где фона нет: удар не тонет."""
+    from scipy.signal import butter, sosfilt
+    rg = np.random.default_rng(40 + v); n = int(0.03 * SR); t = np.arange(n) / SR
+    f0 = (2300, 2700, 3100, 2500)[v]; sig = rg.normal(0, 1, n) * np.exp(-t / 0.004) * 0.6 + np.sin(2 * np.pi * f0 * t) * np.exp(-t / 0.007)
+    sig = sosfilt(butter(2, [1500, 6000], "bandpass", fs=SR, output="sos"), sig); return np.r_[sig / (np.abs(sig).max() + 1e-9), np.zeros(int(0.01 * SR))]
+
+
+@lru_cache(None)
+def _split(v):
+    """Деление шара: короткий «чпок» с подъёмом тона вверх (500→1400 Гц, 60 мс) — слышно как отдельное событие."""
+    n = int(0.07 * SR); t = np.arange(n) / SR; f = 520 + 900 * (t / t[-1]) ** 0.6 + v * 60
+    sig = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t / 0.022) * (1 - np.exp(-t / 0.0015))
+    return np.r_[sig / (np.abs(sig).max() + 1e-9), np.zeros(int(0.01 * SR))]
+
+
 class Player:
     """Переводит события механики в звуки пакета. play(kind, t, x, z, p, put) → True, если событие обработано."""
     LIMIT = {"hit": (1, 0.085), "pop": (1, 0.085), "bubble": (1, 0.11), "tynk": (2, 0.06)}
@@ -303,9 +320,12 @@ class Player:
     def note(self, m, v=0.5): return self.inst(int(m), round(float(np.clip(v, 0, 1)), 1))
     def play(self, kind, t, x, z, p, put):
         P, sc, rg = self.P, self.sc, self.rg
-        if kind == "hit": put(self.note(self._walk("hit", min(1.0, p)), p), t, x, z, 0.40); return True
+        if kind == "hit":                                           # удар о стенку: нота октавой выше фона + сухой щелчок поверх
+            put(self.note(self._walk("hit", min(1.0, p)) + 12, p), t, x, max(0.0, z - 0.2), 0.36)
+            put(_knock(int(rg.integers(0, 4))), t, x, max(0.0, z - 0.3), 0.30); return True
         if kind == "pop":
-            s = self.note(self._walk("pop", 0.35 + 0.5 * min(1.0, p)), 0.4); k = int(0.35 * SR)
+            put(_split(int(rg.integers(0, 4))), t, x, max(0.0, z - 0.3), 0.34)          # деление: звонкий «чпок» поверх фона
+            s = self.note(self._walk("pop", 0.35 + 0.5 * min(1.0, p)) + 12, 0.4); k = int(0.35 * SR)
             put(_tail(s[:k] * np.exp(-np.arange(min(k, len(s))) / SR / 0.12), 0.05), t, x, z, 0.30); return True
         if kind == "bubble":
             if P["drop"] == "droplet": put(droplet(int(700 + 700 * min(1.0, p) + rg.integers(-60, 60)), int(rg.integers(0, 4))), t, x, z, 0.22)

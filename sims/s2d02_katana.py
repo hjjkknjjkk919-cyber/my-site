@@ -9,12 +9,14 @@ from refrules import HookWorld
 from engine import World
 from mochi_style import (W, H, CX, CY, R0, C, MOCHI, SAKURA, GOLD, CREAM, smooth, lerp, make_bg, ring_layer, mochi, jelly_mochi, _bend_env,
                          Fireflies, zoom, question_layer, draw_counter, Transition, LiquidGlass,
-                         draw_couple_member, draw_heart, hud_layer, CoupleFinale, draw_big_counter, total_count, draw_total)
+                         draw_couple_member, draw_heart, hud_layer, CoupleFinale, draw_big_counter, total_count, draw_total, NAMES, name_layer, put_hud)
 PALK = tuple([(233, 180, 80), (130, 170, 255), (170, 140, 240), (236, 96, 70), (255, 160, 110), (100, 204, 184)])   # палитра шаров механики (сумерки: золото, васильки, лаванда, киноварь, абрикос, нефрит)
 
 DUR = 30.0
-HS = 1.5                                         # хук неспешный: сценарное время хука ×1.5
-T0 = 2.9 * HS                                    # хук: моти внизу круга → видит катану → разрез → двое влюбляются
+import autocam
+HS = autocam.HS                                   # хук бодрый: сценарное время ×1.15
+HV0 = 0.75                                       # хук без пустоты: старт с середины действия
+T0 = (2.9 - HV0) * HS
 TCUT = 1.634                                     # момент разреза в хуке (сценарное время)
 HOOK_C = np.array([960.0, 860.0])                # куда смотрит камера в хуке
 R = 8.3                                          # один радиус для всех моти (рисуем спрайтом r=8)
@@ -223,14 +225,10 @@ def run(out, fps=30, probe=False, t_from=0.0):
     sim = KatanaSim(1)
     bg, dust, shine = (None, None, None) if probe else make_bg(look=1); ring = None if probe else ring_layer("sakura")
     glass = None if probe else LiquidGlass(CX, CY, R0, W, H); flies = None if probe else Fireflies(np.random.default_rng(3))
-    tx, hud_xy = hud_layer("#01", [["Can ONE ball"], ["make ", ("8,000?", True)]], [["Each ball the ", ("KATANA", True)], ["cuts splits in 2"]], top=170)
+    tx, hud_xy = name_layer("#01", NAMES[1])
     trans = None if probe else Transition(["HYDRAULIC", "PRESS"], 2, make_bg(shogun=False, look=2)[0], pair=True)
     TDUR = Transition.R(2.06 + Transition.DL) + 0.5; fin = CoupleFinale()
-    plate = None
-    if not probe:                                                         # мягкая тёмная подложка под текстом (без рамки)
-        x0, y0, x1, y1 = tx.getbbox(); x0, x1 = min(x0, hud_xy[0] - 250), max(x1, hud_xy[0] + 250); y1 = max(y1, hud_xy[1] + 300)
-        pl = Image.new("RGBA", (W, H), (0, 0, 0, 0)); ImageDraw.Draw(pl).rounded_rectangle((x0 - 40, y0 - 34, x1 + 40, y1 + 34), 40, fill=(4, 6, 14, 175))
-        plate = pl.filter(ImageFilter.GaussianBlur(26))
+    cam = autocam.AutoCam((CX - R0 - 10, CY - R0 - 10, CX + R0 + 10, CY + R0 + 10), zmax=1.6)
     t_tr, end, fall_v = None, 36.0, None
     hist = []; log = []
     import os; stills = [float(v) for v in os.environ.get("STILLS", "").split(",") if v]   # STILLS=t1,t2 — только кадры-проверки
@@ -246,7 +244,7 @@ def run(out, fps=30, probe=False, t_from=0.0):
         if vt >= end: break
         if t_tr is None and sim.t_done is not None: t_tr = sim.t_done + T0 + HOLD; end = t_tr + DROP - XF + TDUR
         u = None if t_tr is None else vt - t_tr
-        hv = vt / HS                                                      # сценарное время хука
+        hv = HV0 + vt / HS                                                      # сценарное время хука
         if not on: sim.th = hook_th(hv)                                   # хук: клинок крадётся и взмахивает
         elif u is None or u < 0:
             slow = first_cut is not None and st - first_cut < 0.45           # короткое замедление на первом разрезе
@@ -255,6 +253,7 @@ def run(out, fps=30, probe=False, t_from=0.0):
             for _ in range(6): sim.step(sdt / 6)
             if first_cut is None and len(sim.ev9) and any(e[1] == "cut" for e in sim.ev9): first_cut = st
         log.append((round(vt, 2), sim.n, sim.phase))
+        if cam is not None and HV0 + vt / HS >= 1.95 and (u is None or u < 0): cam.update(sim.w.p, sim.fill(), 1 / fps, getattr(sim, "R", 7.0))   # камера по шарам
         if probe: continue
         hist = (hist + [sim.th])[-9:]
         if vt < t_from: continue                                          # лёгкое превью: только хвост
@@ -288,20 +287,18 @@ def run(out, fps=30, probe=False, t_from=0.0):
         if on:                                                            # пара: всегда видна с сиянием; на цели — находят друг друга
             zf, zc = fin.draw(im, sim.w.p[0], sim.w.p[1], u); zc = C if zc is None else zc
         if gk > 0: im.alpha_composite(glass.shine if gk >= 1 else Image.blend(Image.new("RGBA", (W, H), (0, 0, 0, 0)), glass.shine, gk))
-        fl = max(0.0, 1 - abs(vt - TCUT) / 0.1)                           # вспышка разреза
+        fl = max(0.0, 1 - abs(hv - TCUT) / 0.1)                           # вспышка разреза
         if fl > 0: im.alpha_composite(Image.new("RGBA", (W, H), (255, 236, 205, int(26 * fl))))
-        if vt < 0.3: im.alpha_composite(Image.new("RGBA", (W, H), (0, 0, 0, int(255 * (1 - smooth(vt / 0.3))))))
-        zk = 1 - smooth((hv - 2.45) / 1.6); im = zoom(im, 1.0 + 0.8 * zk, C * (1 - zk) + HOOK_C * zk)
+        zk = 1 - smooth((hv - 2.45) / 1.6); z_, c_ = cam.view(*autocam.hook_safe(1.8, HOOK_C), zk); im = zoom(im, z_, c_)
         if zf > 1.001: im = zoom(im, zf, zc)
-        ktx = smooth((vt - (T0 - 0.2)) / 0.45)
+        ktx = smooth((vt - 0.2) / 0.15); kc = smooth((vt - (T0 - 0.2)) / 0.3)       # название — сразу, счётчик — со стартом
         if ktx > 0:
-            kp = 0.0 if sim.t_burst is None else smooth((st - sim.t_burst) / 1.0)
             hud = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-            if kp > 0: hud.alpha_composite(plate if kp >= 1 else Image.blend(hud, plate, kp))
-            hud.alpha_composite(tx); draw_big_counter(hud, sim.n, hud_xy); draw_total(hud, total_count(1, sim.n, TARGET), hud_xy)
+            hud.alpha_composite(tx)
+            if kc > 0: draw_big_counter(hud, sim.n, hud_xy, a=kc); draw_total(hud, total_count(1, sim.n, TARGET), hud_xy, a=kc)
             if u is not None and u > 0: ktx *= 1 - smooth(u / 0.8)
             if ktx < 1: hud.putalpha(hud.getchannel("A").point(lambda v: int(v * ktx)))
-            im.alpha_composite(hud)
+            put_hud(im, hud)
         if u2 is not None and u2 >= 0: trans.draw(im, u2)                               # наплыв тьмы заставки поверх провала
         ff.stdin.write(im.convert("RGB").tobytes())
     if probe:
@@ -321,7 +318,7 @@ def run(out, fps=30, probe=False, t_from=0.0):
            (1.32, "bubble", 0, 0.2, 0.3), (1.5, "whoosh", 0.6, 0.2, 1.0), (TCUT, "pop", 0, 0.1, 1.0), (TCUT + 0.01, "whoosh", 0, 0.1, 1.0),
            (TCUT + 0.08, "bubble", -0.2, 0.2, 0.8), (1.96, "tynk", -0.3, 0.15, 1), (2.06, "tynk", 0.3, 0.15, 2),
            (2.0, "bubble", 0, 0.3, 0.5), (2.22, "bubble", 0, 0.3, 0.6), (2.44, "bubble", 0, 0.3, 0.7), (2.75, "chime", 0, 0.3, 0.6)]   # хук
-    ev += [(t * HS, *e) for t, *e in hk]
+    ev += autocam.remap(hk, HV0)
     t0 = t_tr + DROP - XF
     ev += [(t0 + t, kd, x, z, p) for t, kd, x, z, p in trans.events]
     ev += [(t_tr, "boom", 0, 0.4, 0.6), (t_tr + 0.05, "cascade", 0, 0.3, 1.0), (t_tr + 0.4, "cascade", -0.5, 0.4, 0.8), (t_tr + 0.75, "cascade", 0.5, 0.5, 0.6),

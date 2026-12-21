@@ -219,12 +219,17 @@ def mix(sec, events, wet=0.3, limit=(2, 0.06), seed=1):
         if i >= n or e <= i: return
         L[i:e] += l[: e - i] * gain; R[i:e] += r[: e - i] * gain
         s = gain * (0.35 + 0.65 * z); sendL[i:e] += l[: e - i] * s; sendR[i:e] += r[: e - i] * s
+    BL = np.zeros(n); BR = np.zeros(n)                            # отдельная шина фона: ниже по частоте и «приседает» на ударах
+    def put_bed(sig, t, x, z, gain):
+        l, r = spatial(sig, x, z); i = int(t * SR); e = min(n, i + len(l))
+        if i >= n or e <= i: return
+        BL[i:e] += l[: e - i] * gain; BR[i:e] += r[: e - i] * gain
     for t, kind, x, z, p in sorted(events, key=lambda e: e[0]):
         lim = pl.LIMIT.get(kind, limit) if pl else limit
         q = [u for u in last.get(kind, []) if t - u < lim[1]]
         if len(q) >= lim[0]: continue
         last[kind] = q + [t]
-        if pl and pl.play(kind, t, x, z, p, put): continue
+        if pl and pl.play(kind, t, x, z, p, put_bed if kind in ("pad", "furin") else put): continue
         if kind == "hit":
             idx = int(np.clip(round(p * (len(PENT) - 1) + rng.integers(-1, 2)), 0, len(PENT) - 1))
             put(kalimba(PENT[idx], round(min(1.0, p), 1)), t, x, z, 0.5)
@@ -240,7 +245,7 @@ def mix(sec, events, wet=0.3, limit=(2, 0.06), seed=1):
         elif kind == "slip":                                                                      # «чпок-плюх»
             put(pop(2), t, x, z, 0.75 * calm); put(bubble(210, 55, 90), t + 0.09, x + 0.08, z, 0.7 * calm)
         elif kind == "fall": put(fall_whistle(), t, x, z, 0.6)
-        elif kind == "pad": put(pad(round(float(p), 1)), t, x, z, 0.16)
+        elif kind == "pad": put_bed(pad(round(float(p), 1)), t, x, z, 0.16)
         elif kind == "thump": put(thump(), t, x, z, 0.55 * calm)
         elif kind == "hiss": put(hiss(), t, x, z, 0.07 * calm)
         elif kind == "puff": put(puff(), t, x, z, 0.9 * calm)
@@ -253,6 +258,11 @@ def mix(sec, events, wet=0.3, limit=(2, 0.06), seed=1):
                 tt += rng.uniform(0.010, 0.025); xx = float(np.clip(x + rng.normal(0, 0.25), -1, 1))
                 put(bubble(int(rng.integers(300, 901)), int(rng.integers(35, 61)), int(rng.integers(50, 81))), tt, xx, z, 0.22)
             put(splash(int(rng.integers(0, 4))), t, x, z, 0.18 + 0.12 * p)
+    ev_ = np.abs(L) + np.abs(R)                                   # огибающая событий → фон уступает ударам и делениям
+    env = sosfilt(butter(1, 8, "lowpass", fs=SR, output="sos"), ev_); ref = np.percentile(env[env > 1e-6], 90) if (env > 1e-6).any() else 1.0
+    duck = 1 - 0.45 * np.clip(env / (ref + 1e-9), 0, 1)
+    lp = butter(2, 1800, "lowpass", fs=SR, output="sos"); BL = sosfilt(lp, BL) * duck * 0.75; BR = sosfilt(lp, BR) * duck * 0.75
+    L += BL; R += BR; sendL += BL * 0.5; sendR += BR * 0.5
     if pl: irl, irr = SP.ir2(11, SP.PACKS[PACK['name']]['ir']), SP.ir2(23, SP.PACKS[PACK['name']]['ir'])
     else: irl, irr = _ir(11), _ir(23)
     wl = fftconvolve(sendL, irl)[:n]; wr = fftconvolve(sendR, irr)[:n]     # разные хвосты слева/справа = ширина

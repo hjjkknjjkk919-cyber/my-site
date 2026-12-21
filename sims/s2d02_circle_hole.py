@@ -87,7 +87,7 @@ def draw_under(im, sim, alpha):
 def draw_tool(im, sim, alpha, hook_hv):
     """Школьные часы (было: неоновый круг): мягкое свечение, яркая линия, белый блик; дыра бежит по кругу."""
     if alpha <= 0: return
-    if hook_hv is not None: t = 0.0; ok = smooth((hook_hv - 1.3) / 0.25); vt = hook_hv * HS
+    if hook_hv is not None: t = 0.0; ok = smooth((hook_hv - 1.3) / 0.25); vt = B.hv2vt(hook_hv)
     else: t = sim.t_done if sim.t_done is not None else sim.vt; ok = 1.0; vt = sim.vt + B.T0
     ga = gap_ang(t); A = alpha
     TS.clock_rim(im, ga, GAPA * ok, RC, A)                                # красный обод школьных часов, дыра — минутная стрелка
@@ -178,6 +178,7 @@ def story(im, sim, fin, h):
                 hx = mid[0] + (-18 if j % 2 else 18) + 8 * math.sin(q * 6 + j); draw_heart(d, hx, mid[1] - 34 - 50 * q, 4 + 1.5 * (j % 3), 255 * (1 - q))
 
 
+CAM_BOX = (CX - RC - 12, CY - RC - 12, CX + RC + 12, CY + RC + 12)    # камера: часы целиком
 HOOK_EVENTS = [(0.05, "fall", -0.1, 0.4, 1.0), (0.3, "fall", 0.1, 0.4, 0.8), (0.62, "thump", -0.1, 0.2, 0.5), (0.62, "pop", -0.1, 0.1, 0.8),
                (0.84, "thump", 0.1, 0.2, 0.5), (0.84, "bubble", 0.1, 0.1, 0.8), (1.02, "tynk", -0.2, 0.15, 1), (1.1, "tynk", 0.2, 0.15, 2),
                (1.12, "bubble", 0, 0.3, 0.5), (1.3, "hiss", 0.4, 0.1, 0.6), (1.32, "chime", 0.4, 0.2, 0.6), (1.62, "whoosh", -0.3, 0.2, 0.7), (2.2, "chime", 0, 0.3, 0.6)]

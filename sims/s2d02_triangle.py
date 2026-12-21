@@ -102,7 +102,7 @@ def outline_pts(gp, steps=90):
 def draw_tool(im, sim, alpha, hook_hv):
     """Неоновый стеклянный треугольник: мягкое свечение, яркая линия, белый блик; дыра бежит по периметру."""
     if alpha <= 0: return
-    if hook_hv is not None: t = 0.0; ok = smooth((hook_hv - 1.3) / 0.25); vt = hook_hv * HS
+    if hook_hv is not None: t = 0.0; ok = smooth((hook_hv - 1.3) / 0.25); vt = B.hv2vt(hook_hv)
     else: t = sim.t_done if sim.t_done is not None else sim.vt; ok = 1.0; vt = sim.vt + B.T0
     gp = gap_pos(t); A = alpha
     TS.draw_blocks(im, SIDES, INN, gp, GAP * ok, A)                       # рёбра из кубиков-азбуки, дыра — пустые слоты
@@ -157,6 +157,7 @@ def story(im, sim, fin, h):
             if 0 < q < 1: draw_heart(d, p[0] + 10 * math.sin(q * 6 + j), p[1] - 20 - 46 * q, 4 + 1.5 * j, 255 * (1 - q))
 
 
+CAM_BOX = (CX - HALF, TOP - 10, CX + HALF, BASE_Y + 10)              # камера: весь треугольник
 HOOK_EVENTS = [(0.05, "fall", -0.1, 0.4, 1.0), (0.3, "fall", 0.1, 0.4, 0.8), (0.62, "thump", -0.1, 0.2, 0.5), (0.62, "pop", -0.1, 0.1, 0.8),
                (0.84, "thump", 0.1, 0.2, 0.5), (0.84, "bubble", 0.1, 0.1, 0.8), (1.02, "tynk", -0.2, 0.15, 1), (1.1, "tynk", 0.2, 0.15, 2),
                (1.12, "bubble", 0, 0.3, 0.5), (1.3, "hiss", 0.4, 0.1, 0.6), (1.32, "chime", 0.4, 0.2, 0.6), (1.62, "whoosh", -0.3, 0.2, 0.7), (2.2, "chime", 0, 0.3, 0.6)]

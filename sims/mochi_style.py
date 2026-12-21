@@ -416,7 +416,9 @@ def draw_couple_member(im, x, y, r, face, acc, halo=1.0, s=0.0, ang=0.0, outline
         if halo < 1: h = h.copy(); h.putalpha(h.getchannel("A").point(lambda v: int(v * halo)))
         im.alpha_composite(h, (int(x - h.width / 2), int(y - h.height / 2)))
     if outline:
-        d = ImageDraw.Draw(im, "RGBA"); q = r * 1.32; d.ellipse((x - q, y - q, x + q, y + q), outline=(255, 255, 255, 210), width=max(2, int(r * 0.16)))
+        d = ImageDraw.Draw(im, "RGBA"); q = r * 1.32; wq = max(2, int(r * 0.16))
+        d.ellipse((x - q - wq, y - q - wq, x + q + wq, y + q + wq), outline=(43, 18, 48, 140), width=2)       # тёмный кант: видно и на светлой толпе
+        d.ellipse((x - q, y - q, x + q, y + q), outline=(255, 255, 255, 225), width=wq)
     sp, ax, ay = jelly_mochi(r, s, face, ang, acc); im.alpha_composite(sp, (int(x - ax), int(y + r * 0.8 - ay)))
 
 
@@ -432,7 +434,7 @@ class CoupleFinale:
     u — время от открытия люка (на паузе отрицательное, до цели None). events(th0) — звуки, th0 = начало паузы."""
     HOLD = 2.7
 
-    def __init__(self, r=11, kiss=False, zmax=0.9, outline=False): self.r = r; self.meet = None; self.kiss = kiss; self.zmax = zmax; self.outline = outline
+    def __init__(self, r=11, kiss=False, zmax=0.9, outline=False): self.r = int(round(r * 1.25)); self.meet = None; self.kiss = kiss; self.zmax = zmax; self.outline = outline
 
     def draw(self, im, P0, P1, u):
         H_ = self.HOLD; hpos = [np.array(P0, float), np.array(P1, float)]; faces = ["happy", "happy"]; zf, zc = 1.0, None
@@ -459,16 +461,27 @@ class CoupleFinale:
                 dl_ = Image.new("RGBA", (W, H), (6, 4, 14, 0)); dl_.putalpha(dk.filter(ImageFilter.GaussianBlur(14))); im.alpha_composite(dl_)
             zz = smooth((h - 1.3) / 0.5) * (1 - smooth((h - 2.2) / 0.45)); zf, zc = 1 + self.zmax * zz, M
         self.last = hpos                                                    # позиции пары — для сюжетных вставок (фата, малыш)
+        if self.outline and (u is None or u < 0): self._thread(im, hpos[0], hpos[1])   # красная нить судьбы: поверх толпы, под парой
         for j in range(2): draw_couple_member(im, hpos[j][0], hpos[j][1], self.r, faces[j], "tie" if j == 0 else "bow", outline=self.outline)
         if self.outline and (u is None or u < -H_ + 0.05):                  # в игре над каждым — крошечное сердечко: «вот они»
             d_ = ImageDraw.Draw(im, "RGBA")
-            for j in range(2): draw_heart(d_, hpos[j][0], hpos[j][1] - self.r * 2.0, self.r * 0.42, 235)
+            self.tk = getattr(self, "tk", 0) + 1; bob = 5 * math.sin(self.tk * 0.21)
+            for j in range(2): draw_heart(d_, hpos[j][0], hpos[j][1] - self.r * 2.1 - 6 + (bob if j == 0 else -bob), 13, 240)
         if u is not None and -H_ + 1.5 < u < 0:                            # сердечки над встретившимися
             d_ = ImageDraw.Draw(im, "RGBA"); h = u + H_; M = self.meet[2]
             for j in range(3):
                 q = (h - 1.55 - 0.18 * j) / 0.8
                 if 0 < q < 1: draw_heart(d_, M[0] + 6 * math.sin(q * 6 + j), M[1] - 26 - 60 * q, (5 + 2 * j) * (1.8 if self.kiss and j == 0 else 1), 255 * (1 - q))
         return zf, zc
+
+    def _thread(self, im, A, B):
+        A = np.asarray(A, float); B = np.asarray(B, float); dd = float(np.linalg.norm(B - A))
+        if dd < 1: return
+        near = 1 - smooth((dd - 70) / 160)                                  # рядом — нить ярче и с сердечком
+        M = (A + B) / 2 + np.array([0.0, 0.12 * dd]); pts = []
+        for k in np.linspace(0, 1, 28): pts.append(tuple((1 - k) ** 2 * A + 2 * k * (1 - k) * M + k * k * B))
+        d = ImageDraw.Draw(im, "RGBA"); d.line(pts, fill=(232, 38, 79, int(140 + 115 * near)), width=3, joint="curve")
+        if near > 0.3: c = pts[14]; draw_heart(d, c[0], c[1] - 4, 6 + 3 * near, int(255 * near), col=(232, 38, 79))
 
     @staticmethod
     def events(th0):
@@ -492,6 +505,32 @@ def hud_layer(tag, q_lines, rule_lines, tcx=265, top=215):
             y += lh
         y += 22
     return lay, (tcx, int(y + 95))
+
+
+NAMES = {1: "KATANA", 2: "HYDRAULIC PRESS", 3: "BLENDER", 4: "GIANT GEAR", 5: "WEDDING ROAD", 6: "CRYSTAL GEODE",
+         7: "TRIANGLE ESCAPE", 8: "POLYGON TO CIRCLE", 9: "CIRCLE ESCAPE"}
+
+
+def name_layer(tag, name, tcx=265, top=270):
+    """Минимальный HUD (пожелание: без кучи текста и без тёмной плашки): розовый тег #NN + название механики.
+    Возвращает (слой, (x, y) центра счётчика под ним)."""
+    lay = Image.new("RGBA", (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(lay)
+    ft = ImageFont.truetype(F_TXT, 34); tw = d.textlength(tag, font=ft)
+    d.rounded_rectangle((tcx - tw / 2 - 20, top, tcx + tw / 2 + 20, top + 52), 26, fill=PINK + (255,)); d.text((tcx - tw / 2, top + 6), tag, font=ft, fill=WHITE)
+    f = ImageFont.truetype(F_TXT, 58); lines, cur = [], ""
+    for wd in name.split():
+        t = (cur + " " + wd).strip()
+        if cur and d.textlength(t, font=f) > 470: lines.append(cur); cur = wd
+        else: cur = t
+    lines.append(cur); y = top + 76
+    for ln in lines: _shadow_text(lay, (tcx - d.textlength(ln, font=f) / 2, y), ln, f, WHITE); y += 70
+    return lay, (tcx, int(y + 120))
+
+
+def put_hud(im, hud, w=720):
+    """HUD без плашки: под текстом — только мягкая тёмная тень по форме букв (читается на любом фоне)."""
+    a = hud.crop((0, 0, w, H)).getchannel("A").filter(ImageFilter.GaussianBlur(16)).point(lambda v: int(min(255, v * 2.2) * 0.6))
+    sh = Image.new("RGBA", (w, H), (8, 6, 18, 0)); sh.putalpha(a); im.alpha_composite(sh); im.alpha_composite(hud)
 
 
 TOTAL_END, TOTAL_N, TOTAL_FIRST = 1e12, 19, 8000                         # общий счётчик ролика: к финалу — как на обложке

@@ -12,11 +12,13 @@ import audio9d as A
 from refrules import HookWorld, blade_collide
 from engine import World
 from mochi_style import (W, H, CX, CY, R0, C, MOCHI, GOLD, SAKURA, smooth, make_bg, ring_layer, mochi, jelly_mochi, _bend_env,
-                         Fireflies, zoom, Transition, LiquidGlass, draw_heart, hud_layer, draw_big_counter, total_count, draw_total, CoupleFinale)
+                         Fireflies, zoom, Transition, LiquidGlass, draw_heart, hud_layer, draw_big_counter, total_count, draw_total, CoupleFinale, NAMES, name_layer, put_hud)
 PALK = tuple([(96, 156, 255), (150, 214, 255), (80, 226, 204), (255, 218, 110), (186, 194, 255), (140, 136, 255)])   # палитра шаров механики (фарфор: кобальт, небо, бирюза, желток, барвинок, индиго)
 
-HS = 1.5                                         # хук неспешный: сценарное время ×1.5
-T0 = 2.3 * HS                                    # хук: пара падает из люка → влюблены → ротор раскручивается → вихрь
+import autocam
+HS = autocam.HS                                   # хук бодрый: сценарное время ×1.15
+HV0 = 0.39                                       # хук без пустоты: старт с середины действия
+T0 = (2.3 - HV0) * HS
 HOOK_C = np.array([960.0, 860.0])
 R = 6.5                                          # один радиус для всех моти
 TARGET = 13122                                   # 2·3⁸ — при R=6.5 ровно забивает 1920×1080 (плотность ~0.84)
@@ -186,14 +188,10 @@ def run(out, fps=30, probe=False, t_from=0.0):
     sim = BlenderSim()
     bg, dust, shine = (None, None, None) if probe else make_bg(look=3); ring = None if probe else ring_layer("porcelain")
     glass = None if probe else LiquidGlass(CX, CY, R0, W, H); flies = None if probe else Fireflies(np.random.default_rng(3))
-    tx, hud_xy = hud_layer("#03", [["Can TWO balls"], ["make ", ("13,122?", True)]], [["Each ball the ", ("BLADES", True), " hit"], ["becomes 3"]], top=170)
+    tx, hud_xy = name_layer("#03", NAMES[3])
     trans = None if probe else Transition(["GIANT", "GEAR"], 4, make_bg(shogun=False, look=4)[0], pair=True)   # дальше — весна
     TDUR = Transition.R(2.06 + Transition.DL) + 0.5; fin = CoupleFinale(r=10, kiss=True)
-    plate = None
-    if not probe:
-        x0, y0, x1, y1 = tx.getbbox(); x0, x1 = min(x0, hud_xy[0] - 250), max(x1, hud_xy[0] + 250); y1 = max(y1, hud_xy[1] + 300)
-        pl = Image.new("RGBA", (W, H), (0, 0, 0, 0)); ImageDraw.Draw(pl).rounded_rectangle((x0 - 40, y0 - 34, x1 + 40, y1 + 34), 40, fill=(4, 6, 14, 175))
-        plate = pl.filter(ImageFilter.GaussianBlur(26))
+    cam = autocam.AutoCam((CX - R0 - 10, CY - R0 - 10, CX + R0 + 10, CY + R0 + 10), zmax=1.6)
     t_tr, end, fall = None, 44.0, None; log = []
     import os; stills = [float(v) for v in os.environ.get("STILLS", "").split(",") if v]   # STILLS=t1,t2 — только кадры-проверки
     class _Still:
@@ -211,6 +209,7 @@ def run(out, fps=30, probe=False, t_from=0.0):
             sim.update(st)
             for _ in range(6): sim.step(1 / fps / 6)
         log.append((round(vt, 2), sim.n, sim.phase))
+        if cam is not None and HV0 + vt / HS >= 1.95 and (u is None or u < 0): cam.update(sim.w.p, sim.fill(), 1 / fps, getattr(sim, "R", 7.0))   # камера по шарам
         if probe or vt < t_from: continue
         if stills:
             if not any(abs(vt - s_) < 0.5 / fps for s_ in stills): continue
@@ -223,7 +222,7 @@ def run(out, fps=30, probe=False, t_from=0.0):
                 y0 = sim.w.p[:, 1].copy(); rg = np.random.default_rng(5)
                 fall = (y0, 0.45 * np.abs(sim.w.p[:, 0] - CX) / (W / 2) + 0.12 * (1 - y0 / H) + rg.uniform(0, 0.05, sim.n), rg.uniform(0.92, 1.08, sim.n) * 2100)
             y0, dl, g = fall; tt = np.maximum(0.0, u - dl); sim.w.p[:, 1] = y0 + 0.5 * g * tt * tt
-        hv = vt / HS
+        hv = HV0 + vt / HS
         im = bg.copy(); off = int(vt * 14) % W
         im.alpha_composite(Image.blend(Image.new("RGBA", (W, H), (0, 0, 0, 0)), shine, 0.55 + 0.45 * math.sin(vt * 1.3) ** 2)); im.alpha_composite(dust.crop((off, 0, off + W, H)))
         flies.draw(im, vt)
@@ -242,19 +241,16 @@ def run(out, fps=30, probe=False, t_from=0.0):
         else:
             th, om = hook_rotor(hv); draw_rotor(im, th, om, 200); draw_hook(im, hv)
         if gk > 0: im.alpha_composite(glass.shine if gk >= 1 else Image.blend(Image.new("RGBA", (W, H), (0, 0, 0, 0)), glass.shine, gk))
-        if vt < 0.5:                                                          # тьма заставки уходит
-            im.alpha_composite(Image.new("RGBA", (W, H), (0, 0, 0, int(255 * (1 - smooth(vt / 0.5))))))
-        zk = 1 - smooth((hv - 1.95) / 1.1); im = zoom(im, 1.0 + 0.8 * zk, C * (1 - zk) + HOOK_C * zk)
+        zk = 1 - smooth((hv - 1.95) / 1.1); z_, c_ = cam.view(*autocam.hook_safe(1.8, HOOK_C), zk); im = zoom(im, z_, c_)
         if zf > 1.001: im = zoom(im, zf, zc)
-        ktx = smooth((vt - (T0 - 0.2)) / 0.45)
+        ktx = smooth((vt - 0.2) / 0.15); kc = smooth((vt - (T0 - 0.2)) / 0.3)       # название — сразу, счётчик — со стартом
         if ktx > 0:
-            kp = 0.0 if sim.t_burst is None else smooth((st - sim.t_burst) / 1.0)
             hud = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-            if kp > 0: hud.alpha_composite(plate if kp >= 1 else Image.blend(hud, plate, kp))
-            hud.alpha_composite(tx); draw_big_counter(hud, sim.n, hud_xy); draw_total(hud, total_count(3, sim.n, TARGET), hud_xy)
+            hud.alpha_composite(tx)
+            if kc > 0: draw_big_counter(hud, sim.n, hud_xy, a=kc); draw_total(hud, total_count(3, sim.n, TARGET), hud_xy, a=kc)
             if u is not None and u > 0: ktx *= 1 - smooth(u / 0.8)
             if ktx < 1: hud.putalpha(hud.getchannel("A").point(lambda v: int(v * ktx)))
-            im.alpha_composite(hud)
+            put_hud(im, hud)
         if u2 is not None and u2 >= 0: trans.draw(im, u2)
         ff.stdin.write(im.convert("RGB").tobytes())
     if probe:
@@ -274,8 +270,8 @@ def run(out, fps=30, probe=False, t_from=0.0):
           (1.12, "bubble", 0, 0.3, 0.5), (1.32, "pop", 0, 0.1, 1.0), (1.62, "whoosh", -0.4, 0.2, 1.0), (1.75, "whoosh", -0.7, 0.3, 0.8),
           (2.2, "chime", 0, 0.3, 0.6)]   # хук
     import hook_moves; hk = hook_moves.hook_events("bonk") + [e for e in hk if e[0] >= 1.25]     # звуки пары — из хореографии
-    ev += [(t * HS, *e) for t, *e in hk] + CoupleFinale.events(t_tr - HOLD)
-    ev.append((1.3 * HS, "whirr", 0, 0.3, round(t_tr - HOLD + 1.0 - 1.3 * HS, 1)))     # мотор: от раскрутки до цели
+    ev += autocam.remap(hk, HV0) + CoupleFinale.events(t_tr - HOLD)
+    ev.append(((1.3 - HV0) * HS, "whirr", 0, 0.3, round(t_tr - HOLD + 1.0 - (1.3 - HV0) * HS, 1)))     # мотор: от раскрутки до цели
     t0 = t_tr + DROP - XF
     ev += [(t0 + t, kd, x, z, p) for t, kd, x, z, p in trans.events]
     ev += [(t_tr, "boom", 0, 0.4, 0.6), (t_tr + 0.05, "cascade", 0, 0.3, 1.0), (t_tr + 0.4, "cascade", -0.5, 0.4, 0.8), (t_tr + 0.75, "cascade", 0.5, 0.5, 0.6), (t_tr + 0.1, "fall", 0, 0.5, 1.0)]

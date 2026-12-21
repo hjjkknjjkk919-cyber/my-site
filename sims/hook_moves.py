@@ -174,6 +174,17 @@ def pair_hook(im, hv, sim_R, style=None, floor=None, land=None, shock=(1.3, 1.62
     return poses
 
 
+def enter_hv(style, floor, land, top, pad=1.2):
+    """С какого hv начинать хук без пустых кадров: первый из пары уже целиком влетел в кадр (верх кадра — top)."""
+    S = _style(style)
+    for i in range(0, 130):
+        hv = i * 0.01
+        for who, sg in (("he", -1), ("she", 1)):
+            ps = _pose(hv, S[who], floor, land, 0.0, sg, R0H, (1.3, 1.62))
+            if ps is not None and ps[1] > top + pad * R0H * 2: return hv
+    return 0.0
+
+
 def hook_events(style):
     """Звуки хука из хореографии (время — в «хук-секундах» hv, как HOOK_EVENTS): старт падения, приземления, подскоки,
     «бум» лбами, звёздочки, сердечки. Звуки инструмента (после 1.25) остаются у механики."""

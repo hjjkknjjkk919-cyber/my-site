@@ -150,11 +150,15 @@ def night_clouds(spots, col, seed, a=90):
 
 def fuji(px, py, base_y, half, col, snow):
     lk = _LK(); d = ImageDraw.Draw(lk); pts = []
-    for u in np.linspace(-1, 1, 161):
-        x = px + u * half; y = py + (base_y - py) * (abs(u) ** 0.62)
-        if abs(u) < 0.09: y = py + 6 * math.sin(u * 70)                    # плоская срезанная вершина
-        pts.append((x * K, y * K))
-    d.polygon([(pts[0][0], H * K)] + pts + [(pts[-1][0], H * K)], fill=col + (255,))
+    for u in np.linspace(-2.6, 2.6, 421):                                 # подножие плавно уходит за край кадра (без «обрыва квадратом»)
+        a = abs(u); f_ = a ** 0.62 if a <= 1 else 1 + 0.62 * (a - 1) - 0.12 * (a - 1) ** 2
+        x = px + u * half; y = py + (base_y - py) * f_
+        if a < 0.09: y = py + 6 * math.sin(u * 70)                         # плоская срезанная вершина
+        pts.append((x * K, min(y, H + 40) * K))
+    d.polygon([(pts[0][0], (H + 40) * K)] + pts + [(pts[-1][0], (H + 40) * K)], fill=col + (255,))
+    hz = np.clip((np.arange(H * K) / K - (base_y - 170)) / 260.0, 0, 1) ** 1.3   # дымка у подножия: гора тает в сумерках
+    am = Image.fromarray((255 * (1 - 0.55 * hz)).astype(np.uint8)[:, None].repeat(W * K, 1), "L")
+    lk.putalpha(ImageChops.multiply(lk.getchannel("A"), am))
     sn = []; rg = np.random.default_rng(4)
     for u in np.linspace(-0.3, 0.3, 25):
         x = px + u * half; y = py + (base_y - py) * (abs(u) ** 0.62)
