@@ -149,7 +149,9 @@ def sparkle(d, x, y, r, a=230, col=(255, 248, 252)):
                (x - r, y), (x - r * 0.22, y - r * 0.22)], fill=col + (int(a),))
 
 
-def draw_hook_pair(im, hv, sim_R, faces=None, floor=R0 - 8, land=None):
+def draw_hook_pair(im, hv, sim_R, faces=None, floor=R0 - 8, land=None, style=None):
+    if style is not None:                                                  # своя хореография падения (hook_moves)
+        import hook_moves; return hook_moves.pair_hook(im, hv, sim_R, style, floor, land)
     """Пара выпадает из люка заставки на дно круга (он, потом она) → смотрят друг на друга, сердечки → инструмент
     оживает (1.3): ахают → 1.62 решимость → 1.95 уменьшаются до шариков игры. faces(hv, sg) может переопределить лицо."""
     yb = CY + floor; r0 = 40; sh = smooth((hv - 1.95) / 0.3); r = r0 + (sim_R - r0) * sh; poses = []
@@ -243,7 +245,7 @@ def run(M, out, fps=30, probe=False, t_from=0.0):
             if u is not None and u > -HOLD: M.story(im, sim, fin, u + HOLD)
         else:
             if hasattr(M, "draw_under"): M.draw_under(im, sim, 1.0)
-            M.draw_tool(im, sim, 1.0, hv); poses = draw_hook_pair(im, hv, sim.R, getattr(M, "hook_faces", None), floor=sim.FLOOR, land=getattr(M, "LAND", None))
+            M.draw_tool(im, sim, 1.0, hv); poses = draw_hook_pair(im, hv, sim.R, getattr(M, "hook_faces", None), floor=sim.FLOOR, land=getattr(M, "LAND", None), style=S.get("hook"))
             if hasattr(M, "hook_prop"): M.hook_prop(im, hv, poses)     # «чеховское ружьё» сюжета в руках пары
         if gk > 0: im.alpha_composite(glass.shine if gk >= 1 else Image.blend(Image.new("RGBA", (W, H), (0, 0, 0, 0)), glass.shine, gk))
         fl = wth.flash(vt)
@@ -270,7 +272,10 @@ def run(M, out, fps=30, probe=False, t_from=0.0):
         t += T0
         if t >= t_tr: continue
         ev += M.sound(kind, t, x, z, p)
-    ev += [(t * HS, *e) for t, *e in M.HOOK_EVENTS] + CoupleFinale.events(t_tr - HOLD) + M.story_events(t_tr - HOLD)
+    if S.get("hook"):                                                    # звуки пары — из хореографии, инструмент — свои (после 1.25)
+        import hook_moves; hev = hook_moves.hook_events(S["hook"]) + [e for e in M.HOOK_EVENTS if e[0] >= 1.25]
+    else: hev = M.HOOK_EVENTS
+    ev += [(t * HS, *e) for t, *e in hev] + CoupleFinale.events(t_tr - HOLD) + M.story_events(t_tr - HOLD)
     t0 = t_tr + DROP - XF
     ev += [(t0 + t, kd, x, z, p) for t, kd, x, z, p in trans.events]
     ev += [(t_tr, "boom", 0, 0.4, 0.6), (t_tr + 0.05, "cascade", 0, 0.3, 1.0), (t_tr + 0.4, "cascade", -0.5, 0.4, 0.8), (t_tr + 0.75, "cascade", 0.5, 0.5, 0.6), (t_tr + 0.1, "fall", 0, 0.5, 1.0)]

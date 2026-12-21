@@ -206,24 +206,8 @@ def hook_press_y(sim, hv):
 def draw_hook(im, hv):
     """Пара вдвоём выпадает из люка сверху на дно круга (он, потом она) → плюх, смотрят друг на друга глазами-сердечками,
     сердечки → над ними грохает пресс — оба ахают, глядя вверх → уменьшаются до шариков (старт игры)."""
-    yb = CY + R0 - 8; r0 = 40; sh = smooth((hv - 1.95) / 0.3); r = r0 + (R - r0) * sh
-    for j, (sg, t0, acc) in enumerate(((-1, 0.05, "tie"), (1, 0.3, "bow"))):
-        x = CX + sg * (r0 * 0.95 + 4) * (1 - sh) + sg * 30 * sh; tl = t0 + 0.55            # падение 0.55 с
-        if hv < t0: continue
-        if hv < tl:
-            k = (hv - t0) / 0.55; y = -80 + (yb + 80) * k * k; s = -0.22 * min(1, k * 1.5)
-        else:
-            y = yb; s = 0.38 * _bend_env(hv - tl)
-        face = "happy"
-        if hv >= 1.62: face = "shock"
-        elif hv >= 0.95: face = "love_r" if sg < 0 else "love_l"
-        elif hv >= tl: face = "look_r" if sg < 0 else "look_l"
-        sp, ax, ay = jelly_mochi(max(9, int(round(r))), s, face, 0, acc); im.alpha_composite(sp, (int(x - ax), int(y - ay)))
-    d = ImageDraw.Draw(im, "RGBA")
-    for j in range(3):                                                    # сердечки между влюблёнными
-        t0 = 1.0 + 0.16 * j
-        if t0 < hv < min(t0 + 0.7, 1.62):
-            q = (hv - t0) / 0.7; draw_heart(d, CX + 8 * math.sin(q * 6 + j * 2), yb - 70 - 90 * q, 8 + 3 * j, 255 * (1 - q) ** 1.2)
+    import hook_moves as HM                                            # хореография «она падает ему на голову»
+    HM.pair_hook(im, hv, R, "stack", floor=R0 - 8, land=None, shock=(1.62, 9.0))
 
 
 # ---------------- рендер ----------------
@@ -313,6 +297,7 @@ def run(out, fps=30, probe=False, t_from=0.0):
           (0.84, "thump", 0.1, 0.2, 0.5), (0.84, "bubble", 0.1, 0.1, 0.8), (1.02, "tynk", -0.2, 0.15, 1), (1.1, "tynk", 0.2, 0.15, 2),
           (1.12, "bubble", 0, 0.3, 0.5), (1.3, "bubble", 0, 0.3, 0.6), (1.4, "hiss", 0, 0.4, 0.6), (1.62, "thump", 0, 0.2, 1.0),
           (1.65, "pop", -0.1, 0.1, 1.0), (1.68, "pop", 0.1, 0.1, 1.0), (2.2, "chime", 0, 0.3, 0.6)]   # хук
+    import hook_moves; hk = hook_moves.hook_events("stack") + [e for e in hk if e[0] >= 1.25]     # звуки пары — из хореографии
     ev += [(t * HS, *e) for t, *e in hk] + CoupleFinale.events(t_tr - HOLD)
     t0 = t_tr + DROP - XF
     ev += [(t0 + t, kd, x, z, p) for t, kd, x, z, p in trans.events]

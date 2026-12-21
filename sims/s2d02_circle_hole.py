@@ -20,7 +20,7 @@ G = 1000.0
 AIM = 2.4
 SPEC = dict(tag="#09", q=[["Will the CIRCLE"], [("OVERFLOW?", True)]],
             rule=[["Each ", ("ESCAPED", True), " ball"], ["spawns 3 more inside"]],
-            k=9, pal="summer", next_words=["CLIMB", "THE FALLEN"], next_pal="sunset", kiss=False, wseed=19, snd="handpan")
+            k=9, pal="summer", next_words=["CLIMB", "THE FALLEN"], next_pal="sunset", kiss=False, wseed=19, snd="handpan", hook="piggy")
 NO_GLASS = True
 LAND = (float(CX), CY + RC - 9.0)
 HOOK_C = (960.0, 800.0)
@@ -117,6 +117,14 @@ def _kid(im, x, y, face="happy", s=0.0, r=KID_R, a=1.0, flip=1):
 
 def hook_prop(im, hv, poses):
     """Чеховское ружьё: между родителями сидит малыш с рюкзачком; с 1.3 (дыра открылась) смотрит на неё."""
+    import hook_moves as HM
+    th = HM.LAST.get("third")
+    if th is not None and hv < 1.22:                                      # хореография: малыш падает маме на голову и машет
+        r_ = max(8, int(th['r'])); _kid(im, th['x'], th['y'] - r_, th['face'], th['s'], r_, 1.0, 1)
+        if th['wave']:
+            d = ImageDraw.Draw(im, "RGBA"); wv = math.sin(th['hv'] * 22); hx, hy = th['x'] - (r_ + 7), th['y'] - 2 * r_ - 4 + 5 * wv
+            d.ellipse((hx - 6, hy - 6, hx + 6, hy + 6), fill=(255, 246, 240, 255), outline=(200, 160, 170, 220))
+        return
     a = 1 - smooth((hv - 1.9) / 0.2)
     if a <= 0 or len(poses) < 2: return
     x = (poses[0][0] + poses[1][0]) / 2; y = max(poses[0][1], poses[1][1]); r = max(8, int(poses[0][2] * 0.62))

@@ -176,27 +176,8 @@ def hook_rotor(hv):
 def draw_hook(im, hv):
     """Пара выпадает из люка на дно круга (он, потом она) → смотрят друг на друга, сердечки → в центре загудел ротор:
     оба ахают и оглядываются на него → вихрь подхватывает их, кружит по дну — «вииии» → уменьшаются до шариков."""
-    yb = CY + R0 - 8; r0 = 40; sh = smooth((hv - 1.95) / 0.3); r = r0 + (R - r0) * sh
-    sw = smooth((hv - 1.62) / 0.4)                                           # вихрь уносит их по дуге дна влево
-    for j, (sg, t0, acc) in enumerate(((-1, 0.05, "tie"), (1, 0.3, "bow"))):
-        if hv < t0: continue
-        tl = t0 + 0.55
-        if hv < tl:
-            k = (hv - t0) / 0.55; x = CX + sg * (r0 * 0.95 + 4); y = -80 + (yb + 80) * k * k; s = -0.22 * min(1, k * 1.5); ang = 0
-        else:
-            a = math.pi / 2 + sw * 0.55 + sg * (r0 * 0.95 + 4) / (R0 - 8) * (1 - sh) + sg * 22 / (R0 - 8) * sh
-            x = CX + (R0 - 8) * math.cos(a); y = CY + (R0 - 8) * math.sin(a); s = 0.38 * _bend_env(hv - tl); ang = -math.degrees(a - math.pi / 2)
-        face = "happy"
-        if hv >= 1.62: face = "happy"
-        elif hv >= 1.3: face = "shock"
-        elif hv >= 0.95: face = "love_r" if sg < 0 else "love_l"
-        elif hv >= tl: face = "look_r" if sg < 0 else "look_l"
-        sp, ax, ay = jelly_mochi(max(7, int(round(r))), s, face, ang, acc); im.alpha_composite(sp, (int(x - ax), int(y - ay)))
-    d = ImageDraw.Draw(im, "RGBA")
-    for j in range(3):
-        t0 = 1.0 + 0.12 * j
-        if t0 < hv < min(t0 + 0.6, 1.3):
-            q = (hv - t0) / 0.6; draw_heart(d, CX + 8 * math.sin(q * 6 + j * 2), yb - 70 - 90 * q, 8 + 3 * j, 255 * (1 - q) ** 1.2)
+    import hook_moves as HM                                            # хореография «бум лбами» + вихрь уносит по дну влево
+    HM.pair_hook(im, hv, R, "bonk", floor=R0 - 8, land=None, drift=lambda h: -(R0 - 8) * 0.55 * smooth((h - 1.62) / 0.4))
 
 
 # ---------------- рендер ----------------
@@ -283,6 +264,7 @@ def run(out, fps=30, probe=False, t_from=0.0):
           (0.84, "thump", 0.1, 0.2, 0.5), (0.84, "bubble", 0.1, 0.1, 0.8), (1.02, "tynk", -0.2, 0.15, 1), (1.1, "tynk", 0.2, 0.15, 2),
           (1.12, "bubble", 0, 0.3, 0.5), (1.32, "pop", 0, 0.1, 1.0), (1.62, "whoosh", -0.4, 0.2, 1.0), (1.75, "whoosh", -0.7, 0.3, 0.8),
           (2.2, "chime", 0, 0.3, 0.6)]   # хук
+    import hook_moves; hk = hook_moves.hook_events("bonk") + [e for e in hk if e[0] >= 1.25]     # звуки пары — из хореографии
     ev += [(t * HS, *e) for t, *e in hk] + CoupleFinale.events(t_tr - HOLD)
     ev.append((1.3 * HS, "whirr", 0, 0.3, round(t_tr - HOLD + 1.0 - 1.3 * HS, 1)))     # мотор: от раскрутки до цели
     t0 = t_tr + DROP - XF

@@ -29,7 +29,7 @@ AIM = 0.9
 NEON = [(90, 230, 220), (255, 140, 120), (255, 226, 110), (140, 240, 170), (120, 200, 255), (255, 180, 140)]
 SPEC = dict(tag="#07", q=[["Will the TRIANGLE"], [("OVERFLOW?", True)]],
             rule=[["Each ", ("ESCAPED", True), " ball"], ["spawns 3 more inside"]],
-            k=7, pal="summer", next_words=["POLYGON", "TO CIRCLE"], next_pal="summer", kiss=False, wseed=12, snd="marimba")
+            k=7, pal="summer", next_words=["POLYGON", "TO CIRCLE"], next_pal="summer", kiss=False, wseed=12, snd="marimba", hook="baby")
 NO_GLASS = True
 LAND = (float(CX), BASE_Y - 9.0)
 HOOK_C = (960.0, 770.0)
@@ -130,6 +130,10 @@ def _baby(im, x, y, face="happy", s=0.0, r=BABY_R):
 
 def hook_prop(im, hv, poses):
     """Чеховское ружьё: между родителями сидит малыш; с 1.3 (дыра открылась) смотрит на неё и пританцовывает."""
+    import hook_moves as HM
+    th = HM.LAST.get("third")
+    if th is not None and hv < 1.18:                                      # хореография: малыш скачет по головам родителей
+        sp, ax, ay = jelly_mochi(max(7, int(th['r'])), th['s'], th['face'], th['ang'], "", rnd=True); im.alpha_composite(sp, (int(th['x'] - ax), int(th['y'] - ay))); return
     a = 1 - smooth((hv - 1.9) / 0.2)
     if a <= 0 or len(poses) < 2: return
     x = (poses[0][0] + poses[1][0]) / 2; y = max(poses[0][1], poses[1][1]); r = poses[0][2] * 0.55

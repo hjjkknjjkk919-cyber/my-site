@@ -348,6 +348,28 @@ def _jelly(r, s, face, ang, acc="", rnd=False):
             d.ellipse((ex0 - hs, yy - hs * .7, ex0, yy + hs * .3), fill=(255, 70, 130, 255)); d.ellipse((ex0, yy - hs * .7, ex0 + hs, yy + hs * .3), fill=(255, 70, 130, 255))
             d.polygon([(ex0 - hs * .97, yy - hs * .1), (ex0 + hs * .97, yy - hs * .1), (ex0, yy + hs * 1.05)], fill=(255, 70, 130, 255))
         d.arc((cx - R * .14, fy - R * .02, cx + R * .14, fy + R * .22), 20, 160, fill=MO, width=int(2.4 * K))
+    elif kind == "dizzy":                                                       # голова кружится: глаза-спирали, рот волной
+        for sg in (-1, 1):
+            ex0 = cx + sg * ex; ey = fy - R * .1
+            for j, rr in enumerate((R * .15, R * .095, R * .045)):
+                d.arc((ex0 - rr, ey - rr, ex0 + rr, ey + rr), 40 + 120 * j, 40 + 120 * j + 300, fill=DK, width=int(2.0 * K))
+        pts_ = [(cx - R * .14 + R * .28 * q, fy + R * .17 + R * .04 * math.sin(q * 3 * math.pi)) for q in np.linspace(0, 1, 9)]
+        d.line(pts_, fill=MO, width=int(2.2 * K))
+    elif kind == "joy":                                                         # восторг: глаза ^^ и открытая улыбка с язычком
+        for sg in (-1, 1):
+            ex0 = cx + sg * ex; d.arc((ex0 - R * .13, fy - R * .22, ex0 + R * .13, fy + R * .04), 200, 340, fill=DK, width=int(2.8 * K))
+        d.chord((cx - R * .15, fy + R * .0, cx + R * .15, fy + R * .3), 0, 180, fill=MO)
+        d.chord((cx - R * .08, fy + R * .15, cx + R * .08, fy + R * .3), 0, 180, fill=(240, 110, 140, 255))
+    elif kind == "squish":                                                      # >_< — зажмурился от удара
+        for sg in (-1, 1):
+            ex0 = cx + sg * ex; yy = fy - R * .1; w_ = R * .12
+            d.line([(ex0 - sg * w_, yy - w_ * .8), (ex0 + sg * w_ * .4, yy), (ex0 - sg * w_, yy + w_ * .8)], fill=DK, width=int(2.8 * K), joint="curve")
+        d.ellipse((cx - R * .05, fy + R * .13, cx + R * .05, fy + R * .23), fill=MO)
+    elif kind == "blush":                                                       # смущён: глаза закрыты, яркий румянец, улыбка
+        for sg in (-1, 1):
+            ex0 = cx + sg * ex; d.arc((ex0 - R * .12, fy - R * .14, ex0 + R * .12, fy + R * .06), 20, 160, fill=DK, width=int(2.6 * K))
+            d.ellipse((cx + sg * ex * 1.45 - R * .22, fy + R * .08, cx + sg * ex * 1.45 + R * .22, fy + R * .28), fill=(255, 110, 150, 170))
+        d.arc((cx - R * .1, fy + R * .04, cx + R * .1, fy + R * .2), 20, 160, fill=MO, width=int(2.2 * K))
     else:                                                                       # happy / look: зрачки смещены по взгляду
         for sg in (-1, 1):
             ex0 = cx + sg * ex; px = ex0 + look * R * .04; d.ellipse((px - R * .1, fy - R * .24, px + R * .1, fy + R * .02), fill=DK)

@@ -22,7 +22,7 @@ PAL = [(255, 248, 240), (255, 192, 208), (246, 214, 160), (214, 184, 240), (190,
 MEET = [BX, BY - 120.0]                               # точка встречи пары — заполняется на финале (вершина шара)
 SPEC = dict(tag="#05", q=[["Can it pick up"], ["the ", ("CHAPEL?", True)]],
             rule=[["Everything it touches ", ("STICKS", True)], ["500 guests → the chapel"]],
-            k=5, pal="spring", next_words=["CRYSTAL", "GEODE"], next_pal="spring", kiss=True, fin_r=FIN_R, wseed=7, meet=MEET, snd="bells")
+            k=5, pal="spring", next_words=["CRYSTAL", "GEODE"], next_pal="spring", kiss=True, fin_r=FIN_R, wseed=7, meet=MEET, snd="bells", hook="tumble")
 NO_GLASS = True
 
 
