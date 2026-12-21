@@ -8,18 +8,19 @@ import math
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 import s2d02_base as B
-from s2d02_base import BaseSim, sparkle, HS
+from s2d02_base import sparkle, HS
+from s2d02_escape import EscapeSim
 from mochi_style import W, H, CX, CY, R0, smooth, draw_heart, jelly_mochi
 from s2d02_triangle import neon_col
 
 RC = float(R0 - 8)                                          # радиус круга (= FLOOR базы)
 GAPA = 0.66                                                 # ширина дыры, рад (~ как в треугольнике по длине)
 OMG = 1.05                                                  # скорость дыры, рад/с (по часовой на экране)
-G, EB, EW = 1000.0, 0.6, 0.98
+G = 1000.0
 AIM = 2.4
-SPEC = dict(tag="#09", q=[["Will the CIRCLE"], ["hold ", ("3,000?", True)]],
+SPEC = dict(tag="#09", q=[["Will the CIRCLE"], [("OVERFLOW?", True)]],
             rule=[["Each ", ("ESCAPED", True), " ball"], ["spawns 3 more inside"]],
-            k=9, pal="summer", next_words=["CLIMB", "THE FALLEN"], next_pal="sunset", kiss=False, wseed=19)
+            k=9, pal="summer", next_words=["CLIMB", "THE FALLEN"], next_pal="sunset", kiss=False, wseed=19, snd="handpan")
 NO_GLASS = True
 LAND = (float(CX), CY + RC - 9.0)
 HOOK_C = (960.0, 800.0)
@@ -38,22 +39,21 @@ def circ_pt(a, r=RC):
     return np.array([CX + r * math.cos(a), CY + r * math.sin(a)])
 
 
-class Sim(BaseSim):
-    R = 6.0; TARGET = 3000; SCREEN = False; T_FULL_C = 18.0; PULL = 0.0
+class Sim(EscapeSim):
+    R = 6.0; SCREEN = False; T_FULL_C = 18.0; PULL = 0.0; AREA = math.pi * (RC - 4) ** 2; TARGET_EST = 6600
     PAL = [(150, 206, 255), (255, 228, 130), (255, 160, 140), (160, 236, 180), (200, 170, 255), (255, 196, 160)]   # небо, лимон, коралл, мята, сирень, персик
     def __init__(self):
-        self.esc = np.zeros(2, bool); super().__init__(seed=int(__import__("os").environ.get("SEED", 19))); w = self.w
-        w.container = "screen"; w.R = 1e7; w.normalize = False; w.e_ball = EB; w.gravity = lambda t: (0.0, G)
+        super().__init__(seed=int(__import__("os").environ.get("SEED", 19))); w = self.w
+        w.container = "screen"; w.R = 1e7; w.normalize = False; w.e_ball = 0.6; w.gravity = lambda t: (0.0, G)
         w.p[:2] = [[CX - 22, LAND[1] - self.R], [CX + 22, LAND[1] - self.R]]; w.v[:2] = [[-260, -700], [260, -760]]
-        self.t_esc = []; self.n_done = None
-    @property
-    def n(self): return self.n_done if self.n_done is not None else int(len(self.w.p) - self.esc.sum())
-    def fill(self): return self.n * math.pi * self.R ** 2 / (math.pi * RC ** 2)
-    def _add(self, p, v, col):
-        super()._add(p, v, col)
-        if len(self.esc) < len(self.w.p): self.esc = np.r_[self.esc, np.zeros(len(self.w.p) - len(self.esc), bool)]
+        self.esc_init()
+    def sample_inside(self, k):
+        rr = (RC - self.R - 3) * np.sqrt(self.rng.random(k)); a = self.rng.uniform(0, 2 * math.pi, k)
+        return np.c_[CX + rr * np.cos(a), CY + rr * np.sin(a)]
+    def pair_spawn(self): return [CX + self.rng.uniform(-40, 40), CY - RC * 0.45]
+    def gap_point(self): return circ_pt(gap_ang(self.vt))
     def walls(self, w):
-        P, V, r = w.p, w.v, w.r; ins = ~self.esc; ga = gap_ang(self.t_done if self.t_done is not None else self.vt)   # после финиша дыра замирает (как на рисунке)
+        P, V, r = w.p, w.v, w.r; ins = ~self.esc; ga = gap_ang(self.t_done if self.t_done is not None else self.vt)
         rel = P - [CX, CY]; dist = np.hypot(rel[:, 0], rel[:, 1]); ang = np.arctan2(rel[:, 1], rel[:, 0])
         dg = ang_diff(ang, ga); in_gap = dg < GAPA / 2
         new_esc = list(np.where(ins & in_gap & (dist > RC + r))[0])
@@ -61,34 +61,13 @@ class Sim(BaseSim):
         if hitw.any():
             j = np.where(hitw)[0]; nrm = rel[j] / np.maximum(dist[j], 1e-6)[:, None]        # наружная нормаль
             P[j] = [CX, CY] + nrm * (RC - r[j])[:, None]
-            vn = (V[j] * nrm).sum(1); g = vn > 0; V[j[g]] -= ((1 + EW) * vn[g])[:, None] * nrm[g]
-            ak = AIM * max(0.0, 1 - self.n / 1400)                                          # пока шаров мало — отскок чуть к дыре
+            vn = (V[j] * nrm).sum(1); g = vn > 0; V[j[g]] -= ((1 + self.ew) * vn[g])[:, None] * nrm[g]
+            ak = AIM * max(0.0, 1 - self.n_in() / 1400)                                    # пока шаров мало — отскок чуть к дыре
             if ak > 0 and g.any():
                 jj = j[g]; tg = circ_pt(ga) - P[jj]; tg /= np.maximum(np.linalg.norm(tg, axis=1), 1e-6)[:, None]
                 sp = np.linalg.norm(V[jj], axis=1)[:, None]; nv = V[jj] / np.maximum(sp, 1e-6) + tg * ak
                 V[jj] = nv / np.maximum(np.linalg.norm(nv, axis=1), 1e-6)[:, None] * np.maximum(sp, 520)
-        if new_esc and self.t_done is None:
-            new_esc = np.array(sorted(set(new_esc))); k = len(new_esc); pe = new_esc[new_esc < 2]; oth = new_esc[new_esc >= 2]
-            self.esc[oth] = True; ex = P[new_esc[0]].copy()
-            for j in pe:                                                                   # пара не теряется: из дыры — обратно сверху
-                P[j] = [CX + self.rng.uniform(-40, 40), CY - RC * 0.45]; V[j] = [self.rng.uniform(-200, 200), -300]
-            extra = int(min(2 * k, max(0, self.left), max(0, self.TARGET - self.n - len(oth))))
-            self.left -= extra; tot = len(oth) + extra
-            sp = np.c_[CX + self.rng.uniform(-110, 110, tot), CY - RC * 0.45 + self.rng.uniform(-50, 50, tot)]
-            an = self.rng.uniform(-math.pi * 0.85, -math.pi * 0.15, tot); vv = np.c_[np.cos(an), np.sin(an)] * self.rng.uniform(450, 800, tot)[:, None]
-            k0 = len(self.w.p); self._add(sp, vv, self.rng.integers(0, len(self.PAL), tot)); self.cut_t[k0:] = self.vt - 0.22
-            for q in sp[:6]: self.flash.append((float(q[0]), float(q[1]), self.vt))
-            self.flash = self.flash[-60:]
-            self.t_esc.append((self.vt, float(ex[0]), float(ex[1]))); self.t_esc = self.t_esc[-40:]
-            self.ev9.append((self.vt, "escape", float(np.clip((ex[0] - CX) / (W / 2), -1, 1)), 0.1, min(1.0, tot / 12)))
-        elif new_esc:
-            ne = np.array(sorted(set(new_esc))); ne = ne[ne >= 2]; self.esc[ne] = True
-    def update(self, vt, fps=30):
-        super().update(vt, fps)
-        if self.t_done is not None and self.n_done is None: self.n_done = self.TARGET
-        P = self.w.p; gone = self.esc & ((P[:, 1] > H + 40) | (P[:, 0] < -40) | (P[:, 0] > W + 40))
-        if gone.any():
-            keep = ~gone; keep[:2] = True; self.w.keep(keep); self.cd = self.cd[keep]; self.cut_t = self.cut_t[keep]; self.esc = self.esc[keep]
+        self.on_escape(new_esc)
 
 
 # ---------------- графика ----------------

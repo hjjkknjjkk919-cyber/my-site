@@ -8,7 +8,8 @@ import math
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 import s2d02_base as B
-from s2d02_base import BaseSim, sparkle, HS
+from s2d02_base import sparkle, HS
+from s2d02_escape import EscapeSim
 from mochi_style import W, H, CX, CY, C, smooth, draw_heart, jelly_mochi
 
 TOP, BASE_Y, HALF = 150.0, 895.0, 430.0                  # вершина, основание, полуширина основания
@@ -21,13 +22,14 @@ for a_, b_ in SIDES:                                       # внутренни�
     t_ = (b_ - a_) / np.linalg.norm(b_ - a_); n_ = np.array([-t_[1], t_[0]])
     INN.append(n_ if (CENT - a_) @ n_ > 0 else -n_)
 AREA = 0.5 * 2 * HALF * (BASE_Y - TOP)
+AREA_IN = AREA * 0.93                                    # за вычетом толщины стенок
 GAP = 0.27                                                 # длина дыры, доля стороны
-G, EB, EW = 1000.0, 0.6, 0.98
+G = 1000.0
 AIM = 0.9
 NEON = [(90, 230, 220), (255, 140, 120), (255, 226, 110), (140, 240, 170), (120, 200, 255), (255, 180, 140)]
-SPEC = dict(tag="#07", q=[["Will the TRIANGLE"], ["hold ", ("2,500?", True)]],
+SPEC = dict(tag="#07", q=[["Will the TRIANGLE"], [("OVERFLOW?", True)]],
             rule=[["Each ", ("ESCAPED", True), " ball"], ["spawns 3 more inside"]],
-            k=7, pal="summer", next_words=["POLYGON", "TO CIRCLE"], next_pal="summer", kiss=False, wseed=12)
+            k=7, pal="summer", next_words=["POLYGON", "TO CIRCLE"], next_pal="summer", kiss=False, wseed=12, snd="marimba")
 NO_GLASS = True
 LAND = (float(CX), BASE_Y - 9.0)
 HOOK_C = (960.0, 770.0)
@@ -38,22 +40,24 @@ def gap_pos(t):
     return (0.55 + t * 0.6) % 3.0
 
 
-class Sim(BaseSim):
-    R = 6.0; TARGET = 2500; SCREEN = False; T_FULL_C = 18.0; PULL = 0.0
+class Sim(EscapeSim):
+    R = 6.0; SCREEN = False; T_FULL_C = 18.0; PULL = 0.0; AREA = AREA_IN; TARGET_EST = 4700
     PAL = [(120, 226, 214), (255, 160, 140), (255, 228, 130), (160, 236, 180), (150, 206, 255), (255, 196, 160)]   # бирюза, коралл, лимон, мята, небо, персик
     def __init__(self):
-        self.esc = np.zeros(2, bool); super().__init__(seed=13); w = self.w
-        w.container = "screen"; w.R = 1e7; w.normalize = False; w.e_ball = EB; w.gravity = lambda t: (0.0, G)
+        super().__init__(seed=13); w = self.w
+        w.container = "screen"; w.R = 1e7; w.normalize = False; w.e_ball = 0.6; w.gravity = lambda t: (0.0, G)
         w.p[:2] = [[CX - 22, BASE_Y - 9 - self.R], [CX + 22, BASE_Y - 9 - self.R]]; w.v[:2] = [[-260, -700], [260, -760]]
-        self.t_esc = []; self.gk = 0.0; self.n_done = None
-    @property
-    def n(self): return self.n_done if self.n_done is not None else int(len(self.w.p) - self.esc.sum())
-    def fill(self): return self.n * math.pi * self.R ** 2 / AREA
-    def _add(self, p, v, col):
-        super()._add(p, v, col); k = len(np.atleast_2d(p))
-        if len(self.esc) < len(self.w.p): self.esc = np.r_[self.esc, np.zeros(len(self.w.p) - len(self.esc), bool)]
+        self.esc_init()
+    def sample_inside(self, k):
+        r1 = np.sqrt(self.rng.random(k)); r2 = self.rng.random(k)
+        q = VERT[0] * (1 - r1)[:, None] + VERT[1] * (r1 * (1 - r2))[:, None] + VERT[2] * (r1 * r2)[:, None]
+        ok = np.ones(k, bool)
+        for (a, _), n_in in zip(SIDES, INN): ok &= (q - a) @ n_in > self.R + 11
+        return q[ok]
+    def pair_spawn(self): return [CX + self.rng.uniform(-40, 40), TOP + 230]
+    def gap_point(self): return perim_point(gap_pos(self.vt))
     def walls(self, w):
-        P, V, r = w.p, w.v, w.r; ins = ~self.esc; gp = gap_pos(self.vt); new_esc = []
+        P, V, r = w.p, w.v, w.r; ins = ~self.esc; gp = gap_pos(self.t_done if self.t_done is not None else self.vt); new_esc = []
         for i, (a, b) in enumerate(SIDES):
             tv = (b - a) / SLEN; n_in = INN[i]
             d = (P - a) @ n_in; t = (P - a) @ tv / SLEN
@@ -67,34 +71,13 @@ class Sim(BaseSim):
             hitw &= ~esc
             if hitw.any():
                 j = np.where(hitw)[0]; P[j] += ((r[j] + 8 - d[j]))[:, None] * n_in
-                vn = V[j] @ n_in; g = vn < 0; V[j[g]] -= ((1 + EW) * vn[g])[:, None] * n_in
-                ak = AIM * max(0.0, 1 - self.n / 700)                     # пока шаров мало — отскок чуть к дыре (как AIM в круге)
+                vn = V[j] @ n_in; g = vn < 0; V[j[g]] -= ((1 + self.ew) * vn[g])[:, None] * n_in
+                ak = AIM * max(0.0, 1 - self.n_in() / 700)                 # пока шаров мало — отскок чуть к дыре
                 if ak > 0 and g.any():
                     jj = j[g]; tg = perim_point(gp) - P[jj]; tg /= np.maximum(np.linalg.norm(tg, axis=1), 1e-6)[:, None]
                     sp = np.linalg.norm(V[jj], axis=1)[:, None]; nv = V[jj] / np.maximum(sp, 1e-6) + tg * ak
                     V[jj] = nv / np.maximum(np.linalg.norm(nv, axis=1), 1e-6)[:, None] * np.maximum(sp, 520)
-        if new_esc and self.t_done is None:
-            new_esc = np.array(sorted(set(new_esc))); k = len(new_esc); pe = new_esc[new_esc < 2]; oth = new_esc[new_esc >= 2]
-            self.esc[oth] = True; ex = P[new_esc[0]].copy()
-            for j in pe:                                                   # пара не теряется: из дыры — сразу обратно сверху
-                P[j] = [CX + self.rng.uniform(-40, 40), TOP + 230]; V[j] = [self.rng.uniform(-200, 200), -300]
-            extra = int(min(2 * k, max(0, self.left), max(0, self.TARGET - self.n - len(oth))))
-            self.left -= extra; tot = len(oth) + extra
-            sp = np.c_[CX + self.rng.uniform(-90, 90, tot), TOP + 230 + self.rng.uniform(-40, 40, tot)]
-            an = self.rng.uniform(-math.pi * 0.85, -math.pi * 0.15, tot); vv = np.c_[np.cos(an), np.sin(an)] * self.rng.uniform(450, 800, tot)[:, None]
-            k0 = len(self.w.p); self._add(sp, vv, self.rng.integers(0, len(self.PAL), tot)); self.cut_t[k0:] = self.vt - 0.22   # короткий «поп», без длинных хвостов
-            for q in sp[:6]: self.flash.append((float(q[0]), float(q[1]), self.vt))
-            self.flash = self.flash[-60:]
-            self.t_esc.append((self.vt, float(ex[0]), float(ex[1]))); self.t_esc = self.t_esc[-40:]
-            self.ev9.append((self.vt, "escape", float(np.clip((ex[0] - CX) / (W / 2), -1, 1)), 0.1, min(1.0, tot / 12)))
-        elif new_esc:
-            ne = np.array(sorted(set(new_esc))); ne = ne[ne >= 2]; self.esc[ne] = True
-    def update(self, vt, fps=30):
-        super().update(vt, fps)
-        if self.t_done is not None and self.n_done is None: self.n_done = self.TARGET
-        P = self.w.p; gone = self.esc & ((P[:, 1] > H + 40) | (P[:, 0] < -40) | (P[:, 0] > W + 40))
-        if gone.any():
-            keep = ~gone; keep[:2] = True; self.w.keep(keep); self.cd = self.cd[keep]; self.cut_t = self.cut_t[keep]; self.esc = self.esc[keep]
+        self.on_escape(new_esc)
 
 
 # ---------------- графика ----------------
@@ -119,7 +102,7 @@ def draw_tool(im, sim, alpha, hook_hv):
     """Неоновый стеклянный треугольник: мягкое свечение, яркая линия, белый блик; дыра бежит по периметру."""
     if alpha <= 0: return
     if hook_hv is not None: t = 0.0; ok = smooth((hook_hv - 1.3) / 0.25); vt = hook_hv * HS
-    else: t = sim.vt; ok = 1.0; vt = t + B.T0
+    else: t = sim.t_done if sim.t_done is not None else sim.vt; ok = 1.0; vt = sim.vt + B.T0
     col = neon_col(vt); gp = gap_pos(t); A = alpha
     pts = outline_pts(gp) if ok > 0 else [tuple(VERT[0]), tuple(VERT[1]), tuple(VERT[2]), tuple(VERT[0])]
     if 0 < ok < 1:                                                        # хук: дыра «прорезается» в стенке

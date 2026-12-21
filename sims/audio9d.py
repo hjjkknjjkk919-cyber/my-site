@@ -197,48 +197,65 @@ def _ir(seed, sec=1.3):
     return ir / np.sqrt((ir ** 2).sum())
 
 
+PACK = {"name": None}
+
+
+def set_pack(name):
+    """Звуковой пакет механики (sound_packs.PACKS): свой инструмент, лад, подложка, эмбиент. None — как раньше."""
+    PACK["name"] = name
+
+
 def mix(sec, events, wet=0.3, limit=(2, 0.06), seed=1):
     """events: (t, kind, x, z, p). Ограничение плотности: не больше limit[0] событий одного вида за limit[1] с."""
     n = int(sec * SR) + SR * 2; L = np.zeros(n); R = np.zeros(n); sendL = np.zeros(n); sendR = np.zeros(n)
     rng = np.random.default_rng(seed); last = {}
+    pl = None
+    if PACK["name"]:
+        import sound_packs as SP
+        pl = SP.Player(PACK["name"], seed); wet = SP.PACKS[PACK["name"]]["wet"]
+    calm = 0.7 if pl else 1.0                                     # общие звуки в пакете — тише
     def put(sig, t, x, z, gain):
         l, r = spatial(sig, x, z); i = int(t * SR); e = min(n, i + len(l))
         if i >= n or e <= i: return
         L[i:e] += l[: e - i] * gain; R[i:e] += r[: e - i] * gain
         s = gain * (0.35 + 0.65 * z); sendL[i:e] += l[: e - i] * s; sendR[i:e] += r[: e - i] * s
     for t, kind, x, z, p in sorted(events, key=lambda e: e[0]):
-        q = [u for u in last.get(kind, []) if t - u < limit[1]]
-        if len(q) >= limit[0]: continue
+        lim = pl.LIMIT.get(kind, limit) if pl else limit
+        q = [u for u in last.get(kind, []) if t - u < lim[1]]
+        if len(q) >= lim[0]: continue
         last[kind] = q + [t]
+        if pl and pl.play(kind, t, x, z, p, put): continue
         if kind == "hit":
             idx = int(np.clip(round(p * (len(PENT) - 1) + rng.integers(-1, 2)), 0, len(PENT) - 1))
             put(kalimba(PENT[idx], round(min(1.0, p), 1)), t, x, z, 0.5)
         elif kind == "bubble":
             f0 = int(300 + 600 * p + rng.integers(-40, 41)); put(bubble(f0, int(rng.integers(35, 61)), int(rng.integers(50, 81))), t, x, z, 0.32)
-        elif kind == "pop": put(pop(int(rng.integers(0, 6))), t, x, z, 0.42)
-        elif kind == "whoosh": put(whoosh(int(rng.integers(0, 4))), t, x, z, 0.16)
+        elif kind == "pop": put(pop(int(rng.integers(0, 6))), t, x, z, 0.42 * calm)
+        elif kind == "whoosh": put(whoosh(int(rng.integers(0, 4))), t, x, z, 0.16 * calm)
         elif kind == "furin": put(furin(PENT[int(rng.integers(6, len(PENT)))]), t, x, z, 0.14)
         elif kind == "chime":
             for j, m in enumerate((79, 84, 88)): put(furin(m), t + j * 0.07, (j - 1) * 0.6, z, 0.22)
         elif kind == "boom": put(soft_boom(), t, x, z, 0.5)
         elif kind == "tynk": put(jelly_tink((76, 79, 83, 86)[int(min(p, 3))]), t, x, z, 1.0)       # тон растёт на каждом слове
         elif kind == "slip":                                                                      # «чпок-плюх»
-            put(pop(2), t, x, z, 0.75); put(bubble(210, 55, 90), t + 0.09, x + 0.08, z, 0.7)
+            put(pop(2), t, x, z, 0.75 * calm); put(bubble(210, 55, 90), t + 0.09, x + 0.08, z, 0.7 * calm)
         elif kind == "fall": put(fall_whistle(), t, x, z, 0.6)
         elif kind == "pad": put(pad(round(float(p), 1)), t, x, z, 0.16)
-        elif kind == "thump": put(thump(), t, x, z, 0.55)
-        elif kind == "hiss": put(hiss(), t, x, z, 0.07)
-        elif kind == "puff": put(puff(), t, x, z, 0.9)
-        elif kind == "rain": put(rain(round(float(p), 1)), t, x, z, 0.09)                     # p — длительность ливня
+        elif kind == "thump": put(thump(), t, x, z, 0.55 * calm)
+        elif kind == "hiss": put(hiss(), t, x, z, 0.07 * calm)
+        elif kind == "puff": put(puff(), t, x, z, 0.9 * calm)
+        elif kind == "rain": put(rain(round(float(p), 1)), t, x, z, 0.09 * calm)                     # p — длительность ливня
         elif kind == "whirr": put(whirr(round(float(p), 1)), t, x, z, 0.06)
-        elif kind == "thunder": put(thunder(int(rng.integers(0, 3))), t, x, z, 0.5)
+        elif kind == "thunder": put(thunder(int(rng.integers(0, 3))), t, x, z, 0.5 * calm)
         elif kind == "cascade":                                    # 5–15 микро-бульков с задержками 10–25 мс + всплеск
             k = int(5 + 10 * p); tt = t
             for j in range(k):
                 tt += rng.uniform(0.010, 0.025); xx = float(np.clip(x + rng.normal(0, 0.25), -1, 1))
                 put(bubble(int(rng.integers(300, 901)), int(rng.integers(35, 61)), int(rng.integers(50, 81))), tt, xx, z, 0.22)
             put(splash(int(rng.integers(0, 4))), t, x, z, 0.18 + 0.12 * p)
-    wl = fftconvolve(sendL, _ir(11))[:n]; wr = fftconvolve(sendR, _ir(23))[:n]     # разные хвосты слева/справа = ширина
+    if pl: irl, irr = SP.ir2(11, SP.PACKS[PACK['name']]['ir']), SP.ir2(23, SP.PACKS[PACK['name']]['ir'])
+    else: irl, irr = _ir(11), _ir(23)
+    wl = fftconvolve(sendL, irl)[:n]; wr = fftconvolve(sendR, irr)[:n]     # разные хвосты слева/справа = ширина
     L = L * (1 - wet) + wl * wet * 2.2; R = R * (1 - wet) + wr * wet * 2.2
     st = np.stack([L, R], 1)[: int(sec * SR)]
     rms = np.sqrt((st ** 2).mean()) + 1e-9; st = np.tanh(st / rms * 0.12) / 0.12 * rms        # мягкий лимитер

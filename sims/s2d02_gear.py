@@ -16,7 +16,7 @@ ROUT = R0 - 6; RROOT = R0 - 22; RTIP = RROOT - D; RP = RROOT - D / 2   # вен�
 AMP, OM, TAU0 = 0.8, 2 * math.pi / 6.5, 1.0 * HS      # маятник по низу венца; TAU0 — сколько он уже катился в хуке
 SPEC = dict(tag="#04", q=[["Will the GEAR"], ["fit at ", ("10,000?", True)]],
             rule=[["Each ball the ", ("GEAR", True), " crushes"], ["splits in 2 — and it grows"]],
-            k=4, pal="spring", next_words=["WEDDING", "ROAD"], next_pal="spring", kiss=False, wseed=4)
+            k=4, pal="spring", next_words=["WEDDING", "ROAD"], next_pal="spring", kiss=False, wseed=4, snd="musicbox")
 
 
 def rp_of(N): return RP * N / NR
@@ -24,7 +24,7 @@ def alpha_at(tau): return math.pi / 2 + AMP * math.cos(OM * tau)          # τ=0
 def cog_pose(tau, N, rp):
     """Центр, поворот, скорость центра и угловая скорость шестерни, катящейся без проскальзывания внутри венца."""
     al = alpha_at(tau); ald = -AMP * OM * math.sin(OM * tau); dc = RP - rp; u = np.array([math.cos(al), math.sin(al)])
-    th = al * (1 - NR / N)                                                 # зуб шестерни всегда во впадине венца в точке касания
+    th = al * (1 - NR / N) + math.pi / N                                   # +полшага: зуб шестерни входит во ВПАДИНУ венца в точке касания
     return C + u * dc, th, dc * ald * np.array([-u[1], u[0]]), ald * (1 - NR / N), al
 
 

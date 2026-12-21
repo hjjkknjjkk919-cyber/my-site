@@ -18,7 +18,7 @@ V = 650.0
 HUES = [(255, 150, 70), (255, 214, 70), (110, 226, 120), (70, 220, 200), (90, 160, 255), (140, 120, 255), (196, 110, 255), (255, 110, 200), (255, 96, 110)]
 SPEC = dict(tag="#08", q=[["Will it become"], ["a ", ("CIRCLE?", True)]],
             rule=[["Every ", ("BOUNCE", True), " adds a side"], ["and the kid grows"]],
-            k=8, pal="summer", next_words=["CIRCLE", "ESCAPE"], next_pal="summer", kiss=False, wseed=15, unit="SIDES", meet=[float(CX), CY - RP - 17.0])
+            k=8, pal="summer", next_words=["CIRCLE", "ESCAPE"], next_pal="summer", kiss=False, wseed=15, unit="SIDES", meet=[float(CX, snd="harp"), CY - RP - 17.0])
 NO_GLASS = True
 
 
@@ -151,7 +151,7 @@ def story_events(th0):
 
 
 def sound(kind, t, x, z, p):
-    if kind == "bounce": return [(t, "tynk", x, z, 1 + int(p * 2.99)), (t + 0.01, "pop", x, z, 0.4 + 0.5 * p), (t + 0.02, "hit", x, z, 0.4)]
+    if kind == "bounce": return [(t, "hit", x, z, p), (t + 0.02, "bubble", x, z, p)]          # каждая сторона — нота арфы выше
     return [(t, kind, x, z, p)]
 
 
