@@ -12,6 +12,7 @@ from s2d02_base import sparkle, HS
 from s2d02_escape import EscapeSim
 from mochi_style import W, H, CX, CY, R0, smooth, draw_heart, jelly_mochi
 from s2d02_triangle import neon_col
+import tool_styles as TS
 
 RC = float(R0 - 8)                                          # радиус круга (= FLOOR базы)
 GAPA = 0.66                                                 # ширина дыры, рад (~ как в треугольнике по длине)
@@ -41,7 +42,7 @@ def circ_pt(a, r=RC):
 
 class Sim(EscapeSim):
     R = 6.0; SCREEN = False; T_FULL_C = 18.0; PULL = 0.0; AREA = math.pi * (RC - 4) ** 2; TARGET_EST = 6600
-    PAL = [(150, 206, 255), (255, 228, 130), (255, 160, 140), (160, 236, 180), (200, 170, 255), (255, 196, 160)]   # небо, лимон, коралл, мята, сирень, персик
+    PAL = [(255, 179, 71), (255, 127, 92), (255, 210, 63), (91, 192, 255), (46, 196, 182), (123, 108, 246)]   # золотой час: абрикос, коралл, солнце, небо, бирюза, ирис
     def __init__(self):
         super().__init__(seed=int(__import__("os").environ.get("SEED", 19))); w = self.w
         w.container = "screen"; w.R = 1e7; w.normalize = False; w.e_ball = 0.6; w.gravity = lambda t: (0.0, G)
@@ -76,21 +77,21 @@ def arc_pts(ga, gap, steps=160):
     return [tuple(map(float, circ_pt(a0 + (a1 - a0) * i / steps))) for i in range(steps + 1)]
 
 
+def draw_under(im, sim, alpha):
+    """Циферблат и стрелки — под шарами."""
+    if alpha <= 0: return
+    t = sim.t_done if sim.t_done is not None else sim.vt
+    im.alpha_composite(TS._fade(TS.clock_dial(RC), alpha)); TS.clock_hands(im, gap_ang(t), RC, alpha)
+
+
 def draw_tool(im, sim, alpha, hook_hv):
-    """Неоновый круг: мягкое свечение, яркая линия, белый блик; дыра бежит по кругу."""
+    """Школьные часы (было: неоновый круг): мягкое свечение, яркая линия, белый блик; дыра бежит по кругу."""
     if alpha <= 0: return
     if hook_hv is not None: t = 0.0; ok = smooth((hook_hv - 1.3) / 0.25); vt = hook_hv * HS
     else: t = sim.t_done if sim.t_done is not None else sim.vt; ok = 1.0; vt = sim.vt + B.T0
-    col = neon_col(vt + 4.0); ga = gap_ang(t); A = alpha
-    pts = arc_pts(ga, GAPA * ok) if ok > 0 else arc_pts(ga, 0.0)
-    fill = Image.new("RGBA", (W, H), (0, 0, 0, 0)); ImageDraw.Draw(fill).ellipse((CX - RC, CY - RC, CX + RC, CY + RC), fill=col + (int(20 * A),))
-    im.alpha_composite(fill)
-    sm = Image.new("RGBA", (W // 2, H // 2), (0, 0, 0, 0)); ImageDraw.Draw(sm).line([(x / 2, y / 2) for x, y in pts], fill=col + (int(210 * A),), width=18, joint="curve")
-    im.alpha_composite(sm.filter(ImageFilter.GaussianBlur(9)).resize((W, H), Image.BILINEAR))
-    d = ImageDraw.Draw(im, "RGBA"); d.line(pts, fill=col + (int(255 * A),), width=12, joint="curve")
-    d.line(pts, fill=(255, 255, 255, int(200 * A)), width=3, joint="curve")
-    if ok > 0:
-        for p in (pts[0], pts[-1]): d.ellipse((p[0] - 6, p[1] - 6, p[0] + 6, p[1] + 6), fill=(255, 255, 255, int(230 * A)))
+    ga = gap_ang(t); A = alpha
+    TS.clock_rim(im, ga, GAPA * ok, RC, A)                                # красный обод школьных часов, дыра — минутная стрелка
+    d = ImageDraw.Draw(im, "RGBA")
     if hook_hv is None:
         for te, x, y in sim.t_esc:
             q = (sim.vt - te) / 0.35

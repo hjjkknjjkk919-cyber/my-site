@@ -14,12 +14,12 @@ from mochi_style import W, H, CX, CY, R0, C, GOLD, smooth, draw_heart, jelly_moc
 RG = 140.0
 SPEC = dict(tag="#06", q=[["Will the EGG crack"], ["at ", ("2,500?", True)]],
             rule=[["Each HIT on the ", ("GEODE", True)], ["breaks off 2 new balls"]],
-            k=6, pal="spring", next_words=["TRIANGLE", "ESCAPE"], next_pal="summer", kiss=False, wseed=11, snd="crystal", hook="float")
+            k=6, pal="spring", next_words=["TRIANGLE", "ESCAPE"], next_pal="summer", kiss=False, wseed=11, snd="crystal", hook="float", ring="amethyst")
 
 
 class Sim(BaseSim):
     R = 7.3; TARGET = 2500; GAIN = 2; SPEEDK = 1.6; CD_CIRCLE = 0.12; SCREEN = False; T_FULL_C = 17.0   # финал В КРУГЕ: забит → давление колет яйцо
-    PAL = [(205, 170, 255), (170, 128, 235), (226, 206, 255), (244, 232, 255), (232, 160, 236), (150, 110, 220)]   # аметист: сирень, фиалка, лаванда, жемчуг, орхидея
+    PAL = [(166, 108, 255), (255, 201, 74), (79, 216, 255), (155, 227, 107), (224, 95, 255), (255, 138, 92)]   # самоцветы: аметист, цитрин, топаз, перидот, орхидея, солнечный камень
     def __init__(self):
         self.shake = -9.0; self.chips = []; super().__init__(seed=9)
     def sc(self): return 1.0 + 0.8 * self.ks
@@ -59,13 +59,13 @@ def _textures(S):
     yy, xx = np.mgrid[0:S, 0:S]; q = np.clip(((xx - c) * 0.6 + (yy - c) * 0.8) / S + 0.5, 0, 1)
     noise = Image.fromarray((rng.uniform(0, 255, (S // 6, S // 6))).astype(np.uint8)).resize((S, S), Image.BICUBIC).filter(ImageFilter.GaussianBlur(3))
     nz = np.array(noise, float) / 255 - 0.5
-    rock = np.zeros((S, S, 4), np.uint8); hi, lo = np.array([176, 160, 170]), np.array([84, 70, 88])
+    rock = np.zeros((S, S, 4), np.uint8); hi, lo = np.array([244, 226, 194]), np.array([178, 140, 104])   # песочная скорлупа в крапинку (было: серый камень)
     for ch in range(3): rock[..., ch] = np.clip(hi[ch] + (lo[ch] - hi[ch]) * q + nz * 40, 0, 255).astype(np.uint8)
     rock[..., 3] = np.array(m); R_ = Image.fromarray(rock); d = ImageDraw.Draw(R_)
     for _ in range(260):                                                  # крапинки
         a, rr = rng.uniform(0, 6.28), r * math.sqrt(rng.uniform()) * 0.9; x, y = c + rr * math.cos(a), c + rr * math.sin(a); s = rng.uniform(1, 3) * S / 600
-        d.ellipse((x - s, y - s, x + s, y + s), fill=(60, 50, 64, 160) if rng.uniform() < 0.6 else (220, 210, 220, 140))
-    d.polygon(poly, outline=(54, 44, 60), width=max(3, S // 120))
+        d.ellipse((x - s, y - s, x + s, y + s), fill=(122, 86, 60, 170) if rng.uniform() < 0.6 else (255, 246, 228, 150))
+    d.polygon(poly, outline=(112, 82, 62), width=max(3, S // 120))
     gl = Image.new("L", (S, S), 0); ImageDraw.Draw(gl).ellipse((c - r * 0.75, c - r * 0.9, c + r * 0.05, c - r * 0.25), fill=70)
     R_.alpha_composite(Image.merge("RGBA", (Image.new("L", (S, S), 255),) * 3 + (ImageChops.multiply(gl.filter(ImageFilter.GaussianBlur(S / 30)), m),)))
     rd = np.hypot(xx - c, yy - c) / r; base = np.zeros((S, S, 4), np.uint8)   # аметист: тёмная глубина → светлый центр, щётка кристаллов

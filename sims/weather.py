@@ -22,11 +22,13 @@ def _episodes(rg, dur, share, n=None):
 
 
 class Weather:
-    def __init__(self, season, dur, garland=(), seed=3):
+    def __init__(self, season, dur, garland=(), seed=3, rain=None):
+        """rain — доля дождя из фона механики (bg_looks): 0 — сухо, None — по сезону."""
         self.s = season; rg = np.random.default_rng(seed); self.garland = list(garland); self.dur = dur
         self.rain, self.bolts, self.snow = [], [], []
-        if season in RAIN:
-            share, light = RAIN[season]; self.rain = _episodes(rg, dur, share, 1 if season == "summer" else None)
+        if season in RAIN and rain != 0:
+            share, light = RAIN[season]; share = share if rain is None else rain
+            self.rain = _episodes(rg, dur, share, 1 if season == "summer" else None)
             if light:
                 for t0, t1 in self.rain:
                     t = t0 + rg.uniform(1.5, 3.0)

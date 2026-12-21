@@ -53,9 +53,12 @@ def _regrade(bg, hue, sat):
     out = Image.fromarray(a.astype(np.uint8), "HSV").convert("RGBA"); out.putalpha(bg.getchannel("A")); return out
 
 
-def make_bg(seed=4, shogun=True, palette="night"):
+def make_bg(seed=4, shogun=True, palette="night", look=None):
     """«Ночной сад сакуры»: тёмно-синий градиент, ветки-силуэты с цветами по краям, далёкое боке.
-    Возвращает (bg, пыль, мерцание): пыль — широкий слой 2W (сдвигается по x), мерцание — крупные звёзды-блики (пульс)."""
+    Возвращает (bg, пыль, мерцание): пыль — широкий слой 2W (сдвигается по x), мерцание — крупные звёзды-блики (пульс).
+    look=k — свой фон механики №k (bg_looks: время суток, светило, флора, цветокор)."""
+    if look is not None:
+        from bg_looks import make_look; return make_look(look, hero=shogun, seed=seed)
     rng = np.random.default_rng(seed); P = PALETTES[palette]; bg = _grad(P[0], P[1])
     from shogun import shogun_layer
     if shogun:                                                                 # герой справа (ближе к кругу), за ветками
@@ -158,10 +161,13 @@ def make_bg_cracks(seed=4):
 
 
 
-def ring_layer():
-    lay = Image.new("RGBA", (W, H), (0, 0, 0, 0)); g = ImageDraw.Draw(lay)
-    lay.alpha_composite(vine_ring(CX, CY, R0 + 4, W, H, seed=3))
-    return lay
+_RINGS = {}
+def ring_layer(style="sakura"):
+    """Ободок круга механики (кэш по стилю): sakura — лоза с сакурой; другие стили — deco_rings."""
+    if style not in _RINGS:
+        from deco_rings import deco_ring
+        _RINGS[style] = deco_ring(style, CX, CY, R0 + 4, W, H, seed=3)
+    return _RINGS[style]
 
 
 

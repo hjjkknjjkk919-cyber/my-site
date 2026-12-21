@@ -10,6 +10,7 @@ from PIL import Image, ImageDraw, ImageFilter
 import s2d02_base as B
 from s2d02_base import sparkle, HS
 from s2d02_escape import EscapeSim
+import tool_styles as TS
 from mochi_style import W, H, CX, CY, C, smooth, draw_heart, jelly_mochi
 
 TOP, BASE_Y, HALF = 150.0, 895.0, 430.0                  # вершина, основание, полуширина основания
@@ -42,7 +43,7 @@ def gap_pos(t):
 
 class Sim(EscapeSim):
     R = 6.0; SCREEN = False; T_FULL_C = 18.0; PULL = 0.0; AREA = AREA_IN; TARGET_EST = 4700
-    PAL = [(120, 226, 214), (255, 160, 140), (255, 228, 130), (160, 236, 180), (150, 206, 255), (255, 196, 160)]   # бирюза, коралл, лимон, мята, небо, персик
+    PAL = [(255, 90, 78), (255, 200, 61), (63, 140, 255), (63, 203, 116), (255, 159, 64), (156, 107, 255)]   # игрушки: красный, жёлтый, синий, зелёный, оранжевый, фиолетовый
     def __init__(self):
         super().__init__(seed=13); w = self.w
         w.container = "screen"; w.R = 1e7; w.normalize = False; w.e_ball = 0.6; w.gravity = lambda t: (0.0, G)
@@ -103,18 +104,9 @@ def draw_tool(im, sim, alpha, hook_hv):
     if alpha <= 0: return
     if hook_hv is not None: t = 0.0; ok = smooth((hook_hv - 1.3) / 0.25); vt = hook_hv * HS
     else: t = sim.t_done if sim.t_done is not None else sim.vt; ok = 1.0; vt = sim.vt + B.T0
-    col = neon_col(vt); gp = gap_pos(t); A = alpha
-    pts = outline_pts(gp) if ok > 0 else [tuple(VERT[0]), tuple(VERT[1]), tuple(VERT[2]), tuple(VERT[0])]
-    if 0 < ok < 1:                                                        # хук: дыра «прорезается» в стенке
-        g2 = GAP * ok; pts = [perim_point(gp + g2 / 2)] + [perim_point(k) for k in range(math.floor(gp + g2 / 2) + 1, math.floor(gp + 3 - g2 / 2) + 1)] + [perim_point(gp + 3 - g2 / 2)]
-    pts = [tuple(map(float, p)) for p in pts]
-    fill = Image.new("RGBA", (W, H), (0, 0, 0, 0)); ImageDraw.Draw(fill).polygon([tuple(v) for v in VERT], fill=col + (int(20 * A),))
-    im.alpha_composite(fill)
-    sm = Image.new("RGBA", (W // 2, H // 2), (0, 0, 0, 0)); ImageDraw.Draw(sm).line([(x / 2, y / 2) for x, y in pts], fill=col + (int(210 * A),), width=18, joint="curve")
-    im.alpha_composite(sm.filter(ImageFilter.GaussianBlur(9)).resize((W, H), Image.BILINEAR))
-    d = ImageDraw.Draw(im, "RGBA"); d.line(pts, fill=col + (int(255 * A),), width=12, joint="curve")
-    d.line(pts, fill=(255, 255, 255, int(200 * A)), width=3, joint="curve")
-    for p in (pts[0], pts[-1]): d.ellipse((p[0] - 6, p[1] - 6, p[0] + 6, p[1] + 6), fill=(255, 255, 255, int(230 * A)))
+    gp = gap_pos(t); A = alpha
+    TS.draw_blocks(im, SIDES, INN, gp, GAP * ok, A)                       # рёбра из кубиков-азбуки, дыра — пустые слоты
+    d = ImageDraw.Draw(im, "RGBA")
     if hook_hv is None:                                                   # искры у дыры при побеге
         for te, x, y in sim.t_esc:
             q = (sim.vt - te) / 0.35

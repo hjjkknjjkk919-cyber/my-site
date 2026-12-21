@@ -11,6 +11,7 @@ from refrules import HookWorld
 from engine import World
 from mochi_style import (W, H, CX, CY, R0, C, MOCHI, GOLD, smooth, make_bg, ring_layer, mochi, jelly_mochi, _bend_env,
                          Fireflies, zoom, Transition, LiquidGlass, draw_heart, hud_layer, draw_big_counter, total_count, draw_total, CoupleFinale)
+PALK = tuple([(255, 112, 50), (255, 172, 60), (255, 222, 120), (150, 168, 192), (196, 86, 60), (255, 140, 110)])   # палитра шаров механики (кузница: огонь, янтарь, искра, сталь, ржавчина, коралл)
 
 HS = 1.5                                         # хук неспешный: сценарное время ×1.5
 T0 = 2.3 * HS                                    # хук: пара падает из люка → влюблены → грохает пресс → ахают
@@ -172,9 +173,9 @@ def draw_press(im, sim, top):
 
 
 def draw_balls(im, sim):
-    w = sim.w; p = w.p; col = w.col % len(MOCHI); age = sim.vt - sim.cut_t
+    w = sim.w; p = w.p; col = w.col % len(PALK); age = sim.vt - sim.cut_t
     fresh = np.where(age < 0.14)[0][:300]; fresh = fresh[fresh > 1]; fm = np.zeros(len(p), bool); fm[fresh] = True; fm[:2] = True   # пару рисуем отдельно
-    sprites = [mochi(9, c) for c in range(len(MOCHI))]; off = sprites[0].width / 2
+    sprites = [mochi(9, c, PALK) for c in range(len(PALK))]; off = sprites[0].width / 2
     ok = np.where(~fm & (p[:, 0] > -20) & (p[:, 0] < W + 20) & (p[:, 1] > -20) & (p[:, 1] < H + 20))[0]
     for i in ok: im.alpha_composite(sprites[col[i]], (int(p[i, 0] - off), int(p[i, 1] - off)))
     for i in fresh:                                                           # раздавлен: плоский блин → круглый
@@ -188,8 +189,8 @@ def draw_puffs(im, sim):
     for x, y, t0 in sim.puffs:                                                # мягкие кольца-«пуфы» под плитой
         a = (sim.vt - t0) / 0.3
         if a >= 1: continue
-        keep.append((x, y, t0)); r = 8 + 26 * a; al = int(150 * (1 - a) ** 1.5)
-        d.ellipse((x - r * 1.5, y + 4 - r * 0.45, x + r * 1.5, y + 4 + r * 0.45), outline=(255, 236, 244, al), width=2)
+        keep.append((x, y, t0)); r = 6 + 16 * a; al = int(70 * (1 - a) ** 1.5)            # тёплое облачко окалины (было: белые кольца-«глюки»)
+        d.ellipse((x - r * 1.4, y + 4 - r * 0.5, x + r * 1.4, y + 4 + r * 0.5), fill=(255, 176, 110, al))
     sim.puffs = keep
 
 
@@ -213,10 +214,10 @@ def draw_hook(im, hv):
 # ---------------- рендер ----------------
 def run(out, fps=30, probe=False, t_from=0.0):
     sim = PressSim(); sim.plate_cache = {}
-    bg, dust, shine = (None, None, None) if probe else make_bg(); ring = None if probe else ring_layer()
+    bg, dust, shine = (None, None, None) if probe else make_bg(look=2); ring = None if probe else ring_layer("iron")
     glass = None if probe else LiquidGlass(CX, CY, R0, W, H); flies = None if probe else Fireflies(np.random.default_rng(3))
     tx, hud_xy = hud_layer("#02", [["Can TWO balls"], ["make ", ("6,561?", True)]], [["Each ball the ", ("PRESS", True)], ["crushes becomes 3"]], top=170)
-    trans = None if probe else Transition(["BLENDER"], 3, make_bg(shogun=False)[0], pair=True)
+    trans = None if probe else Transition(["BLENDER"], 3, make_bg(shogun=False, look=3)[0], pair=True)
     TDUR = Transition.R(2.06 + Transition.DL) + 0.5; fin = CoupleFinale(r=12)
     plate = None
     if not probe:
@@ -224,8 +225,12 @@ def run(out, fps=30, probe=False, t_from=0.0):
         pl = Image.new("RGBA", (W, H), (0, 0, 0, 0)); ImageDraw.Draw(pl).rounded_rectangle((x0 - 40, y0 - 34, x1 + 40, y1 + 34), 40, fill=(4, 6, 14, 175))
         plate = pl.filter(ImageFilter.GaussianBlur(26))
     t_tr, end, fall = None, 40.0, None; log = []
-    ff = None if probe else subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(fps), "-i", "-",
-                                            "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv420p", out + ".v.mp4"], stdin=subprocess.PIPE)
+    import os; stills = [float(v) for v in os.environ.get("STILLS", "").split(",") if v]   # STILLS=t1,t2 — только кадры-проверки
+    class _Still:
+        def __init__(s_): s_.stdin = s_; s_.vt = 0.0
+        def write(s_, b): Image.frombytes("RGB", (W, H), b).save(f"{out}_{s_.vt:05.2f}.jpg", quality=88)
+    ff = None if probe else (_Still() if stills else subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(fps), "-i", "-",
+                                            "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv420p", out + ".v.mp4"], stdin=subprocess.PIPE))
     fi = -1
     while True:
         fi += 1; vt = fi / fps; st = vt - T0
@@ -237,6 +242,9 @@ def run(out, fps=30, probe=False, t_from=0.0):
             for _ in range(6): sim.step(1 / fps / 6)
         log.append((round(vt, 2), sim.n, sim.phase))
         if probe or vt < t_from: continue
+        if stills:
+            if not any(abs(vt - s_) < 0.5 / fps for s_ in stills): continue
+            ff.vt = vt
         u2 = None if u is None else u - (DROP - XF)
         if u2 is not None and u2 >= 0.35:                                     # заставка-переход
             im = Image.new("RGBA", (W, H), (0, 0, 0, 255)); trans.draw(im, u2); ff.stdin.write(im.convert("RGB").tobytes()); continue
@@ -285,6 +293,7 @@ def run(out, fps=30, probe=False, t_from=0.0):
         for t in (1, 3, 5, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28):
             print(t, [(c, ph) for tt, c, ph in log if abs(tt - t) < 0.02][:1])
         print("full", sim.t_full, "burst", sim.t_burst, "done", sim.t_done, "end", round(end, 2), "(sim time; +T0 for video)"); return
+    if stills: return
     ff.stdin.close(); ff.wait()
     ev = []
     for t, kind, x, z, p in sim.ev9:

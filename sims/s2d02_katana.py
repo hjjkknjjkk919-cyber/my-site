@@ -10,6 +10,7 @@ from engine import World
 from mochi_style import (W, H, CX, CY, R0, C, MOCHI, SAKURA, GOLD, CREAM, smooth, lerp, make_bg, ring_layer, mochi, jelly_mochi, _bend_env,
                          Fireflies, zoom, question_layer, draw_counter, Transition, LiquidGlass,
                          draw_couple_member, draw_heart, hud_layer, CoupleFinale, draw_big_counter, total_count, draw_total)
+PALK = tuple([(233, 180, 80), (130, 170, 255), (170, 140, 240), (236, 96, 70), (255, 160, 110), (100, 204, 184)])   # палитра шаров механики (сумерки: золото, васильки, лаванда, киноварь, абрикос, нефрит)
 
 DUR = 30.0
 HS = 1.5                                         # хук неспешный: сценарное время хука ×1.5
@@ -147,9 +148,9 @@ def draw_katana(im, half, sim, hist, intro=False, only_blade=True, alpha=1.0):
 
 
 def draw_balls(im, sim):
-    w = sim.w; p = w.p; col = w.col % len(MOCHI); age = sim.vt - sim.cut_t
+    w = sim.w; p = w.p; col = w.col % len(PALK); age = sim.vt - sim.cut_t
     fresh = np.where(age < 0.15)[0][:260]; fm = np.zeros(len(p), bool); fm[fresh] = True
-    sprites = [mochi(8, c) for c in range(len(MOCHI))]; off = sprites[0].width / 2
+    sprites = [mochi(8, c, PALK) for c in range(len(PALK))]; off = sprites[0].width / 2
     fm[:2] = True                                                       # пару рисуем отдельно
     ok = np.where(~fm & (p[:, 0] > -20) & (p[:, 0] < W + 20) & (p[:, 1] > -20) & (p[:, 1] < H + 20))[0]
     for i in ok: im.alpha_composite(sprites[col[i]], (int(p[i, 0] - off), int(p[i, 1] - off)))
@@ -220,10 +221,10 @@ def draw_hook(im, vt):
 # ---------------- рендер ----------------
 def run(out, fps=30, probe=False, t_from=0.0):
     sim = KatanaSim(1)
-    bg, dust, shine = (None, None, None) if probe else make_bg(); ring = None if probe else ring_layer()
+    bg, dust, shine = (None, None, None) if probe else make_bg(look=1); ring = None if probe else ring_layer("sakura")
     glass = None if probe else LiquidGlass(CX, CY, R0, W, H); flies = None if probe else Fireflies(np.random.default_rng(3))
     tx, hud_xy = hud_layer("#01", [["Can ONE ball"], ["make ", ("8,000?", True)]], [["Each ball the ", ("KATANA", True)], ["cuts splits in 2"]], top=170)
-    trans = None if probe else Transition(["HYDRAULIC", "PRESS"], 2, make_bg(shogun=False)[0], pair=True)
+    trans = None if probe else Transition(["HYDRAULIC", "PRESS"], 2, make_bg(shogun=False, look=2)[0], pair=True)
     TDUR = Transition.R(2.06 + Transition.DL) + 0.5; fin = CoupleFinale()
     plate = None
     if not probe:                                                         # мягкая тёмная подложка под текстом (без рамки)
@@ -232,8 +233,12 @@ def run(out, fps=30, probe=False, t_from=0.0):
         plate = pl.filter(ImageFilter.GaussianBlur(26))
     t_tr, end, fall_v = None, 36.0, None
     hist = []; log = []
-    ff = None if probe else subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(fps), "-i", "-",
-                                            "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv420p", out + ".v.mp4"], stdin=subprocess.PIPE)
+    import os; stills = [float(v) for v in os.environ.get("STILLS", "").split(",") if v]   # STILLS=t1,t2 — только кадры-проверки
+    class _Still:
+        def __init__(s_): s_.stdin = s_; s_.vt = 0.0
+        def write(s_, b): Image.frombytes("RGB", (W, H), b).save(f"{out}_{s_.vt:05.2f}.jpg", quality=88)
+    ff = None if probe else (_Still() if stills else subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(fps), "-i", "-",
+                                            "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv420p", out + ".v.mp4"], stdin=subprocess.PIPE))
     first_cut = None
     fi = -1
     while True:
@@ -253,6 +258,9 @@ def run(out, fps=30, probe=False, t_from=0.0):
         if probe: continue
         hist = (hist + [sim.th])[-9:]
         if vt < t_from: continue                                          # лёгкое превью: только хвост
+        if stills:
+            if not any(abs(vt - s_) < 0.5 / fps for s_ in stills): continue
+            ff.vt = vt
         u2 = None if u is None else u - (DROP - XF)                       # время заставки
         if u2 is not None and u2 >= 0.35:                                 # заставка-переход
             im = Image.new("RGBA", (W, H), (0, 0, 0, 255)); trans.draw(im, u2); ff.stdin.write(im.convert("RGB").tobytes()); continue
@@ -300,6 +308,7 @@ def run(out, fps=30, probe=False, t_from=0.0):
         for t in (1, 3, 5, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28):
             print(t, [(c, ph) for tt, c, ph in log if abs(tt - t) < 0.02][:1])
         print("full", sim.t_full, "burst", sim.t_burst, "done", sim.t_done, "(sim time; +T0 for video)"); return
+    if stills: return
     ff.stdin.close(); ff.wait()
     ev = []; k = 0
     for t, kind, x, z, p in sim.ev9:

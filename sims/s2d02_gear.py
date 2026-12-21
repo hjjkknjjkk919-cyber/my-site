@@ -16,7 +16,7 @@ ROUT = R0 - 6; RROOT = R0 - 22; RTIP = RROOT - D; RP = RROOT - D / 2   # вен�
 AMP, OM, TAU0 = 0.8, 2 * math.pi / 6.5, 1.0 * HS      # маятник по низу венца; TAU0 — сколько он уже катился в хуке
 SPEC = dict(tag="#04", q=[["Will the GEAR"], ["fit at ", ("10,000?", True)]],
             rule=[["Each ball the ", ("GEAR", True), " crushes"], ["splits in 2 — and it grows"]],
-            k=4, pal="spring", next_words=["WEDDING", "ROAD"], next_pal="spring", kiss=False, wseed=4, snd="musicbox", hook="catch")
+            k=4, pal="spring", next_words=["WEDDING", "ROAD"], next_pal="spring", kiss=False, wseed=4, snd="musicbox", hook="catch", ring="none")
 
 
 def rp_of(N): return RP * N / NR
@@ -40,7 +40,7 @@ def teeth_poly(cx, cy, rp, N, th, dep, inward=False):
 
 class Sim(BaseSim):
     R = 6.4; TARGET = 10000; SPEEDK = 1.6; FLOOR = RTIP; AIM = 3.0; PULL = 0.4
-    PAL = [(255, 206, 120), (255, 170, 120), (246, 140, 118), (255, 222, 160), (232, 180, 110), (255, 190, 150)]   # латунь, коралл, золото — в тон шестерне
+    PAL = [(255, 210, 77), (242, 150, 120), (160, 220, 255), (224, 110, 84), (150, 232, 200), (255, 176, 70)]   # золото, роза, лёд-бриллиант, коралл, мята, янтарь
     def __init__(self):
         self.N = N0; self.rpv = rp_of(N0); self.tau = TAU0; self.t_click = None; self.t_grow = -9.0
         self.cc, self.th, self.vc, self.omc, self.al = cog_pose(self.tau, self.N, self.rpv); super().__init__(seed=5)
@@ -86,11 +86,13 @@ def gear_layer(rp, N, th, alpha=1.0, click=0.0, grow=0.0):
     5 изогнутых спиц с окнами-«лепестками», золотая ступица с винтами. Центр слоя = центр шестерни."""
     K = 2; rg = rp - D / 2; S = int((rp + D / 2 + 40) * 2 * K); c = S / 2; L = Image.new("RGBA", (S, S), (0, 0, 0, 0))
     P = teeth_poly(c, c, rp * K, N, th, D * K)
-    ro, ri, sw = rg * 0.76 * K, rg * 0.32 * K, max(5.0, rg * 0.075) * K; wins = []
-    for j in range(6):                                                    # 6 тонких спиц, окна между ними — сквозные
-        a0 = th + j * math.pi / 3; a1 = a0 + math.pi / 3; pts = []
-        for s_ in np.linspace(0, 1, 16): a_ = a0 + math.asin(sw / ro) + (a1 - a0 - 2 * math.asin(sw / ro)) * s_; pts.append((c + ro * math.cos(a_), c + ro * math.sin(a_)))
-        for s_ in np.linspace(1, 0, 8): a_ = a0 + math.asin(min(0.95, sw / ri)) + (a1 - a0 - 2 * math.asin(min(0.95, sw / ri))) * s_; pts.append((c + ri * math.cos(a_), c + ri * math.sin(a_)))
+    wins = []
+    for j in range(3):                                                    # сплошной диск с тремя сквозными сердечками (вместо спиц «колеса телеги»)
+        a_ = th + j * 2 * math.pi / 3; cx_, cy_ = c + rg * 0.53 * K * math.cos(a_), c + rg * 0.53 * K * math.sin(a_)
+        sc = rg * 0.2 * K / 16; up = (math.cos(a_), math.sin(a_)); rt = (-up[1], up[0]); pts = []
+        for t_ in np.linspace(0, 2 * math.pi, 48, endpoint=False):
+            hx = 16 * math.sin(t_) ** 3; hy = 13 * math.cos(t_) - 5 * math.cos(2 * t_) - 2 * math.cos(3 * t_) - math.cos(4 * t_) + 2
+            pts.append((cx_ + (rt[0] * hx + up[0] * hy) * sc, cy_ + (rt[1] * hx + up[1] * hy) * sc))
         wins.append(pts)
     m = Image.new("L", (S, S), 0); md = ImageDraw.Draw(m); md.polygon(P, fill=255)
     for pts in wins: md.polygon(pts, fill=0)
@@ -147,11 +149,12 @@ def ring_layer_gear():
     yy, xx = np.mgrid[0:S, 0:S]; rr = np.hypot(xx - c, yy - c) / K
     q = np.clip(((xx - c) * 0.55 + (yy - c) * 0.8) / (ROUT * K * 2) + 0.5, 0, 1)
     band = np.clip(1 - np.abs(rr - (RROOT + 6)) / 14, 0, 1) ** 2                       # блик по середине обода
-    hi, lo = np.array([255, 228, 160]), np.array([184, 120, 62]); body = np.zeros((S, S, 4), np.uint8)
-    for ch in range(3): body[..., ch] = np.clip(hi[ch] + (lo[ch] - hi[ch]) * q + 40 * band, 0, 255).astype(np.uint8)
+    teeth = rr < RROOT + 3; body = np.zeros((S, S, 4), np.uint8)        # обод — розовое золото, зубья — жёлтое (помолвочное кольцо)
+    hiR, loR, hiY, loY = np.array([255, 214, 200]), np.array([176, 104, 100]), np.array([255, 236, 150]), np.array([206, 146, 46])
+    for ch in range(3): body[..., ch] = np.clip(np.where(teeth, hiY[ch] + (loY[ch] - hiY[ch]) * q, hiR[ch] + (loR[ch] - hiR[ch]) * q) + 40 * band, 0, 255).astype(np.uint8)
     body[..., 3] = np.array(m); L.alpha_composite(Image.fromarray(body)); d = ImageDraw.Draw(L)
     d.polygon(P, outline=(140, 86, 40), width=3 * K)
-    for r_, col, w_ in ((ROUT - 1, (150, 96, 44), 3), (RROOT + 7, (176, 118, 58), 2), (RROOT + 9, (255, 240, 196), 1)):
+    for r_, col, w_ in ((ROUT - 1, (140, 78, 80), 3), (RROOT + 7, (168, 100, 96), 2), (RROOT + 9, (255, 232, 222), 1)):
         d.ellipse((c - r_ * K, c - r_ * K, c + r_ * K, c + r_ * K), outline=col, width=w_ * K)
     Pi = teeth_poly(c, c, (RP + 2) * K, NR, 0.0, D * K, inward=True)                  # фаска: светлая кромка по зубьям
     d.line(Pi + Pi[:1], fill=(255, 238, 190), width=K)
@@ -167,6 +170,9 @@ def draw_under(im, sim, alpha):
     L, G = ring_layer_gear(); o = (int(CX - ROUT - 30), int(CY - ROUT - 30))
     if alpha < 1: L = L.copy(); L.putalpha(L.getchannel("A").point(lambda v: int(v * alpha)))
     im.alpha_composite(L, o)
+    d = ImageDraw.Draw(im, "RGBA"); gx, gy = CX, CY - ROUT + 4                 # бриллиант на 12 часах виден сразу (тусклый), вспыхнет на «fit»
+    for dx in (-15, 15): d.line([(gx + dx * 0.5, gy + 4), (gx + dx, gy - 15)], fill=(240, 200, 120, int(235 * alpha)), width=4)
+    draw_gem(d, gx, gy - 12, 16, int(165 * alpha))
     ck = 0.0 if sim.t_click is None else max(0.0, 1 - (sim.vt - sim.t_click) / 0.8)
     if ck > 0: G2 = G.copy(); G2.putalpha(G.getchannel("A").point(lambda v: int(v * ck * alpha))); im.alpha_composite(G2, o)
 

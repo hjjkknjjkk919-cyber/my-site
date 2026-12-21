@@ -178,6 +178,30 @@ def air_fall(seed=0):
     return _tail(_norm(out * env))
 
 
+@lru_cache(None)
+def birds(seed=0):
+    """Утренние птицы: 2–5 коротких щебетов (свип 2.6–4.6 кГц), тихо и далеко."""
+    rg = np.random.default_rng(seed); n = int(0.9 * SR); s = np.zeros(n); t0 = 0.0
+    for _ in range(int(rg.integers(2, 6))):
+        d = rg.uniform(0.045, 0.09); k = int(d * SR); tt = np.arange(k) / SR; f0, f1 = rg.uniform(2600, 3400), rg.uniform(3600, 4600)
+        if rg.random() < 0.4: f0, f1 = f1, f0
+        f = f0 + (f1 - f0) * (tt / d) ** 0.7; ch = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.sin(np.pi * tt / d) ** 2 * (1 + 0.3 * np.sin(2 * np.pi * 60 * tt))
+        i = int(t0 * SR); e = min(n, i + k); s[i:e] += ch[: e - i]; t0 += d + rg.uniform(0.06, 0.13)
+    return _tail(_norm(s))
+
+
+def _heartbeat(t, sec, bpm0=64, bpm1=100):
+    """Сердцебиение «тук-тук» с ускорением (ждём малыша): низкий толчок ~52 Гц + второй тише через 0.22 с."""
+    bpm = bpm0 + (bpm1 - bpm0) * np.clip(t / max(1.0, sec - 4), 0, 1); ph = np.cumsum(bpm / 60.0) / SR
+    s = np.zeros(len(t)); beats = np.where(np.diff(np.floor(ph)) > 0)[0]
+    for i in beats:
+        for dl, a in ((0, 1.0), (0.22, 0.6)):
+            j = i + int(dl * SR); k = min(len(t) - j, int(0.25 * SR))
+            if k <= 0: continue
+            tt = np.arange(k) / SR; s[j:j + k] += a * np.sin(2 * np.pi * (52 - 14 * tt) * tt) * np.exp(-tt / 0.07) * np.clip(tt / 0.006, 0, 1)
+    return s
+
+
 # ---------------- подложки (длительность sec) ----------------
 def _swells(t, period, seed, depth=0.45):
     rg = np.random.default_rng(seed); ph = rg.uniform(0, 6.28)
@@ -216,11 +240,20 @@ def bed(name, sec):
         s = tone(28, 1.0, (1, 2)) * 0.8
         for m in (88, 95, 100, 104):
             s += 0.06 * np.sin(2 * np.pi * hz(m) * t + m) * _swells(t, 2.0 + (m % 7) * 0.6, m, 0.95)
-    elif name == "summer":         # лето, треугольник: тёплый фа-мажорный пэд + сверчки вдалеке
+    elif name == "crystal_heart":  # весна, яйцо: хрустальный гул + сердцебиение малыша, к трещине чаще
+        s = tone(28, 0.7, (1, 2)) * 0.8
+        for m in (88, 95, 100, 104):
+            s += 0.05 * np.sin(2 * np.pi * hz(m) * t + m) * _swells(t, 2.0 + (m % 7) * 0.6, m, 0.95)
+        s = _norm(s) * 0.55 + _lp(_heartbeat(t, sec), 300) * 0.9
+    elif name == "school":         # лето, школьные часы: деревянное «тик-так» раз в секунду + тёплый гул ре
+        s = (tone(38, 0.8, (1, 2)) + tone(45, 0.4, (1, 2), 0.0, 1.0)) * _swells(t, 8.5, 9) * 0.6
+        for k_ in range(1, int(sec)):
+            c = tick(k_ % 2); i = int(k_ * SR); e = min(n, i + len(c)); s[i:e] += c[: e - i] * 0.55
+    elif name == "summer":         # лето, треугольник: тёплый фа-мажорный пэд + утренние птицы вдалеке
         s = tone(53, 1.0, (1, 2), 0.002) + tone(57, 0.7, (1, 2), 0.002, 1) + tone(60, 0.6, (1, 2), 0.002, 2)
         s = _lp(s * _swells(t, 9.0, 6, 0.4), 1100)
-        for k in rg.uniform(0, sec, int(sec * 0.7)):
-            c = cricket(int(k * 10) % 5); i = int(k * SR); e = min(n, i + len(c)); s[i:e] += c[: e - i] * 0.35
+        for k in rg.uniform(0, sec, int(sec * 0.35)):
+            c = birds(int(k * 10) % 7); i = int(k * SR); e = min(n, i + len(c)); s[i:e] += c[: e - i] * 0.22   # утро: птицы вместо сверчков
     elif name == "strings":        # лето, многоугольник: струнный пэд ре-мажор, атака 3 с
         for i, m in enumerate((50, 54, 57, 62)):
             s += tone(m, 1.0 - 0.15 * i, tuple(range(1, 9)), 0.004, i * 0.7)
@@ -246,13 +279,13 @@ PACKS = {
     # №5 свадебная дорога, весна: колокольчики соль-мажор, хор «ааа»
     "bells":    dict(inst="bell", scale=[67, 71, 74, 76, 79, 83, 86, 88, 91], bed="choir", amb="inst_top", drop="inst_hi", wet=0.44, ir=2.8),
     # №6 геод, весна: хрусталь ми-лидийский, суб-гул и мерцание
-    "crystal":  dict(inst="crystal", scale=[76, 78, 80, 83, 85, 88, 90, 92, 95, 97], bed="crystal", amb="inst_top", drop="inst_hi", wet=0.46, ir=3.0),
+    "crystal":  dict(inst="crystal", scale=[76, 78, 80, 83, 85, 88, 90, 92, 95, 97], bed="crystal_heart", amb="inst_top", drop="inst_hi", wet=0.46, ir=3.0),
     # №7 треугольник, лето: маримба фа-пентатоника, тёплый вечер и сверчки
-    "marimba":  dict(inst="marimba", scale=[53, 55, 57, 60, 62, 65, 67, 69, 72, 74, 77], bed="summer", amb="cricket", drop="inst_hi", wet=0.34, ir=2.0),
+    "marimba":  dict(inst="marimba", scale=[53, 55, 57, 60, 62, 65, 67, 69, 72, 74, 77], bed="summer", amb="birds", drop="inst_hi", wet=0.34, ir=2.0),
     # №8 многоугольник, лето: арфа ре-мажор, каждая сторона — нота выше, струнный пэд
     "harp":     dict(inst="harp", scale=[50, 54, 57, 59, 62, 66, 69, 71, 74, 78, 81, 83, 86, 90, 93], bed="strings", amb="inst_top", drop="inst_hi", wet=0.40, ir=2.6),
     # №9 круг с дырой, лето: хэндпан ре-курд, ручей и капли
-    "handpan":  dict(inst="handpan", scale=[50, 57, 58, 60, 62, 64, 65, 67, 69, 72], bed="stream", amb="drop", drop="droplet", wet=0.40, ir=2.4),
+    "handpan":  dict(inst="handpan", scale=[50, 57, 58, 60, 62, 64, 65, 67, 69, 72], bed="school", amb="drop", drop="droplet", bell=[69, 72, 67, 60], wet=0.40, ir=2.4),
 }
 
 
@@ -281,6 +314,9 @@ class Player:
         if kind == "tynk":
             i = int(np.clip(len(sc) // 2 + int(p) * 2, 0, len(sc) - 1)); put(self.note(sc[i], 0.6), t, x, z, 0.42); return True
         if kind == "chime":
+            if "bell" in P:                                          # школьный звонок: четыре медленные ноты (как вестминстерские куранты)
+                for j, m in enumerate(P["bell"]): put(self.note(m, 0.7), t + j * 0.42, (j - 1.5) * 0.3, min(1.0, z + 0.2), 0.30)
+                return True
             for j in range(3): put(self.note(sc[-4 + j], 0.6), t + j * 0.11, (j - 1) * 0.5, min(1.0, z + 0.2), 0.24)
             return True
         if kind == "furin":                                         # эмбиент раз в 0.9 с — у каждого пакета свой
@@ -289,6 +325,7 @@ class Player:
             if self.rg.random() < 0.45: return True                     # реже — тише и спокойнее
             if a == "breath": put(breath_note(int(rg.choice(sc[4:9])), self.n_amb % 4), t, x, 0.8, 0.10)
             elif a == "cricket": put(cricket(self.n_amb % 5), t, x, 0.9, 0.06)
+            elif a == "birds": put(birds(self.n_amb % 7), t, x, 0.85, 0.07)
             elif a == "drop": put(droplet(int(rg.integers(900, 1500)), self.n_amb % 4), t, x, 0.8, 0.10)
             else: put(self.note(int(rg.choice(sc[-5:])), 0.3), t, x, 0.9, 0.09)
             return True

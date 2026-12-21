@@ -10,6 +10,8 @@ from PIL import Image, ImageChops, ImageDraw, ImageFilter
 import s2d02_base as B
 from s2d02_base import BaseSim, sparkle, HS
 from mochi_style import W, H, CX, CY, C, R0, smooth, draw_heart, jelly_mochi, ring_layer
+import tool_styles as TS
+KID_COL = (255, 201, 214)
 
 RP = R0 - 14.0                                           # радиус описанной окружности фигуры
 N0, NMAX = 3, 48
@@ -18,7 +20,7 @@ V = 650.0
 HUES = [(255, 150, 70), (255, 214, 70), (110, 226, 120), (70, 220, 200), (90, 160, 255), (140, 120, 255), (196, 110, 255), (255, 110, 200), (255, 96, 110)]
 SPEC = dict(tag="#08", q=[["Will it become"], ["a ", ("CIRCLE?", True)]],
             rule=[["Every ", ("BOUNCE", True), " adds a side"], ["and the kid grows"]],
-            k=8, pal="summer", next_words=["CIRCLE", "ESCAPE"], next_pal="summer", kiss=False, wseed=15, unit="SIDES", meet=[float(CX, snd="harp", hook="apex"), CY - RP - 17.0])
+            k=8, pal="summer", next_words=["CIRCLE", "ESCAPE"], next_pal="summer", kiss=False, wseed=15, unit="SIDES", meet=[float(CX), CY - RP - 17.0], snd="harp", hook="apex")
 NO_GLASS = True
 
 
@@ -78,11 +80,13 @@ def hue(i): return HUES[i % len(HUES)]
 def kid_spr(r, hi, face):
     """Малыш: наш желе-моти с лицом, перекрашенный в цвет отскока (умножение) + лёгкий блик сверху."""
     sp, ax, ay = jelly_mochi(max(6, r), 0.0, face, 0, "", rnd=True)
-    col = Image.new("RGBA", sp.size, hue(hi) + (255,)); body = ImageChops.multiply(sp, col)
+    col = Image.new("RGBA", sp.size, KID_COL + (255,)); body = ImageChops.multiply(sp, col)   # цвет малыша постоянный — герой не теряется
     body = Image.blend(body, sp, 0.25); body.putalpha(sp.getchannel("A")); return body, ax, ay
 
 
 def neon_poly(im, pts, col, A):
+    """Теперь — детский рисунок восковыми мелками (каждая сторона своим цветом), а не неон."""
+    im.alpha_composite(TS.crayon_poly(pts, A)); return
     pts = [tuple(map(float, p)) for p in pts] + [tuple(map(float, pts[0]))]
     sm = Image.new("RGBA", (W // 2, H // 2), (0, 0, 0, 0)); ImageDraw.Draw(sm).line([(x / 2, y / 2) for x, y in pts], fill=col + (int(210 * A),), width=18, joint="curve")
     im.alpha_composite(sm.filter(ImageFilter.GaussianBlur(9)).resize((W, H), Image.BILINEAR))
@@ -101,12 +105,12 @@ def draw_tool(im, sim, alpha, hook_hv):
         im.alpha_composite(sp, (int(kp[0] - sp.width / 2), int(kp[1] - sp.height / 2))); return
     col = hue(sim.hue); A = alpha; fk = 0.0 if sim.t_done is None else smooth((sim.vt - sim.t_done) / 0.8)
     d = ImageDraw.Draw(im, "RGBA")
-    for j in range(1, len(sim.bounces)):                                  # тонкие следы траектории
-        (p0, t0), (p1, t1) = sim.bounces[j - 1], sim.bounces[j]; a = max(0.0, 1 - (sim.vt - t1) / 4.0) * (1 - fk)
-        if a > 0: d.line([tuple(p0), tuple(p1)], fill=(220, 230, 240, int(70 * a * A)), width=2)
+    for j in range(max(1, len(sim.bounces) - 3), len(sim.bounces)):       # след трёх последних отскоков цветом мелка
+        (p0, t0), (p1, t1) = sim.bounces[j - 1], sim.bounces[j]; a = max(0.0, 1 - (sim.vt - t1) / 1.2) * (1 - fk)
+        if a > 0: d.line([tuple(p0), tuple(p1)], fill=TS.CRAYON[j % len(TS.CRAYON)] + (int(150 * a * A),), width=3)
     if sim.t_done is None or fk < 1: neon_poly(im, verts(sim.N), col, A * (1 - fk))
     if fk > 0:                                                            # 48 сторон → наше стеклянное кольцо
-        if "L" not in _RING: _RING["L"] = ring_layer()
+        if "L" not in _RING: _RING["L"] = ring_layer("daisy")               # рисунок «ожил»: мелки → живой венок из ромашек
         L = _RING["L"] if fk * A >= 1 else Image.blend(Image.new("RGBA", (W, H), (0, 0, 0, 0)), _RING["L"], fk * A); im.alpha_composite(L)
     kb = max(0.0, 1 - (sim.vt - sim.t_b) / 0.25); r = int(round(sim.krv * (1 + 0.08 * kb)))
     face = "love_r" if sim.t_done is not None and (sim.vt * 2) % 2 < 1 else ("love_l" if sim.t_done is not None else ("shock" if kb > 0.5 else "happy"))
