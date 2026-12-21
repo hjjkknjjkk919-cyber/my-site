@@ -16,8 +16,9 @@ def dur(p):
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("n", nargs="?", type=int, default=len(PARTS)); ap.add_argument("--tag", default=None)
-    ap.add_argument("--mb", type=float, default=72.0); a = ap.parse_args()
+    ap.add_argument("--mb", type=float, default=72.0); ap.add_argument("--no-teaser", action="store_true"); a = ap.parse_args()
     parts = PARTS[: a.n]; tag = a.tag or f"first{len(parts)}"
+    if not a.no_teaser and (OUT / "m00_teaser.mp4.v.mp4").exists(): parts = [("m00_teaser", "Intro")] + parts   # тизер будущих механик
     for p, _ in parts:
         for ext in (".mp4.v.mp4", ".mp4.wav"):
             assert (OUT / (p + ext)).exists(), f"нет {p + ext}"
