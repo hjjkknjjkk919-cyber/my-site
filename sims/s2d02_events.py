@@ -8,10 +8,20 @@ from camcheck import MODS
 from mochi_style import CoupleFinale
 
 OUT = Path(__file__).parent / "out" / "s2d02" / "ev"
-CLS = {1: "KatanaSim", 2: "PressSim", 3: "BlenderSim"}
+CLS = {2: "PressSim", 3: "BlenderSim"}
+
+
+def trap():
+    """№1 считает всё заранее: события уже лежат в симуляции капкана."""
+    import s2d02_trap as M
+    s = M.sim(); e = sorted(s.ev, key=lambda q: q[0]); f = s.F; OUT.mkdir(parents=True, exist_ok=True); g = [q[0] for q in e if q[1] == "suck"][0]
+    np.savez_compressed(OUT / "1.npz", t=np.array([q[0] for q in e]), kind=np.array([q[1] for q in e]), x=np.array([float(q[2]) for q in e]), z=np.full(len(e), .15), p=np.array([float(q[3]) for q in e]), nt=np.array([q["t"] for q in f]), n=np.array([q["n"] for q in f]), ph=np.array([q["phase"] for q in f]),
+                        T0=M.T0, HV0=M.HV0, t_full=g, t_burst=s.t_pop, t_done=s.t_done, t_tr=s.t_done + CoupleFinale.HOLD)
+    return f"№1: событий {len(e)}; старт {M.T0:.2f}, полон {g:.2f}, хлопок пузыря {s.t_pop:.2f}, цель {s.t_done:.2f}, люк {s.t_done + CoupleFinale.HOLD:.2f}; шаров {f[-1]['n']}"
 
 
 def extract(k):
+    if k == 1: return trap()
     m = importlib.import_module(MODS[k]); keep = {}
     def wrap(C):
         class Rec(C):

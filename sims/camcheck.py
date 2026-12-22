@@ -6,7 +6,7 @@ import numpy as np
 import autocam
 from mochi_style import W, H, C, CX, CoupleFinale
 
-MODS = {1: "s2d02_katana", 2: "s2d02_press", 3: "s2d02_blender", 4: "s2d02_gear", 5: "s2d02_road", 6: "s2d02_geode",
+MODS = {1: "s2d02_trap", 2: "s2d02_press", 3: "s2d02_blender", 4: "s2d02_gear", 5: "s2d02_road", 6: "s2d02_geode",
         7: "s2d02_triangle", 8: "s2d02_polygon", 9: "s2d02_circle_hole", 10: "s2d02_climb"}
 
 

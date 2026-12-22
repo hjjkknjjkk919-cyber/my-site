@@ -466,7 +466,7 @@ class CoupleFinale:
                 tt = max(0.0, u - (0.45 * abs(M[0] - CX) / (W / 2) + 0.12 * (1 - M[1] / H)))
                 for j in range(2): hpos[j] = dst[j] + [0, 0.5 * 2100 * tt * tt]
             elif h > 0.05:                                                  # толпа темнеет, прожекторы на двоих
-                dk = Image.new("L", (W, H), int(130 * min(1.0, h / 0.35) * (1 - smooth((h - 2.3) / 0.4)))); g_ = ImageDraw.Draw(dk)
+                dk = Image.new("L", (W, H), int(getattr(self, "dim", 130) * min(1.0, h / 0.35) * (1 - smooth((h - 2.3) / 0.4)))); g_ = ImageDraw.Draw(dk)
                 for q in hpos: g_.ellipse((q[0] - 46, q[1] - 46, q[0] + 46, q[1] + 46), fill=0)
                 dl_ = Image.new("RGBA", (W, H), getattr(self, "dim_col", (6, 4, 14)) + (0,)); dl_.putalpha(dk.filter(ImageFilter.GaussianBlur(14))); im.alpha_composite(dl_)
             zz = smooth((h - 1.3) / 0.5) * (1 - smooth((h - 2.2) / 0.45)); zf, zc = 1 + self.zmax * zz, M
@@ -517,7 +517,7 @@ def hud_layer(tag, q_lines, rule_lines, tcx=265, top=215):
     return lay, (tcx, int(y + 95))
 
 
-NAMES = {1: "KATANA", 2: "HYDRAULIC PRESS", 3: "BLENDER", 4: "GIANT GEAR", 5: "WEDDING ROAD", 6: "CRYSTAL GEODE",
+NAMES = {1: "LOVE TRAP", 2: "HYDRAULIC PRESS", 3: "BLENDER", 4: "GIANT GEAR", 5: "WEDDING ROAD", 6: "CRYSTAL GEODE",
          7: "TRIANGLE ESCAPE", 8: "POLYGON TO CIRCLE", 9: "CIRCLE ESCAPE", 10: "CLIMB THE FALLEN", 11: "DOUBLE DROP"}
 
 

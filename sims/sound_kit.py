@@ -66,6 +66,8 @@ NEW = {   # инструменты №11–17: у каждого свой мат
     "ember": lambda m: _mod(m, ((1, 1, .26), (2.0, .20, .08), (3.93, .16, .03), (6.8, .05, .012)), .75, .0015, bend=1.2, bt=.008, noise=.22),   # полено: тёплый «ток»
     "waterdrop": lambda m: _mod(m, ((1, 1, .13), (2, .12, .06)), .5, .0018, bend=-5.0, bt=.030),                                          # капля: короткое «плюнь» вверх
     "icebell": lambda m: _mod(m, ((1, 1, .75), (1.005, .4, .7), (2.76, .36, .30), (5.4, .20, .12), (8.93, .08, .05)), 1.9, .0012),        # ледяной колокольчик
+    "pizz": lambda m: _mod(m, ((1, 1, .30), (2, .52, .15), (3, .28, .085), (4, .17, .055), (5, .09, .04), (6.03, .05, .03)), 1.0, .003, bend=.4, bt=.010, noise=.10),   # щипок виолончели: крадущийся капкан
+    "lovebox": lambda m: _mod(m, ((1, 1, .34), (2, .36, .14), (3, .18, .07), (1.004, .42, .95), (4.01, .10, .30)), 1.9, .0025, bend=.3, bt=.010, noise=.05),               # тот же щипок со стеклянным хвостом: капкан влюбился
     "jelly": lambda m: _mod(m, ((1, 1, .22), (2, .18, .09), (4.02, .10, .5), (6.0, .04, .35)), 1.0, .006, bend=4.5, bt=.035),              # желе: «блюп» сверху вниз и звёздочка следом
 }
 
@@ -76,6 +78,18 @@ def tone(inst, m, cutoff=1.0, dur=1.0):
     s = np.asarray(NEW[inst](int(m)) if inst in NEW else SP.INSTR[inst](int(m), .5), float)
     if dur < 1: n = int(len(s) * dur); s = s[:n].copy(); k = int(n * .6); s[-k:] *= np.cos(np.linspace(0, np.pi / 2, k)) ** 2
     return s / max(1e-9, np.abs(s).max())
+
+
+def air(sec, f0, f1, width=.55, seed=3):
+    """Воздух: шум, полоса которого едет от f0 к f1 (Гц) — вихрь втягивания, дуновение."""
+    from scipy.signal import istft, stft
+    r = np.random.default_rng(seed); n = int(sec * SR); f, t, Z = stft(r.normal(0, 1, n), SR, nperseg=1024); k = np.clip(t / sec, 0, 1); c = np.log2(f0) + (np.log2(f1) - np.log2(f0)) * k ** .8; Z *= np.exp(-.5 * ((np.log2(np.maximum(f, 20))[:, None] - c[None]) / width) ** 2); s = istft(Z, SR)[1][:n]; return s / (np.abs(s).max() + 1e-9)
+
+
+def inflate(sec, m0, m1, seed=5):
+    """Надувается пузырь: мягкий тон ползёт вверх, под конец плёнка дрожит от натяжения."""
+    t = np.arange(int(sec * SR)) / SR; k = t / sec; r = np.random.default_rng(seed); m = m0 + (m1 - m0) * (k * k * (3 - 2 * k)) + .25 * k ** 3 * np.sin(2 * np.pi * (6 + 7 * k) * t); ph = 2 * np.pi * np.cumsum(hz(m)) / SR
+    s = (np.sin(ph) + .22 * np.sin(2 * ph) + .07 * np.sin(3 * ph)) * (.25 + .75 * k ** 1.3) * (1 - .22 * k ** 2 * (1 - np.cos(2 * np.pi * (6 + 7 * k) * t))) + .10 * lowpass(r.normal(0, 1, len(t)), 1800) * k; a = int(.05 * SR); s[:a] *= np.linspace(0, 1, a); b = int(.03 * SR); s[-b:] *= np.linspace(1, 0, b); return s / np.abs(s).max()
 
 
 def low_root(m):
