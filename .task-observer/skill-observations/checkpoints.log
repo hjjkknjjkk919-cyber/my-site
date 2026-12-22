@@ -151,3 +151,6 @@
 2026-12-22 15:15 loaded task-observer — 1 open observations
 2026-12-22 15:15 [sims] session-start scan: files=2 parsed=2 principles=0
 2026-12-22 15:53 [my-site] Sculta (бывшая Forma) подключена по просьбе пользователя; механика №11 «вода ×2» переделана под тему ролика, рендерится один тестовый кадр 4K. Поправка пользователя «впиши это в тематику видео, больше 20 секунд не нужно» дописана в 0006 (open). Утечка воды в шарики и взрыв шариков у края коробочки пойманы замерами до показа — разовые правки своего решателя, не записи. Записи: 0005 (open), 0006 (open).
+2026-12-22 16:14 loaded task-observer — 1 open observations
+2026-12-22 16:14 [my-site] session-start scan: files=2 parsed=2 principles=0
+2026-12-22 16:15 [my-site] Тестовый кадр №11 «DOUBLE DROP» в 4K готов и отправлен (428,8 с рендера + 17,4 с сцена). Новых поправок пользователя нет; сбоев нет. Белое дно внутри коробочки и наклон лиц — свои правки по первому кадру, разовые, не записи. Записи: 0005 (open) First tool call after a compaction skipped the start protocol; 0006 (open) Standing choices for the simulation videos are missing from the instruction file.
