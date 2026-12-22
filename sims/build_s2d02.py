@@ -2,7 +2,8 @@
 Звук кладётся по началам частей; заставка «НАЗВАНИЕ #N» звучит нотами следующей механики; хвосты перетекают через стык.
 Общей нормализации нет: механики уже сведены к −15 LUFS, при надобности работает только ограничитель пика (−1 dBTP).
 Запуск: python3 build_s2d02.py audio  — только звук и замеры (секунды)
-        python3 build_s2d02.py        — камера → звук → мастер (видео копией) → файл до 285 МБ и копия 720p → главы, описание"""
+        python3 build_s2d02.py        — камера → звук → готовый файл: части из out/s2d02/deliver (enc.sh — одни настройки у всех)
+                                        склеиваются копией, поэтому сборка занимает секунды; главы, описание"""
 import json, math, subprocess, sys
 from pathlib import Path
 import numpy as np
@@ -25,9 +26,11 @@ PARTS = [("m00_teaser", "teaser", None, None),
          ("m10_climb", "10", "CLIMB THE FALLEN", "Every fallen ball becomes a STEP for the next one"),
          ("m11_garden", "12", "SHADOW GARDEN", "Lotuses open only in the SHADOW of the balls"),
          ("m12_tree", "14", "GOLDEN TREE", "It breaks 7 times. Gold puts it back together"),
-         ("m13_sun", "16", "SUN HOURGLASS", "The sun runs out grain by grain. Then the world flips"),
-         ("m14_end", "end", "ONE TRILLION", "Which one was your favorite?")]
-FIRST_CARD, LAST_CARD = 2, 13                                                   # заставки: в конце части n звучит карточка n + 1
+         ("m13_ice", "ice", "CRACKING ICE", "Every hit cracks the frozen lake. How long will it hold?"),
+         ("m14_fire", "fire", "FIRE VS WATER", "The winner repaints the loser. Who takes the circle?"),
+         ("m15_sun", "16", "SUN HOURGLASS", "The sun runs out grain by grain. Then the world flips"),
+         ("m16_end", "end", "ONE TRILLION", "Which one was your favorite?")]
+FIRST_CARD, LAST_CARD = 2, 15                                                   # заставки: в конце части n звучит карточка n + 1
 
 
 def frames(p): return int(subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v", "-show_entries", "stream=nb_frames", "-of", "csv=p=0", str(p)], capture_output=True, text=True, check=True).stdout.strip().strip(","))
@@ -91,25 +94,20 @@ Melodies: public domain (first one: Habanera from Carmen, G. Bizet). Sounds: CC0
     (FIN / "description.txt").write_text(txt); return txt
 
 
-def encode(master, total, mb, dst, scale=None, preset="slow", ab=192):
-    """Два прохода под точный размер."""
-    vk = int(mb * 8 * 1024 * 1.024 / total - ab - 12); log = FIN / f"pass_{dst.stem}"; vf = (["-vf", f"scale={scale}:flags=lanczos"] if scale else []); c = ["-c:v", "libx264", "-preset", preset, "-b:v", f"{vk}k", "-maxrate", f"{int(vk * 2.6)}k", "-bufsize", f"{vk * 4}k", "-pix_fmt", "yuv420p", "-passlogfile", str(log)]
-    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(master), *vf, *c, "-pass", "1", "-an", "-f", "null", "/dev/null"], check=True)
-    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(master), *vf, *c, "-pass", "2", "-c:a", "aac", "-b:a", f"{ab}k", "-movflags", "+faststart", str(dst)], check=True); [f.unlink() for f in FIN.glob(log.name + "*")]
-    print(f"{dst.name}  {dst.stat().st_size / 2**20:.1f} МБ, видео {vk} кбит/с", flush=True)
-
-
 def main(job="all"):
     for p, s, *_ in PARTS: assert vid(p).exists() and (SND / f"{s}.wav").exists(), f"нет {p} или звука {s}"
     if job == "all":
         import camcheck; assert camcheck.main() == 0, "камера не прошла проверку — ролик не собираю"
     o, st, log, tp, g = audio(); print(f"пик до ограничителя {tp:.1f} dBTP, самое сильное приглушение {20 * math.log10(g):.1f} дБ"); measure(o, st); print(words(st)); total = st[-1]; print(f"всего {int(total) // 60}:{total % 60:05.2f}", flush=True)
     if job == "audio": return
-    lst = FIN / "list.txt"; lst.write_text("".join(f"file '{vid(p)}'\n" for p, *_ in PARTS)); ms = FIN / "s2d02_master.mp4"
+    DEL = OUT / "deliver"; head = set()
+    for p, *_ in PARTS:                                                        # сжатая часть свежее исходника, той же длины и с тем же заголовком — иначе копией не склеить
+        q = DEL / f"{p}.mp4"; assert q.exists() and q.stat().st_mtime > vid(p).stat().st_mtime, f"{p}: сначала bash {DEL / 'enc.sh'} {p}"; assert frames(q) == frames(vid(p)), f"{p}: длина не совпала"
+        head.add(subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v", "-show_entries", "stream=extradata_hash", "-show_data_hash", "md5", "-of", "csv=p=0", str(q)], capture_output=True, text=True, check=True).stdout.strip())
+    assert len(head) == 1, f"части сжаты по-разному: {head}"
+    lst = FIN / "list.txt"; lst.write_text("".join(f"file '{DEL / p}.mp4'\n" for p, *_ in PARTS)); ms = FIN / "s2d02_1080p.mp4"
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(lst), "-i", str(FIN / "s2d02.wav"), "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "320k", "-movflags", "+faststart", str(ms)], check=True); lst.unlink()
-    print(f"мастер {ms.stat().st_size / 2**20:.0f} МБ, кадров {frames(ms)}", flush=True)
-    if job == "master": return
-    encode(ms, total, 283, FIN / "s2d02_1080p.mp4", ab=256); encode(ms, total, 72, FIN / "s2d02_720p.mp4", "1280:720", "medium", 160)
+    mb = ms.stat().st_size / 2**20; print(f"{ms.name} {mb:.0f} МБ (предел отправки 500), кадров {frames(ms)} из {sum(frames(vid(p)) for p, *_ in PARTS)}", flush=True); assert mb < 500
 
 
 if __name__ == "__main__": main(sys.argv[1] if len(sys.argv) > 1 else "all")

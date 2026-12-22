@@ -275,7 +275,52 @@ def porcelain(cv, rng):
     return (150, 190, 255), 50
 
 
-STYLES = {"iron": iron, "porcelain": porcelain, "shimenawa": shimenawa, "wisteria": wisteria, "ivy": ivy, "amethyst": amethyst, "daisy": daisy}
+# ---------------- лёд (№13): ледяная верёвка в инее, снежные шапки, сосульки, цветные огоньки ----------------
+def frost(cv, rng):
+    R = cv.R; r0 = R + 3; hw = 9.0; down = lambda x, y, w, L, col: cv.d.polygon([(x - w * K, y), (x + w * K, y), (x + rng.uniform(-.6, .6) * K, y + L * K)], fill=col)
+    for deg in np.arange(8, 173, 3.1):                                       # сосульки висят вниз снаружи нижней половины
+        t = math.radians(deg + rng.uniform(-1, 1)); x, y = cv.xy(r0 + hw - 2, t); L = rng.uniform(7, 30) * (.55 + .45 * abs(math.sin(t)))
+        down(x, y, rng.uniform(3, 5.5), L, (150, 200, 240)); down(x - 1.2 * K, y, 1.6, L * .72, (246, 252, 255))
+    cv.circle(r0 + 3, 2 * hw + 5, (8, 18, 44, 160)); cv.circle(r0, 2 * hw + 2, (84, 128, 186)); N = 116; da = 2 * math.pi / N; sl = 15.0 / r0
+    for i in range(N):                                                       # пряди верёвки, покрытые льдом
+        a = i * da; us = np.linspace(0, 1, 8); cv.d.polygon([cv.xy(r0 - hw + 2 * hw * u, a + sl * u) for u in us] + [cv.xy(r0 - hw + 2 * hw * u, a + sl * u + da * .84) for u in us[::-1]], fill=(176, 212, 242))
+        cv.d.line([cv.xy(r0 - hw * .7 + 1.4 * hw * u, a + sl * (.15 + .7 * u) + da * .3) for u in np.linspace(0, 1, 6)], fill=(236, 247, 255), width=int(3 * K))
+    for _ in range(170):                                                     # иглы инея
+        t = rng.uniform(0, 2 * math.pi); s = rng.choice([-1, 1], p=[.3, .7]); L = rng.uniform(3, 8 if s < 0 else 13); r1 = r0 + s * (hw - 1); cv.d.line([cv.xy(r1, t), cv.xy(r1 + s * L, t + rng.uniform(-.012, .012))], fill=(232, 245, 255), width=int(1.5 * K))
+    for deg in np.arange(-162, -17, 2.2):                                    # снежные шапки сверху
+        t = math.radians(deg + rng.uniform(-.8, .8)); q = math.sin(-t) ** 1.5; x, y = cv.xy(r0 + hw * .6 + 4 * q, t); s = 4.5 + 7.5 * q * rng.uniform(.7, 1.1); cv.dot(x, y + 2 * K, s, (170, 204, 236)); cv.dot(x, y, s, (250, 253, 255))
+    bulbs = [(255, 92, 110), (255, 206, 92), (120, 232, 190), (130, 196, 255), (214, 150, 255)]
+    for i in range(30):                                                      # гирлянда огоньков
+        t = 2 * math.pi * (i + .5) / 30; x, y = cv.xy(r0 - 1, t); c = bulbs[i % 5]; cv.dot(x, y, 7.4, tuple(int(v * .45) for v in c)); cv.dot(x, y, 6.2, c); cv.dot(x - 1.8 * K, y - 2 * K, 2.2, (255, 255, 255))
+    for i in range(10):                                                      # крупные снежинки
+        t = 2 * math.pi * i / 10 + .16; x, y = cv.xy(r0 + 4, t); q = rng.uniform(15, 21) * K; r = rng.uniform(0, 1)
+        for col, w in (((70, 116, 178), 5), ((252, 254, 255), 2.6)):
+            for k in range(6):
+                a = r + k * math.pi / 3; c, s = math.cos(a), math.sin(a); cv.d.line([(x, y), (x + c * q, y + s * q)], fill=col, width=int(w * K))
+                for u, l in ((.5, .32), (.78, .22)):
+                    for sg in (-1, 1): cv.d.line([(x + c * q * u, y + s * q * u), (x + c * q * u + math.cos(a + sg * .95) * q * l, y + s * q * u + math.sin(a + sg * .95) * q * l)], fill=col, width=max(1, int(w * K * .8)))
+    return (150, 212, 255), 60
+
+
+# ---------------- огонь и вода (№14): слева угли и язычки пламени, справа волна и капли ----------------
+def embertide(cv, rng):
+    R = cv.R; r0 = R + 3; hw = 9.5; mix = lambda a, b, k: tuple(int(p + (q - p) * k) for p, q in zip(a, b)); cv.circle(r0 + 3, 2 * hw + 6, (10, 6, 22, 165)); th = np.linspace(0, 2 * math.pi, 361)
+    side = lambda t: .5 - .5 * math.tanh(math.cos(t) * 3.2)                     # 1 — огонь (слева), 0 — вода (справа)
+    for a, b in zip(th[:-1], th[1:]):
+        k = side((a + b) / 2); cv.d.line([cv.xy(r0, a), cv.xy(r0, b + .004)], fill=mix((20, 74, 168), (104, 26, 22), k), width=int((2 * hw + 2) * K)); cv.d.line([cv.xy(r0 - .5, a), cv.xy(r0 - .5, b + .004)], fill=mix((52, 146, 236), (226, 78, 30), k), width=int((2 * hw - 4) * K)); cv.d.line([cv.xy(r0 - hw * .45, a), cv.xy(r0 - hw * .45, b + .004)], fill=mix((170, 226, 255), (255, 190, 84), k), width=int(3.4 * K))
+    for t in np.linspace(math.radians(112), math.radians(248), 46):            # язычки пламени наружу, тянутся вверх
+        t += rng.uniform(-.012, .012); x, y = cv.xy(r0 + hw - 3, t); q = rng.uniform(13, 34)
+        for col, w, l in (((206, 48, 26), 8.5, 1.0), ((255, 138, 40), 6.0, .74), ((255, 226, 130), 3.2, .44)):
+            ax, ay = math.cos(t) * .75, math.sin(t) * .75 - .8; n = math.hypot(ax, ay); ax, ay = ax / n, ay / n; L = q * l * K; b = rng.uniform(-.25, .25); pts = [(x + (-ay) * s * w * K * (1 - u) ** .7 * (1 + .5 * u) + ax * L * u + (-ay) * b * L * u * u, y + ax * s * w * K * (1 - u) ** .7 * (1 + .5 * u) + ay * L * u + ax * b * L * u * u) for s, us in ((1, np.linspace(0, 1, 9)), (-1, np.linspace(1, 0, 9))) for u in us]; cv.d.polygon(pts, fill=col)
+    for i, t in enumerate(np.linspace(math.radians(-64), math.radians(64), 21)):   # гребни волн
+        x, y = cv.xy(r0 + hw - 2, t); s = rng.uniform(8, 13)
+        for col, q in (((24, 92, 196), 1.0), ((86, 178, 250), .74), ((226, 246, 255), .40)): cv.dot(x + math.cos(t) * (1 - q) * s * K * .4, y + math.sin(t) * (1 - q) * s * K * .4, s * q, col)
+    for _ in range(46):                                                       # капли и искры
+        w = rng.random() < .5; t = rng.uniform(-1.05, 1.05) + (0 if w else math.pi); x, y = cv.xy(r0 + rng.uniform(18, 44), t); s = rng.uniform(1.4, 3.4); cv.dot(x, y, s, (150, 214, 255) if w else (255, 190, 90)); cv.dot(x - s * .3 * K, y - s * .3 * K, s * .4, (255, 255, 255))
+    return (255, 200, 210), 46
+
+
+STYLES = {"frost": frost, "embertide": embertide, "iron": iron, "porcelain": porcelain, "shimenawa": shimenawa, "wisteria": wisteria, "ivy": ivy, "amethyst": amethyst, "daisy": daisy}
 
 
 def deco_ring(style, cx, cy, R, W, H, seed=3):

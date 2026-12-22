@@ -4,7 +4,7 @@ v — высота точки касания над полом. Пол — дн�
 К 1.25 с любой номер заканчивается позой «рядом на полу» (±DS) — дальше общий сценарий: 1.3 инструмент оживает,
 лица «ах», 1.62 решимость, 1.95 уменьшаются до шариков игры. Третий персонаж (малыш) — в LAST["third"]."""
 import math
-from PIL import ImageDraw
+from PIL import Image, ImageDraw, ImageFilter
 from mochi_style import CX, CY, jelly_mochi, draw_heart, smooth, _bend_env
 
 R0H = 40                    # радиус пары в хуке
@@ -116,6 +116,17 @@ def _style(name):
                         faces=[(0, "joy"), (0.9, "squish"), (1.04, "shock"), (1.2, "love_l")], squash=[(0.9, 0.3)], wobble=[(0.9, 1.1, 14)])
         S["third"] = dict(kf=[(0.42, 0, 1400), (0.9, 0, 2 * HT - 6, "fall"), (1.02, 0, 2 * HT - 6, "hold"), (1.24, 0, 0, "hop", 60)],
                           faces=[(0, "joy"), (1.02, "shock"), (1.2, "happy")], r=0.58)
+    elif name == "skate":       # №13 лёд: он плюхается и скользит, кружась; она скользит навстречу — врезались, обнялись
+        S["he"] = dict(kf=[(0.05, -DS - 190, 1200), (0.50, -DS - 170, 0, "fall"), (0.96, -DS, 0, "slide")], spin=[(0.5, 0.96, 360)],
+                       faces=[(0, "happy"), (0.5, "shock"), (0.96, "squish"), (1.06, "joy"), (1.14, "love_r")], squash=[(0.96, 0.34)])
+        S["she"] = dict(kf=[(0.2, DS + 210, 1300), (0.64, DS + 180, 0, "fall"), (0.96, DS, 0, "slide")], spin=[(0.64, 0.96, -360)],
+                        faces=[(0, "joy"), (0.64, "dizzy"), (0.96, "squish"), (1.08, "joy"), (1.14, "love_l")], squash=[(0.96, 0.34)])
+        S["fx"] = [("burst", (0, 40), 0.96, 1.10), ("hearts_burst", (0, 60), 1.0, 1.3)]
+    elif name == "steam":       # №14 огонь и вода: бегут навстречу, чмок — «пшш», облачко пара, оба краснеют
+        for who, sg, dl in (("he", -1, 0.0), ("she", 1, 0.06)):
+            S[who] = dict(kf=[(0.05 + dl, sg * DS * 3.9, 1100), (0.48 + dl, sg * DS * 3.0, 0, "fall"), (0.82, sg * DS * 0.94, 0, "hop", 66), (1.02, sg * DS * 1.5, 0, "hop", 24), (1.18, sg * DS, 0, "slide")],
+                          faces=[(0, "joy"), (0.5 + dl, "look_r" if sg < 0 else "look_l"), (0.82, "squish"), (0.98, "blush"), (1.12, "love_r" if sg < 0 else "love_l")])
+        S["fx"] = [("steam", (0, 70), 0.82, 1.36)]
     else:                       # классика: он, потом она — рядом, сердечки
         S["he"] = dict(kf=[(0.05, -DS, 1300), (0.6, -DS, 0, "fall")], faces=[(0, "happy"), (0.6, "look_r"), (0.95, "love_r")])
         S["she"] = dict(kf=[(0.3, DS, 1300), (0.85, DS, 0, "fall")], faces=[(0, "happy"), (0.85, "look_l"), (0.95, "love_l")])
@@ -167,6 +178,11 @@ def pair_hook(im, hv, sim_R, style=None, floor=None, land=None, shock=(1.3, 1.62
             bx, by, _ = frame_map(ref[0], ref[1], floor, land)
             for j in range(6):
                 a = -math.pi / 2 + (j - 2.5) * 0.45; rr = 30 + 110 * q; draw_heart(d, bx + rr * math.cos(a), by + rr * math.sin(a) - 30 * q, 7 + 2 * (j % 3), 255 * (1 - q))
+        elif kind == "steam":                                             # облачко пара: мягкое, без дыр, поднимается и тает
+            bx, by, _ = frame_map(ref[0], ref[1], floor, land); R_ = 150; C_ = Image.new("L", (2 * R_, 2 * R_), 0); c_ = ImageDraw.Draw(C_)
+            for j in range(11):
+                a = j * 2.4; o = 0.0 if j == 0 else .55 if j < 4 else 1.0; rr = (19 + 22 * q) * (1 - .03 * j); x_, y_ = R_ + o * (20 + 52 * q) * math.cos(a), R_ + o * (11 + 24 * q) * math.sin(a); c_.ellipse((x_ - rr, y_ - rr, x_ + rr, y_ + rr), fill=255)
+            C_ = C_.filter(ImageFilter.GaussianBlur(4 + 7 * q)).point(lambda v: int(v * .92 * (1 - q) ** 1.1)); L_ = Image.new("RGBA", C_.size, (255, 250, 253, 0)); L_.putalpha(C_); im.alpha_composite(L_, (int(bx - R_), int(by - 96 * q - R_)))
         elif kind == "petals" and ref in P:
             for j in range(6):
                 ph = hv * 2.2 + j * 1.05; px = P[ref][0] + 70 * math.sin(ph * 1.3 + j); py = P[ref][1] - 40 - 50 * math.cos(ph) - j * 6

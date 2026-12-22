@@ -234,7 +234,7 @@ def s10(T, e, th):
 def hook(T, e, k, th):
     """Пара падает, плюхается, влюбляется; инструмент оживает. Ноты — трезвучие механики, чтобы мотив вошёл мягко."""
     import hook_moves as HM
-    STY = {2: "stack", 3: "bonk", 4: "catch", 5: "tumble", 6: "float", 7: "baby", 8: "apex", 9: "piggy", 10: "tower"}; key = th["key"]; tri = [0, 3 if th["minor"] else 4, 7, 12]; base = min((m for m, _ in th["tune"] if m), key=lambda m: abs(m - 68 - key % 12 + 6)); base = 60 + key + (12 if base > 76 else 0)
+    STY = {2: "stack", 3: "bonk", 4: "catch", 5: "tumble", 6: "float", 7: "baby", 8: "apex", 9: "piggy", 10: "tower", "ice": "skate", "fire": "steam"}; key = th["key"]; tri = [0, 3 if th["minor"] else 4, 7, 12]; base = min((m for m, _ in th["tune"] if m), key=lambda m: abs(m - 68 - key % 12 + 6)); base = 60 + key + (12 if base > 76 else 0)
     V = lambda hv: (hv - e.HV0) * autocam.HS; up = 0
     if k == 1:                                                                  # капкан: одинокий моти плюхнулся → увидел сердечко → прыг → ХЛОП → «ням-ням» → вылетели двое
         N = lambda t, m, g=.34, x=0.0: T.note(t, "pizz", m, g, x, wet=.45); evs = [(1.86 / autocam.HS + .20 * j, "heart", 0, j) for j in range(3)]
@@ -253,7 +253,7 @@ def hook(T, e, k, th):
             elif kd == "slip": evs.append((t, "squash", x, p))
             elif kd == "tynk": evs.append((t, "star", x, p))
         evs += [(1.0 + .12 * j, "heart", 0, j) for j in range(3)]
-        t = V(1.32); T.low(t, base - 12, .5, 0, 120); T.fol(t, {2: "hydro", 3: "tick", 4: "tick", 5: "wood", 6: "stone", 7: "cork", 8: "cup", 9: "tick", 10: "chime"}[k], .16, 0, -4, wet=.4); T.fol(t + .12, {2: "wood", 3: "ice", 4: "tick", 5: "sticky", 6: "stone", 7: "wood", 8: "drop", 9: "tick", 10: "cup"}[k], .2, 0, -2)
+        t = V(1.32); T.low(t, base - 12, .5, 0, 120); T.fol(t, {2: "hydro", 3: "tick", 4: "tick", 5: "wood", 6: "stone", 7: "cork", 8: "cup", 9: "tick", 10: "chime", "ice": "ice", "fire": "hydro"}[k], .16, 0, -4, wet=.4); T.fol(t + .12, {2: "wood", 3: "ice", 4: "tick", 5: "sticky", 6: "stone", 7: "wood", 8: "drop", 9: "tick", 10: "cup", "ice": "ice", "fire": "drop"}[k], .2, 0, -2)
     for hv, kd, x, p in evs:
         t = V(hv)
         if t < 0: continue
@@ -274,7 +274,7 @@ def finale(T, e, k, th, now):
         for a, v in enumerate(tri + (12,)): T.note(t0 + .07 * a, th["inst"], 60 + key % 12 + v, .36, .4 * (-1) ** a, wet=.6)
     for a, (m, _) in enumerate(ns): T.note(t0 + .95 + .34 * a, th["inst"], m + (0 if m > 70 else 12), .40, .3 * (-1) ** a, wet=.6)
     for a in (1.5, 2.2): T.low(t0 + a, 43, .5, 0, 90); T.low(t0 + a + .19, 41, .34, 0, 80)
-    if k in (3, 5): T.fol(t0 + 1.75, "kiss", .30, 0, 0, wet=.35, keep=True)
+    if k in (3, 5, "fire"): T.fol(t0 + 1.75, "kiss", .30, 0, 0, wet=.35, keep=True)
     lad = [60 + key % 12 + v + 12 * o for o in (2, 1, 0, -1) for v in reversed(tri)]                                                                  # люк: перелив вниз
     for a, m in enumerate(lad): T.note(e.tr + .07 * a, th["inst"], m, .30 * (1 - a / 16), .7 * math.sin(a), wet=.6, dur=.6)
     T.low(e.tr, key + 36, .7, 0, 260); g = np.arange(e.tr - .1, e.tr + 1.2, .05); T.swarm(g, 220 * np.exp(-((g - e.tr - .45) / .35) ** 2), th["bed"], .20, -3)

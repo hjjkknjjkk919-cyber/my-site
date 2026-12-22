@@ -10,7 +10,7 @@ from s2d02_sound2 import TH as TH2
 import s2d02_late as L
 
 TDUR = L.TDUR; R = Transition.R; DL = Transition.DL
-THEME = {**{k: TH1[k] for k in TH1}, **{L.num(q[0]): TH2[q[2]] for q in L.LATE}}               # номер в ролике → тема механики
+THEME = {**{k: TH1[k] for k in TH1}, **{L.num(q[0]): TH2[q[2]] for q in L.LATE}, 13: TH2[15], 14: TH2[13]}               # номер в ролике → тема механики
 
 
 def fade(o, a=.004, b=.5): n = int(a * SR); m = int(b * SR); o = o.copy(); o[:n] *= np.linspace(0, 1, n)[:, None]; o[-m:] *= (np.linspace(1, 0, m) ** 2)[:, None]; return o
@@ -60,5 +60,5 @@ def ending():
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True); job = sys.argv[1:] or ["cards", "end"]
     if "cards" in job:
-        for n in range(2, L.N0 + len(L.LATE)): o, T = card(n); save(OUT / f"card_{n}.wav", o); print(json.dumps(report(o, f"заставка {n} {THEME[n]['name']}"), ensure_ascii=False), flush=True)
+        for n in [int(a) for a in job if a.isdigit()] or range(2, L.NUM["end"]): o, T = card(n); save(OUT / f"card_{n}.wav", o); print(json.dumps(report(o, f"заставка {n} {THEME[n]['name']}"), ensure_ascii=False), flush=True)
     if "end" in job: o, T = ending(); save(OUT / "end.wav", o); print(json.dumps(report(o, "концовка"), ensure_ascii=False), flush=True)

@@ -72,4 +72,4 @@ def harvest(k):
 
 
 if __name__ == "__main__":
-    for k in [int(a) for a in sys.argv[1:]] or MODS: a = time.time(); print((extract if k <= 10 else harvest)(k), f"({time.time() - a:.0f} с)", flush=True)
+    for k in [int(a) if a.isdigit() else a for a in sys.argv[1:]] or MODS: a = time.time(); print((extract if isinstance(k, str) or k <= 10 else harvest)(k), f"({time.time() - a:.0f} с)", flush=True)

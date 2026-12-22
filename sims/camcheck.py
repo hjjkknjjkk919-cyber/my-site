@@ -7,7 +7,7 @@ import autocam
 from mochi_style import W, H, C, CX, CoupleFinale
 
 MODS = {1: "s2d02_trap", 2: "s2d02_press", 3: "s2d02_blender", 4: "s2d02_gear", 5: "s2d02_road", 6: "s2d02_geode",
-        7: "s2d02_triangle", 8: "s2d02_polygon", 9: "s2d02_circle_hole", 10: "s2d02_climb"}
+        7: "s2d02_triangle", 8: "s2d02_polygon", 9: "s2d02_circle_hole", 10: "s2d02_climb", "ice": "s2d02_ice", "fire": "s2d02_fire"}
 
 
 def finale(zmax, meet=None):
@@ -37,4 +37,4 @@ def main(ks=None):
     return bad
 
 
-if __name__ == "__main__": sys.exit(1 if main([int(a) for a in sys.argv[1:]]) else 0)
+if __name__ == "__main__": sys.exit(1 if main([int(a) if a.isdigit() else a for a in sys.argv[1:]]) else 0)

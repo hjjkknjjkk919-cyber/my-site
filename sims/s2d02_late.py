@@ -14,10 +14,12 @@ from s2d02_sound2 import EvH, STAR, tune
 HERE = Path(__file__).parent; OUT = HERE / "out"; V3 = OUT / "s2d02" / "v3"; FPS = 30; TDUR = Transition.R(2.06 + Transition.DL) + 0.5; XF = .6
 #        ключ     файл сцены (60 к/с)                      события  название                    файл в ролике
 LATE = [("garden", OUT / "garden" / "shadow_garden.mp4", 12, "SHADOW GARDEN", "garden"), ("tree", OUT / "kintsugi" / "golden_tree_sunset.mp4", 14, "GOLDEN TREE", "tree"), ("sun", OUT / "hourglass" / "sun_hourglass.mp4", 16, "SUN HOURGLASS", "sun")]
-N0 = 11; V0, V1, VPRE = float(total_count(10, 2000, 2000)), 1e12, 6.2e11                       # TOTAL: чем кончилась №10, финал, с чего стартует финальный разгон
+NUM = dict(garden=11, tree=12, sun=15, end=16)                               # номера в ролике: между деревом и часами — лёд (№13) и огонь против воды (№14)
+NEXT = dict(garden=("GOLDEN TREE", 12, dict(look=12)), tree=("CRACKING ICE", 13, dict(look=16, palette="winter")), sun=None)          # что объявляет заставка в конце
+V0, V1, VPRE = float(total_count(10, 2000, 2000)), 1e12, 6.2e11                       # TOTAL: чем кончилась №10, финал, с чего стартует финальный разгон
 KEYS = [q[0] for q in LATE]
-num = lambda key: N0 + KEYS.index(key)
-fname = lambda key: f"m{num(key):02d}_{key}" if key in KEYS else f"m{N0 + len(LATE):02d}_{key}"
+num = NUM.__getitem__
+fname = lambda key: f"m{NUM[key]:02d}_{key}"
 font = lru_cache(None)(lambda s: ImageFont.truetype(F_TXT, s))
 
 
@@ -30,7 +32,7 @@ def ends(j):
 
 
 def total_at(key, t, ev={}):
-    e = ev.setdefault(key, EvH(LATE[KEYS.index(key)][2])); j = KEYS.index(key); return ends(j) * (ends(j + 1) / ends(j)) ** smooth(min(1.0, .06 * t / 3 + .94 * e.prog(t)))
+    e = ev.setdefault(key, EvH(LATE[KEYS.index(key)][2])); j = KEYS.index(key); a, b = (2.7e11 if key == "sun" else ends(j)), ends(j + 1); return a * (b / a) ** smooth(min(1.0, .06 * t / 3 + .94 * e.prog(t)))
 
 
 # ---------------- надписи: слой с мягкой тенью → премультиплицированный float ----------------
@@ -87,7 +89,7 @@ def hud(im, key, t, D):
 
 def scene(key, stills=None):
     """Готовая сцена + надписи + заставка следующей механики."""
-    _, src, _, name, _ = LATE[KEYS.index(key)]; D = round(dur(src) * FPS) / FPS; j = KEYS.index(key); nx = LATE[j + 1] if j + 1 < len(LATE) else None; L = D - XF + TDUR if nx else D; N = int(round(L * FPS)); T = Transition(nx[3].split(), num(nx[0]), make_bg(shogun=False, look=num(nx[0]))[0], pair=True) if nx else None
+    _, src, _, name, _ = LATE[KEYS.index(key)]; D = round(dur(src) * FPS) / FPS; nx = NEXT[key]; L = D - XF + TDUR if nx else D; N = int(round(L * FPS)); T = Transition(nx[0].split(), nx[1], make_bg(shogun=False, **nx[2])[0], pair=True) if nx else None
     def over(im, t):
         u = t - (D - XF)
         if T is None or u < 0: return im
@@ -123,7 +125,7 @@ def spark(d, x, y, r, a, col=(255, 250, 230)):
 
 @lru_cache(None)
 def ask():
-    def fn(d): f = font(50); a, b = "Which one was your favorite?  ", "#1 – #%d" % (N0 + len(LATE) - 1); w = d.textlength(a + b, font=f); stroke(d, 600 - w / 2, 16, a, f, WHITE, False); stroke(d, 600 - w / 2 + d.textlength(a, font=f), 16, b, f, PINK, False)
+    def fn(d): f = font(50); a, b = "Which one was your favorite?  ", "#1 – #%d" % (NUM["end"] - 1); w = d.textlength(a + b, font=f); stroke(d, 600 - w / 2, 16, a, f, WHITE, False); stroke(d, 600 - w / 2 + d.textlength(a, font=f), 16, b, f, PINK, False)
     return layer(1200, 96, fn)
 
 
@@ -147,7 +149,7 @@ def end_frame(i):
         if 0 <= h < .9: a += np.array([255, 214, 130], np.float32) * (.20 * (1 - h / .9) ** 2)                                      # тёплая вспышка от удара
         if q > T_TRAP - .1:                                                    # капкан выглядывает из воды; на финальном экране засыпает
             u = q - T_TRAP; y = 210 * (1 - (1 + 2.4 * (min(1, max(0, u / .55)) - 1) ** 3 + 1.4 * (min(1, max(0, u / .55)) - 1) ** 2)); nap = smooth((q - T_OFF - .4) / 1.2); st = dict(TA.REST); st.update(love=1 if nap < .5 else 0, lid=1.0 if nap < .5 else 0.0, brow=-.8 + .8 * nap, sq=(.22 * math.sin(q * 6) if nap < .5 else .10 * math.sin(q * 1.9)))
-            TA.peek(a, st, (1.0, 0, 0), (960, 1000 + y), .98)
+            TA.peek(a, st, (1.0, 0, 0), (960, 1026 + y), .80)
         im = np.clip(a, 0, 255).astype(np.uint8)
     p = Image.fromarray(im).convert("RGBA"); L = Image.new("RGBA", (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(L)
     if 0 <= h < 1.5:                                                           # звёзды разлетаются от числа

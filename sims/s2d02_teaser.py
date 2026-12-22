@@ -11,8 +11,8 @@ OUT = Path(__file__).parent / "out"; V3 = OUT / "s2d02" / "v3"; FPS = 30
 T_TR = 1.6 - 0.6 + Transition.R(2.06 + Transition.DL) + 0.5     # от люка до конца файла (DROP - XF + TDUR)
 SIDE, MID = (1240, 540, 1360), (960, 540, 1000)                   # кадр тизера: центр и ширина вырезки (без колонки счётчика)
 #        файл, секунда (None — экран почти забит, пара ещё не нашлась), вырезка
-CLIPS = [(V3 / "m01_trap.mp4.v.mp4", 14.60, (960, 690, 960)), (V3 / "m03_blender.mp4.v.mp4", None, SIDE), (V3 / "m04_gear.mp4.v.mp4", None, SIDE), (V3 / "m06_geode.mp4.v.mp4", None, SIDE), (V3 / "m07_triangle.mp4.v.mp4", None, SIDE),
-         (OUT / "hourglass" / "sun_hourglass.mp4", 21.35, MID), (OUT / "garden" / "shadow_garden.mp4", 18.9, (960, 700, 1340)), (OUT / "kintsugi" / "golden_tree_sunset.mp4", 38.6, (960, 540, 1700))]
+CLIPS = [(V3 / "m01_trap.mp4.v.mp4", 14.60, (960, 690, 960)), (V3 / "m03_blender.mp4.v.mp4", None, SIDE), (V3 / "m14_fire.mp4.v.mp4", 20.35, (960, 540, 980)), (V3 / "m06_geode.mp4.v.mp4", None, SIDE), (V3 / "m13_ice.mp4.v.mp4", 13.97, (960, 540, 980)),
+         (OUT / "hourglass" / "sun_hourglass.mp4", 21.35, MID), (OUT / "garden" / "shadow_garden.mp4", 18.9, (960, 700, 1340)), (OUT / "kintsugi" / "golden_tree_sunset.mp4", 39.8, (960, 540, 1700))]
 NF, NLAST = 13, 24                                             # кадров на клип (13 к = восьмая «Хабанеры»); последний длиннее — под «LET'S START!»
 
 

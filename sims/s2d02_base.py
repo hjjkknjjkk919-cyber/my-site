@@ -217,11 +217,11 @@ def run(M, out, fps=30, probe=False, t_from=0.0):
     shot, guard = make_shot(M)                                           # одна камера на все механики + замок (autocam.py)
     if probe: bg = dust = shine = ring = glass = flies = wth = None
     else:
-        bg, dust, shine = make_bg(shogun=True, palette=S["pal"], look=S["k"]); ring = ring_layer(S.get("ring", "sakura"))
+        bg, dust, shine = make_bg(shogun=True, palette=S["pal"], look=S.get("look", S["k"])); ring = ring_layer(S.get("ring", "sakura"))
         glass = LiquidGlass(CX, CY, R0, W, H); flies = Fireflies(np.random.default_rng(3))
         wth = Weather(S["pal"], 50.0, garland=bg.info.get("garland", ()), seed=S.get("wseed", 3), rain=bg.info.get("rain"))
     tx, hud_xy = name_layer(S["tag"], NAMES.get(S["k"], " ".join(S.get("name", []))))
-    trans = None if probe else Transition(S["next_words"], S["k"] + 1, make_bg(shogun=False, palette=S["next_pal"], look=S["k"] + 1)[0], pair=True)
+    trans = None if probe else Transition(S["next_words"], S.get("next_num", S["k"] + 1), make_bg(shogun=False, palette=S["next_pal"], look=S.get("next_look", S["k"] + 1))[0], pair=True)
     TDUR = Transition.R(2.06 + Transition.DL) + 0.5; fin = CoupleFinale(r=S.get("fin_r", 13), kiss=S.get("kiss", False), zmax=1.6, outline=True); fin.meet_at = S.get("meet"); fin.dim_col = S.get("dim_col", (6, 4, 14))
     if glass is not None and hasattr(M, "glass_edit"): M.glass_edit(glass)
     t_tr, end, fall = None, 46.0, None; log = []
@@ -295,7 +295,7 @@ def run(M, out, fps=30, probe=False, t_from=0.0):
         if ktx > 0:
             hud = Image.new("RGBA", (W, H), (0, 0, 0, 0))
             hud.alpha_composite(tx)
-            if kc > 0: draw_big_counter(hud, sim.n, hud_xy, unit=S.get("unit", "BALLS"), a=kc); draw_total(hud, total_count(S["k"], sim.n, sim.TARGET), hud_xy, a=kc)
+            if kc > 0: draw_big_counter(hud, sim.n, hud_xy, unit=S.get("unit", "BALLS"), a=kc); draw_total(hud, S["total"](sim.n, sim.TARGET) if "total" in S else total_count(S["k"], sim.n, sim.TARGET), hud_xy, a=kc)
             if u is not None and u > 0: ktx *= 1 - smooth(u / 0.8)
             if ktx < 1: hud.putalpha(hud.getchannel("A").point(lambda v: int(v * ktx)))
             put_hud(im, hud)
