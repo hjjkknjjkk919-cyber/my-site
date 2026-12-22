@@ -176,3 +176,4 @@
 2026-12-22 21:49 [sims] session-start scan: files=3 parsed=3 principles=0
 2026-12-22 22:24 loaded task-observer — 1 open observations
 2026-12-22 22:24 [sims] session-start scan: files=7 parsed=7 principles=0
+2026-12-22 22:35 [sims] checkpoint (cover task + reorder of the video): records listed: 9 open; new since the last checkpoint: 0008, 0009, 0010, 0011 (cover and render work), 0012 order-labels-baked-into-parts, 0013 question-read-as-order. User corrections: «не делай обложки просто доделай видео» -> 0013; «добавь катану после монтстра … огонь и воду убери» -> a change of the order, its cost -> 0012; «убери в той облоге свечение» -> one-off taste, not general.
