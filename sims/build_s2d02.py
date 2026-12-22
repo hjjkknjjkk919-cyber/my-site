@@ -2,7 +2,7 @@
 Звук кладётся по началам частей; заставка «НАЗВАНИЕ #N» звучит нотами следующей механики; хвосты перетекают через стык.
 Общей нормализации нет: механики уже сведены к −15 LUFS, при надобности работает только ограничитель пика (−1 dBTP).
 Запуск: python3 build_s2d02.py audio  — только звук и замеры (секунды)
-        python3 build_s2d02.py        — камера → звук → готовый файл: части из out/s2d02/deliver (enc.sh — одни настройки у всех)
+        python3 build_s2d02.py        — камера → звук → готовый файл: части из out/s2d02/deliver (enc_deliver.sh — одни настройки у всех)
                                         склеиваются копией, поэтому сборка занимает секунды; главы, описание"""
 import json, math, subprocess, sys
 from pathlib import Path
@@ -31,6 +31,7 @@ PARTS = [("m00_teaser", "teaser", None, None),
          ("m14_ice", "ice", "CRACKING ICE", "Every hit cracks the frozen lake. How long will it hold?"),
          ("m15_sun", "16", "SUN HOURGLASS", "The sun runs out grain by grain. Then the world flips"),
          ("m16_end", "end", "ONE TRILLION", "Which one was your favorite?")]
+LIMIT = 400                                                                     # МБ: больше инструмент отправки не принимает (22.12.2026: 481 МБ — отказ)
 FIRST_CARD, LAST_CARD = 2, 15                                                   # заставки: в конце части n звучит карточка n + 1
 
 
@@ -101,14 +102,15 @@ def main(job="all"):
         import camcheck; assert camcheck.main() == 0, "камера не прошла проверку — ролик не собираю"
     o, st, log, tp, g = audio(); print(f"пик до ограничителя {tp:.1f} dBTP, самое сильное приглушение {20 * math.log10(g):.1f} дБ"); measure(o, st); print(words(st)); total = st[-1]; print(f"всего {int(total) // 60}:{total % 60:05.2f}", flush=True)
     if job == "audio": return
-    DEL = OUT / "deliver"; head = set()
+    DEL = OUT / "deliver"; head = set(); pick = {}
     for p, *_ in PARTS:                                                        # сжатая часть свежее исходника, той же длины и с тем же заголовком — иначе копией не склеить
-        q = DEL / f"{p}.mp4"; assert q.exists() and q.stat().st_mtime > vid(p).stat().st_mtime, f"{p}: сначала " + (f"python3 renumber.py {p}" if p in SRC else f"bash {DEL / 'enc.sh'} {p}"); assert frames(q) == frames(vid(p)), f"{p}: длина не совпала"
+        q = DEL / f"{p}.mp4"; assert q.exists() and q.stat().st_mtime > vid(p).stat().st_mtime, f"{p}: сначала " + (f"python3 renumber.py {p}" if p in SRC else f"bash enc_deliver.sh {p}"); assert frames(q) == frames(vid(p)), f"{p}: длина не совпала"
+        w = DEL / "small" / f"{p}.mp4"; pick[p] = w if w.exists() and w.stat().st_mtime > q.stat().st_mtime else q; assert frames(pick[p]) == frames(q), f"{p}: лёгкая копия другой длины"; q = pick[p]
         head.add(subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v", "-show_entries", "stream=extradata_hash", "-show_data_hash", "md5", "-of", "csv=p=0", str(q)], capture_output=True, text=True, check=True).stdout.strip())
     assert len(head) == 1, f"части сжаты по-разному: {head}"
-    lst = FIN / "list.txt"; lst.write_text("".join(f"file '{DEL / p}.mp4'\n" for p, *_ in PARTS)); ms = FIN / "s2d02_1080p.mp4"
+    lst = FIN / "list.txt"; lst.write_text("".join(f"file '{pick[p]}'\n" for p, *_ in PARTS)); ms = FIN / "s2d02_1080p.mp4"
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(lst), "-i", str(FIN / "s2d02.wav"), "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "320k", "-movflags", "+faststart", str(ms)], check=True); lst.unlink()
-    mb = ms.stat().st_size / 2**20; print(f"{ms.name} {mb:.0f} МБ (предел отправки 500), кадров {frames(ms)} из {sum(frames(vid(p)) for p, *_ in PARTS)}", flush=True); assert mb < 500
+    mb = ms.stat().st_size / 2**20; print(f"{ms.name} {mb:.0f} МБ (предел отправки {LIMIT}), лёгких копий {sum(q.parent.name == 'small' for q in pick.values())}, кадров {frames(ms)} из {sum(frames(vid(p)) for p, *_ in PARTS)}", flush=True); assert mb < LIMIT, f"не отправится: B=0.8 bash enc_deliver.sh <тяжёлые части>"
 
 
 if __name__ == "__main__": main(sys.argv[1] if len(sys.argv) > 1 else "all")
