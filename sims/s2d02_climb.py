@@ -25,7 +25,7 @@ STRATA = [(84, 44, 110), (112, 48, 124), (146, 52, 128), (180, 58, 118), (208, 6
           (240, 106, 68), (247, 130, 60), (251, 154, 58), (254, 178, 66), (255, 200, 84), (255, 220, 112)]
 AWAKE = [(70, 214, 214), (92, 170, 255), (150, 232, 150), (190, 160, 255)]      # бодрые — холодные: видно, кто ещё прыгает
 SPEC = dict(tag="#10", q=[["Can they"], [("CLIMB OUT?", True)]], rule=[["Every ", ("FALLEN", True), " ball"], ["becomes a step"]],
-            k=10, pal="sunset", next_words=["PENDULUM", "CRANE"], next_pal="sunset", kiss=False, wseed=23, snd="kalimba", hook="tower",
+            k=10, pal="sunset", next_words=["SHADOW", "GARDEN"], next_pal="sunset", kiss=False, wseed=23, snd="kalimba", hook="tower",
             ring="none", meet=STAND, dim_col=(52, 10, 52))
 HOOK_C = (960.0, 770.0); HOOK_Z = 1.8                       # начало хука — башня крупно, потом отъезд: «вон ворота»
 CAM_OUT = 1.22                                              # отъезд раньше: видно луч и ворота, башня рассыпается уже на общем плане
