@@ -12,7 +12,7 @@ from stage import *
 
 YH = 540; R, HN, G = 236.0, 13.0, 2500.0                    # горизонт, радиус колбы, половина высоты горлышка, тяжесть
 NS = [16, 64, 256, 1024, 4096]; RAD = [R * math.sqrt(.71 / n) for n in NS]; DS = [184., 124., 94., 88., 84.]; EL = [.42, .38, .30, .22, .12]      # сколько шаров, радиусы, горлышко, отскок
-TF = 1.30; T0 = .30; SETTLE = .22; TS = 7.2; KISS = .78; PAD = 364; SEED = 12                 # переворот, старт, пауза, финал со звёздами
+TF = 1.30; T0 = .30; SETTLE = .22; TS = 7.8; KISS = .78; PAD = 364; SEED = 12                 # переворот, старт, пауза, финал со звёздами
 #  имя, x (в нечётных мирах зеркально; высокие — подальше от счётчика и подписи), масштаб, отзеркалить, с какого переворота стоит
 CAST = [("samurai", 1360, .362, 0, 0), ("umbrella", 530, .335, 1, 1), ("lantern", 1590, .345, 0, 2), ("boy", 335, .325, 1, 3), ("maple", 132, .312, 1, 3), ("elders", 1792, .315, 0, 4)]
 #        верх неба, середина, горизонт — пять разных закатов (из палитры sea_sunset матрицей по трём точкам)
@@ -122,12 +122,12 @@ def baked():
 
 # ================= рисование =================
 @nb.njit(cache=True, fastmath=True)
-def suns(dst, x, y, r, c, hot, low):
-    """Шары-солнца: светлая сердцевина, к краю цвет гуще (жёлтый → янтарь), блик и светлый серп внизу. low=1 — под водой: блик зеркальный, тон холоднее."""
+def suns(dst, x, y, r, c, hot, Y0):
+    """Шары-солнца: светлая сердцевина, к краю цвет гуще (жёлтый → янтарь), блик и светлый серп внизу. Ниже горизонта Y0 видно отражение: блик зеркальный, тон холоднее."""
     H_, W_, _ = dst.shape; big = min(1.0, r / 9)
     for n in range(len(x)):
-        s = -1.0 if low[n] > 0 else 1.0
         for j in range(max(0, int(y[n] - r - 1)), min(H_, int(y[n] + r) + 2)):
+            s = 1.0 if j < Y0 else -1.0
             for i in range(max(0, int(x[n] - r - 1)), min(W_, int(x[n] + r) + 2)):
                 u = (i - x[n]) / r; v = (j - y[n]) / r * s; q = math.sqrt(u * u + v * v); a = (1 - q) * r + .5
                 if a <= 0: continue
@@ -180,7 +180,7 @@ def mixv(A, B, w, out):
             for c in range(3): out[j, i, c] = A[j, i, c] * (1 - w) + B[b, i, c] * w
 
 
-BK = SEA = PSP = STAR = None; OUT = np.zeros((H, W, 3), np.uint8); CAN = {}; TONE = []
+BK = SEA = PSP = STAR = LT = None; OUT = np.zeros((H, W, 3), np.uint8); CAN = {}; TONE = []
 def canvas(i, pad): return CAN.setdefault((i, pad), np.zeros((H + 2 * pad, W, 3), np.float32))
 
 
@@ -188,12 +188,12 @@ def tones():
     o = np.array([SS.pal(k, 1.5) for k in ("top", "mid", "hor")]).T; return [None if s is None else np.array(s, float).T @ np.linalg.inv(o) for s in SETS]
 
 
-def glow(im, x, y, r, w, col, k):
+def glow(im, x, y, r, a_, w, col, k):
     """Мягкое сияние от шаров: буфер 1/8 кадра, три радиуса."""
     h, n = im.shape[0] // 8, W // 8; g = np.zeros((h, n), np.float32); xi, yi = np.clip(x / 8, 0, n - 1), np.clip(y / 8, 0, h - 1)
     if r > 9:
-        for a, b in zip(xi, yi): cv2.circle(g, (int(a * 16), int(b * 16)), int(r / 8 * 16), 1.0, -1, cv2.LINE_AA, 4)
-    else: np.add.at(g, (yi.astype(int), xi.astype(int)), math.pi * r * r / 64 * 1.15)
+        for a, b, q in zip(xi, yi, a_): cv2.circle(g, (int(a * 16), int(b * 16)), int(r / 8 * 16), float(q), -1, cv2.LINE_AA, 4)
+    else: np.add.at(g, (yi.astype(int), xi.astype(int)), math.pi * r * r / 64 * 1.15 * a_)
     g = cv2.GaussianBlur(g, (0, 0), 3) * .16 + cv2.GaussianBlur(g, (0, 0), 11) * .42 + cv2.GaussianBlur(g, (0, 0), 30) * .75; add1(im, cv2.resize(g * w[:, None], (W, im.shape[0]), interpolation=cv2.INTER_LINEAR), k, *col)
 
 
@@ -212,17 +212,33 @@ def duo(t, f, th):
     return o
 
 
-def scene(im, t, k, u, v, r, fam, D, th, flash, ja=1.0):
+def levels(v, r):
+    """Доля солнца наверху (шар в горлышке считается частично) и верх кучи в каждой колбе."""
+    a, b = v[v < 0], v[v > HN]; return float(np.clip(.5 - v / (2 * max(r, 16.0)), 0, 1).mean()) if len(v) else 0.0, float(np.percentile(a, 4)) if len(a) else -HN, float(np.percentile(b, 4)) if len(b) else 2 * R + HN
+
+
+def light():
+    """levels для каждого мира и кадра, сглаженные по времени: небо темнеет плавно, а не ступенькой на каждом шаре."""
+    from scipy.ndimage import gaussian_filter1d
+    F = BK["F"]; L = np.zeros((5, len(F), 3)); ok = np.zeros((5, len(F)), bool)
+    for i, (k, th, P, r, _, _) in enumerate(F):
+        L[k, i] = levels(P[:, 1], r); ok[k, i] = True
+        if th > 0 and k < 4: L[k + 1, i] = levels(-P[:, 1], r); ok[k + 1, i] = True
+    for k in range(5): a, b = np.flatnonzero(ok[k])[[0, -1]]; L[k, :a] = L[k, a]; L[k, b:] = L[k, b]; L[k] = gaussian_filter1d(L[k], (13, 9, 6, 5, 4)[k], axis=0, mode="nearest"); L[k, :, 0] = np.clip(L[k, :, 0], 0, 1)
+    return L
+
+
+def scene(im, t, k, u, v, r, fam, D, th, flash, ja=1.0, lt=None):
     """Мир k в «своих» координатах (верх — v<0): небо и вода по доле света наверху, люди на горизонте, часы, шары, пара."""
-    pad = (im.shape[0] - H) // 2; Y0 = YH + pad; n = len(u); f = float((v < 0).mean()) if n else 0.0; p = 1.0 + 5.9 * (1 - f) ** .85; tn = SS.pal("tint", p); rim = [float(q) for q in SS.pal("rim", min(p, 6.2) if f > .02 else 7)]; te = BK["t_end"]
+    pad = (im.shape[0] - H) // 2; Y0 = YH + pad; n = len(u); f, l0, l1 = lt if lt is not None else levels(v, r); p = 1.0 + 5.9 * (1 - f) ** .85; tn = SS.pal("tint", p); rim = [float(q) for q in SS.pal("rim", min(p, 6.2) if f > .02 else 7)]; te = BK["t_end"]
     tone = TONE[k]
     if k == 4: w = float(sm(f / .55)); tone = tone * w + np.eye(3) * (1 - w)
     Q = SEA.draw(im, t, p, (), (255., 226., 160.), .75 * f + .10, pad=pad, tone=tone); yy = np.arange(im.shape[0] // 8) * 8 + 3.5
     x, y = 960.0 + u.astype(float), Y0 + v.astype(float); lo = v > HN
     if lo.any(): x[lo] -= [wob(q - HN, t) for q in v[lo]] if n < 300 else np.interp(v[lo], WY, [wob(q - HN, t) for q in WY])
     for up in (1, 0):
-        m = (v < 0) == bool(up)
-        if m.any(): glow(im, x[m], y[m], r, (np.where(yy < Y0, 1.0, .50) if up else np.where(yy > Y0, 1.0, .30)).astype(np.float32), (255., 206., 120.) if up else (255., 168., 96.), .62)
+        a = np.clip(.5 - v / (2 * max(r, 16.0)), 0, 1); a = a if up else 1 - a; m = a > 0
+        if m.any(): glow(im, x[m], y[m], r, a[m], (np.where(yy < Y0, 1.0, .50) if up else np.where(yy > Y0, 1.0, .30)).astype(np.float32), (255., 206., 120.) if up else (255., 168., 96.), .62)
     # полоска суши у горизонта и люди на ней (отражение — точное зеркало: при перевороте оно станет явью)
     sh = SS.pal("hiln", p) * .55 if tone is None else np.clip(tone @ SS.pal("hiln", p), 0, 255) * .55; xs = np.arange(W); e = (np.clip((705 - xs) / 110, 0, 1) + np.clip((xs - 1215) / 110, 0, 1)) ** .6 * 6
     for d in range(-7, 7): im[Y0 + d] += (sh - im[Y0 + d]) * np.clip(e - abs(d + .5) + .5, 0, 1)[:, None].astype(np.float32)
@@ -231,9 +247,8 @@ def scene(im, t, k, u, v, r, fam, D, th, flash, ja=1.0):
         tx, rm, px, py = PSP[nm]; an = .006 * math.sin(t * 1.15 + i * 1.7); dy = 0.0; j = t - (te + KISS + .5)
         if 0 < j < 3: dy = -22 * abs(math.sin(math.pi * (1.6 * j + i * .37))) * float(sm(j / .3) * sm((3 - j) / .7))
         for mir in (1, 0): fig(im, tx, rm, px, py, float(cx), Y0 + 2 + dy, an, s / PK, .72 if mir else 1.0, *[float(q) * (.88 if mir else 1) for q in tn], *rim, float(Y0) if mir else 0.0, Q, 900.0, Y0)
-    l0, l1 = (float(np.percentile(q, 4)) if len(q) else 0.0 for q in (v[v < 0], v[v > HN]))
-    if ja > .01: jar(im, D, ja, t, 1, f, l0 or -HN, l1 or 2 * R + HN, Y0)
-    if n: suns(im, x, y, float(r), FAM[fam], flash, np.where(v > 0, 1.0, 0.0))
+    if ja > .01: jar(im, D, ja, t, 1, f, l0, l1, Y0)
+    if n: suns(im, x, y, float(r), FAM[fam], flash, Y0)
     if ja > .01: jar(im, D, ja, t, 0, f, 0.0, 0.0, Y0)
     tm = [.50 + .50 * float(q) for q in tn]
     for (mx, my, fc, sq), acc in zip(duo(t, f, th), ("tie", "bow")):
@@ -246,11 +261,11 @@ def frame(fi):
     t = fi / FPS; F = BK["F"]; m = BK["marks"]; te = BK["t_end"]; k, th, P, r, fam, D = F[min(fi, len(F) - 1)]; u, v = P[:, 0].astype(np.float64), P[:, 1].astype(np.float64)
     fl = max([math.exp(-(t - q) * 9) * .60 for q, _ in m["split"] if t >= q] + [0.0]); im = canvas(0, 0)
     if t >= te: stars(im, t - te, u, v, r, fam, t)
-    elif th < .002: scene(im, t, k, u, v, r, fam, D, th, fl)
+    elif th < .002: scene(im, t, k, u, v, r, fam, D, th, fl, lt=LT[k, fi])
     else:                                                                                  # переворот: старый мир уходит, его отражение становится новым
         A, B, C = canvas(0, PAD), canvas(1, PAD), canvas(2, PAD); w = float(sm((th / math.pi - .22) / .56))
-        if w < 1: scene(A, t, k, u, v, r, fam, D, th, fl)
-        if w > 0: scene(B, t, k + 1, u, -v, r, fam, D, th, fl); mixv(A, B, w, C)
+        if w < 1: scene(A, t, k, u, v, r, fam, D, th, fl, lt=LT[k, fi])
+        if w > 0: scene(B, t, k + 1, u, -v, r, fam, D, th, fl, lt=LT[k + 1, fi]); mixv(A, B, w, C)
         else: C = A
         tm = t - m["end"][k]; sp = abs(turn_angle(tm + 1 / FPS) - turn_angle(tm - 1 / FPS)) / 2; n = int(np.clip(math.ceil(sp * 95), 1, 6)); im = np.zeros((H, W, 3), np.float32)                              # смаз: до 6 положений за полкадра
         for j in range(n):
@@ -322,8 +337,8 @@ PK = .42; WY = np.linspace(HN, 2 * R + 40, 240)
 
 
 def warm():
-    global BK, SEA, PSP, TONE
-    BK = baked(); SEA = SS.Sea(yh=YH, sr=1.0, suny=[3000] * 8, pad=PAD); TONE = tones(); PSP = {}; side = {q[0]: q[3] for q in CAST}
+    global BK, SEA, PSP, TONE, LT
+    BK = baked(); LT = light(); SEA = SS.Sea(yh=YH, sr=1.0, suny=[3000] * 8, pad=PAD); TONE = tones(); PSP = {}; side = {q[0]: q[3] for q in CAST}
     for nm, (a, r, px, py, _) in SS.People().s.items():
         if nm in side: q = lambda z: np.ascontiguousarray(cv2.resize(z, None, fx=PK, fy=PK, interpolation=cv2.INTER_AREA)); PSP[nm] = (q(a), q(r), px * PK, py * PK)
     star_ready(); te = BK["t_end"]; [frame(int(q * FPS)) for q in (1.0, BK["marks"]["split"][0][0], te + 2.0, te + 5.6)]
@@ -387,6 +402,7 @@ def audio(path):
 if __name__ == "__main__":
     import time
     a = time.time(); warm(); m = BK["marks"]; print("подготовка", round(time.time() - a, 1), "с; старт", [round(q, 2) for q in m["start"]], "пусто", [round(q, 2) for q in m["end"]], "деления", [round(q, 2) for q, _ in m["split"]], "конец", round(TEND(), 2), "ударов", len(BK["hits"]), flush=True)
+    d = [np.abs(np.diff(1 + 5.9 * (1 - LT[k, :, 0]) ** .85)).max() for k in range(5)]; print("самый резкий шаг света за кадр (из 7):", [round(float(q), 3) for q in d], flush=True)
     if sys.argv[1] == "stills": stills(frame, [float(v) for v in sys.argv[2].split(",")], sys.argv[3])
     if sys.argv[1] == "audio": audio(sys.argv[2])
     if sys.argv[1] == "render": render(frame, TEND(), audio, sys.argv[2])
