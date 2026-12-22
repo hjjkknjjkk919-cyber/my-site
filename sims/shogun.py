@@ -15,8 +15,8 @@ STEEL, EDGE = (128, 138, 170), (232, 238, 255)
 EYE = (255, 150, 190)
 
 
-def shogun_layer(W, H, fx=1688, foot=1074, s=1.0, lean=0.15, halo=(190, 185, 255), rim=(255, 190, 215)):
-    K = 2
+def shogun_layer(W, H, fx=1688, foot=1074, s=1.0, lean=0.15, halo=(190, 185, 255), rim=(255, 190, 215), raw=False):
+    K = 2                                         # raw — только фигура, без тени к стене, ореола и контрового (для других сцен)
     L = Image.new("RGBA", (W * K, H * K), (0, 0, 0, 0)); d = ImageDraw.Draw(L)
     c, sn = math.cos(lean), math.sin(lean)
 
@@ -136,6 +136,7 @@ def shogun_layer(W, H, fx=1688, foot=1074, s=1.0, lean=0.15, halo=(190, 185, 255
     ell(hx + nx * 14, hy + ny * 14, 10, 7, (44, 42, 66))                        # большой палец сбоку
 
     lay = L.resize((W, H), Image.LANCZOS)
+    if raw: return lay
     a = np.array(lay.getchannel("A")); m = Image.fromarray(a)
     # тень к стене: чем правее, тем темнее
     xx = np.arange(W)[None, :]; ramp = np.clip((xx - (fx - 160)) / 300.0, 0, 1) * 0.55
