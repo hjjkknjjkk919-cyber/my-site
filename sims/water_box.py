@@ -16,7 +16,7 @@ R, RM = .1, .20; BX, BY, BZ = 2.4, 1.6, 1.9                    # радиусы 
 FPS, G = 30, 9.81; LEVEL = 4.2 * 2 * R; TOP = 3.3; END = 20.0   # вода без шариков; откуда падают; длина механики, с
 TK = [.2, 1.5, 2.8, 4.1, 5.4, 6.7, 8.0, 9.3, 10.7, 12.2, 13.9]  # когда падает: он, она, +2, +4, … +512
 RAIN = {7: .45, 8: .75, 9: 1.25, 10: 2.1}                        # большие порции сыплются дождём столько секунд: вода поднимается, а не взрывается
-TH = .045; A_ = BX * BY; VB = 4 / 3 * math.pi * R ** 3; H_ = 1 / 720        # площадь воды, объём шарика, шаг расчёта падения
+WD, WE = 1.25, .16; SPARK = (-.52, -.62, .587); TH = .045; A_ = BX * BY; VB = 4 / 3 * math.pi * R ** 3; H_ = 1 / 720        # площадь воды, объём шарика, шаг расчёта падения
 srgb = lambda h: tuple(((int(h[i:i + 2], 16) / 255 + .055) / 1.055) ** 2.4 if int(h[i:i + 2], 16) > 10 else int(h[i:i + 2], 16) / 255 / 12.92 for i in (0, 2, 4))
 COL = [srgb(h) for h in ("ff4f9a", "ff6a3a", "ffbe2e", "2fd39a", "18b4dc", "3a5cff", "8f49f2", "ff3a4c")]
 
@@ -258,6 +258,9 @@ def face(kind, look=0, n=1024):
     im = Image.new("RGBA", (n * 2, n * 2), (255, 236, 242, 0)); r = n; ImageDraw.Draw(im); M.draw_face(ImageDraw.Draw(im), kind, look, r + look * r * .13, r, r * 1.05, r * .36, r, r / 42, r, r); return np.asarray(im.resize((n, n), Image.LANCZOS), np.float32) / 255
 
 
+def tone(i): return (i * 5 + i // 40 * 3) % 8                                                       # цвет шарика по номеру
+
+
 KISS = 18.3                                                                                      # пара наверху: поцелуй
 
 
@@ -309,7 +312,9 @@ def scene(folder, f, faces=None, draft=False):
     from mathutils import Vector, Matrix, Euler
     from bpy_extras.object_utils import world_to_camera_view
     from scipy.ndimage import map_coordinates
-    Z_ = np.load(os.path.join(folder, f"w{f:04d}.npz")); P, Q, r, ids = Z_["P"], Z_["Q"], Z_["r"], Z_["id"]; cid = ids * 5 % 8; cl = np.array(COL)
+    Z_ = np.load(os.path.join(folder, f"w{f:04d}.npz")); P, Q, r, ids = Z_["P"], Z_["Q"], Z_["r"], Z_["id"]; cid = tone(ids); cl = np.array(COL)
+    if len(ids) > 1 and ids[1] == 1 and f / FPS > KISS - 1.1:                                             # к поцелую пара дотягивается щеками: между ними остаётся зазор в пару сотых
+        u = min(1.0, (f / FPS - KISS + 1.1) / .9); e = P[1] - P[0]; L = np.linalg.norm(e); e = e / L * max(0.0, L - 2.02 * RM) * .5 * u * u * (3 - 2 * u); P[0] += e; P[1] -= e
     bpy.ops.wm.read_factory_settings(use_empty=True); s = bpy.context.scene; C = s.collection; D = bpy.data
     def mat(n, col, rough=.5, coat=0.0, ramp=None):
         m = D.materials.new(n); m.use_nodes = True; nt = m.node_tree; p = nt.nodes["Principled BSDF"]; p.inputs["Base Color"].default_value = (*col, 1); p.inputs["Roughness"].default_value = rough; p.inputs["Coat Weight"].default_value = coat; p.inputs["Coat Roughness"].default_value = .03
@@ -319,9 +324,23 @@ def scene(folder, f, faces=None, draft=False):
             for i, (q, c) in enumerate(ramp[1]): e[i].position = q; e[i].color = (*srgb(c), 1)
             nt.links.new(g.outputs["Position"], sp.inputs[0]); nt.links.new(sp.outputs[2], mr.inputs[0]); nt.links.new(mr.outputs[0], cr.inputs[0]); nt.links.new(cr.outputs[0], p.inputs["Base Color"])
         return m
-    def glass(n, col, ior, depth, glow, vol=None):                                                       # долгие блуждания луча в стекле заканчиваются мягким светом: без чёрных кромок и быстрее
+    def glass(n, col, ior, depth, glow, vol=None, flat=None, spark=None):                                                       # долгие блуждания луча в стекле заканчиваются мягким светом: без чёрных кромок и быстрее
         m = D.materials.new(n); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear(); new = nt.nodes.new; out, gl, em, mx, lp, gt = new("ShaderNodeOutputMaterial"), new("ShaderNodeBsdfGlass"), new("ShaderNodeEmission"), new("ShaderNodeMixShader"), new("ShaderNodeLightPath"), new("ShaderNodeMath"); gl.inputs["Color"].default_value = (*col, 1); gl.inputs["IOR"].default_value = ior; gl.inputs["Roughness"].default_value = 0; em.inputs[0].default_value = (*glow, 1); em.inputs[1].default_value = 1; gt.operation = "GREATER_THAN"; gt.inputs[1].default_value = depth - .5
         nt.links.new(lp.outputs["Ray Depth"], gt.inputs[0]); nt.links.new(gt.outputs[0], mx.inputs[0]); nt.links.new(gl.outputs[0], mx.inputs[1]); nt.links.new(em.outputs[0], mx.inputs[2]); nt.links.new(mx.outputs[0], out.inputs["Surface"])
+        def mth(op, *v):
+            q = new("ShaderNodeMath"); q.operation = op
+            for i, a in enumerate(v):
+                if isinstance(a, (int, float)): q.inputs[i].default_value = a
+                else: nt.links.new(a, q.inputs[i])
+            return q.outputs[0]
+        if spark:                                                                                        # блик окна на первом ряду стекла — формулой: чёткий и без шума (лучами на него нужны сотни проб)
+            tc, dt, mr, ge, e2, ad = new("ShaderNodeTexCoord"), new("ShaderNodeVectorMath"), new("ShaderNodeMapRange"), new("ShaderNodeNewGeometry"), new("ShaderNodeEmission"), new("ShaderNodeAddShader"); dt.operation = "DOT_PRODUCT"; dt.inputs[1].default_value = SPARK; nt.links.new(tc.outputs["Reflection"], dt.inputs[0]); mr.interpolation_type = "SMOOTHSTEP"; mr.inputs[1].default_value, mr.inputs[2].default_value, mr.inputs[3].default_value, mr.inputs[4].default_value = .958, .981, 0, spark[0]; nt.links.new(dt.outputs["Value"], mr.inputs[0])
+            sp = new("ShaderNodeSeparateXYZ"); nt.links.new(ge.outputs["Position"], sp.inputs[0]); e2.inputs[0].default_value = (1, .97, .93, 1); nt.links.new(mth("MULTIPLY", mth("MULTIPLY", mr.outputs[0], mth("LESS_THAN", lp.outputs["Ray Depth"], 4.5)), mth("MULTIPLY", mth("SUBTRACT", 1, ge.outputs["Backfacing"]), mth("MAXIMUM", spark[2], mth("MAXIMUM", mth("LESS_THAN", sp.outputs[1], .16 - BY / 2), mth("GREATER_THAN", sp.outputs[2], spark[1]))))), e2.inputs[1]); nt.links.new(gl.outputs[0], ad.inputs[0]); nt.links.new(e2.outputs[0], ad.inputs[1]); nt.links.new(ad.outputs[0], mx.inputs[1])
+        if flat:                                                                                         # где вода касается стекла, отражения почти нет; а блик светлого пола на передней стенке гасим, как фильтром на объективе: шарики за стеклом не мутные
+            ge, sp, fz, rf, m2 = new("ShaderNodeNewGeometry"), new("ShaderNodeSeparateXYZ"), new("ShaderNodeFresnel"), new("ShaderNodeBsdfRefraction"), new("ShaderNodeMixShader"); nt.links.new(ge.outputs["Position"], sp.inputs[0]); x, y, z = sp.outputs; fz.inputs["IOR"].default_value = ior; rf.inputs["Color"].default_value = (*col, 1); rf.inputs["IOR"].default_value = ior; rf.inputs["Roughness"].default_value = 0
+            ins = mth("MULTIPLY", mth("MULTIPLY", mth("LESS_THAN", mth("ABSOLUTE", x), BX / 2 + .003), mth("LESS_THAN", mth("ABSOLUTE", y), BY / 2 + .003)), mth("GREATER_THAN", z, TH - .003))
+            k = mth("SUBTRACT", 1, ins) if flat is True else mth("MAXIMUM", .75, mth("MULTIPLY", ins, mth("LESS_THAN", z, flat)))                  # вода: бока и низ; стекло: внутренняя стенка ниже уровня воды
+            nt.links.new(mth("MULTIPLY", k, mth("LESS_THAN", fz.outputs[0], .3)), m2.inputs[0]); nt.links.new(gl.outputs[0], m2.inputs[1]); nt.links.new(rf.outputs[0], m2.inputs[2]); nt.links.new(m2.outputs[0], mx.inputs[1])
         if vol: ab = new("ShaderNodeVolumeAbsorption"); ab.inputs["Color"].default_value = (*vol[0], 1); ab.inputs["Density"].default_value = vol[1]; ve = new("ShaderNodeEmission"); ve.inputs[0].default_value = (*vol[2], 1); ve.inputs[1].default_value = vol[3]; ad = new("ShaderNodeAddShader"); nt.links.new(ab.outputs[0], ad.inputs[0]); nt.links.new(ve.outputs[0], ad.inputs[1]); nt.links.new(ad.outputs[0], out.inputs["Volume"])
         return m
     def obj(n, me, m=None):
@@ -341,7 +360,7 @@ def scene(folder, f, faces=None, draft=False):
         return me
     quad = lambda n, p, m: obj(n, mesh(n, p, np.array([[0, 1, 2, 3]]), False), m)
     # комната-коробка в закатных цветах ролика: открыта спереди
-    X0, X, Y0, Y1, Z = -3.6, 2.75, -9.0, 2.3, 3.6; sky = ((0, Z), ((0, "ff9d5c"), (.42, "f2606a"), (1, "8a2f78"))); room = D.collections.new("пол и стены"); peb = D.collections.new("шарики"); gl_ = D.collections.new("только стекло")
+    X0, X, Y0, Y1, Z = -3.6, 2.75, -9.0, 2.3, 3.6; sky = ((0, Z), ((0, "ff9d5c"), (.42, "f2606a"), (1, "8a2f78"))); room = D.collections.new("пол и стены"); peb = D.collections.new("шарики"); gl_ = D.collections.new("только стекло"); pr_ = D.collections.new("пара")
     wl = mat("стены", (1, 1, 1), .9, ramp=sky); fm = mat("пол", srgb("eba98c"), .5, .15); quad("пол", ((X0, Y0, 0), (X, Y0, 0), (X, Y1, 0), (X0, Y1, 0)), fm); quad("зад", ((X0, Y1, 0), (X, Y1, 0), (X, Y1, Z), (X0, Y1, Z)), wl)
     quad("лево", ((X0, Y0, 0), (X0, Y1, 0), (X0, Y1, Z), (X0, Y0, Z)), mat("лево", (1, 1, 1), .9, ramp=((0, Z), ((0, "b0447c"), (1, "4d2168"))))); quad("право", ((X, Y0, 0), (X, Y1, 0), (X, Y1, Z), (X, Y0, Z)), mat("право", (1, 1, 1), .9, ramp=((0, Z), ((0, "ffb45e"), (1, "e0526a")))))
     an = [(i // 9 * 8 + i % 9) * math.pi / 16 for i in range(36)]; cs = [(i // 9 * .5 + .25) * math.pi for i in range(36)]                     # белое донышко внутри: шарики лежат прямо на нём, видна сетка бликов
@@ -351,38 +370,39 @@ def scene(folder, f, faces=None, draft=False):
         q = Z_["wet"].astype(np.float32).T / 255; q = np.clip((q - .10) / .35, 0, 1); q = q * q * (3 - 2 * q); im = D.images.new("лужа", q.shape[1], q.shape[0], float_buffer=True, alpha=False); im.colorspace_settings.name = "Non-Color"; im.pixels.foreach_set(np.repeat(q[..., None], 4, 2).ravel()); nt = fm.node_tree; pr = nt.nodes["Principled BSDF"]; ge, mp, it, mx, mr = (nt.nodes.new("ShaderNode" + k) for k in ("NewGeometry", "Mapping", "TexImage", "Mix", "MapRange")); mp.vector_type = "TEXTURE"; mp.inputs[1].default_value = (FLOOR[0], FLOOR[1], 0); mp.inputs[3].default_value = (FLOOR[2] - FLOOR[0], FLOOR[3] - FLOOR[1], 1); it.image = im; it.extension = "CLIP"; it.interpolation = "Cubic"
         nt.links.new(ge.outputs["Position"], mp.inputs[0]); nt.links.new(mp.outputs[0], it.inputs[0]); mx.data_type = "RGBA"; mx.inputs[6].default_value = (*srgb("eba98c"), 1); mx.inputs[7].default_value = (*srgb("cf8a70"), 1); nt.links.new(it.outputs[0], mx.inputs[0]); nt.links.new(mx.outputs[2], pr.inputs["Base Color"]); mr.inputs[3].default_value = .15; mr.inputs[4].default_value = 1; nt.links.new(it.outputs[0], mr.inputs[0]); nt.links.new(mr.outputs[0], pr.inputs["Coat Weight"]); pr.inputs["Coat IOR"].default_value = 1.9
     def light(n, loc, sx, sy, e, col, rot=(0, 0, 0), cam=True): l = D.lights.new(n, "AREA"); l.shape = "RECTANGLE"; l.size, l.size_y = sx, sy; l.energy = e; l.color = col; o = D.objects.new(n, l); C.objects.link(o); o.location = loc; o.rotation_euler = rot; o.visible_camera = cam; return o
-    full = float(np.clip((len(ids) - 60) / 700, 0, 1))                                                    # насколько коробочка полна: шариков много — им нужен свой мягкий свет спереди
-    if full > 0: o = light("заливка", (-1.6, -5.2, 3.2), 3.2, 2.0, 150 * full, (1, .95, .92), (math.radians(58), 0, math.radians(-17)), False); o.visible_glossy = o.visible_transmission = False; o.light_linking.receiver_collection = gl_; o.data.use_shadow = False
-    light("окно", (0, 0, Z), 3.4, 2.4, 130, (1, .90, .80)); light("перед", (-.6, -8.5, 3.0), 4.5, 2.2, 45, (1, .86, .90), (math.radians(72), 0, 0), False)
+    lev = float(np.mean(Z_["h"])) + TH; full = float(np.clip((len(ids) - 60) / 700, 0, 1))                                                    # насколько коробочка полна: шариков много — им нужен свой мягкий свет спереди
+    for n_, e_, to_, sh_ in (("заливка", 240 * full, gl_, True), ("свет паре", 145 * full * float(np.clip((16.6 - f / FPS) / .8, 0, 1)), pr_, False)):      # паре — свой свет, пока её накрывает тень ливня
+        if e_ > 0: o = light(n_, (-1.6, -5.2, 3.2), 3.2, 2.0, e_, (1, .95, .92) if sh_ else (1, .86, .90), (math.radians(58), 0, math.radians(-17)), False); o.visible_glossy = o.visible_transmission = False; o.light_linking.receiver_collection = to_; o.data.use_shadow = sh_
+    light("окно", (0, 0, Z), 3.4, 2.4, 180, (1, .90, .80)); light("перед", (-.6, -8.5, 3.0), 4.5, 2.2, 66, (1, .86, .92), (math.radians(72), 0, 0), False)
     # два солнца: пол получает карту бликов с зайчиками шариков, шарики — только блики воды
     L_ = 30.0; tgt = np.array([.25, -.35, TH]); pos = tgt - SUN * L_; rot = Vector(SUN).to_track_quat("-Z", "Y"); Rm = np.array(rot.to_matrix()); hw = 3.6; ng = 1024 if draft else 2048; u, w_ = np.meshgrid((np.arange(ng) + .5) / ng * 2 * hw - hw, (np.arange(ng) + .5) / ng * 2 * hw - hw); dr = u[..., None] * Rm[:, 0] + w_[..., None] * Rm[:, 1] - L_ * Rm[:, 2]; t_ = (TH - pos[2]) / dr[..., 2]; fx, fy = pos[0] + dr[..., 0] * t_, pos[1] + dr[..., 1] * t_; e_ = lambda v, lo, hi, q: 1 / (1 + np.exp(-(v - lo) / q)) / (1 + np.exp((v - hi) / q)); tint = np.where((ids < 2)[:, None], -1.0, (.35 + .65 * cl[cid]) * .9)
-    for name, ca, blur, got in (("солнце на пол", caustics(Z_["h"], P, r, tint, *((1024, 1) if draft else (2048, 2))), .006, room), ("солнце на шарики", caustics(Z_["h"], n=512 if draft else 1024, per=1), .05, peb)):
+    for name, ca, blur, got in (("солнце на пол", caustics(Z_["h"], P, r * np.clip((3.32 - P[:, 2]) / .55, .02, 1), tint, *((1024, 1) if draft else (2048, 2))), .006, room), ("солнце на шарики", caustics(Z_["h"], n=512 if draft else 1024, per=1), .05, peb)):
         nn = ca.shape[0]; go = np.stack([map_coordinates(ca[..., c_], [(fx - MX) / MS * nn - .5, (fy - MY) / MS * nn - .5], order=1, mode="nearest") for c_ in range(3)], -1); go *= (e_(fx, -1.75, 2.35, .03) * e_(fy, -2.35, 1.35, .03))[..., None]                 # пятно солнца на полу
         im = D.images.new(name, ng, ng, float_buffer=True, alpha=False); im.colorspace_settings.name = "Linear Rec.709"; im.pixels.foreach_set(np.concatenate([go, np.ones(go.shape[:2] + (1,))], -1).astype(np.float32).ravel())
         l = D.lights.new(name, "SPOT"); l.energy = SUNW; l.color = (1, .87, .64); l.spot_size = 2 * math.atan(hw * 1.5 / L_); l.spot_blend = 0; l.shadow_soft_size = blur; o = D.objects.new(name, l); C.objects.link(o); o.location = pos; o.rotation_mode = "QUATERNION"; o.rotation_quaternion = rot; o.light_linking.receiver_collection = got; o.light_linking.blocker_collection = got
         l.use_nodes = True; nt = l.node_tree; em = next(n_ for n_ in nt.nodes if n_.type == "EMISSION"); tc = nt.nodes.new("ShaderNodeTexCoord"); sp = nt.nodes.new("ShaderNodeSeparateXYZ"); nt.links.new(tc.outputs["Normal"], sp.inputs[0]); cb = nt.nodes.new("ShaderNodeCombineXYZ"); it = nt.nodes.new("ShaderNodeTexImage"); it.image = im; it.extension = "CLIP"
         for a_ in (0, 1): m1 = nt.nodes.new("ShaderNodeMath"); m1.operation = "DIVIDE"; nt.links.new(sp.outputs[a_], m1.inputs[0]); nt.links.new(sp.outputs[2], m1.inputs[1]); m2 = nt.nodes.new("ShaderNodeMath"); m2.operation = "MULTIPLY_ADD"; nt.links.new(m1.outputs[0], m2.inputs[0]); m2.inputs[1].default_value = -L_ / (2 * hw); m2.inputs[2].default_value = .5; nt.links.new(m2.outputs[0], cb.inputs[a_])
         nt.links.new(cb.outputs[0], it.inputs[0]); nt.links.new(it.outputs[0], em.inputs["Color"])
-    w = D.worlds.new("w"); s.world = w; w.use_nodes = True; w.node_tree.nodes["Background"].inputs[0].default_value = (1, .72, .74, 1); w.node_tree.nodes["Background"].inputs[1].default_value = .30
+    w = D.worlds.new("w"); s.world = w; w.use_nodes = True; w.node_tree.nodes["Background"].inputs[0].default_value = (1, .72, .74, 1); w.node_tree.nodes["Background"].inputs[1].default_value = .42
     # стекло и вода
-    tk = obj("стекло", mesh("стекло", *load("tank"), nrm=True), glass("стекло", (.965, 1, .988), 1.5, 7, (.62, .52, .50))); tk.visible_shadow = False
-    v = Z_["v"].copy(); v[:, 2] += TH; wo = obj("вода", mesh("вода", v, Z_["t"]), glass("вода", (1, 1, 1), 1.333, 10, (.30, .50, .54), ((.10, .80, .95), .85 - .35 * full, (.02, .50, .70), .095 - .065 * full))); wo.visible_shadow = False
+    tk = obj("стекло", mesh("стекло", *load("tank"), nrm=True), glass("стекло", (.965, 1, .988), 1.5, 7, (.62, .52, .50), None, lev - .02)); tk.visible_shadow = False
+    v = Z_["v"].copy(); v[:, 2] += TH; wo = obj("вода", mesh("вода", v, Z_["t"]), glass("вода", (1, 1, 1), 1.333, 10, (.30, .50, .54), ((.10, .80, .95), WD - (WD - .5) * full, (.02, .50, .70), WE - (WE - .03) * full), True)); wo.visible_shadow = False
     if "dr" in Z_ and len(Z_["dr"]):                                                                     # капли снаружи: летят шариками, на стекле лежат приплюснутыми
         dX, dr, ds = Z_["dX"] + np.float32([0, 0, TH]), Z_["dr"], Z_["ds"]; bv, bf = ico(); sc = np.ones((len(dr), 3), np.float32)
         for c_ in (0, 1): sc[(ds - 1) // 2 == c_, c_] = .5
-        sc[ds > 0, 2] = 1.2; me = mesh("капли", (dX[:, None] + bv[None] * (dr[:, None] * sc)[:, None]).reshape(-1, 3), (bf[None] + np.arange(len(dr))[:, None, None] * len(bv)).reshape(-1, 3)); dp = obj("капли", me, glass("капли", (1, 1, 1), 1.333, 10, (.50, .58, .60))); dp.visible_shadow = False
+        sc[ds > 0, 2] = 1.2; me = mesh("капли", (dX[:, None] + bv[None] * (dr[:, None] * sc)[:, None]).reshape(-1, 3), (bf[None] + np.arange(len(dr))[:, None, None] * len(bv)).reshape(-1, 3)); dp = obj("капли", me, glass("капли", (1, 1, 1), 1.333, 10, (.50, .58, .60), None, None, (1.2, lev, 1))); dp.visible_shadow = False
     # стеклянные шарики с закрученными лепестками внутри
     a_ = np.linspace(0, 2 * math.pi, 64, endpoint=False); b_ = np.linspace(0, math.pi, 33)[1:-1]; sv = np.concatenate([[[0, 0, 1]], np.stack([np.outer(np.sin(b_), np.cos(a_)), np.outer(np.sin(b_), np.sin(a_)), np.repeat(np.cos(b_)[:, None], 64, 1)], -1).reshape(-1, 3), [[0, 0, -1]]]); sf = [(0, 1 + i, 1 + (i + 1) % 64) for i in range(64)] + [(1 + j * 64 + i, 1 + (j + 1) * 64 + i, 1 + (j + 1) * 64 + (i + 1) % 64, 1 + j * 64 + (i + 1) % 64) for j in range(30) for i in range(64)] + [(1 + 30 * 64 + i, len(sv) - 1, 1 + 30 * 64 + (i + 1) % 64) for i in range(64)]; MB = []
     for c, col in enumerate(COL):
-        tn = tuple(.80 + .20 * q for q in col); me = mesh(f"шар{c}", (sv * R).tolist(), sf); me.materials.append(glass(f"шар{c}", tn, 1.48, 11 - round(3 * full), tuple(.45 * q * (1 - full) + (.06 + .62 * g) * full for q, g in zip(tn, col)))); lv, lf = [], []; rr = R * .93
+        tn = tuple(.62 + .38 * q for q in col); me = mesh(f"шар{c}", (sv * R).tolist(), sf); me.materials.append(glass(f"шар{c}", tn, 1.48, 11 - round(3 * full), tuple(.45 * q * (1 - full) + (.06 + .62 * g) * full for q, g in zip(tn, col)), None, None, (1.5, lev - .1, 1 - full))); lv, lf = [], []; rr = R * .93
         for k in range(4):
             for i in range(41):
                 q = i / 20 - 1; an = k * math.pi / 2 + q * 1.25; ww = rr * math.sqrt(max(0, 1 - q * q)) * .97; lv += [(.06 * ww * math.cos(an), .06 * ww * math.sin(an), q * rr), (ww * math.cos(an), ww * math.sin(an), q * rr)]
                 if i: j = len(lv); lf.append((j - 4, j - 3, j - 1, j - 2))
-        mi = mesh(f"лепестки{c}", lv, lf); lm = mat(f"леп{c}", col, .35, .3); lp = lm.node_tree.nodes["Principled BSDF"]; lp.inputs["Emission Color"].default_value = (*col, 1); lp.inputs["Emission Strength"].default_value = .11 * full; mi.materials.append(lm); MB.append((me, mi))
+        mi = mesh(f"лепестки{c}", lv, lf); lm = mat(f"леп{c}", col, .35, .3); lp = lm.node_tree.nodes["Principled BSDF"]; lp.inputs["Emission Color"].default_value = (*col, 1); lp.inputs["Emission Strength"].default_value = .03 * full; nt = lm.node_tree; tr = nt.nodes.new("ShaderNodeBsdfTranslucent"); tr.inputs[0].default_value = (*(min(1, 1.15 * q + .05) for q in col), 1); mx = nt.nodes.new("ShaderNodeMixShader"); mx.inputs[0].default_value = .6; ou = next(q for q in nt.nodes if q.type == "OUTPUT_MATERIAL"); nt.links.new(lp.outputs[0], mx.inputs[1]); nt.links.new(tr.outputs[0], mx.inputs[2]); nt.links.new(mx.outputs[0], ou.inputs["Surface"]); mi.materials.append(lm); MB.append((me, mi))           # лепестки просвечивают: шарик горит изнутри, а не похож на бумажный
     for i, p, q in zip(ids, P, Q):
         if i < 2: continue
-        for x_, shell in zip(MB[i * 5 % 8], (True, False)):
+        for x_, shell in zip(MB[tone(i)], (True, False)):
             o = D.objects.new(f"m{i}", x_); C.objects.link(o); peb.objects.link(o); gl_.objects.link(o); o.location = p + [0, 0, TH]; o.rotation_mode = "QUATERNION"; o.rotation_quaternion = q
             if shell: o.visible_shadow = False
     # пара моти: лицо из остальных механик, бантик и бабочка из Sculta, между ними красная нить
@@ -390,10 +410,10 @@ def scene(folder, f, faces=None, draft=False):
     for i, p, vel in zip(ids, P, Z_["V"]):
         if i > 1: continue
         m = D.materials.new(f"моти{i}"); m.use_nodes = True; nt = m.node_tree; pr = nt.nodes["Principled BSDF"]; pr.inputs["Roughness"].default_value = .38; pr.inputs["Coat Weight"].default_value = .35; pr.inputs["Coat Roughness"].default_value = .06; tx = face(*(faces[i] if isinstance(faces[i], tuple) else (faces[i],)))[::-1]; im = D.images.new(f"лицо{i}", tx.shape[1], tx.shape[0], alpha=True); im.pixels.foreach_set(tx.astype(np.float32).ravel()); im.alpha_mode = "CHANNEL_PACKED"
-        tc, sp, cb, it, mx, fr, mu = (nt.nodes.new("ShaderNode" + q) for q in ("TexCoord", "SeparateXYZ", "CombineXYZ", "TexImage", "Mix", "Math", "Math")); it.image = im; it.extension = "CLIP"; mx.data_type = "RGBA"; mx.inputs[6].default_value = (*srgb("ffdfe9"), 1); nt.links.new(tc.outputs["Object"], sp.inputs[0])
+        tc, sp, cb, it, mx, fr, mu = (nt.nodes.new("ShaderNode" + q) for q in ("TexCoord", "SeparateXYZ", "CombineXYZ", "TexImage", "Mix", "Math", "Math")); it.image = im; it.extension = "CLIP"; mx.data_type = "RGBA"; mx.inputs[6].default_value = (*srgb("ffd9e6"), 1); nt.links.new(tc.outputs["Object"], sp.inputs[0])
         for a, k in ((0, 0), (2, 1)): ma = nt.nodes.new("ShaderNodeMath"); ma.operation = "MULTIPLY_ADD"; ma.inputs[1].default_value = .5 / RM; ma.inputs[2].default_value = .5; nt.links.new(sp.outputs[a], ma.inputs[0]); nt.links.new(ma.outputs[0], cb.inputs[k])
-        fr.operation = "LESS_THAN"; fr.inputs[1].default_value = 0; nt.links.new(sp.outputs[1], fr.inputs[0]); mu.operation = "MULTIPLY"; nt.links.new(fr.outputs[0], mu.inputs[0]); nt.links.new(it.outputs["Alpha"], mu.inputs[1]); nt.links.new(cb.outputs[0], it.inputs[0]); nt.links.new(mu.outputs[0], mx.inputs[0]); nt.links.new(it.outputs["Color"], mx.inputs[7]); nt.links.new(mx.outputs[2], pr.inputs["Base Color"]); nt.links.new(mx.outputs[2], pr.inputs["Emission Color"]); pr.inputs["Emission Strength"].default_value = .10
-        sg = -1 if i == 0 else 1; roll = .10 * math.sin(f / FPS * 2.3 + i * 2) + float(np.clip(vel[0], -.8, .8)) * .25; M0 = Matrix.Translation(Vector(p) + Vector((0, 0, TH))) @ Euler((-.40, roll, -sg * .16)).to_matrix().to_4x4(); me = mesh(f"моти{i}", (sv * RM * [1.02, 1.02, .95]).tolist(), sf); o = obj(f"моти{i}", me, m); o.matrix_world = M0; peb.objects.link(o)
+        fr.operation = "LESS_THAN"; fr.inputs[1].default_value = 0; nt.links.new(sp.outputs[1], fr.inputs[0]); mu.operation = "MULTIPLY"; nt.links.new(fr.outputs[0], mu.inputs[0]); nt.links.new(it.outputs["Alpha"], mu.inputs[1]); nt.links.new(cb.outputs[0], it.inputs[0]); nt.links.new(mu.outputs[0], mx.inputs[0]); nt.links.new(it.outputs["Color"], mx.inputs[7]); nt.links.new(mx.outputs[2], pr.inputs["Base Color"]); nt.links.new(mx.outputs[2], pr.inputs["Emission Color"]); pr.inputs["Emission Strength"].default_value = .14
+        sg = -1 if i == 0 else 1; roll = .10 * math.sin(f / FPS * 2.3 + i * 2) + float(np.clip(vel[0], -.8, .8)) * .25; M0 = Matrix.Translation(Vector(p) + Vector((0, 0, TH))) @ Euler((-.40, roll, -sg * .16)).to_matrix().to_4x4(); me = mesh(f"моти{i}", (sv * RM * [1.02, 1.02, .95]).tolist(), sf); o = obj(f"моти{i}", me, m); o.matrix_world = M0; peb.objects.link(o); pr_.objects.link(o)
         bm = mesh(f"бант{i}", *bow); o = obj(f"бант{i}", bm, mat(f"бант{i}", srgb("3a2848" if i == 0 else "ff4e80"), .4, .3)); peb.objects.link(o); at, rt, k = ((0, -.88, -.50), (.55, 0, 0), .058) if i == 0 else ((.44, -.34, .80), (-.35, .42, 0), .080); o.matrix_world = M0 @ Matrix.Translation(Vector(at) * RM) @ Euler(rt).to_matrix().to_4x4() @ Matrix.Diagonal((k * RM / .165, k * RM / .165, k * RM / .165, 1)); ends.append(M0 @ Vector((-sg * RM * .97, -.2 * RM, .14 * RM)))
     if len(ends) == 2:
         cu = D.curves.new("нить", "CURVE"); cu.dimensions = "3D"; cu.bevel_depth = .008; sp = cu.splines.new("POLY"); sp.points.add(24)
@@ -437,7 +457,8 @@ def hud(im, n, heads, sec=0.0, k=11, target=1024):
 def shoot(folder, f, sc, spp, out, faces=None, draft=False, threads=0, up=1, crop=None):
     """Один кадр: сцена → Cycles → надписи (up — во столько раз увеличить картинку перед надписями; crop — только кусок кадра x0, y0, x1, y1 в долях). Возвращает строку с замерами."""
     from PIL import Image
-    a = time.time(); bpy, s, meta = scene(folder, f, faces, draft); s.render.engine = "CYCLES"; c = s.cycles; c.device = "CPU"; c.samples = spp; c.use_adaptive_sampling = True; c.adaptive_threshold = .03; c.use_denoising = True; c.denoiser = "OPENIMAGEDENOISE"; c.denoising_input_passes = "RGB_ALBEDO_NORMAL"; c.max_bounces = 12; c.diffuse_bounces = 2 if draft else 3; c.glossy_bounces = 5; c.transmission_bounces = 12; c.transparent_max_bounces = 8; c.caustics_reflective = c.caustics_refractive = False; c.sample_clamp_indirect = 6
+    a = time.time(); bpy, s, meta = scene(folder, f, faces, draft); s.render.engine = "CYCLES"; c = s.cycles; c.device = "CPU"; c.samples = spp; c.use_adaptive_sampling = True; c.adaptive_threshold = .03; c.use_denoising = True; c.denoiser = "OPENIMAGEDENOISE"; c.denoising_input_passes = "RGB_ALBEDO_NORMAL"; c.max_bounces = 12; c.diffuse_bounces = 2 if draft else 3; c.glossy_bounces = 5; c.transmission_bounces = 12; c.transparent_max_bounces = 8; c.caustics_reflective = c.caustics_refractive = False; c.sample_clamp_indirect = 6; c.use_light_tree = False            # с «деревом света» и адресными лампами яркость стен прыгает от числа ламп (ошибка Cycles 5.3)
+    for m in bpy.data.materials: m.cycles.emission_sampling = "NONE"                                       # светящиеся предметы — не лампы: иначе половина лучей уходит впустую в воду и лепестки
     if threads: s.render.threads_mode = "FIXED"; s.render.threads = threads
     if crop: r = s.render; r.use_border = r.use_crop_to_border = True; r.border_min_x, r.border_min_y, r.border_max_x, r.border_max_y = crop
     s.render.resolution_x, s.render.resolution_y = round(1920 * sc) * 2, round(1080 * sc) * 2; s.view_settings.view_transform = "AgX"; s.view_settings.look = "AgX - Medium High Contrast"; s.view_settings.exposure = .15; s.render.image_settings.file_format = "PNG"; s.render.image_settings.compression = 5; png = os.path.splitext(os.path.abspath(out))[0] + "_raw.png"; s.render.filepath = png; b = time.time(); bpy.ops.render.render(write_still=True); json.dump(meta, open(png[:-4] + ".json", "w"), ensure_ascii=False); im = Image.open(png).convert("RGB"); im = im if up == 1 else im.resize((im.width * up, im.height * up), Image.LANCZOS); (im if crop else hud(im, meta["n"], meta["heads"], meta["t"])).save(out, quality=93)
