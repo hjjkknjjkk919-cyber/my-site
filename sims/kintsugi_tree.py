@@ -500,9 +500,11 @@ def frame(fi):
         E = np.zeros((TN // 8, TN // 8, 4), np.float32)
         if ph == "flow":
             e = np.clip((fr - B["Dsm"][k]) / .03, 0, 1); hot = np.exp(-((fr - B["Dsm"][k]) / .12) ** 2) * e; g = B["gsm"][k] * (e * (.25 + .75 * night) + hot * 2.4)
-            if k > 1: g = np.maximum(g, B["gsm"][k - 1] * (.2 + .7 * night))
-        elif kg > 0: g = B["gsm"][kg] * (.2 + .8 * night + (1.3 * math.exp(-(t - c["ok"]) * 4) if ph in ("hold", "end") and t >= c["ok"] else 0))
+            g = g + (B['gsm'][k] * (.2 + .8 * night) - g) * float(sm((fr - .98) / .14))                       # к концу потока — ровно тот же свет, что у готовой
+            if k > 1: g = np.maximum(g, B["gsm"][k - 1] * (.2 + .7 * night) * float(sm((t - c["flo"]) / .3)))    # старые швы разгораются плавно
+        elif kg > 0: g = B["gsm"][kg] * (.2 + .8 * night + (1.8 * math.exp(-(t - c["ok"]) * 4) * (1 - math.exp(-(t - c["ok"]) * 11)) if ph in ("hold", "end") and t >= c["ok"] else 0))
         else: g = None
+        if ph == "crack" and g is not None: g = g * (1 - float(sm((t - c["imp"]) / (CRK[k - 1] * .95))))         # раскололась — свет гаснет
         if g is not None: E[..., 0], E[..., 1], E[..., 2] = 255 * g, 196 * g, 96 * g; E[..., 3] = g; blit(glow, np.minimum(E, [600, 500, 300, 1.]).astype(np.float32), TC / 8, TC / 8, hx / 8, hy / 8, an, 1 / TS, 1.0, 0, 0., 0., 0.); ga = 1.0
         if ph in ("hold", "end") or ph == "flow" and False:                                # блик пробегает по готовой тарелке
             q = (t - c["ok"]) / .55
@@ -550,7 +552,7 @@ def frame(fi):
     n = H - int(BASE) - 6; rf = im[int(BASE) + 4 - 1:int(BASE) + 4 - 1 - n:-1]; k_ = np.linspace(.26, .04, n, dtype=np.float32)[:, None, None]; y0 = int(BASE) + 6
     im[y0:y0 + n] = im[y0:y0 + n] * (1 - k_) + cv2.GaussianBlur(rf, (0, 0), 3.5) * k_ if t < Z["bloom"] else im[y0:y0 + n]
     z, cx, cy = camera(t); cx = np.clip(cx, W / 2 / z, W - W / 2 / z); cy = np.clip(cy, H / 2 / z, H - H / 2 / z)
-    im = cv2.warpAffine(im, np.float32([[z, 0, W / 2 - z * cx], [0, z, H / 2 - z * cy]]), (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE); scale(im, vig, 70 * (1 - (t - Z["clang"]) / .25) if Z["clang"] <= t < Z["clang"] + .25 else 0.0)
+    im = cv2.warpAffine(im, np.float32([[z, 0, W / 2 - z * cx], [0, z, H / 2 - z * cy]]), (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE); scale(im, vig, 34 * (1 - (t - Z["clang"]) / .25) if Z["clang"] <= t < Z["clang"] + .25 else 0.0)
     hud(im, t, p); finish(im, NOISE, fi * 173 % 701, fi * 311 % 701, OUT); return OUT.copy()
 
 
@@ -640,11 +642,11 @@ def main():
     def job(w):
         if w == 0: audio(out + ".wav")
         for m in range(w, M, 4):
-            ff = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-preset", "fast", "-crf", "17", "-threads", "1", "-pix_fmt", "yuv420p", f"{out}.{m:02d}.mp4"], stdin=subprocess.PIPE)
+            ff = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-preset", "veryfast", "-crf", "19", "-threads", "1", "-pix_fmt", "yuv420p", f"{out}.{m:02d}.mp4"], stdin=subprocess.PIPE)
             for f in range(lim[m], lim[m + 1]): ff.stdin.write(frame(f).tobytes())
             ff.stdin.close(); assert ff.wait() == 0
     fork(job); open(out + ".txt", "w").write("".join(f"file '{os.path.abspath(out)}.{m:02d}.mp4'\n" for m in range(M)))
-    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", out + ".txt", "-i", out + ".wav", "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-af", "loudnorm=I=-15:TP=-1.5:LRA=11", "-ar", "48000", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", out], check=True)
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", out + ".txt", "-i", out + ".wav", "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-af", "loudnorm=I=-15.5:TP=-2:LRA=11,alimiter=limit=0.8:level=false", "-ar", "48000", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", out], check=True)
     for m in range(M): os.remove(f"{out}.{m:02d}.mp4")
     os.remove(out + ".txt"); print(out)
 
