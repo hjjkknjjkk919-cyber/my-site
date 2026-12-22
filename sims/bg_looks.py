@@ -31,6 +31,10 @@ LOOKS = {
             sun=(1250, 70, 58, (255, 252, 230)), far=["cumulus"], flora="sunflower", ground=["fence"], grade="noon", stars=0.0, rain=0.0, day=True),
     9: dict(pal="summer", sky=[(0, (70, 150, 220)), (.55, (170, 180, 206)), (.85, (255, 186, 132)), (1, (255, 150, 96))],
             sun=(1470, 860, 92, (255, 214, 140)), far=["clouds_gold"], flora="sunflower_back", ground=["fence_back"], grade="golden", stars=0.0, rain=0.0, day=True),
+    10: dict(pal="sunset", sky=[(0, (58, 34, 104)), (.34, (142, 54, 120)), (.62, (236, 96, 88)), (.82, (255, 164, 84)), (1, (255, 206, 120))],
+             sun=(1395, 846, 104, (255, 190, 110)), far=["clouds_fire", "sea", "torii_sea", "birds"], flora="susuki", ground=[], grade="sunset", stars=0.0, rain=0.0),
+    11: dict(pal="sunset", sky=[(0, (26, 30, 78)), (.5, (78, 60, 122)), (.8, (214, 104, 104)), (1, (255, 176, 120))],
+             crescent=(1250, 120, 46), far=["range_dusk", "birds"], flora="susuki", ground=["lanterns"], grade="sunset", stars=0.45, rain=0.0),
 }
 GRADES = {   # sat — насыщенность, con — S-кривая, sh/hi — тонировка теней/светов, vig — виньетка
     "dusk":         dict(sat=1.25, con=0.16, sh=(20, 22, 70), shk=0.10, hi=(255, 226, 214), hik=0.06, vig=0.30),
@@ -42,6 +46,7 @@ GRADES = {   # sat — насыщенность, con — S-кривая, sh/hi �
     "morning":      dict(sat=1.30, con=0.10, sh=(30, 90, 110), shk=0.10, hi=(255, 248, 230), hik=0.06, vig=0.12),
     "noon":         dict(sat=1.32, con=0.12, sh=(20, 80, 110), shk=0.10, hi=(255, 252, 236), hik=0.05, vig=0.12),
     "golden":       dict(sat=1.30, con=0.12, sh=(60, 40, 90), shk=0.10, hi=(255, 214, 150), hik=0.10, vig=0.16),
+    "sunset":       dict(sat=1.24, con=0.14, sh=(70, 20, 70), shk=0.10, hi=(255, 210, 150), hik=0.08, vig=0.24),
 }
 
 
@@ -421,6 +426,62 @@ def sakura_edges(bg, palette, seed):
 
 
 # ---------------- цветокор ----------------
+def fire_clouds(seed):
+    """Закатные перистые облака: длинные полосы, снизу подсвечены огнём, сверху лиловые."""
+    l = _L(); d = ImageDraw.Draw(l); rg = np.random.default_rng(seed)
+    for x, y, L_, th in ((1270, 330, 520, 26), (1640, 420, 420, 22), (760, 250, 460, 20), (300, 180, 520, 24), (1500, 560, 560, 18), (420, 560, 480, 18), (1060, 130, 420, 16), (120, 690, 420, 14), (1720, 690, 380, 14)):
+        for j in range(16):
+            u = rg.uniform(-0.5, 0.5); w_ = L_ * rg.uniform(0.18, 0.42); h_ = th * (1 - 1.5 * abs(u)) * rg.uniform(0.5, 1.0); cx = x + u * L_; cy = y + rg.uniform(-th, th) * 0.35
+            d.ellipse((cx - w_ / 2, cy - h_ / 2, cx + w_ / 2, cy + h_ / 2), fill=(168, 74, 138, 120))
+            d.ellipse((cx - w_ / 2.3, cy + h_ * 0.05, cx + w_ / 2.3, cy + h_ * 0.62), fill=(255, 158, 104, 130))
+    return l.filter(ImageFilter.GaussianBlur(5))
+
+
+def sea(y0, sx, seed):
+    """Море до горизонта y0 с солнечной дорожкой под солнцем sx."""
+    a = np.zeros((H, W, 4), np.uint8); k = np.clip((np.arange(H) - y0) / (H - y0), 0, 1)[:, None]
+    col = np.array([236, 118, 92]) * (1 - k) + np.array([92, 38, 98]) * k; a[y0:, :, :3] = col[y0:, None]; a[y0:, :, 3] = 255
+    l = Image.fromarray(a, "RGBA"); d = ImageDraw.Draw(l, "RGBA"); rg = np.random.default_rng(seed)
+    for _ in range(260):
+        q = rg.uniform(0, 1) ** 1.3; y = y0 + 4 + q * (H - y0 - 6); w_ = 10 + 70 * q; x = rg.uniform(0, W); d.line([(x, y), (x + w_, y)], fill=(255, 176, 130, int(40 + 50 * q)), width=1 + int(2 * q))
+    for _ in range(190):
+        q = rg.uniform(0, 1); y = y0 + 3 + q * (H - y0 - 5); w_ = 12 + 46 * q; x = sx + rg.normal(0, 26 + 80 * q); d.line([(x - w_ / 2, y), (x + w_ / 2, y)], fill=(255, 232, 170, int(rg.uniform(110, 220))), width=2 + int(2 * q))
+    return l.filter(ImageFilter.GaussianBlur(0.8))
+
+
+def torii_far(x, y, s, col):
+    """Тории в море — силуэт с отражением."""
+    lk = _LK(); d = ImageDraw.Draw(lk); P = lambda *q: [((x + a * s) * K, (y + b * s) * K) for a, b in q]; c = col + (255,)
+    for g in (-1, 1): d.polygon(P((g * 52, -150), (g * 62, -150), (g * 72, 0), (g * 58, 0)), fill=c)
+    d.polygon(P((-78, -128), (78, -128), (78, -118), (-78, -118)), fill=c); t = [(a, -160 - 12 * (abs(a) / 100) ** 2.2) for a in np.linspace(-100, 100, 21)]
+    d.polygon(P(*t, *[(a * .96, b + 16) for a, b in t[::-1]]), fill=c)
+    for i in range(9): w_ = 9 - i * 0.5; [d.line(P((g * 65 - w_, 6 + i * 9), (g * 65 + w_, 6 + i * 9)), fill=col + (150 - 14 * i,), width=3 * K) for g in (-1, 1)]
+    return _down(lk)
+
+
+def birds_v(spots, col):
+    lk = _LK(); d = ImageDraw.Draw(lk)
+    for x, y, s in spots:
+        for g in (-1, 1): d.line([((x + g * 26 * s * u) * K, (y - 13 * s * math.sin(u * math.pi * 0.75) + 5 * s * u) * K) for u in np.linspace(0, 1, 9)], fill=col + (230,), width=int(3.4 * s * K), joint="curve")
+    return _down(lk)
+
+
+def susuki(spots, seed):
+    """Мискантус (сусуки) у нижнего края: тонкие стебли и пушистые метёлки в контровом свете."""
+    lk = _LK(); d = ImageDraw.Draw(lk); rg = np.random.default_rng(seed)
+    for x, s in spots:
+        for _ in range(9):
+            b = x + rg.normal(0, 26); L_ = s * rg.uniform(120, 230); ln = rg.uniform(-0.1, 0.42); pt = [(b + ln * L_ * u * u, H + 6 - L_ * u) for u in np.linspace(0, 1, 14)]
+            d.line([(a * K, c * K) for a, c in pt], fill=(96, 44, 70, 255), width=int(2.2 * K), joint="curve")
+            if rg.random() < 0.72:
+                (tx, ty) = pt[-1]
+                for i in range(26):
+                    u = i / 26; bx, by = tx + ln * 46 * s * u + 10 * u * u, ty - 52 * s * u * (1 - 0.35 * u); f_ = 15 * s * (1 - 0.7 * u)
+                    for g in (-1, 1): d.line([(bx * K, by * K), ((bx + g * f_ * 0.5 + 7) * K, (by - f_) * K)], fill=[(255, 214, 160), (240, 168, 128), (255, 232, 190)][i % 3] + (210,), width=K)
+            else: d.line([(b * K, H * K), ((b + rg.uniform(-60, 90) * s) * K, (H - 95 * s) * K)], fill=(122, 54, 72, 235), width=int(3 * K))
+    return _down(lk)
+
+
 def grade(im, g):
     a = np.asarray(im.convert("RGB"), np.float32) / 255.0
     L = (a @ np.array([0.299, 0.587, 0.114], np.float32))[..., None]
@@ -454,6 +515,11 @@ def make_look(k, hero=True, seed=4):
         elif f == "clouds_day": _put(bg, cloud_blobs([(1180, 150, 0.9), (1690, 330, 0.7), (720, 80, 0.75), (1560, 70, 0.55)], (255, 255, 255), (206, 224, 246), 12), cm)
         elif f == "cumulus": _put(bg, cloud_blobs([(1640, 260, 1.25), (760, 150, 1.0), (1220, 230, 0.8), (240, 60, 0.7)], (255, 255, 255), (196, 214, 240), 14), cm)
         elif f == "clouds_gold": _put(bg, cloud_blobs([(1240, 170, 1.0), (1700, 300, 0.8), (720, 110, 0.8)], (255, 214, 196), (190, 140, 170), 16), cm)
+        elif f == "clouds_fire": _put(bg, fire_clouds(17), cm)
+        elif f == "sea": _put(bg, sea(872, 1395, 21), cm)
+        elif f == "torii_sea": _put(bg, torii_far(250, 985, 1.0, (92, 30, 62)), cm)
+        elif f == "birds": _put(bg, birds_v([(1230, 210, 1.0), (1290, 180, .8), (1340, 225, .7), (1180, 170, .6), (1405, 200, .55)], (84, 34, 78)))
+        elif f == "range_dusk": _put(bg, ridge([(120, 60, 100), (84, 42, 86), (52, 28, 66)], 880, 13, 110), cm)
     if Lk.get("clouds") == "night": _put(bg, night_clouds([(1480, 250, 1.0), (1300, 140, 0.7)], (120, 120, 170), 3, 70), cm)
     if Lk.get("clouds") == "night_thin": _put(bg, night_clouds([(1300, 120, 0.8), (1700, 330, 0.6)], (80, 90, 140), 5, 60), cm)
     for g_ in Lk.get("ground", []):                                       # земля за героем
@@ -473,6 +539,7 @@ def make_look(k, hero=True, seed=4):
     elif fl == "wisteria":
         cols = ((222, 196, 255), (120, 76, 200)) if k != 5 else ((246, 210, 255), (176, 110, 230))
         _put(bg, wisteria_top(40 + k, *cols))
+    elif fl == "susuki": _put(bg, susuki([(40, 1.0), (120, .85), (205, .95), (420, .7), (520, .8), (1500, .7), (1600, .55), (1850, .95), (1905, 1.05)], 31))
     elif fl == "sunflower": _put(bg, sunflowers([(70, 960, 0.9), (200, 1010, 1.0), (360, 990, 0.8), (1500, 930, 0.9), (1880, 880, 1.0), (1760, 1010, 0.85)], 7))
     elif fl == "sunflower_back": _put(bg, sunflowers([(90, 990, 0.9), (300, 1020, 0.8), (1560, 960, 0.9), (1880, 920, 1.0)], 9, back=True))
     for g_ in Lk.get("ground", []):                                       # земля перед героем

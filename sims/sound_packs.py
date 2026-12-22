@@ -127,6 +127,15 @@ def handpan(m, v=0.5):
 
 
 @lru_cache(None)
+def kalimba10(m, v=0.5):
+    """Калимба: язычок (1 / 5.4 / 14), ноготь, тёплый деревянный ящик, лёгкое биение."""
+    f = hz(m); n = int(1.6 * SR); t = np.arange(n) / SR
+    s = _modal(f, (1, 1.004, 5.4, 14.1), (1, .5, .16, .05), (0.95, .8, .09, .03), 1.6, att=0.0012, seed=m)
+    s += _bp(np.random.default_rng(m).normal(0, 1, n), 180, 900) * np.exp(-t / 0.012) * 0.3
+    return _tail(_norm(s), 0.2)
+
+
+@lru_cache(None)
 def droplet(f0=900, seed=0):
     """Капля в тишине: короткий восходящий «плинк» + еле слышный всплеск."""
     rg = np.random.default_rng(seed); T = 0.03; n = int(0.35 * SR); t = np.arange(n) / SR
@@ -261,12 +270,19 @@ def bed(name, sec):
     elif name == "stream":         # лето, круг с дырой: ручей + низкая ре хэндпана
         w = _bp(np.cumsum(rg.normal(0, 1, n)) * 0.03 + rg.normal(0, 1, n), 350, 3200)
         s = w * (0.6 + 0.4 * _swells(t, 1.7, 8, 0.9)) * 0.5 + tone(38, 0.8, (1, 2)) * _swells(t, 8.5, 9)
+    elif name == "shore":          # закат, ступеньки: волны накатывают раз в 6 с, ля-ми-гул, мягкий тайко раз в 3 с (к воротам чаще)
+        w = _bp(rg.normal(0, 1, n), 200, 1500) * (0.5 + 0.5 * np.sin(2 * np.pi * t / 6.3 - 1.5)) ** 2 * 0.5
+        s = (tone(33, 0.8, (1, 2, 3), 0.002) + tone(40, 0.45, (1, 2), 0.002, 1.0) + tone(49, 0.25, (1,), 0.003, 2.0)) * _swells(t, 9.5, 10, 0.35) * 0.5 + w
+        tk = 1.5
+        while tk < sec - 1:
+            i = int(tk * SR); L = min(n - i, int(0.6 * SR)); q = np.arange(L) / SR
+            s[i:i + L] += np.sin(2 * np.pi * (62 * q - 14 * 0.05 * np.exp(-q / 0.05))) * np.exp(-q / 0.16) * 0.8; tk += 3.0 - 1.6 * min(1.0, tk / 22)
     s = _fade(_norm(s), t, sec, 2.5 if name != "clock" else 1.5)
     return _norm(s)
 
 
 # ---------------- пакеты ----------------
-INSTR = dict(koto=koto, felt=felt, bowl=bowl, musicbox=musicbox, bell=bell, crystal=crystal, marimba=marimba, harp=harp, handpan=handpan)
+INSTR = dict(koto=koto, felt=felt, bowl=bowl, musicbox=musicbox, bell=bell, crystal=crystal, marimba=marimba, harp=harp, handpan=handpan, kalimba=kalimba10)
 PACKS = {
     # №1 катана, ночь: японский лад Ин (ре), кото + сякухати, дыхание флейты
     "koto":     dict(inst="koto", scale=[62, 63, 67, 69, 70, 74, 75, 79, 81, 82, 86], bed="shaku", amb="breath", drop="inst_hi", wet=0.42, ir=2.4),
@@ -286,6 +302,8 @@ PACKS = {
     "harp":     dict(inst="harp", scale=[50, 54, 57, 59, 62, 66, 69, 71, 74, 78, 81, 83, 86, 90, 93], bed="strings", amb="inst_top", drop="inst_hi", wet=0.40, ir=2.6),
     # №9 круг с дырой, лето: хэндпан ре-курд, ручей и капли
     "handpan":  dict(inst="handpan", scale=[50, 57, 58, 60, 62, 64, 65, 67, 69, 72], bed="school", amb="drop", drop="droplet", bell=[69, 72, 67, 60], wet=0.40, ir=2.4),
+    # №10 ступеньки, закат: калимба ля-миксолидийский (чем выше гора — тем выше ноты), прибой и далёкий тайко
+    "kalimba":  dict(inst="kalimba", scale=[45, 49, 52, 54, 57, 59, 61, 64, 66, 69, 71, 73, 76], bed="shore", amb="inst_top", drop="inst_hi", wet=0.40, ir=2.6),
 }
 
 

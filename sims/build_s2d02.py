@@ -7,7 +7,7 @@ import numpy as np
 
 HERE = Path(__file__).parent; OUT = HERE / "out" / "s2d02"
 PARTS = [("m01_katana", "Katana"), ("m02_press", "Press"), ("m03_blender", "Blender"), ("m04_gear", "Gear"), ("m05_road", "Wedding Road"),
-         ("m06_geode", "Crystal Geode"), ("m07_triangle", "Triangle Escape"), ("m08_polygon", "Polygon to Circle"), ("m09_circle", "Circle Escape")]
+         ("m06_geode", "Crystal Geode"), ("m07_triangle", "Triangle Escape"), ("m08_polygon", "Polygon to Circle"), ("m09_circle", "Circle Escape"), ("m10_climb", "Climb the Fallen")]
 
 
 def dur(p):

@@ -209,18 +209,24 @@ def run(M, out, fps=30, probe=False, t_from=0.0):
         wth = Weather(S["pal"], 50.0, garland=bg.info.get("garland", ()), seed=S.get("wseed", 3), rain=bg.info.get("rain"))
     tx, hud_xy = name_layer(S["tag"], NAMES.get(S["k"], " ".join(S.get("name", []))))
     trans = None if probe else Transition(S["next_words"], S["k"] + 1, make_bg(shogun=False, palette=S["next_pal"], look=S["k"] + 1)[0], pair=True)
-    TDUR = Transition.R(2.06 + Transition.DL) + 0.5; fin = CoupleFinale(r=S.get("fin_r", 13), kiss=S.get("kiss", False), zmax=1.6, outline=True); fin.meet_at = S.get("meet")
+    TDUR = Transition.R(2.06 + Transition.DL) + 0.5; fin = CoupleFinale(r=S.get("fin_r", 13), kiss=S.get("kiss", False), zmax=1.6, outline=True); fin.meet_at = S.get("meet"); fin.dim_col = S.get("dim_col", (6, 4, 14))
+    if glass is not None and hasattr(M, "glass_edit"): M.glass_edit(glass)
     t_tr, end, fall = None, 46.0, None; log = []
     import os; stills = [float(v) for v in os.environ.get("STILLS", "").split(",") if v]   # STILLS=t1,t2 — только кадры-проверки (jpg), без видео
     class _Still:
         def __init__(s_): s_.stdin = s_; s_.vt = 0.0
         def write(s_, b): Image.frombytes("RGB", (W, H), b).save(f"{out}_{s_.vt:05.2f}.jpg", quality=88)
+    # SEG=a,b — только кадры [a, b) секунд в отдельный файл (b пусто — до конца + звук): параллельный рендер, см. fast_render.py
+    seg = os.environ.get("SEG"); fa, fb = 0, 10 ** 9
+    if seg: a_, b_ = seg.split(","); fa = round(float(a_) * fps); fb = round(float(b_) * fps) if b_ else fb
+    vout = out + (f".seg{fa:05d}.mp4" if seg else ".v.mp4") if out else None
     ff = None if probe else (_Still() if stills else subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(fps), "-i", "-",
-                                            "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv420p", out + ".v.mp4"], stdin=subprocess.PIPE))
+                                            "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv420p", vout], stdin=subprocess.PIPE))
     fi = -1
     while True:
         fi += 1; vt = fi / fps; st = vt - T0
         if vt >= end: break
+        if fi >= fb: ff.stdin.close(); ff.wait(); return sim
         if t_tr is None and sim.t_done is not None: t_tr = sim.t_done + T0 + HOLD; end = t_tr + DROP - XF + TDUR
         u = None if t_tr is None else vt - t_tr
         if st >= 0 and (u is None or u < 0):
@@ -228,7 +234,8 @@ def run(M, out, fps=30, probe=False, t_from=0.0):
             for _ in range(6): sim.step(1 / fps / 6)
         log.append((round(vt, 2), sim.n, sim.phase))
         if cam is not None and HV0 + vt / HS >= 1.95 and (u is None or u < 0): cam.update(sim.w.p, sim.fill(), 1 / fps, sim.R)   # камера по шарам
-        if probe or vt < t_from: continue
+        if probe or vt < t_from or fi < fa: continue
+        fin.tk = fi
         if stills:
             if not any(abs(vt - s_) < 0.5 / fps for s_ in stills): continue
             ff.vt = vt
@@ -257,7 +264,7 @@ def run(M, out, fps=30, probe=False, t_from=0.0):
         if st >= 0:
             if hasattr(M, "draw_under"): M.draw_under(im, sim, ta)
             if getattr(M, "TOOL_UNDER", False): M.draw_tool(im, sim, ta, None)
-            draw_balls(im, sim); draw_flash(im, sim)
+            getattr(M, "draw_balls", draw_balls)(im, sim); draw_flash(im, sim)
             if not getattr(M, "TOOL_UNDER", False): M.draw_tool(im, sim, ta, None)
             zf, zc = fin.draw(im, sim.w.p[0], sim.w.p[1], u); zc = C if zc is None else zc
             if u is not None and u > -HOLD: M.story(im, sim, fin, u + HOLD)
@@ -269,6 +276,7 @@ def run(M, out, fps=30, probe=False, t_from=0.0):
         fl = wth.flash(vt)
         if fl > 0: im.alpha_composite(Image.new("RGBA", (W, H), (230, 235, 255, int(255 * fl))))
         zk = 1 - smooth((hv - 1.95) / 0.75)
+        if hasattr(M, "hook_cam"): hz_, hc_ = M.hook_cam(hv)                   # свой ход камеры в хуке
         if cam is not None: z_, c_ = cam.view(hz_, hc_, zk)
         else: z_, c_ = 1.0 + (hz_ - 1.0) * zk, C * (1 - zk) + hc_ * zk
         im = zoom(im, z_, c_)
@@ -309,6 +317,7 @@ def run(M, out, fps=30, probe=False, t_from=0.0):
         tt = td + 0.05 + (k / 26) ** 1.4 * 1.2; ev.append((tt, "bubble" if k % 2 else "pop", float(rg.uniform(-0.8, 0.8)), 0.3, 0.8 * (1 - k / 26)))
     A.set_pack(S.get("snd")); stw = A.mix(end, ev); nf = int(0.3 * A.SR); stw[-nf:] *= np.linspace(1, 0, nf)[:, None] ** 2
     A.write_wav(out + ".wav", stw)
+    if seg: return sim                                                   # склейка и звук — в fast_render.py
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", out + ".v.mp4", "-ss", str(t_from), "-i", out + ".wav", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-shortest", out], check=True)
     print(out)
 

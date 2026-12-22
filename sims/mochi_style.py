@@ -458,7 +458,7 @@ class CoupleFinale:
             elif h > 0.05:                                                  # толпа темнеет, прожекторы на двоих
                 dk = Image.new("L", (W, H), int(130 * min(1.0, h / 0.35) * (1 - smooth((h - 2.3) / 0.4)))); g_ = ImageDraw.Draw(dk)
                 for q in hpos: g_.ellipse((q[0] - 46, q[1] - 46, q[0] + 46, q[1] + 46), fill=0)
-                dl_ = Image.new("RGBA", (W, H), (6, 4, 14, 0)); dl_.putalpha(dk.filter(ImageFilter.GaussianBlur(14))); im.alpha_composite(dl_)
+                dl_ = Image.new("RGBA", (W, H), getattr(self, "dim_col", (6, 4, 14)) + (0,)); dl_.putalpha(dk.filter(ImageFilter.GaussianBlur(14))); im.alpha_composite(dl_)
             zz = smooth((h - 1.3) / 0.5) * (1 - smooth((h - 2.2) / 0.45)); zf, zc = 1 + self.zmax * zz, M
         self.last = hpos                                                    # позиции пары — для сюжетных вставок (фата, малыш)
         if self.outline and (u is None or u < 0): self._thread(im, hpos[0], hpos[1])   # красная нить судьбы: поверх толпы, под парой
@@ -508,7 +508,7 @@ def hud_layer(tag, q_lines, rule_lines, tcx=265, top=215):
 
 
 NAMES = {1: "KATANA", 2: "HYDRAULIC PRESS", 3: "BLENDER", 4: "GIANT GEAR", 5: "WEDDING ROAD", 6: "CRYSTAL GEODE",
-         7: "TRIANGLE ESCAPE", 8: "POLYGON TO CIRCLE", 9: "CIRCLE ESCAPE"}
+         7: "TRIANGLE ESCAPE", 8: "POLYGON TO CIRCLE", 9: "CIRCLE ESCAPE", 10: "CLIMB THE FALLEN"}
 
 
 def name_layer(tag, name, tcx=265, top=270):

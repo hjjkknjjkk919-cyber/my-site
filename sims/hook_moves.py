@@ -109,6 +109,13 @@ def _style(name):
         S["she"] = dict(kf=[(0.15, DS, 1200), (0.6, DS, 0, "fall")], faces=[(0, "happy"), (0.6, "look_l"), (0.85, "squish"), (0.95, "joy"), (1.1, "love_l")], squash=[(0.85, 0.35)])
         S["third"] = dict(kf=[(0.55, DS, 1300), (0.85, DS, HT, "fall"), (1.05, DS, HT, "hold"), (1.22, 0, 0, "hop", 40)],
                           faces=[(0, "joy"), (0.85, "happy")], r=0.62, wave=(0.88, 1.05))
+    elif name == "tower":       # №10 ступеньки: он → ему на голову она → ей на голову малыш; тянутся к лучу, башня рассыпается
+        S["he"] = dict(kf=[(0.05, 0, 1200), (0.45, 0, 0, "fall"), (1.06, 0, 0, "hold"), (1.22, -DS, 0, "slide")],
+                       faces=[(0, "happy"), (0.45, "joy"), (0.68, "squish"), (0.98, "dizzy"), (1.18, "love_r")], squash=[(0.68, 0.36), (0.9, 0.3)], wobble=[(0.9, 1.1, 10)])
+        S["she"] = dict(kf=[(0.2, 0, 1300), (0.68, 0, HT, "fall"), (1.04, 0, HT, "hold"), (1.22, DS, 0, "hop", 34)],
+                        faces=[(0, "joy"), (0.9, "squish"), (1.04, "shock"), (1.2, "love_l")], squash=[(0.9, 0.3)], wobble=[(0.9, 1.1, 14)])
+        S["third"] = dict(kf=[(0.42, 0, 1400), (0.9, 0, 2 * HT - 6, "fall"), (1.02, 0, 2 * HT - 6, "hold"), (1.24, 0, 0, "hop", 60)],
+                          faces=[(0, "joy"), (1.02, "shock"), (1.2, "happy")], r=0.58)
     else:                       # классика: он, потом она — рядом, сердечки
         S["he"] = dict(kf=[(0.05, -DS, 1300), (0.6, -DS, 0, "fall")], faces=[(0, "happy"), (0.6, "look_r"), (0.95, "love_r")])
         S["she"] = dict(kf=[(0.3, DS, 1300), (0.85, DS, 0, "fall")], faces=[(0, "happy"), (0.85, "look_l"), (0.95, "love_l")])

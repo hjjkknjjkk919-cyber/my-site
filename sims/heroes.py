@@ -40,11 +40,11 @@ class Fig:
     def arc(self, x, y, rx, ry, a0, a1, col, w, n=16):
         self.line([(x + rx * math.cos(a), y + ry * math.sin(a)) for a in np.linspace(a0, a1, n)], col, w)
 
-    def finish(self, halo=(190, 185, 255), rim=(255, 196, 220), dim=0.78):
+    def finish(self, halo=(190, 185, 255), rim=(255, 196, 220), dim=0.78, shade=0.5, tint=(1.0, 1.0, 1.0)):
         W, H = self.W, self.H
         lay = self.L.resize((W, H), Image.LANCZOS); a = np.array(lay.getchannel("A"))
-        xx = np.arange(W)[None, :]; ramp = np.clip((xx - (self.fx - 160)) / 300.0, 0, 1) * 0.5     # тень к стене
-        rgb = np.array(lay)[..., :3].astype(float) * dim * (1 - ramp[..., None])
+        xx = np.arange(W)[None, :]; ramp = np.clip((xx - (self.fx - 160)) / 300.0, 0, 1) * shade     # тень к стене
+        rgb = np.array(lay)[..., :3].astype(float) * dim * np.array(tint) * (1 - ramp[..., None])
         lay = Image.fromarray(np.dstack([rgb.astype(np.uint8), a])); m = Image.fromarray(a)
         out = Image.new("RGBA", (W, H), (0, 0, 0, 0))
         hl = Image.new("RGBA", (W, H), (0, 0, 0, 0)); ImageDraw.Draw(hl).ellipse((self.fx - 420, self.foot - 980, self.fx + 260, self.foot - 300), fill=halo + (40,))
@@ -232,7 +232,7 @@ def girl_lantern(W, H):
     f.poly([(lx - 30, ly - 52), (lx + 30, ly - 52), (lx + 30, ly - 60), (lx - 30, ly - 60)], (60, 40, 40))
     f.line([(lx, ly - 60), (lx - 4, ly - 90)], (255, 120, 120), 3)
     f.glows.append((lx, ly, 150, (255, 170, 90)))
-    return f.finish(halo=(255, 170, 120), rim=(255, 200, 160))
+    return f.finish(halo=(255, 170, 120), rim=(255, 200, 160), dim=1.0, shade=0.26, tint=(1.0, 0.88, 0.80))   # тёплый свет заката и фонарика
 
 
 def boy_maple(W, H):

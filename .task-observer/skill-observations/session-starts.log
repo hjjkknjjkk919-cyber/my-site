@@ -42,3 +42,7 @@
 2026-12-21 00:11:13 [post-compaction] session start 4-5: activation=CLAUDE.md block present (stamp v3.12.0 < template v3.15.0, reported) concurrency=per-file log, ok
 2026-12-21 00:53 [sims] session start: 1 storage=ok 2 scan=files 4 parsed 4 3 review=last never, marker absent 6 staged=none 7 log=4 entries 4 stamp=not compared (no activation file named); 4-5 appended by the session
 2026-12-21 00:53 [sims] session start 4-5: activation=CLAUDE.md block present (stamp v3.12.0 < template v3.15.0, reported earlier) concurrency=ok (per-file log)
+2026-12-22 11:56 [my-site] session start: 1 storage=ok 2 scan=files 4 parsed 4 3 review=last 2026-12-21, marker completed 6 staged=no manifest, 1 dirs 7 log=4 entries 4 stamp=not compared (no activation file named); 4-5 appended by the session
+2026-12-22 11:57 [my-site] session start 4-5: activation=CLAUDE.md block present (stamp v3.12.0 older than template, reported earlier) concurrency=ok
+2026-12-22 12:01 [sims] session start: 1 storage=ok 2 scan=files 4 parsed 4 3 review=last 2026-12-21, marker completed 6 staged=no manifest, 1 dirs 7 log=4 entries 4 stamp=not compared (no activation file named); 4-5 appended by the session
+2026-12-22 12:01 [sims] session start 4-5: activation=CLAUDE.md block present (stamp v3.12.0 older than template, reported earlier); protocol ran late, after one tool batch concurrency=ok
