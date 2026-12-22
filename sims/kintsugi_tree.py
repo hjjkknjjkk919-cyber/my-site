@@ -19,7 +19,7 @@ sm = lambda u: (lambda q: q * q * (3 - 2 * q))(np.clip(u, 0.0, 1.0))
 
 
 # ================= дерево трещин =================
-def tree(seed=int(os.environ.get('SEED', 18))):
+def tree(seed=int(os.environ.get('SEED', 28))):
     """Двоичное дерево глубины 7: корень — точка удара (низ), листья — на ободе. Ребро = (путь, пройдено_до, лист-набор)."""
     rg = np.random.default_rng(seed); B = np.array([6.0, 0.40 * R]); F = [0, .2, .36, .5, .63, .75, .87, 1.0]; edges = []
     def L(ph): d = np.array([math.sin(ph), -math.cos(ph)]); b = B @ d; return -b + math.sqrt(b * b - (B @ B - (R + 3) ** 2))
@@ -47,7 +47,7 @@ def tree(seed=int(os.environ.get('SEED', 18))):
     rep = {}
     def reps(lo, hi): 
         if hi - lo == 1: rep[(lo, hi)] = lo; return lo
-        m = (lo + hi) // 2; a, b = reps(lo, m), reps(m, hi); rep[(lo, hi)] = a if rg.random() < .5 else b; return rep[(lo, hi)]
+        m = (lo + hi) // 2; a, b = reps(lo, m), reps(m, hi); rep[(lo, hi)] = (b if hi == 64 else a if lo == 64 else a if rg.random() < .5 else b); return rep[(lo, hi)]     # первая трещина — через середину до верха
     reps(0, 128); sets = []
     skip = rep[(0, 64)] if rep[(0, 128)] == rep[(64, 128)] else rep[(64, 128)]
     for k in range(1, K + 1): n = 128 >> k; sets.append({rep[(j * n, (j + 1) * n)] for j in range(2 ** k)} - {skip})
@@ -62,7 +62,7 @@ EDGES = tree()
 
 def width(n, k):
     """Толщина золотого шва (px): ствол толстеет с каждым разбиванием — дерево растёт."""
-    return 0.0 if n == 0 else (1.4 + 1.55 * math.sqrt(n)) * (1 + 0.9 * math.exp(-(k - 1) / 1.1))
+    return 0.0 if n == 0 else (1.4 + 1.55 * math.sqrt(n)) * (1 + 2.5 * math.exp(-(k - 1) / .95))
 
 
 def T2(p): return np.round((np.asarray(p) * TS + TC) * 16).astype(np.int32)
@@ -89,7 +89,7 @@ def gold_layer(k):
     """Золото состояния k (1..7): альфа, цвет (объёмный металл) и карта «когда зальёт» (0..1 от точки удара)."""
     a = np.zeros((TN, TN), np.uint8); D = np.full((TN, TN), 9.0, np.float32); es = sorted([e for e in EDGES if e["n"][k - 1]], key=lambda e: -e["d0"])
     for e in es:
-        p = e["p"]; ln = np.r_[0, np.cumsum(np.hypot(*np.diff(p, axis=0).T))]; ln = e["d0"] + (e["d1"] - e["d0"]) * ln / ln[-1]; w = width(e["n"][k - 1], k)
+        p = e["p"]; ln = np.r_[0, np.cumsum(np.hypot(*np.diff(p, axis=0).T))]; ln = e["d0"] + (e["d1"] - e["d0"]) * ln / ln[-1]; w = max(width(e["n"][j], j + 1) for j in range(k)) if e["dep"] == 0 else width(e["n"][k - 1], k)          # ствол только толстеет
         for i in range(len(p) - 1):
             m = 5
             for j in range(m):
@@ -147,7 +147,7 @@ def cut(k, tex):
 
 
 # ================= раскадровка и физика =================
-CRK = [.32, .30, .28, .26, .26, .26, .75]; SCA = [1.45, 1.35, 1.25, 1.15, 1.05, 1.05, 2.3]; GAT = [.80, .80, .80, .78, .76, .76, 1.25]
+CRK = [.32, .30, .28, .26, .26, .26, .75]; SCA = [1.25, 1.35, 1.25, 1.15, 1.05, 1.05, 2.3]; GAT = [.80, .80, .80, .78, .76, .76, 1.25]
 FLO = [1.15, .95, .85, .75, .70, .65, 1.7]; HOP = [.80, .84, .88, .96, 1.0, 1.08]; JMP = .42; BEAT = .10
 
 
@@ -257,6 +257,56 @@ def reveal(A, B_, D, gold, front, soft, hot, out):
             if hot > 0 and k > 0:
                 e = (front - D[j, i]) / .10
                 if e < 3: g = hot * math.exp(-e * e) * gold[j, i] * out[j, i, 3]; out[j, i, 0] += (255 - out[j, i, 0]) * g; out[j, i, 1] += (244 - out[j, i, 1]) * g; out[j, i, 2] += (196 - out[j, i, 2]) * g
+
+
+@nb.njit(cache=True, fastmath=True)
+def wall(im, a, b, wash, win, wk, halo, hk):
+    """Стена за один проход: градиент × бумага + свет окна + ореол."""
+    H_, W_, _ = im.shape
+    for j in range(H_):
+        v = j / (H_ - 1); r0, g0, b0 = a[0] + (b[0] - a[0]) * v, a[1] + (b[1] - a[1]) * v, a[2] + (b[2] - a[2]) * v
+        for i in range(W_):
+            q = wash[j, i]; w = win[j, i] * wk; h = halo[j, i] * hk; im[j, i, 0] = r0 * q + w + 1.5 * h; im[j, i, 1] = g0 * q + .92 * w + 1.05 * h; im[j, i, 2] = b0 * q + .74 * w + .8 * h
+
+
+@nb.njit(cache=True, fastmath=True)
+def mul(im, m, s):
+    for j in range(im.shape[0]):
+        for i in range(im.shape[1]):
+            q = m[j, i]
+            if q > 0: q = 1 - s * q; im[j, i, 0] *= q; im[j, i, 1] *= q; im[j, i, 2] *= q
+
+
+@nb.njit(cache=True, fastmath=True)
+def add3(im, g, s):
+    for j in range(im.shape[0]):
+        for i in range(im.shape[1]):
+            for c in range(3): im[j, i, c] += g[j, i, c] * s
+
+
+@nb.njit(cache=True, fastmath=True)
+def add1(im, g, s, r, q, b):
+    for j in range(im.shape[0]):
+        for i in range(im.shape[1]):
+            v = g[j, i] * s
+            if v > 0: im[j, i, 0] += v * r; im[j, i, 1] += v * q; im[j, i, 2] += v * b
+
+
+@nb.njit(cache=True, fastmath=True)
+def finish(im, noise, ox, oy, out):
+    n = noise.shape[0]
+    for j in range(im.shape[0]):
+        for i in range(im.shape[1]):
+            q = noise[(j // 2 + oy) % n, (i // 2 + ox) % n]
+            for c in range(3): v = im[j, i, c] + q; out[j, i, c] = 0 if v < 0 else 255 if v > 255 else int(v)
+
+
+@nb.njit(cache=True, fastmath=True)
+def scale(im, m, k):
+    for j in range(im.shape[0]):
+        for i in range(im.shape[1]):
+            q = m[j, i]
+            for c in range(3): im[j, i, c] = im[j, i, c] * q + k
 
 
 def sprite(im): a = np.asarray(im.convert("RGBA"), np.float32).copy(); a[..., 3] /= 255; a[..., :3] *= a[..., 3:]; return np.ascontiguousarray(a)
@@ -395,23 +445,23 @@ def camera(t):
     return z, x + sh * math.sin(t * 91), y + sh * math.cos(t * 77)
 
 
-BK = None; TMP = np.zeros((TN, TN, 4), np.float32)
+BK = None; IM = np.zeros((H, W, 3), np.float32); OUT = np.zeros((H, W, 3), np.uint8); NOH = np.zeros((H, W), np.float32); NOISE = np.random.default_rng(6).normal(0, 1.3, (701, 701)).astype(np.float32); TMP = np.zeros((TN, TN, 4), np.float32)
 
 
 def shadow(im, draws, p):
     """Мягкая тень на стене: силуэты в 1/4 размера, размытие, сдвиг от окна."""
     m = np.zeros((H // 4, W // 4, 3), np.float32)
     for tex, px, py, x, y, a in draws: blit(m, tex, px, py, (x + 30) / 4, (y + 26) / 4, a, 1 / TS / 4, 1.0, 1, 1., 1., 1.)
-    m = cv2.resize(cv2.GaussianBlur(m[..., 0], (0, 0), 5), (W, H), interpolation=cv2.INTER_LINEAR); im *= (1 - (.34 - .03 * p) * m)[..., None]
+    m = cv2.resize(cv2.GaussianBlur(m[..., 0], (0, 0), 5), (W, H), interpolation=cv2.INTER_LINEAR); mul(im, m, .34 - .03 * p)
 
 
 def frame(fi):
     t = fi / FPS; wash, grain, win, vig, motes = statics(); p = daylight(t); c, ph = phase(t); k = c["k"]; B = BK; night = float(np.clip((p - 3) / 3, 0, 1))
-    a, b = pal(SKY, p); v = np.linspace(0, 1, H)[:, None, None]; im = np.ascontiguousarray(np.broadcast_to(a + (b - a) * v, (H, W, 3)).astype(np.float32) * wash[..., None])
-    q = max(0.0, 1 - p / 4.2)
-    if q > 0: ox = max(0, int(520 - 120 * p)); im += (win[:, ox:ox + W] * 34 * q)[..., None] * np.array([1.0, .92, .74], np.float32)
+    im = IM; q = max(0.0, 1 - p / 4.2); ox = max(0, int(520 - 120 * p)); dy, an = plate_pose(t); hx, hy = HC[0], HC[1] + dy; g = NOH
+    if night > 0: g = np.zeros((H // 8, W // 8), np.float32); cv2.circle(g, (int(hx / 8), int(hy / 8)), 48, 1.0, -1); g = cv2.resize(cv2.GaussianBlur(g, (0, 0), 13), (W, H))          # ореол ночью
+    a, b = pal(SKY, p); wall(im, a, b, wash, win[:, ox:ox + W], 34 * q, g, night * (26 + 20 * max(0, p - 6)))
     # --- что с тарелкой ---
-    dy, an = plate_pose(t); draws = []; glow = np.zeros((H // 8, W // 8, 3), np.float32); hx, hy = HC[0], HC[1] + dy; full = None; ga = 0.0; kg = k
+    draws = []; glow = np.zeros((H // 8, W // 8, 3), np.float32); full = None; ga = 0.0; kg = k
     if ph == "air": full = B["tex"][k - 1]; kg = k - 1; ga = 1.0
     elif ph == "crack": reveal(B["tex"][k - 1], B["crk"][k], B["D"][k], B["D"][k], float(sm((t - c["imp"]) / (CRK[k - 1] * .86))) * 1.08, .02, 0.0, TMP); full = TMP; kg = k - 1; ga = 1.0
     elif ph in ("scatter", "gather"):
@@ -430,12 +480,9 @@ def frame(fi):
             A[..., :3] = tmp; A[..., 3] = al; B["asm"] = A; B["asm_k"] = k
         reveal(B["asm"], B["tex"][k], B["D"][k], B["gold"][k], fr, .03, 1.0, TMP); full = TMP
     if full is not None: draws = [(full, TC, TC, hx, hy, an)]
-    # --- ореол за тарелкой ночью ---
-    if night > 0: 
-        g = np.zeros((H // 8, W // 8), np.float32); cv2.circle(g, (int(hx / 8), int(hy / 8)), 48, 1.0, -1); g = cv2.resize(cv2.GaussianBlur(g, (0, 0), 13), (W, H)); im += (g * night * (26 + 20 * max(0, p - 6)))[..., None] * np.array([1.5, 1.05, .8], np.float32)
     shadow(im, draws, p)
-    wd = pal(WOOD, p); tb = np.linspace(1.10, .74, H - TABLE)[:, None, None] * grain[..., None]; im[TABLE:] = wd * tb; im[TABLE:TABLE + 3] = wd * 1.35
-    lit = np.exp(-((np.arange(W) - 960) / 620.0) ** 2)[None, :, None] * (.10 + .1 * night); im[TABLE:] *= 1 + lit
+    wd = pal(WOOD, p); tb = np.linspace(1.10, .74, H - TABLE, dtype=np.float32)[:, None] * grain; tb[:3] = 1.35
+    tb = tb * (1 + np.exp(-((np.arange(W, dtype=np.float32) - 960) / 620) ** 2)[None] * np.float32(.10 + .1 * night)); im[TABLE:] = tb[..., None] * wd.astype(np.float32)
     sx = np.zeros((H - TABLE, W), np.float32)                                              # контактная тень на столе
     if full is not None: w_ = max(.25, 1 + dy / 520); cv2.ellipse(sx, (960, int(BASE - TABLE + 4)), (int(210 * w_), int(15 * w_)), 0, 0, 360, .55 * w_, -1)
     else:
@@ -443,7 +490,7 @@ def frame(fi):
             if y > BASE - 150: r_ = int(min(120, .32 * max(tx.shape[:2]) / TS)) + 4; cv2.ellipse(sx, (int(x), int(BASE - TABLE + 5)), (r_, 7), 0, 0, 360, .4, -1)
     ms = mochis(t)
     for x, y, s, f, acc in ms: cv2.ellipse(sx, (int(x), int((BASE + 6 if ph != "end" else BASE + 6 + 44 * sm((t - Z['ok'] - .5) / 1.9)) - TABLE + 2)), (46, 9), 0, 0, 360, .42, -1)
-    im[TABLE:] *= (1 - cv2.GaussianBlur(sx, (0, 0), 6))[..., None]
+    mul(im[TABLE:], cv2.GaussianBlur(sx, (0, 0), 6), 1.0)
     # --- осколки/тарелка: торец глиной, потом глазурь ---
     if full is None:
         for tx, px, py, x, y, a_ in draws: blit(im, tx, px, py, x + 2.0, y + 4.0, a_, 1 / TS, 1.0, 1, 206. - 70 * night, 176. - 62 * night, 146. - 40 * night)
@@ -460,7 +507,7 @@ def frame(fi):
         if ph in ("hold", "end") or ph == "flow" and False:                                # блик пробегает по готовой тарелке
             q = (t - c["ok"]) / .55
             if 0 < q < 1:
-                yy, xx = np.ogrid[0:H, 0:W]; L = (xx - 960) * .8 + (yy - HC[1]) * .6; m = np.exp(-((L - (-420 + 840 * q)) / 34) ** 2) * (np.hypot(xx - 960, yy - HC[1]) < R - 2); im += (m * 95 * math.sin(math.pi * q))[..., None].astype(np.float32)
+                yy, xx = np.ogrid[0:H, 0:W]; L = (xx - 960) * .8 + (yy - HC[1]) * .6; m = np.exp(-((L - (-420 + 840 * q)) / 34) ** 2) * (np.hypot(xx - 960, yy - HC[1]) < R - 2); add1(im, m.astype(np.float32), 95 * math.sin(math.pi * q), 1., 1., 1.)
     # --- цветы ---
     if t > Z["bloom"]:
         ca, sa = math.cos(an), math.sin(an); fl = B["fl"]; bt = B["flt"]; n = int(np.searchsorted(bt, t)); gone = t >= Z["clang"]
@@ -487,7 +534,7 @@ def frame(fi):
     if t >= Z["clang"]:                                                                    # кольцо звона
         for dl in (0, .13, .28):
             q = (t - Z["clang"] - dl) / .75
-            if 0 < q < 1: ov = np.zeros((H // 2, W // 2), np.float32); cv2.circle(ov, (480, int(HC[1] / 2)), int((R + 720 * q ** .7) / 2), 1.0, max(1, int(9 * (1 - q))), cv2.LINE_AA); im += (cv2.resize(ov, (W, H)) * 105 * (1 - q) ** 1.5)[..., None] * np.array([1, .86, .6], np.float32)
+            if 0 < q < 1: ov = np.zeros((H // 2, W // 2), np.float32); cv2.circle(ov, (480, int(HC[1] / 2)), int((R + 720 * q ** .7) / 2), 1.0, max(1, int(9 * (1 - q))), cv2.LINE_AA); add1(im, cv2.resize(ov, (W, H)), 105 * (1 - q) ** 1.5, 1., .86, .6)
     for x, y, s, f, acc in ms: sp, ax, ay = mo(f, s, acc); blit(im, sp, ax, ay, x, y, 0., 1., 1., 0, 0., 0., 0.)
     if ph == "flow" or t > Z["clang"] + 1.9:                                               # сердечки
         t0 = c["flo"] + .3 if ph == "flow" else Z["clang"] + 1.9
@@ -499,13 +546,12 @@ def frame(fi):
         for i in range(len(P)): blit(im, petal(int(S_[i, 1])), 10., 10., float(P[i, 0]), float(P[i, 1]), float(P[i, 2]), float(S_[i, 0]), 1., 0, 0., 0., 0.)
     # --- пылинки в свете, свечение, отражение в столе ---
     for i, (mx, my, ms_, mp) in enumerate(motes): x = (mx * W + 26 * t * (ms_ - .3)) % W; y = (my * 880 + 22 * math.sin(t * .5 + mp * 9)) % 890; q = .35 + .3 * math.sin(t * 1.3 + mp * 20); r_ = 1.2 + 2 * ms_; x0, y0 = int(x), int(y); cv2.circle(glow, (x0 // 8, y0 // 8), 0, (60 * q, 46 * q, 24 * q), -1); im[max(0, y0 - 1):y0 + 2, max(0, x0 - 1):x0 + 2] += 60 * q
-    gb = cv2.GaussianBlur(glow, (0, 0), 1.6) * .55 + cv2.GaussianBlur(glow, (0, 0), 7) * .9; im += cv2.resize(gb, (W, H), interpolation=cv2.INTER_LINEAR) * (.35 + .55 * night) * (1 - .55 * float(sm((t - Z['bloom']) / 3)))
-    n = H - int(BASE) - 6; rf = im[int(BASE) + 4 - 1:int(BASE) + 4 - 1 - n:-1]; k_ = np.linspace(.26, .04, n)[:, None, None]; y0 = int(BASE) + 6
+    gb = cv2.GaussianBlur(glow, (0, 0), 1.6) * .55 + cv2.GaussianBlur(glow, (0, 0), 7) * .9; add3(im, cv2.resize(gb, (W, H), interpolation=cv2.INTER_LINEAR), (.35 + .55 * night) * (1 - .55 * float(sm((t - Z['bloom']) / 3))))
+    n = H - int(BASE) - 6; rf = im[int(BASE) + 4 - 1:int(BASE) + 4 - 1 - n:-1]; k_ = np.linspace(.26, .04, n, dtype=np.float32)[:, None, None]; y0 = int(BASE) + 6
     im[y0:y0 + n] = im[y0:y0 + n] * (1 - k_) + cv2.GaussianBlur(rf, (0, 0), 3.5) * k_ if t < Z["bloom"] else im[y0:y0 + n]
     z, cx, cy = camera(t); cx = np.clip(cx, W / 2 / z, W - W / 2 / z); cy = np.clip(cy, H / 2 / z, H - H / 2 / z)
-    im = cv2.warpAffine(im, np.float32([[z, 0, W / 2 - z * cx], [0, z, H / 2 - z * cy]]), (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE); im *= vig[..., None]
-    if t >= Z["clang"] and t < Z["clang"] + .25: im += 70 * (1 - (t - Z["clang"]) / .25)
-    hud(im, t, p); im += np.random.default_rng(fi).normal(0, 1.3, (H // 2, W // 2, 1)).repeat(2, 0).repeat(2, 1).astype(np.float32); return np.clip(im, 0, 255).astype(np.uint8)
+    im = cv2.warpAffine(im, np.float32([[z, 0, W / 2 - z * cx], [0, z, H / 2 - z * cy]]), (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE); scale(im, vig, 70 * (1 - (t - Z["clang"]) / .25) if Z["clang"] <= t < Z["clang"] + .25 else 0.0)
+    hud(im, t, p); finish(im, NOISE, fi * 173 % 701, fi * 311 % 701, OUT); return OUT.copy()
 
 
 def hud(im, t, p):
@@ -525,11 +571,12 @@ def hud(im, t, p):
 
 # ================= звук =================
 def audio(path):
-    import sound_packs as S; from scipy.signal import fftconvolve; SR = S.SR; N = int((TEND + 1.5) * SR); dry = np.zeros((N, 2)); wet = np.zeros((N, 2)); rg = np.random.default_rng(4)
-    def add(s, t, g, x=0.0, w=.3):
+    import sound_packs as S; from scipy.signal import fftconvolve; SR = S.SR; N = int((TEND + 1.5) * SR); dry = np.zeros((N, 2)); wet = np.zeros((N, 2)); mus = np.zeros((N, 2)); rg = np.random.default_rng(4)      # mus — музыка: на ударах приглушается
+    def add(s, t, g, x=0.0, w=.3, m=False):
         i = int(t * SR)
         if i < 0 or i >= N: return
-        s = s[:N - i]; l, r = math.cos((x + 1) * math.pi / 4), math.sin((x + 1) * math.pi / 4); q = np.c_[s * l, s * r] * g; dry[i:i + len(s)] += q; wet[i:i + len(s)] += q * w
+        s = s[:N - i]; l, r = math.cos((x + 1) * math.pi / 4), math.sin((x + 1) * math.pi / 4); q = np.c_[s * l, s * r] * g; (mus if m else dry)[i:i + len(s)] += q * (1 + w * .5 if m else 1)
+        if not m: wet[i:i + len(s)] += q * w
     tt = lambda d: np.arange(int(d * SR)) / SR
     def clink(f, tau, sd): t = tt(min(.6, tau * 6)); r = np.random.default_rng(sd); return sum(a * np.sin(2 * np.pi * f * m * t + r.uniform(0, 6)) * np.exp(-t / (tau * q)) for m, a, q in ((1, 1, 1), (1.62, .6, .7), (2.41, .4, .5), (3.3, .22, .3))) * np.clip(t / .0008, 0, 1) / 2
     def shatter(k):
@@ -546,28 +593,31 @@ def audio(path):
     for j, ch in enumerate(CH):
         a, b = ed[j], ed[j + 1] + .9; t = tt(b - a); e = np.clip(t / 1.2, 0, 1) * np.clip((b - a - t) / 1.1, 0, 1)
         for m in ch:
-            for det, x in ((-.05, -.5), (.05, .5)): f = S.hz(m + det); add((np.sin(2 * np.pi * f * t + m) + .25 * np.sin(4 * np.pi * f * t)) * e * (1 + .18 * np.sin(2 * np.pi * .21 * t + m)), a, .0105 * (1 + .06 * j), x, .7)
+            for det, x in ((-.05, -.5), (.05, .5)): f = S.hz(m + det); add((np.sin(2 * np.pi * f * t + m) + .25 * np.sin(4 * np.pi * f * t)) * e * (1 + .18 * np.sin(2 * np.pi * .21 * t + m)), a, .0085 * (1 + .06 * j), x, .7, True)
     for c in C:
-        k = c["k"]; n = len(BK["pcs"][k]); add(shatter(k), c["imp"], .50 + .03 * k, 0, .30)
+        k = c["k"]; n = len(BK["pcs"][k]); add(shatter(k), c["imp"], .92 + .02 * k, 0, .30)
         h = sorted(BK["hits"][k - 1], key=lambda q: -q[2])[:26 + 6 * k]
-        for j, (t, x, J) in enumerate(h): add(clink(np.clip(5200 / (1 + J ** .30 * .35), 1100, 4600) * rg.uniform(.85, 1.2), .05, j), t, .10 * min(1.0, (J / 9000) ** .4) + .012, np.clip((x - 960) / 900, -.9, .9), .35)
+        for j, (t, x, J) in enumerate(h): add(clink(np.clip(5200 / (1 + J ** .30 * .35), 1100, 4600) * rg.uniform(.85, 1.2), .05, j), t, .26 * min(1.0, (J / 9000) ** .4) + .03, np.clip((x - 960) / 900, -.9, .9), .35)
         sp = .52 if n > 2 else .2; T = GAT[k - 1]; od = np.sort(BK["order"][k]); add(whoosh(T), c["gat"], .05, 0, .3)
         for j, d in enumerate(od):                                                         # щёлк-щёлк: каждый осколок встал на место, нота выше
-            t = c["gat"] + T * (d * sp + 1 - sp - .03); q = j / max(1, n - 1); add(clink(1300 * 2 ** (1.5 * q), .018, j), t, .20 / n ** .33, rg.uniform(-.5, .5), .2)
-            if n <= 16 or j % (n // 16) == 0: add(S.marimba(sc(int(q * 9)) + 12), t, .10, 0, .3)
+            t = c["gat"] + T * (d * sp + 1 - sp - .03); q = j / max(1, n - 1); add(clink(1300 * 2 ** (1.5 * q), .018, j), t, .42 / n ** .33, rg.uniform(-.5, .5), .2)
+            if n <= 16 or j % (n // 16) == 0: add(S.marimba(sc(int(q * 9)) + 12), t, .12, 0, .3, True)
         m = [5, 6, 8, 9, 10, 11, 19][k - 1]; F = c["ok"] - c["flo"]                                      # золото течёт: арфа вверх
-        for j in range(m): add(S.harp(sc(j + (k - 1) // 2)), c["flo"] + F * (j / m) ** .9, .15 + .05 * j / m, -.5 + j / m, .55); add(S.crystal(sc(j + (k - 1) // 2) + 12), c["flo"] + F * (j / m) ** .9 + .03, .035, .5 - j / m, .7)
-        add(S.bowl(CH[k - 1][0] + 12), c["ok"], .20, 0, .6); add(S.bell(CH[k - 1][3] + 12), c["ok"], .10, 0, .7)
+        for j in range(m): add(S.harp(sc(j + (k - 1) // 2)), c["flo"] + F * (j / m) ** .9, .12 + .04 * j / m, -.5 + j / m, .55, True); add(S.crystal(sc(j + (k - 1) // 2) + 12), c["flo"] + F * (j / m) ** .9 + .03, .03, .5 - j / m, .7, True)
+        add(S.bowl(CH[k - 1][0] + 12), c["ok"], .085, 0, .6, True); add(S.bell(CH[k - 1][3] + 12), c["ok"], .05, 0, .7, True)
         t0 = c["land"]; add(whoosh(.3), t0 - JMP, .08, 0, .2); add(thud(), t0, .38, 0, .15); add(whoosh(.7), t0 + .02, .10, 0, .3)
     for j in range(11):                                                                    # цветение: удвоения 1 → 1024
-        t = float(BK["flt"][min(NB - 1, 2 ** j - 1)]); [add(S.kalimba10(sc(j) + d), t + e, .16, x, .6) for d, e, x in ((0, 0, -.3), (12, .09, .3))]
+        t = float(BK["flt"][min(NB - 1, 2 ** j - 1)]); [add(S.kalimba10(sc(j) + d), t + e, .15, x, .6, True) for d, e, x in ((0, 0, -.3), (12, .09, .3))]
         for _ in range(min(26, 2 ** j)): add(clink(rg.uniform(2400, 5200), .012, int(rg.integers(99))), t + rg.uniform(0, .3), .012, rg.uniform(-.8, .8), .5)
     T = Z["clang"]; t = tt(1.2); r = S._bp(rg.normal(0, 1, len(t)), 200, 900) * (t / 1.2) ** 3 * np.clip((1.2 - t) / .05, 0, 1); add(r, T - 1.25, .12, 0, .4)
-    for m, g in ((62, .34), (69, .20), (74, .22), (78, .14), (86, .07)): add(S.bowl(m), T, g, 0, .8); add(S.bell(m), T + .01, g * .6, 0, .8)
+    for m, g in ((62, .34), (69, .20), (74, .22), (78, .14), (86, .07)): add(S.bowl(m), T, g * .8, 0, .8); add(S.bell(m), T + .01, g * .6, 0, .8)
     add(thud(), T, .30); wv = tt(3.2); add(S._bp(rg.normal(0, 1, len(wv)), 1500, 5000) * np.exp(-wv / .9) * np.clip(wv / .15, 0, 1), T + .05, .035, 0, .6)
     for j, m in enumerate((74, 78, 81, 86, 90)): add(S.harp(m), T + 1.0 + .16 * j, .17, -.4 + .2 * j, .7)
     ir = rg.normal(0, 1, (int(2.2 * SR), 2)) * np.exp(-tt(2.2) / .5)[:, None]; ir = np.c_[S._lp(ir[:, 0], 5200), S._lp(ir[:, 1], 5200)]; ir /= np.sqrt((ir ** 2).sum(0))
-    o = dry + np.c_[fftconvolve(wet[:, 0], ir[:, 0])[:N], fftconvolve(wet[:, 1], ir[:, 1])[:N]] * .8; o = np.tanh(o * 1.15); n = int(TEND * SR); o = o[:n]; f = int(.5 * SR); o[-f:] *= np.linspace(1, 0, f)[:, None]
+    mw = np.c_[fftconvolve(mus[:, 0], ir[:, 0])[:N], fftconvolve(mus[:, 1], ir[:, 1])[:N]] * .32 + mus; ax = np.arange(N) / SR; dk = np.ones(N)
+    for c in C: q = ax - c["imp"]; dk = np.minimum(dk, np.where(q < 0, 1 - .75 * np.clip(1 + q / .06, 0, 1), .25 + .75 * np.clip((q - .5) / 1.1, 0, 1)))
+    q = ax - Z["land"]; dk = np.minimum(dk, np.where((q > 0) & (ax < T + 1.0), np.clip(1 - q / 1.2, .06, 1), 1.0))          # перед последним ударом — почти тишина
+    o = .40 * mw * dk[:, None] + dry + np.c_[fftconvolve(wet[:, 0], ir[:, 0])[:N], fftconvolve(wet[:, 1], ir[:, 1])[:N]] * .8; o = np.tanh(o * 1.15); n = int(TEND * SR); o = o[:n]; f = int(.5 * SR); o[-f:] *= np.linspace(1, 0, f)[:, None]
     from scipy.io import wavfile; wavfile.write(path, SR, (o / max(1e-9, np.abs(o).max()) * .92 * 32767).astype(np.int16))
 
 
@@ -579,6 +629,7 @@ def main():
     for c in C: print({a: round(b, 2) for a, b in c.items()})
     print("длина", round(TEND, 2)); BK = bake()
     if sys.argv[1] == "info": return
+    if sys.argv[1] == "audio": return audio(sys.argv[2])
     warm(); os.makedirs("out/kintsugi", exist_ok=True)
     if sys.argv[1] == "stills":
         ts = [float(v) for v in sys.argv[2].split(",")]; os.makedirs(sys.argv[3], exist_ok=True)
