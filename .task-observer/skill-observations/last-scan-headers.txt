@@ -19,3 +19,24 @@ next_actor: review
 use_evidence:
 escalated:
 ---
+# 0006-sims-standing-choices-missing.md
+id: 6
+title: "Standing choices for the simulation videos are missing from the instruction file, so the agent followed a rule meant for another format"
+status: open
+type: internal
+skill: []
+proposes_skill: []
+target_file: ["CLAUDE.md"]
+siblings_checked: "none — no skill family registered in this workspace"
+area: "CLAUDE.md, section on the simulation videos (Sims)"
+date: 2026-12-22
+session_context: "adding a standing person and a sunset background to a physics simulation video, then correcting its sound"
+parked_until:
+resolved:
+resolution:
+reference:
+commands_verified: "`grep -n -i 'sims\\|симуляц' CLAUDE.md` — hits only the reference-copy section and one sentence on easy videos, no line on cast or sound"
+next_actor: review
+use_evidence:
+escalated:
+---

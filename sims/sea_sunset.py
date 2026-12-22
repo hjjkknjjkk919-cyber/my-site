@@ -39,17 +39,19 @@ def _fbm(h, w, by, bx, seed, octv=5, fall=.55):
 
 
 @nb.njit(cache=True, fastmath=True)
-def _sky(out, dens, lit, stars, h1, h2, ox, sy, top, mid, hor, st, sb, cd, cl, hf, hn, star, YH, SX, SR):
-    """Небо в половинном размере: градиент, сияние и диск солнца, облака с подсвеченным низом, звёзды, острова."""
+def _sky(out, dens, lit, stars, h1, h2, ox, sy, top, mid, hor, st, sb, cd, cl, hf, hn, star, YH, SX, SR, off=0):
+    """Небо в половинном размере: градиент, сияние и диск солнца, облака с подсвеченным низом, звёзды, острова. off — запас строк выше кадра."""
     hh, ww, _ = out.shape; c = np.zeros(3)
     for j in range(hh):
-        y = 2.0 * j; v = y / YH; q = min(1.0, v / .58); q = q * q * (3 - 2 * q); g2 = max(0.0, (v - .58) / .42)
+        y = 2.0 * j - off; jj = j - off // 2; ab = 1.0
+        if jj < 0: jj = -jj; ab = 1 - min(1.0, -y / 400)
+        v = max(0.0, y / YH); q = min(1.0, v / .58); q = q * q * (3 - 2 * q); g2 = max(0.0, (v - .58) / .42); dk = .72 + .28 * ab
         for i in range(ww):
             x = 2.0 * i; r = math.hypot(x - SX, y - sy); gl = math.exp(-max(0.0, r - SR) / 210.0) * (.52 if sy < YH else .52 * max(0.0, 1 - (sy - YH) / 460.0)); a = SR - r; a = 0.0 if a < -1.5 else 1.0 if a > 1.5 else (a + 1.5) / 3
             vs = (y - (sy - SR)) / (2 * SR); vs = 0.0 if vs < 0 else 1.0 if vs > 1 else vs; vs = min(1.0, vs * 1.7)
-            d = dens[j, i + ox]; l = min(1.0, lit[j, i + ox] + gl * .75); s = stars[j, i] * star * (1 - d)
+            d = dens[jj, i + ox] * ab; l = min(1.0, lit[jj, i + ox] + gl * .75); s = stars[jj, i] * star * (1 - d)
             for k in range(3):
-                b = top[k] + (mid[k] - top[k]) * q; b += (hor[k] - b) * g2; b += (sb[k] - b) * gl; b += s
+                b = top[k] * dk + (mid[k] - top[k] * dk) * q; b += (hor[k] - b) * g2; b += (sb[k] - b) * gl; b += s
                 b += (st[k] + (sb[k] - st[k]) * vs - b) * a
                 cc = cd[k] + (cl[k] - cd[k]) * l; b += (cc - b) * d * (.86 - .34 * a); c[k] = b
             if y > YH - h1[i]:
@@ -82,13 +84,13 @@ def _n(N, u, v):
 
 
 @nb.njit(cache=True, fastmath=True)
-def _water(im, N, t, dsp, deep, spec, sk, band, Q, YH, SX, mx, mz):
+def _water(im, N, t, dsp, deep, spec, sk, band, Q, YH, SX, mx, mz, Dn=0.0):
     """Вода: зеркало неба с плоской рябью (длинные гребни, у зрителя крупнее), у горизонта — штрихи волн, вдоль солнца — искры.
     Q — итоговое смещение отражения в пикселях (им же рябят отражения людей и предметов)."""
-    hh, ww, _ = im.shape; AA = 2300.0; D = float(hh - YH); C0 = 20 * D * D / (AA * D0 * (5 + D * .045))
+    hh, ww, _ = im.shape; AA = 2300.0; D = Dn if Dn > 0 else float(hh - YH); C0 = 20 * D * D / (AA * D0 * (5 + D * .045))
     for y in range(YH, hh):
         d = y - YH + 1.0; Z = D0 / d; am = min(1.0, d / 60.0); far = max(0.0, 1 - d / 95.0); rf = .95 - .22 * min(1.0, d / 330.0); A = 1.0 + d * .034; B = 5 + d * .13
-        o = math.log2(C0 / (20 * d * d / (AA * D0 * (5 + d * .045)))); o0 = math.floor(o); f = o - o0; f = f * f * (3 - 2 * f); c0 = C0 / 2 ** o0; c1 = c0 / 2; nr = 1 / math.sqrt((1 - f) ** 2 + f * f); a0 = (o0 % 7) * 71.3; a1 = ((o0 + 1) % 7) * 71.3
+        o = math.log2(C0 / (20 * d * d / (AA * D0 * (5 + d * .045)))); o0 = math.floor(o); f = o - o0; f = f * f * (3 - 2 * f); c0 = C0 / 2.0 ** o0; c1 = c0 / 2; nr = 1 / math.sqrt((1 - f) ** 2 + f * f); a0 = (o0 % 7) * 71.3; a1 = ((o0 + 1) % 7) * 71.3
         for x in range(ww):
             X = (x - 960) * Z + mx; V = Z * AA + mz; n = (_n(N, X * c0 + t * 5 + a0, V * c0 + t * 15 + a0 * 1.7) * (1 - f) + _n(N, X * c1 + t * 5 + a1, V * c1 + t * 15 + a1 * 1.7) * f) * nr; e = dsp[(y - YH) >> 1, x >> 1]
             q = n * am * A + e * B; Q[y - YH, x] = q; sy = YH - 1 - d * .965 + q * 1.9; sx = x + q * .8
@@ -101,7 +103,7 @@ def _water(im, N, t, dsp, deep, spec, sk, band, Q, YH, SX, mx, mz):
 
 
 class Sea:
-    def __init__(self, seed=5, yh=YH, sx=SX, sr=SR, suny=SUNY):
+    def __init__(self, seed=5, yh=YH, sx=SX, sr=SR, suny=SUNY, pad=0):
         self.g = (yh, float(sx), float(sr)); self.suny = suny; YH_ = yh; h, w = yh // 2, W // 2; ww = w + 160; rg = np.random.default_rng(seed)
         f = _fbm(h, ww, 74, 300, seed, 6, .56); wx, wy = _fbm(h, ww, 90, 160, seed + 1, 3) * 16, _fbm(h, ww, 60, 160, seed + 2, 3) * 6; yy, xx = np.mgrid[0:h, 0:ww].astype(np.float32)
         f = cv2.remap(f, xx + wx, yy + wy, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT); v = yy / h
@@ -114,18 +116,19 @@ class Sea:
         side = lambda a, b: np.clip((a - X) / b, 0, 1) ** .8 + np.clip((X - (W - a)) / b, 0, 1) ** .8
         self.h1 = (np.maximum(0, (54 + 15 * n1) * side(640, 420))).astype(np.float64); self.h2 = np.maximum(0, (25 + 10 * n2) * side(350, 260)).astype(np.float64)
         F = np.fft.fft2(rg.normal(0, 1, (512, 512))); k = np.hypot(*np.meshgrid(np.fft.fftfreq(512) * 512, np.fft.fftfreq(512) * 512)); n = np.fft.ifft2(F * np.exp(-((k - 26) / 15) ** 2)).real; self.N = (n / n.std() * .62).astype(np.float32)
-        self.half = np.zeros((h, w, 3), np.float32); self.Q = np.zeros((H - YH_, W), np.float32); self.dsp = np.zeros(((H - YH_) // 2 + 1, W // 2), np.float32)
+        self.half = np.zeros((h, w, 3), np.float32); self.Q = np.zeros((H - YH_ + pad, W), np.float32); self.dsp = np.zeros(((H - YH_ + pad) // 2 + 1, W // 2), np.float32); self.halfp = np.zeros(((yh + pad) // 2, w, 3), np.float32) if pad else None
 
-    def draw(self, im, t, p, ev=(), glow=None, gk=0.0, mx=0.0, mz=0.0):
-        """im — кадр float32; ev — удары по воде (сколько секунд назад, x, y, сила); glow, gk — цвет и сила света из центра сцены (когда солнце село)."""
-        YH, SX, SR = self.g; sy = sun_y(p, self.suny); c = {k: pal(k, p) for k in P}; ox = int(6 * t / 2) % 160
-        _sky(self.half, self.dens, self.lit, self.stars, self.h1, self.h2, ox, sy, c["top"], c["mid"], c["hor"], c["sunt"], c["sunb"], c["cld"], c["cll"], c["hilf"], c["hiln"], float(sm((p - 5.4) / 1.4)), *self.g)
-        im[:YH] = cv2.resize(self.half, (W, YH), interpolation=cv2.INTER_LINEAR)
+    def draw(self, im, t, p, ev=(), glow=None, gk=0.0, mx=0.0, mz=0.0, pad=0, tone=None):
+        """im — кадр float32; ev — удары по воде (сколько секунд назад, x, y, сила); glow, gk — цвет и сила света из центра сцены (когда солнце село).
+        pad — запас строк сверху и снизу (кадр выше обычного, для поворота мира); tone — матрица 3×3: другой закат из тех же красок."""
+        YH, SX, SR = self.g; sy = sun_y(p, self.suny); c = {k: pal(k, p) if tone is None else np.clip(tone @ pal(k, p), 0, 255) for k in P}; ox = int(6 * t / 2) % 160; hf = self.halfp if pad else self.half
+        _sky(hf, self.dens, self.lit, self.stars, self.h1, self.h2, ox, sy, c["top"], c["mid"], c["hor"], c["sunt"], c["sunb"], c["cld"], c["cll"], c["hilf"], c["hiln"], float(sm((p - 5.4) / 1.4)), *self.g, pad)
+        dn = float(H - YH); YH += pad; im[:YH] = cv2.resize(hf, (W, YH), interpolation=cv2.INTER_LINEAR)
         ev = np.array([e for e in ev if 0 < e[0] < 3.0], np.float64).reshape(-1, 4)
         if len(ev): ripples(self.dsp, ev, YH)
         else: self.dsp[:] = 0
-        up = float(np.clip((YH + SR - sy) / (.6 * SR), 0, 1)); sp = c["sunt"] * up + (np.array(glow, float) if glow is not None else c["sunt"]) * (1 - up)
-        _water(im, self.N, t, self.dsp, c["deep"], sp, .75 * up + gk * (1 - up), 1.09 * SR * up + 330.0 * (1 - up), self.Q, YH, SX, float(mx), float(mz)); return self.Q
+        up = float(np.clip((YH - pad + SR - sy) / (.6 * SR), 0, 1)); sp = c["sunt"] * up + (np.array(glow, float) if glow is not None else c["sunt"]) * (1 - up)
+        _water(im, self.N, t, self.dsp, c["deep"], sp, .75 * up + gk * (1 - up), 1.09 * SR * up + 330.0 * (1 - up), self.Q, YH, SX, float(mx), float(mz), dn); return self.Q
 
 
 # ================= люди =================

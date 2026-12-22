@@ -141,3 +141,7 @@
 2026-12-22 12:51 [my-site] session-start scan: files=1 parsed=1 principles=0
 2026-12-22 13:23 loaded task-observer — 1 open observations
 2026-12-22 13:23 [my-site] session-start scan: files=1 parsed=1 principles=0
+2026-12-22 13:38 [my-site] «Золотое дерево» на закате сдано (видео отправлено, коммит 97aa0ca). Записи: 0005 (open), 0006 sims-standing-choices-missing (open) — в неё вошли поправки «какой дима / мы же уже нарисовали самурая» и «звук без фонового шума».
+2026-12-22 13:52 loaded task-observer — 1 open observations
+2026-12-22 13:52 [sims] session-start scan: files=2 parsed=2 principles=0
+2026-12-22 14:04 [my-site] «Сад тени» сдан (видео отправлено, 27.6 с, 44 МБ). Новых записей нет: замечаний пользователя не было; деление на ноль в общем фоне (степень целого) исправлено на месте — разовая ошибка кода, не правило.
