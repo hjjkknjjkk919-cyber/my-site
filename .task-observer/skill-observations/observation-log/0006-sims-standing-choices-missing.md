@@ -9,7 +9,7 @@ target_file: ["CLAUDE.md"]
 siblings_checked: "none — no skill family registered in this workspace"
 area: "CLAUDE.md, section on the simulation videos (Sims)"
 date: 2026-12-22
-session_context: "adding a standing person and a sunset background to a physics simulation video, then correcting its sound"
+session_context: "adding a standing person and a sunset background to a physics simulation video, then correcting its sound; user asked for more ideas and narrowed autonomy to propose-first"
 parked_until:
 resolved:
 resolution:
@@ -25,3 +25,7 @@ escalated:
 **Suggested improvement:** Add a short block to the Sims section of CLAUDE.md: background people come from the existing simulation cast (samurai, umbrella girl, kite boy, lantern girl, maple guy, grandparents), not the lead character of the story videos; sound is events only, no pad, wind or wave bed; layered pseudo-3D is allowed, full 3D is not.
 
 **Principle:** A rule worded as "always, everywhere" gets applied outside the format it was written for. When a project has several formats, state each format's own standing choices next to the general rule and name the exception there.
+
+**New instance (2026-12-22, same day):** After two mechanics had been designed, rendered and sent in one go, the user wrote that ideas must be proposed first and that the agent's freedom is limited from now on. An earlier request to ask before each action also lives only in the conversation: `grep -n -i "предлож\|разреш\|Делать?" CLAUDE.md` finds the render gate and one unrelated line, nothing on proposing first. The fix proposed above still fits (a missing standing choice), it only needs one more line.
+
+**Addition to the improvement:** In the same Sims block state the working order: ideas are listed in chat, nothing is built until the user picks one; after the pick, a sketch frame goes out for approval before the full render. Saving work with commit and push stays automatic.
