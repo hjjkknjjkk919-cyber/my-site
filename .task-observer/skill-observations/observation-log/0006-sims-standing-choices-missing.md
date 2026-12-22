@@ -9,7 +9,7 @@ target_file: ["CLAUDE.md"]
 siblings_checked: "none — no skill family registered in this workspace"
 area: "CLAUDE.md, section on the simulation videos (Sims)"
 date: 2026-12-22
-session_context: "adding a standing person and a sunset background to a physics simulation video, then correcting its sound; user asked for more ideas and narrowed autonomy to propose-first"
+session_context: "adding a standing person and a sunset background to a physics simulation video, then correcting its sound; user asked for more ideas and narrowed autonomy to propose-first; user asked how to make real 3D water in Blender"
 parked_until:
 resolved:
 resolution:
@@ -29,3 +29,5 @@ escalated:
 **New instance (2026-12-22, same day):** After two mechanics had been designed, rendered and sent in one go, the user wrote that ideas must be proposed first and that the agent's freedom is limited from now on. An earlier request to ask before each action also lives only in the conversation: `grep -n -i "предлож\|разреш\|Делать?" CLAUDE.md` finds the render gate and one unrelated line, nothing on proposing first. The fix proposed above still fits (a missing standing choice), it only needs one more line.
 
 **Addition to the improvement:** In the same Sims block state the working order: ideas are listed in chat, nothing is built until the user picks one; after the pick, a sketch frame goes out for approval before the full render. Saving work with commit and push stays automatic.
+
+**Change of a standing choice (2026-12-22, later the same day):** The user asked for examples of real 3D water with thrown 3D balls, rendered in Blender at 4K, "not pseudo-3D". The line proposed above, "layered pseudo-3D is allowed, full 3D is not", is therefore out of date. In the Sims block write instead: layered pseudo-3D is the default look; real 3D in Blender is allowed where the user asks for it (first case: the water piece).
