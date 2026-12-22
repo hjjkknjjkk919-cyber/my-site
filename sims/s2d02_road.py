@@ -316,7 +316,7 @@ def _land():
 
 
 LAND = _land()
-HOOK_C = (880.0, 470.0)
+HOOK_C = (962.0, 500.0); CAM_AXIS = 0.08             # в кадре и шар на склоне, и пара (она чуть правее центра)
 
 
 def hook_prop(im, hv, poses):

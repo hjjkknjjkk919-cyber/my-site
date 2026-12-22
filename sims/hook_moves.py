@@ -181,6 +181,15 @@ def pair_hook(im, hv, sim_R, style=None, floor=None, land=None, shock=(1.3, 1.62
     return poses
 
 
+def hook_poses(hv, sim_R, style, floor=None, land=None, drift=None):
+    """Те же позиции пары, что рисует pair_hook, но без картинки: [(x, y касания, r, sg)] — для проверки камеры."""
+    S = _style(style); sh = smooth((hv - 1.95) / 0.3); r = R0H + (sim_R - R0H) * sh; out = []
+    for who, sg in (("he", -1), ("she", 1)):
+        ps = _pose(hv, S[who], floor, land, sh, sg, r, (1.3, 1.62), drift)
+        if ps is not None: out.append((ps[0], ps[1], r, sg))
+    return out
+
+
 def enter_hv(style, floor, land, top, pad=1.2):
     """С какого hv начинать хук без пустых кадров: первый из пары уже целиком влетел в кадр (верх кадра — top)."""
     S = _style(style)

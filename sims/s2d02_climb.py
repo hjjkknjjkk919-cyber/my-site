@@ -28,13 +28,7 @@ SPEC = dict(tag="#10", q=[["Can they"], [("CLIMB OUT?", True)]], rule=[["Every "
             k=10, pal="sunset", next_words=["PENDULUM", "CRANE"], next_pal="sunset", kiss=False, wseed=23, snd="kalimba", hook="tower",
             ring="none", meet=STAND, dim_col=(52, 10, 52))
 HOOK_C = (960.0, 770.0); HOOK_Z = 1.8                       # начало хука — башня крупно, потом отъезд: «вон ворота»
-CAM_BOX = (CX - R0 - 10, CY + 60, CX + R0 + 10, CY + R0 + 14); CAM_Z = 1.3
-HZ0, HC0 = autocam.hook_safe(HOOK_Z, HOOK_C)
-
-
-def hook_cam(hv):
-    """1) башня крупно; 2) на 1.2 отъезд — видно луч и ворота; дальше ведёт камера по шарам."""
-    k = smooth((hv - 1.18) / 0.34); return HZ0 + (1.0 - HZ0) * k, HC0 * (1 - k) + np.array([CX, CY], float) * k
+CAM_OUT = 1.22                                              # отъезд раньше: видно луч и ворота, башня рассыпается уже на общем плане
 
 
 def glass_edit(glass):

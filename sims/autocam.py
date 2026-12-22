@@ -1,16 +1,108 @@
-"""Общее для всех механик s2d02 (движок + катана/пресс/блендер).
+"""Единственная камера всех механик s2d02 (движок + катана/пресс/блендер).
 
-1) «Хук без пустоты»: хук стартует не с нуля, а с hv0 — пара уже в воздухе на первом кадре; сценарное время
-   хука идёт в HS раз медленнее реального. hv = hv0 + vt / HS, vt = (hv - hv0) * HS.
-2) Камера «по шарам» (AutoCam): пока шаров мало — близко к действию, с ростом заполнения плавно отъезжает.
-   Кадр держит в зоне SAFE (правее колонки HUD) все шары + бокс инструмента; отъезд быстрый, наезд медленный.
-"""
+ПРАВИЛО КАМЕРЫ (от пользователя: «приближение поломалось — такого ни в коем случае нигде не допускать»):
+  1. Крупный план: пара стоит по оси фигуры, по центру экрана, камера чуть-чуть наезжает.
+  2. Один плавный отъезд. Он закончен к первой секунде игры; пара не превращается в точки, пока камера близко.
+  3. Вся игра — общий план (z = 1): фигура целиком, по центру, не под текстом. Камера стоит, за шарами не ездит.
+Замок: Guard проверяет настоящий вид каждого кадра (его же получает zoom) и останавливает рендер ошибкой CameraFault.
+Проверка без рендера, за секунды, все механики: python3 camcheck.py
+
+«Хук без пустоты»: хук стартует не с нуля, а с hv0 — пара уже в воздухе на первом кадре; сценарное время
+хука идёт в HS раз медленнее реального. hv = hv0 + vt / HS, vt = (hv - hv0) * HS."""
 import math
 import numpy as np
-from mochi_style import W, H, C, smooth
+from mochi_style import W, H, C, CX, CY, R0, smooth
 
 HS = 1.15                                          # сценарное время хука ×1.15 (было ×1.5 — «пустое» начало)
-SAFE = (575.0, 26.0, W - 26.0, H - 26.0)           # экран без левой колонки HUD (плашка до ~550 px)
+HUD_X = 500.0                                      # правый край левой колонки текста
+FULL = (0.0, 0.0, float(W))                        # общий план: левый верхний угол вида и его ширина
+RING = (CX - R0 - 22.0, CY - R0 - 22.0, CX + R0 + 22.0, CY + R0 + 22.0)     # круг вместе с ободком
+
+
+class CameraFault(Exception):
+    """Камера нарушила правило — рендерить нельзя."""
+
+
+def rect(z, c):
+    """Вид при зуме z в точку c — ровно так, как его обрежет mochi_style.zoom."""
+    w, h = W / z, H / z
+    return (min(max(c[0] - w / 2, 0.0), W - w), min(max(c[1] - h / 2, 0.0), H - h), w)
+
+
+def blend(a, b, k):
+    """Переход между видами: масштаб меняется равномерно для глаза, вся картинка растёт из одной неподвижной точки."""
+    w = a[2] * (b[2] / a[2]) ** k; q = k if abs(a[2] - b[2]) < 1e-6 else (a[2] - w) / (a[2] - b[2])
+    return (a[0] + (b[0] - a[0]) * q, a[1] + (b[1] - a[1]) * q, w)
+
+
+class Shot:
+    """Камера хука. pair — где стоит пара (точка касания пола); out — когда начинать отъезд, play — старт игры (время hv)."""
+
+    def __init__(self, hv0, out, play, z=1.8, c=(CX, 780.0), pair=(CX, CY + R0 - 8.0), push=1.12, end=0.05):
+        self.hv0, self.out, self.play, self.end = hv0, out, play, play - end
+        self.a = rect(z, c); w = self.a[2] / push; f = 1 - w / self.a[2]; py = pair[1] - 34.0    # наезд: пара остаётся на своём месте экрана
+        self.b = rect(z * push, (self.a[0] + (pair[0] - self.a[0]) * f + w / 2, self.a[1] + (py - self.a[1]) * f + w * H / W / 2))
+
+    def view(self, hv):
+        """(зум, центр) для mochi_style.zoom."""
+        if hv < self.out: x, y, w = blend(self.a, self.b, smooth((hv - self.hv0) / max(1e-6, self.out - self.hv0)))
+        else: x, y, w = blend(self.b, FULL, smooth((hv - self.out) / (self.end - self.out)))
+        return W / w, np.array([x + w / 2, y + w * H / W / 2])
+
+    @property
+    def top(self): return self.a[1]                 # верхний край мира в первом кадре: откуда влетает пара
+
+
+def hud_in(vt, t0):
+    """Название и счётчик появляются вместе, в конце отъезда: на крупном плане текста нет, ободок по нему не едет."""
+    return smooth((vt - (t0 - 0.34)) / 0.3)
+
+
+class Guard:
+    """Смотрит на каждый кадр. fig — фигура (круг, треугольник…) с ободком; None — механика без фигуры (дорога).
+    axis — допустимый увод пары от центра экрана (доля ширины); near — наименьший радиус моти на экране в крупном плане."""
+
+    def __init__(self, name, shot, fig=RING, axis=0.05, near=62.0, far_ok=0.0):
+        self.name, self.shot, self.fig, self.axis, self.near, self.far_ok = name, shot, fig, axis, near, far_ok
+        self.prev = None; self.n = 0; self.best = 0.0; self.zmax = 0.0; self.play_view = None
+
+    def bad(self, hv, why): raise CameraFault(f"КАМЕРА №{self.name}: hv={hv:.2f} — {why}. Рендер остановлен, см. правило в autocam.py")
+
+    def frame(self, hv, z, c, poses=(), hud=0.0, on=False):
+        """z, c — то, что уходит в zoom; poses — [(x, y касания, r, …)] моти хука; hud — прозрачность текста; on — игра идёт."""
+        x0, y0, w = rect(max(1.0, z), c); s = W / w; h = w * H / W; self.n += 1
+        if on:                                                              # --- игра: общий план стоит на месте ---
+            if s > 1.002: self.bad(hv, f"игра уже идёт, а камера ещё близко (зум {s:.2f})")
+            if self.play_view is None: self.play_view = (x0, y0, w)
+            if max(abs(a - b) for a, b in zip(self.play_view, (x0, y0, w))) > 0.5: self.bad(hv, "камера уплыла во время игры")
+        if self.prev is not None:                                           # --- без рывков и «качелей» ---
+            px, py, pw, ph_ = self.prev; jump = max(abs(x0 - px), abs(y0 - py), abs(x0 + w - px - pw), abs(y0 + h - py - pw * H / W)) * s
+            if jump > 74: self.bad(hv, f"рывок {jump:.0f} px за кадр")
+            if ph_ == "out" and w < pw - 0.5: self.bad(hv, "после отъезда камера снова поехала вперёд")
+        phase = "out" if self.prev is not None and (self.prev[3] == "out" or w > self.prev[2] + 0.5) else "in"
+        self.prev = (x0, y0, w, phase); self.zmax = max(self.zmax, s)
+        f = self.fig
+        if f is not None and (on or hud > 0.05):
+            l, t, r, b = (f[0] - x0) * s, (f[1] - y0) * s, (f[2] - x0) * s, (f[3] - y0) * s
+            if on and (l < 4 or t < 4 or r > W - 4 or b > H - 4): self.bad(hv, f"фигура обрезана краем экрана ({l:.0f}, {t:.0f}, {r:.0f}, {b:.0f})")
+            if on and l < HUD_X - 6: self.bad(hv, f"фигура залезла под текст (левый край {l:.0f} px)")
+            if on and abs((l + r) / 2 - W / 2) > 0.02 * W: self.bad(hv, f"фигура не по центру ({(l + r) / 2:.0f} px)")
+            if not on and l < 380: self.bad(hv, f"текст появился, пока ободок ещё под ним (край {l:.0f} px)")
+        ps = [((p[0] - x0) * s, (p[1] - y0) * s, p[2] * s) for p in poses]
+        if self.n == 1 and not on and not any(q[2] < q[0] < W - q[2] and 1.7 * q[2] < q[1] < H for q in ps): self.bad(hv, "первый кадр пустой: героя ещё не видно")
+        if ps and not on:
+            near = max(p[2] for p in ps); inside = all(p[0] - p[2] > 6 and p[0] + p[2] < W - 6 and p[1] - 1.7 * p[2] > 0 and p[1] < H - 2 for p in ps)
+            if hv >= 1.22 and not inside: self.bad(hv, "пара не целиком в кадре")
+            if hv >= 1.22 and hv <= self.shot.out:                          # крупный план: пара большая и по центру
+                mx = sum(p[0] for p in ps) / len(ps)
+                if near < self.near: self.bad(hv, f"крупный план не крупный: радиус моти {near:.0f} px, надо ≥ {self.near:.0f}")
+                if abs(mx - W / 2) > self.axis * W: self.bad(hv, f"пара не по центру: {mx:.0f} px")
+            if inside: self.best = max(self.best, near)
+            if near < 0.42 * self.near and s > 1.16 + self.far_ok: self.bad(hv, f"пара уже точка ({near:.0f} px), а камера ещё близко (зум {s:.2f})")
+
+    def done(self):
+        if self.play_view is None: self.bad(9.9, "игра так и не началась")
+        return f"№{self.name}: крупно ×{self.zmax:.2f}, моти до {self.best:.0f} px, отъезд закончен до старта, игра — общий план"
 
 
 def view_top(hc, hz):
@@ -25,53 +117,3 @@ def remap(hev, hv0, hs=HS, lead=0.6):
         if t < hv0 - lead: continue
         out.append((max(0.0, (t - hv0) * hs), *e))
     return out
-
-
-def fit(box, z):
-    """Центр вида при зуме z: бокс целиком в SAFE, по возможности по центру экрана; вид не выходит за мир."""
-    bx0, by0, bx1, by1 = box
-    x0 = (bx0 + bx1) / 2 - W / (2 * z); y0 = (by0 + by1) / 2 - H / (2 * z)
-    x0 = max(min(x0, bx0 - SAFE[0] / z), bx1 - SAFE[2] / z); y0 = max(min(y0, by0 - SAFE[1] / z), by1 - SAFE[3] / z)
-    x0 = min(max(x0, 0.0), W - W / z); y0 = min(max(y0, 0.0), H - H / z)
-    return np.array([x0 + W / (2 * z), y0 + H / (2 * z)])
-
-
-class AutoCam:
-    """box — что всегда в кадре (инструмент); zmax — ближе не подъезжать; rel — заполнение, на котором камера
-    начинает и заканчивает отъезд к общему плану (zoom 1)."""
-
-    def __init__(self, box, zmax=1.6, rel=(0.10, 0.45)):
-        self.box = tuple(float(v) for v in box); self.zmax = zmax; self.rel = rel; self.z = None; self.c = None; self.b = list(self.box)
-
-    def target(self, pts, fill, R=6.5):
-        b = list(self.box)
-        if pts is not None and len(pts):
-            q = pts[(pts[:, 0] > -30) & (pts[:, 0] < W + 30) & (pts[:, 1] > -30) & (pts[:, 1] < H + 30)]
-            if len(q):
-                if len(q) > 80: lo, hi = np.percentile(q, 1.5, axis=0), np.percentile(q, 98.5, axis=0)
-                else: lo, hi = q.min(0), q.max(0)
-                m = 3 * R + 26; b = [min(b[0], lo[0] - m), min(b[1], lo[1] - m), max(b[2], hi[0] + m), max(b[3], hi[1] + m)]
-        zf = min(self.zmax, (SAFE[2] - SAFE[0]) / max(1.0, b[2] - b[0]), (SAFE[3] - SAFE[1]) / max(1.0, b[3] - b[1]))
-        k = smooth((fill - self.rel[0]) / (self.rel[1] - self.rel[0]))
-        return 1.0 + (max(1.0, zf) - 1.0) * (1 - k), b
-
-    def update(self, pts, fill, dt, R=6.5):
-        zt, self.b = self.target(pts, fill, R)
-        if self.z is None: self.z = zt
-        else: self.z += (zt - self.z) * (1 - math.exp(-dt / (0.22 if zt < self.z else 0.9)))   # отъезд быстрый, наезд медленный
-        ct = fit(self.b, self.z)
-        self.c = ct if self.c is None else self.c + (ct - self.c) * (1 - math.exp(-dt / 0.3))
-        return self.z, self.c
-
-    def view(self, hook_z, hook_c, zk):
-        """Смешать с кадром хука (zk: 1 — хук, 0 — камера). До первой update — только хук."""
-        hc = np.asarray(hook_c, float)
-        if self.z is None: return hook_z, hc
-        return self.z + (hook_z - self.z) * zk, self.c + (hc - self.c) * zk
-
-
-def hook_safe(hook_z, hook_c, R0=430.0, CX=960.0, CY=540.0):
-    """Кадр хука, в котором круг по ширине целиком правее колонки HUD (название видно с первого кадра)."""
-    hc = np.asarray(hook_c, float); box = (CX - R0 - 8, min(hc[1] - 120, CY + R0 - 300), CX + R0 + 8, CY + R0 + 14)
-    z = max(1.0, min(hook_z, (SAFE[2] - SAFE[0]) / (box[2] - box[0]), (SAFE[3] - SAFE[1]) / (box[3] - box[1])))
-    return z, fit(box, z)

@@ -158,3 +158,11 @@
 2026-12-22 18:52 [sims] session-start scan: files=2 parsed=2 principles=0
 2026-12-22 19:17 [my-site] Черновик №11 (20 с, движение и звук) и три чётких кадра 1080p готовы и отправлены. Поправки пользователя: «можно не честные 4к» и «1080» — выбор размера именно этого ролика, разовый, не запись. Свои находки: ложные отражения на границе стекло–вода и скачок яркости стен от числа ламп — ошибки сцены, исправлены в water_box.py с пояснением в коде. Записи: 0005 (open) First tool call after a compaction skipped the start protocol; 0006 (open) Standing choices for the simulation videos are missing from the instruction file; 0007 (open, новая) Render time was quoted from an early, light frame and came out too low for the whole video.
 2026-12-22 19:21 [my-site] Итоговый список механик s2d02 собран (17), записан в sims/episodes/s2d02_final_list.md. Поправок пользователя нет, сбоев нет. Новых записей нет; открыты 0005, 0006, 0007 (заголовки — строкой выше).
+2026-12-22 19:28 loaded task-observer — 1 open observations
+2026-12-22 19:28 [sims] session-start scan: files=3 parsed=3 principles=0
+2026-12-22 19:34 loaded task-observer — 1 open observations
+2026-12-22 19:34 [sims] session-start scan: files=3 parsed=3 principles=0
+2026-12-22 19:59 loaded task-observer — 1 open observations
+2026-12-22 19:59 [my-site] session-start scan: files=3 parsed=3 principles=0
+2026-12-22 20:21 loaded task-observer — 1 open observations
+2026-12-22 20:21 [my-site] session-start scan: files=3 parsed=3 principles=0

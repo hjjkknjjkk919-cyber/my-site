@@ -40,3 +40,24 @@ next_actor: review
 use_evidence:
 escalated:
 ---
+# 0007-render-time-from-light-frame.md
+id: 7
+title: "Render time was quoted from an early, light frame and came out too low for the whole video"
+status: open
+type: open-source
+skill: []
+proposes_skill: []
+target_file: ["CLAUDE.md"]
+siblings_checked: "none — no skill family registered in this workspace"
+area: "time estimates before a render decision (Sims, real 3D)"
+date: 2026-12-22
+session_context: "quoting how long a 20-second real 3D video takes before asking the user whether to make it"
+parked_until:
+resolved:
+resolution:
+reference:
+commands_verified: none
+next_actor: review
+use_evidence:
+escalated:
+---

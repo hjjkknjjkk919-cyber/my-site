@@ -35,7 +35,8 @@ def kid_r(N): return KR0 + (KR1 - KR0) * ((N - N0) / (NMAX - N0)) ** 0.95
 
 LAND = (float(CX), float(top_y(3)))
 HOOK_C = (960.0, 400.0)
-HOOK_Z = 1.35
+HOOK_Z = 1.35; CAM_NEAR = 48.0                    # видно и пару на вершине, и малыша внизу
+FIG = (CX - RP - 22.0, CY - RP - 22.0, CX + RP + 22.0, CY + RP + 22.0)     # рамка фигуры для проверки камеры
 
 
 class Sim(BaseSim):

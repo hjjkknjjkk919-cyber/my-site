@@ -17,6 +17,7 @@ def dur(p):
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("n", nargs="?", type=int, default=len(PARTS)); ap.add_argument("--tag", default=None)
     ap.add_argument("--mb", type=float, default=72.0); ap.add_argument("--no-teaser", action="store_true"); a = ap.parse_args()
+    import camcheck; assert camcheck.main(list(range(1, len(PARTS[: a.n]) + 1))) == 0, "камера не прошла проверку — ролик не собираю"
     parts = PARTS[: a.n]; tag = a.tag or f"first{len(parts)}"
     if not a.no_teaser and (OUT / "m00_teaser.mp4.v.mp4").exists(): parts = [("m00_teaser", "Intro")] + parts   # тизер будущих механик
     for p, _ in parts:

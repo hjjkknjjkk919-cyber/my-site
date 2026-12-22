@@ -15,9 +15,10 @@ PALK = tuple([(255, 112, 50), (255, 172, 60), (255, 222, 120), (150, 168, 192), 
 
 import autocam
 HS = autocam.HS                                   # хук бодрый: сценарное время ×1.15
-HV0 = 0.47                                       # хук без пустоты: старт с середины действия
+import hook_moves
+HV0 = round(hook_moves.enter_hv("stack", R0 - 8, None, autocam.view_top((CX, 780.0), 1.8)), 2)     # хук без пустоты: на первом кадре пара уже летит
 T0 = (2.3 - HV0) * HS
-HOOK_C = np.array([960.0, 860.0])
+SHOT = autocam.Shot(HV0, 1.62, 2.3)              # крупно: пара и удар пресса над ней → отъезд, закончен до старта игры
 R = 9.15                                         # один радиус для всех моти
 TARGET = 6561                                    # 3⁸ — при R=9.15 ровно забивает 1920×1080
 V0 = 600.0
@@ -206,6 +207,10 @@ def hook_press_y(sim, hv):
     return lo + (r - lo) * smooth((hv - 1.75) / 0.8)
 
 
+def hook_poses(hv):
+    import hook_moves as HM; return HM.hook_poses(hv, R, "stack", floor=R0 - 8)
+
+
 def draw_hook(im, hv):
     """Пара вдвоём выпадает из люка сверху на дно круга (он, потом она) → плюх, смотрят друг на друга глазами-сердечками,
     сердечки → над ними грохает пресс — оба ахают, глядя вверх → уменьшаются до шариков (старт игры)."""
@@ -221,7 +226,7 @@ def run(out, fps=30, probe=False, t_from=0.0):
     tx, hud_xy = name_layer("#02", NAMES[2])
     trans = None if probe else Transition(["BLENDER"], 3, make_bg(shogun=False, look=3)[0], pair=True)
     TDUR = Transition.R(2.06 + Transition.DL) + 0.5; fin = CoupleFinale(r=12)
-    cam = autocam.AutoCam((CX - R0 - 10, CY - R0 - 10, CX + R0 + 10, CY + R0 + 10), zmax=1.6)
+    guard = autocam.Guard("2", SHOT)                                   # замок: камера с ошибкой — рендер не идёт
     t_tr, end, fall = None, 40.0, None; log = []
     import os; stills = [float(v) for v in os.environ.get("STILLS", "").split(",") if v]   # STILLS=t1,t2 — только кадры-проверки
     class _Still:
@@ -239,7 +244,8 @@ def run(out, fps=30, probe=False, t_from=0.0):
             sim.update(st)
             for _ in range(6): sim.step(1 / fps / 6)
         log.append((round(vt, 2), sim.n, sim.phase))
-        if cam is not None and HV0 + vt / HS >= 1.95 and (u is None or u < 0): cam.update(sim.w.p, sim.fill(), 1 / fps, getattr(sim, "R", 7.0))   # камера по шарам
+        hv = HV0 + vt / HS; z_, c_ = SHOT.view(hv) if st < 0 else (1.0, C)   # одна камера на все механики
+        if u is None or u < 0: guard.frame(hv, z_, c_, [] if st >= 0 else hook_poses(hv), autocam.hud_in(vt, T0), st >= 0)
         if probe or vt < t_from: continue
         if stills:
             if not any(abs(vt - s_) < 0.5 / fps for s_ in stills): continue
@@ -272,10 +278,10 @@ def run(out, fps=30, probe=False, t_from=0.0):
         if st < 0: draw_hook(im, hv)
         tth = (st - sim.t_thump) if st >= 0 else (hv - 1.62) * HS
         shk = max(0.0, 1 - tth / 0.12) * (3 if sim.phase != "screen" else 5) if tth >= 0 else 0.0
-        zk = 1 - smooth((hv - 1.95) / 1.1); z_, c_ = cam.view(*autocam.hook_safe(1.8, HOOK_C), zk); cz = c_ + (np.random.uniform(-shk, shk, 2) if shk > 0.3 else 0)
+        cz = c_ + (np.random.uniform(-shk, shk, 2) if shk > 0.3 else 0)
         im = zoom(im, z_ + 0.004 * shk, cz)
         if zf > 1.001: im = zoom(im, zf, zc)
-        ktx = smooth((vt - 0.2) / 0.15); kc = smooth((vt - (T0 - 0.2)) / 0.3)       # название — сразу, счётчик — со стартом
+        ktx = kc = autocam.hud_in(vt, T0)                                  # название и счётчик — вместе, в конце отъезда
         if ktx > 0:
             hud = Image.new("RGBA", (W, H), (0, 0, 0, 0))
             hud.alpha_composite(tx)

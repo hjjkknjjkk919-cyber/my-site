@@ -18,7 +18,7 @@ HS = autocam.HS                                  # хук бодрый: сцен
 HV0 = 0.42                                       # хук стартует с середины падения (уточняется в run по хореографии)
 def hv2vt(hv): return (hv - HV0) * HS
 T0 = hv2vt(2.3)
-HOOK_C = np.array([960.0, 770.0])          # наезд хука: видно и дно круга (пара), и инструмент в центре
+HOOK_C = np.array([960.0, 780.0])          # крупный план хука: видно и дно круга (пара), и инструмент в центре
 V0 = 600.0
 FULL_CIRCLE, FULL_SCREEN = 0.80, 0.84
 HOLD, DROP, XF = CoupleFinale.HOLD, 1.6, 0.6
@@ -189,6 +189,24 @@ def draw_hook_pair(im, hv, sim_R, faces=None, floor=R0 - 8, land=None, style=Non
     return poses
 
 
+# ---------------- камера ----------------
+def make_shot(M):
+    """Камера хука механики M и замок к ней. Настройки модуля (необязательно): HOOK_C, HOOK_Z — крупный план, CAM_OUT — когда
+    отъезд (время hv), FIG — рамка фигуры (по умолчанию круг с ободком), CAM_AXIS, CAM_NEAR — допуски проверки."""
+    global HV0, T0                                                       # хук без пустоты: старт, когда пара уже в кадре
+    S = M.SPEC; land = getattr(M, "LAND", None); fl = M.Sim.FLOOR; kw = dict(z=getattr(M, "HOOK_Z", 1.8), c=getattr(M, "HOOK_C", HOOK_C), pair=(land[0], land[1]) if land is not None else (CX, CY + fl))
+    if S.get("hook"):
+        import hook_moves; HV0 = max(0.0, hook_moves.enter_hv(S["hook"], fl, land, autocam.view_top(kw["c"], kw["z"])))
+    T0 = hv2vt(2.3)
+    shot = autocam.Shot(HV0, getattr(M, "CAM_OUT", 1.5), 2.3, **kw)
+    fig = getattr(M, "FIG", None if getattr(M, "NO_GLASS", False) else autocam.RING)
+    return shot, autocam.Guard(str(S["k"]), shot, fig, axis=getattr(M, "CAM_AXIS", 0.05), near=getattr(M, "CAM_NEAR", 62.0))
+
+
+def hook_poses(M, hv):
+    import hook_moves; return hook_moves.hook_poses(hv, M.Sim.R, M.SPEC.get("hook"), M.Sim.FLOOR, getattr(M, "LAND", None))
+
+
 # ---------------- рендер ----------------
 def run(M, out, fps=30, probe=False, t_from=0.0):
     """M — модуль механики: Sim, SPEC (tag, q, rule, k, pal, next_words, next_pal, kiss, fin_r),
@@ -196,12 +214,7 @@ def run(M, out, fps=30, probe=False, t_from=0.0):
     S = M.SPEC; sim = M.Sim()
     if not probe: import refgate; refgate.check(S, M.__file__)       # копия референса — только со свежим листом сравнения
     global HV0, T0                                                       # хук без пустоты: старт, когда пара уже в кадре
-    hc_ = np.array(getattr(M, "HOOK_C", HOOK_C), float); hz_ = getattr(M, "HOOK_Z", 1.8)
-    if not getattr(M, "NO_GLASS", False): hz_, hc_ = autocam.hook_safe(hz_, hc_)   # круг правее названия
-    if S.get("hook"):
-        import hook_moves; HV0 = max(0.0, hook_moves.enter_hv(S["hook"], sim.FLOOR, getattr(M, "LAND", None), autocam.view_top(hc_, hz_)) - 0.02)
-    T0 = hv2vt(2.3)
-    cam = autocam.AutoCam(M.CAM_BOX, zmax=getattr(M, "CAM_Z", 1.6)) if getattr(M, "CAM_BOX", None) is not None else None
+    shot, guard = make_shot(M)                                           # одна камера на все механики + замок (autocam.py)
     if probe: bg = dust = shine = ring = glass = flies = wth = None
     else:
         bg, dust, shine = make_bg(shogun=True, palette=S["pal"], look=S["k"]); ring = ring_layer(S.get("ring", "sakura"))
@@ -233,7 +246,8 @@ def run(M, out, fps=30, probe=False, t_from=0.0):
             sim.update(st, fps)
             for _ in range(6): sim.step(1 / fps / 6)
         log.append((round(vt, 2), sim.n, sim.phase))
-        if cam is not None and HV0 + vt / HS >= 1.95 and (u is None or u < 0): cam.update(sim.w.p, sim.fill(), 1 / fps, sim.R)   # камера по шарам
+        hv = HV0 + vt / HS; z_, c_ = shot.view(hv) if st < 0 else (1.0, C)       # крупно на пару → отъезд → общий план стоит
+        if u is None or u < 0: guard.frame(hv, z_, c_, [] if st >= 0 else hook_poses(M, hv), autocam.hud_in(vt, T0), st >= 0)
         if probe or vt < t_from or fi < fa: continue
         fin.tk = fi
         if stills:
@@ -275,13 +289,9 @@ def run(M, out, fps=30, probe=False, t_from=0.0):
         if gk > 0: im.alpha_composite(glass.shine if gk >= 1 else Image.blend(Image.new("RGBA", (W, H), (0, 0, 0, 0)), glass.shine, gk))
         fl = wth.flash(vt)
         if fl > 0: im.alpha_composite(Image.new("RGBA", (W, H), (230, 235, 255, int(255 * fl))))
-        zk = 1 - smooth((hv - 1.95) / 0.75)
-        if hasattr(M, "hook_cam"): hz_, hc_ = M.hook_cam(hv)                   # свой ход камеры в хуке
-        if cam is not None: z_, c_ = cam.view(hz_, hc_, zk)
-        else: z_, c_ = 1.0 + (hz_ - 1.0) * zk, C * (1 - zk) + hc_ * zk
         im = zoom(im, z_, c_)
         if zf > 1.001: im = zoom(im, zf, zc)
-        ktx = smooth((vt - 0.2) / 0.15); kc = smooth((vt - (T0 - 0.2)) / 0.3)       # вопрос — сразу, счётчик — со стартом
+        ktx = kc = autocam.hud_in(vt, T0)                                      # название и счётчик — вместе, в конце отъезда
         if ktx > 0:
             hud = Image.new("RGBA", (W, H), (0, 0, 0, 0))
             hud.alpha_composite(tx)

@@ -1,6 +1,6 @@
 """Единый стиль Mochiverse (s2d02+): фон с золотыми трещинами, арена Liquid Glass + лоза, моти-спрайт,
 строгий белый текст (розовым — только цель), счётчик, светлячки, камера, фирменный переход «Simulation N»."""
-import math
+import math, os
 from functools import lru_cache
 import numpy as np
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
@@ -53,12 +53,17 @@ def _regrade(bg, hue, sat):
     out = Image.fromarray(a.astype(np.uint8), "HSV").convert("RGBA"); out.putalpha(bg.getchannel("A")); return out
 
 
+BG = os.environ.get("BG", "season")                                         # фоны: season — тёмный сад по сезонам (20.12), look — свой яркий у каждой механики (21.12)
+SEASONS = ["night", "spring", "summer", "sunset", "autumn", "winter", "stars"]   # по три механики на сезон
+
+
 def make_bg(seed=4, shogun=True, palette="night", look=None):
     """«Ночной сад сакуры»: тёмно-синий градиент, ветки-силуэты с цветами по краям, далёкое боке.
     Возвращает (bg, пыль, мерцание): пыль — широкий слой 2W (сдвигается по x), мерцание — крупные звёзды-блики (пульс).
     look=k — свой фон механики №k (bg_looks: время суток, светило, флора, цветокор)."""
-    if look is not None:
+    if look is not None and (BG == "look" or look >= 10):                       # у №10 тёмного сада не было — остаётся закат
         from bg_looks import make_look; return make_look(look, hero=shogun, seed=seed)
+    if look is not None: palette = SEASONS[min(6, (look - 1) // 3)]
     rng = np.random.default_rng(seed); P = PALETTES[palette]; bg = _grad(P[0], P[1])
     from shogun import shogun_layer
     if shogun:                                                                 # герой справа (ближе к кругу), за ветками

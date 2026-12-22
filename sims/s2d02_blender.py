@@ -17,9 +17,10 @@ PALK = tuple([(96, 156, 255), (150, 214, 255), (80, 226, 204), (255, 218, 110), 
 
 import autocam
 HS = autocam.HS                                   # хук бодрый: сценарное время ×1.15
-HV0 = 0.39                                       # хук без пустоты: старт с середины действия
+import hook_moves
+HV0 = round(hook_moves.enter_hv("bonk", R0 - 8, None, autocam.view_top((CX, 780.0), 1.8)), 2)      # хук без пустоты: на первом кадре пара уже летит
 T0 = (2.3 - HV0) * HS
-HOOK_C = np.array([960.0, 860.0])
+SHOT = autocam.Shot(HV0, 1.60, 2.3)              # крупно: пара сталкивается лбами → ротор ожил, отъезд, закончен до старта игры
 R = 6.5                                          # один радиус для всех моти
 TARGET = 13122                                   # 2·3⁸ — при R=6.5 ровно забивает 1920×1080 (плотность ~0.84)
 V0 = 600.0
@@ -176,11 +177,18 @@ def hook_rotor(hv):
     k = hv - 1.3; om = 6 * min(1.0, k / 0.8); return 0.3 + 3.75 * k * min(1.0, k / 0.8) * HS, om
 
 
+def _drift(h): return -(R0 - 8) * 0.55 * smooth((h - 1.62) / 0.4)
+
+
+def hook_poses(hv):
+    import hook_moves as HM; return HM.hook_poses(hv, R, "bonk", floor=R0 - 8, drift=_drift)
+
+
 def draw_hook(im, hv):
     """Пара выпадает из люка на дно круга (он, потом она) → смотрят друг на друга, сердечки → в центре загудел ротор:
     оба ахают и оглядываются на него → вихрь подхватывает их, кружит по дну — «вииии» → уменьшаются до шариков."""
     import hook_moves as HM                                            # хореография «бум лбами» + вихрь уносит по дну влево
-    HM.pair_hook(im, hv, R, "bonk", floor=R0 - 8, land=None, drift=lambda h: -(R0 - 8) * 0.55 * smooth((h - 1.62) / 0.4))
+    HM.pair_hook(im, hv, R, "bonk", floor=R0 - 8, land=None, drift=_drift)
 
 
 # ---------------- рендер ----------------
@@ -191,7 +199,7 @@ def run(out, fps=30, probe=False, t_from=0.0):
     tx, hud_xy = name_layer("#03", NAMES[3])
     trans = None if probe else Transition(["GIANT", "GEAR"], 4, make_bg(shogun=False, look=4)[0], pair=True)   # дальше — весна
     TDUR = Transition.R(2.06 + Transition.DL) + 0.5; fin = CoupleFinale(r=10, kiss=True)
-    cam = autocam.AutoCam((CX - R0 - 10, CY - R0 - 10, CX + R0 + 10, CY + R0 + 10), zmax=1.6)
+    guard = autocam.Guard("3", SHOT)                                   # замок: камера с ошибкой — рендер не идёт
     t_tr, end, fall = None, 44.0, None; log = []
     import os; stills = [float(v) for v in os.environ.get("STILLS", "").split(",") if v]   # STILLS=t1,t2 — только кадры-проверки
     class _Still:
@@ -209,7 +217,8 @@ def run(out, fps=30, probe=False, t_from=0.0):
             sim.update(st)
             for _ in range(6): sim.step(1 / fps / 6)
         log.append((round(vt, 2), sim.n, sim.phase))
-        if cam is not None and HV0 + vt / HS >= 1.95 and (u is None or u < 0): cam.update(sim.w.p, sim.fill(), 1 / fps, getattr(sim, "R", 7.0))   # камера по шарам
+        hv = HV0 + vt / HS; z_, c_ = SHOT.view(hv) if st < 0 else (1.0, C)   # одна камера на все механики
+        if u is None or u < 0: guard.frame(hv, z_, c_, [] if st >= 0 else hook_poses(hv), autocam.hud_in(vt, T0), st >= 0)
         if probe or vt < t_from: continue
         if stills:
             if not any(abs(vt - s_) < 0.5 / fps for s_ in stills): continue
@@ -241,9 +250,9 @@ def run(out, fps=30, probe=False, t_from=0.0):
         else:
             th, om = hook_rotor(hv); draw_rotor(im, th, om, 200); draw_hook(im, hv)
         if gk > 0: im.alpha_composite(glass.shine if gk >= 1 else Image.blend(Image.new("RGBA", (W, H), (0, 0, 0, 0)), glass.shine, gk))
-        zk = 1 - smooth((hv - 1.95) / 1.1); z_, c_ = cam.view(*autocam.hook_safe(1.8, HOOK_C), zk); im = zoom(im, z_, c_)
+        im = zoom(im, z_, c_)
         if zf > 1.001: im = zoom(im, zf, zc)
-        ktx = smooth((vt - 0.2) / 0.15); kc = smooth((vt - (T0 - 0.2)) / 0.3)       # название — сразу, счётчик — со стартом
+        ktx = kc = autocam.hud_in(vt, T0)                                  # название и счётчик — вместе, в конце отъезда
         if ktx > 0:
             hud = Image.new("RGBA", (W, H), (0, 0, 0, 0))
             hud.alpha_composite(tx)
