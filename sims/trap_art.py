@@ -10,7 +10,6 @@ from mochi_style import CX, CY, smooth, draw_heart
 
 RJ = 408.0; HINGE = (CX, CY + RJ); PHI0, PHI1, THC = 7.0, 74.0, 55.0          # радиус дуги, ось, дуга от/до (градусы от низа), угол закрытия
 RIN, ROUT = 367.0, 427.0                                                     # поверхности для шаров: изнутри (десна + низ зубов) и снаружи
-HEAD = (CX, CY + 437.0)
 TEETH = [(15.5, 38, 13), (22.6, 62, 17.5), (29.7, 42, 13.5), (36.8, 74, 19), (43.9, 46, 14), (51.0, 76, 19), (58.1, 42, 13.5), (65.0, 60, 16)]     # угол, высота, полуширина основания
 STEEL, STEEL_L, STEEL_D = (139, 156, 198), (206, 219, 246), (84, 98, 142)
 RED, RED_L, RED_D, RED_DD = (226, 44, 88), (255, 116, 146), (166, 26, 72), (92, 12, 50)
@@ -171,53 +170,74 @@ def draw_front(dst, S, view):
     for side, th, bl in ((-1, S["thL"], [b[0] for b in S["blur"]]), (1, S["thR"], [b[1] for b in S["blur"]])):
         sp, ox = jaw(side, "teeth"); r = warp(sp, ox, side, [*bl, th] if bl else [th], v, size, S["puff"] * .10)
         if r is not None: over(dst, *r)
-    draw_head(dst, S, v)
+    jaw_eyes(dst, S, v); axis(dst, S, v)
 
 
-def draw_head(dst, S, v, at=HEAD, k=1.0):
-    """Голова демона. lid 0 — глаз закрыт, 1 — распахнут; brow −1 — удивлён, +1 — хитрый; happy — «^ ^»; love — сердечки; dizzy — спирали."""
-    hx, hy = at; w = (1 + .10 * S["sq"] + .16 * S["puff"]) * k; h = (1 - .12 * S["sq"] + .10 * S["puff"]) * k; base = hy + 78 * k
-    X = lambda x: hx + x * w; YY = lambda y: base + (y - 78) * h; p = Pad(X(-150), YY(-132), X(150), YY(90), v, 2.5)
+# ---------------- демон вживлён в капкан: голова — ось посередине, на каждой челюсти — по жёлтому глазу, рот — сама пасть ----------------
+EYE = dict(ph=21.0, rho=401.0, er=37.0)                                       # глаз сидит на стальной дуге: угол от низа, радиус от центра круга, размер
+AXIS = dict(rho=437.0, r=73.0)                                                # голова-ось: центр и размер
+
+
+def eye(p, ex, ey, er, s, S, k, tilt=0.0):
+    """Один глаз с веком и бровью-пламенем. s — сторона (−1 левый), k — масштаб, tilt — наклон брови вслед за дугой."""
+    up, br = S["lid"], S["brow"]; p.dot(ex, ey, er + 5 * k, RED_DD); im = Image.new("RGBA", p.im.size, (0, 0, 0, 0)); e = Pad.__new__(Pad); e.__dict__.update(p.__dict__); e.im = im; e.d = ImageDraw.Draw(im)
+    e.dot(ex, ey, er, (255, 176, 40)); e.dot(ex, ey - 1.5 * k, er * .93, (255, 214, 66)); e.dot(ex - 4 * k, ey - 7 * k, er * .62, (255, 236, 130)); gx, gy = ex + S["gx"] * 10 * k, ey + S["gy"] * 10 * k
+    if S["love"] > .5: draw_heart(e.d, *e.p(ex, ey - 1 * k), 23 * k * e.q, 255, (255, 48, 112)); e.dot(ex - 9 * k, ey - 8 * k, 4 * k, (255, 200, 220))
+    elif S["dizzy"] > .5: e.line([(ex + r * math.cos(a) * s, ey + r * math.sin(a)) for a, r in zip(np.linspace(0, 15, 70) + S["sway"] * 9, np.linspace(1, 24 * k, 70))], RED_DD, 4.6 * k)
+    else: pw = er * (.12 + .62 * S["pup"]); ph = er * (.74 - .10 * S["pup"]); e.poly(ell(gx, gy, pw, ph, p=1.0 + .35 * (1 - S["pup"])), (44, 8, 36)); e.dot(gx - er * .20 - 2 * k, gy - er * .34, er * .17, (255, 255, 255)); e.dot(gx + er * .18, gy + er * .30, er * .085, (255, 255, 255, 210))
+    if S["happy"] > .5: e.dot(ex, ey, er, RED); e.line([(ex + er * .74 * u, ey + er * (.10 - .52 * (1 - u * u)) + 6 * k) for u in np.linspace(-1, 1, 24)], RED_DD, 7.2 * k)
+    elif S["love"] < .5:
+        yl = lambda u: ey - er + 2 * er * (1 - up) - 5 * k * (1 - u * u) + br * 11 * k * -u * s * (1 if up < .97 else .4); L = [(ex + er * 1.1 * u, yl(u)) for u in np.linspace(-1, 1, 22)]; e.poly(L + [(ex + er * 1.2, ey - er * 1.4), (ex - er * 1.2, ey - er * 1.4)], RED_D); e.line(L, GOLD, 4.0 * k)
+        if up < .9: e.poly([(ex + er * 1.1 * u, ey + er - 9 * k * (1 - up) - 4 * k * u * u) for u in np.linspace(-1, 1, 14)] + [(ex + er * 1.2, ey + er * 1.3), (ex - er * 1.2, ey + er * 1.3)], RED_D)
+    mk = Image.new("L", p.im.size, 0); a, b = p.p(ex, ey); r_ = er * p.q; ImageDraw.Draw(mk).ellipse((a - r_, b - r_, a + r_, b + r_), fill=255); im.putalpha(Image.fromarray(np.minimum(np.asarray(im.getchannel("A")), np.asarray(mk)))); p.im.alpha_composite(im); p.d = ImageDraw.Draw(p.im); q = []
+    for t in np.linspace(0, 1, 24):                                           # бровь — язычок золотого пламени
+        x = -30 + 66 * t; y = -34 - 12 * math.sin(math.pi * t * .8) - 15 * t ** 2.2 - 9 * br * (t - .35) * 1.5 + (4 * br if br > 0 else 7 * br) * (1 - t); x, y = rot((x, y), (0, 0), -tilt); q.append((ex + s * x * k * er / (33 * k), ey + y * k * er / (33 * k), (9.8 * (4 * min(.5, .12 + t) * (1 - min(.5, .12 + t))) ** .7 * (1 - max(0, t - .38) / .62) ** .8 + .5) * k))
+    for col, dy, kk in ((GOLD_D, 1.6, 1.0), (GOLD, -.8, .82)): p.poly([(x, y + dy - r * kk) for x, y, r in q] + [(x, y + dy + r * kk) for x, y, r in q[::-1]], col); p.dot(q[0][0], q[0][1] + dy, q[0][2] * kk, col)
+
+
+INK = (40, 14, 44)
+
+
+def peek(dst, S, v, at, k=1.0):
+    """Капкан выглядывает (из воды, из-за края): голова-ось и два глаза по бокам, челюсти под водой."""
+    S = {**S, "thL": 0.0, "thR": 0.0}; jaw_eyes(dst, S, v, er=EYE["er"] * k, at=(at[0], at[1] - 26 * k, 122 * k)); axis(dst, S, v, at[1] - CY, AXIS["r"] * k)
+
+
+def eye_at(side, th=0.0, ph=EYE["ph"], rho=EYE["rho"], **_):
+    """Где глаз челюсти: едет вместе с ней вокруг оси капкана."""
+    q = pol(ph, rho, side); return rot((CX + q[0], CY + q[1]), HINGE, -th * side)
+
+
+def jaw_eyes(dst, S, v, ph=EYE["ph"], rho=EYE["rho"], er=EYE["er"], at=None):
+    """По жёлтому глазу на каждой челюсти: красный бугор на стальной дуге, веко, золотая бровь; при закрытии пасти глаза сходятся в мордочку."""
+    k = er / 33.0
+    for s, th in ((-1, S["thL"]), (1, S["thR"])):
+        ex, ey = eye_at(s, th, ph, rho) if at is None else (at[0] + s * at[2], at[1]); q = er * 1.9; p = Pad(ex - q, ey - q * 1.25, ex + q, ey + q, v, 2.5); w = 1 + .06 * S["puff"]
+        p.dot(ex, ey, (er + 17 * k) * w, INK); p.dot(ex, ey, (er + 13.5 * k) * w, RED_D); p.dot(ex, ey - 2.5 * k, (er + 11.5 * k) * w, RED); p.line([(ex + (er + 8.5 * k) * math.cos(a), ey - 2 * k + (er + 8.5 * k) * math.sin(a)) for a in np.radians(np.linspace(196, 262, 14))], RED_L, 3.6 * k)
+        eye(p, ex, ey, er, s, S, k, ph * .45 - th * .55); p.put(dst)
+
+
+def axis(dst, S, v, rho=AXIS["rho"], r=AXIS["r"]):
+    """Голова демона — ось капкана: рога, стальное кольцо с заклёпками, красная морда, нос-сердечко и ухмылка с клыками."""
+    k = r / 73.0; cx, cy = CX, CY + rho; w, h = (1 + .06 * S["sq"] + .10 * S["puff"]), (1 - .08 * S["sq"] + .06 * S["puff"]); X, Y = (lambda x: cx + x * w * k), (lambda y: cy + (y - 73) * h * k + 73 * k); p = Pad(cx - 130 * k, cy - 175 * k, cx + 130 * k, cy + 90 * k, v, 2.5)
     for s in (-1, 1):                                                          # рога
-        def horn(t): return (X(s * (52 + 58 * t)), YY(-46 - 40 * t - 26 * t ** 2.4))
-        for col, kk, sh in ((IVORY_D, 1.0, 0), (IVORY, .70, -3.0)):
+        horn = lambda t: np.array([X(s * (34 + 30 * t + 16 * t * t)), Y(-50 - 86 * t + 8 * t * t)])
+        for col, kk, sh, e in ((INK, 1.0, 0, 4.0), (IVORY_D, 1.0, 0, 0), (IVORY, .70, -3.0, 0)):
             L, R = [], []
             for t in np.linspace(0, 1, 26):
-                a, b = np.array(horn(max(0, t - .01))), np.array(horn(min(1, t + .01))); q = (b - a) / np.linalg.norm(b - a); nn = np.array([q[1], -q[0]]); c = np.array(horn(t)) + np.array([0, sh * (1 - t)]); rr = 16.5 * (1 - t) ** .72 * kk * k; L.append(tuple(c + nn * rr)); R.append(tuple(c - nn * rr))
+                q = horn(min(1, t + .01)) - horn(max(0, t - .01)); q /= np.linalg.norm(q); nn = np.array([q[1], -q[0]]); c_ = horn(t) + np.array([0, sh * (1 - t)]) + q * e * 1.6 * t; rr = (19 * (1 - t) ** .72 * kk + e) * k; L.append(tuple(c_ + nn * rr)); R.append(tuple(c_ - nn * rr))
             p.poly(L + R[::-1], col)
-        for t in (.10, .27): a, b = np.array(horn(t)), np.array(horn(t + .02)); q = (b - a) / np.linalg.norm(b - a); nn = np.array([q[1], -q[0]]) * (16.5 * (1 - t) ** .72 + 2) * k; p.line([tuple(a - nn), tuple(a + nn)], GOLD_D, 6.0 * k); p.line([tuple(a - nn * .9 - [0, 1.2]), tuple(a + nn * .9 - [0, 1.2])], GOLD, 3.2 * k)
-    out = [(X(x), YY(y)) for x, y in ell(0, 0, 90, 78, p=.86)]; p.poly(out, RED_D); p.poly([(X(x), YY(y)) for x, y in ell(0, -6, 87, 71, p=.86)], RED)
-    p.poly([(X(x), YY(y)) for x, y in ell(-40, -50, 26, 9)], mix(RED, RED_L, .6))
-    face = ell(0, 0, 90, 78, a0=0, a1=180, p=.86); top = lambda x: 44 + 7 * (1 - (x / 90) ** 2)                                          # стальной подбородник: по форме головы
-    for dy, col in ((0, STEEL_D), (4, STEEL), (4, STEEL_L)):
-        lo = [(x, y) for x, y in face if y > top(x) + dy] if col != STEEL_L else [(x, top(x) + 8.5) for x in np.linspace(60, -60, 20)]; hi = [(x, top(x) + dy) for x in np.linspace(lo[-1][0], lo[0][0], 30)]; p.poly([(X(x), YY(y)) for x, y in lo + hi], col)
-    for x in (-54, -28, 0, 28, 54): yb = top(x) + 15; p.dot(X(x), YY(yb), 4.6 * k, GOLD_D); p.dot(X(x), YY(yb - .8), 3.9 * k, GOLD); p.dot(X(x - 1.2), YY(yb - 2), 1.4 * k, GOLD_L)
-    p.dot(X(0), YY(6), 9.5 * k, RED_D, 7 * k); p.dot(X(-2), YY(3.5), 6 * k, RED_L, 3.6 * k)                                                  # нос
-    mo = S["mouth"]
-    if mo > .5: p.dot(X(0), YY(25), 9 * k, RED_DD, 10 * k)                         # «о» — удивился
+        for t in (.30, .46): a_, b_ = horn(t), horn(t + .02); q = (b_ - a_) / np.linalg.norm(b_ - a_); nn = np.array([q[1], -q[0]]) * (19 * (1 - t) ** .72 + 2.4) * k; p.line([tuple(a_ - nn), tuple(a_ + nn)], GOLD_D, 6.6 * k); p.line([tuple(a_ - nn * .9 - [0, 1.2]), tuple(a_ + nn * .9 - [0, 1.2])], GOLD, 3.6 * k)
+    ring = lambda q, col, dy=0.0: p.poly([(X(x), Y(y + dy)) for x, y in ell(0, 0, q, q, n=90)], col)
+    ring(77, INK); ring(73, STEEL_D); ring(71, STEEL, -1.5); p.line([(X(66 * math.cos(a)), Y(66 * math.sin(a) - 1)) for a in np.radians(np.linspace(190, 350, 40))], STEEL_L, 5.5 * k); ring(59, INK); ring(56, RED_D); ring(54.5, RED, -2.0); p.line([(X(47 * math.cos(a)), Y(47 * math.sin(a) - 3)) for a in np.radians(np.linspace(200, 262, 20))], RED_L, 5.5 * k)
+    for a in np.radians(np.arange(0, 360, 36) + 18): x, y = X(65.5 * math.cos(a)), Y(65.5 * math.sin(a)); p.dot(x, y + 1.1 * k, 5.4 * k, GOLD_D); p.dot(x, y, 4.8 * k, GOLD); p.dot(x - 1.4 * k, y - 1.5 * k, 1.7 * k, GOLD_L)
+    for kk, col in ((1.36, INK), (1.18, GOLD), (1.0, (255, 62, 112))):          # нос-сердечко
+        q = 20 * kk; nx, ny = 0, -14; p.dot(X(nx - q * .48), Y(ny - q * .16), q * .54 * k, col); p.dot(X(nx + q * .48), Y(ny - q * .16), q * .54 * k, col); p.poly([(X(nx - q * .98), Y(ny + q * .04)), (X(nx + q * .98), Y(ny + q * .04)), (X(nx), Y(ny + q * 1.02))], col)
+    p.dot(X(-9.5), Y(-20), 3.7 * k, (255, 214, 226)); mo = S["mouth"]
+    if mo > .5: p.dot(X(0), Y(29), 12 * k, RED_DD, 13 * k)                       # «о» — удивился или объелся
     else:
-        c = [(X(26 * u), YY(20 + 6 * (1 - u * u))) for u in np.linspace(-1, 1, 20)]; p.line(c, RED_DD, 4.6 * k)
-        for s in (-1, 1): p.poly([(X(s * 19), YY(20.5)), (X(s * 9), YY(23.5)), (X(s * 14.5), YY(36))], IVORY)
-    er = 33.0 * k; up = S["lid"]; br = S["brow"]
-    for s in (-1, 1):
-        ex, ey = X(s * 42), YY(-20); p.dot(ex, ey, er + 5 * k, RED_DD); eye = Image.new("RGBA", p.im.size, (0, 0, 0, 0)); e = Pad.__new__(Pad); e.__dict__.update(p.__dict__); e.im = eye; e.d = ImageDraw.Draw(eye)
-        e.dot(ex, ey, er, (255, 176, 40)); e.dot(ex, ey - 1.5 * k, er * .93, (255, 214, 66)); e.dot(ex - 4 * k, ey - 7 * k, er * .62, (255, 236, 130))
-        gx, gy = ex + S["gx"] * 10 * k, ey + S["gy"] * 10 * k
-        if S["love"] > .5: draw_heart(e.d, *e.p(ex, ey - 1 * k), 23 * k * e.q, 255, (255, 48, 112)); e.dot(ex - 9 * k, ey - 8 * k, 4 * k, (255, 200, 220))
-        elif S["dizzy"] > .5: sp_ = [(ex + r * math.cos(a) * s, ey + r * math.sin(a)) for a, r in zip(np.linspace(0, 15, 70) + S["sway"] * 9, np.linspace(1, 24 * k, 70))]; e.line(sp_, RED_DD, 4.6 * k)
-        else:
-            pw = er * (.12 + .62 * S["pup"]); ph = er * (.74 - .10 * S["pup"]); e.poly(ell(gx, gy, pw, ph, p=1.0 + .35 * (1 - S["pup"])), (44, 8, 36)); e.dot(gx - er * .20 - 2 * k, gy - er * .34, er * .17, (255, 255, 255)); e.dot(gx + er * .18, gy + er * .30, er * .085, (255, 255, 255, 210))
-        if S["happy"] > .5:                                                   # «^ ^»: щека поднимает нижнее веко
-            e.dot(ex, ey, er, RED); q = [(ex + er * .74 * u, ey + er * (.10 - .52 * (1 - u * u)) + 6 * k) for u in np.linspace(-1, 1, 24)]; e.line(q, RED_DD, 7.2 * k)
-        elif S["love"] < .5:
-            yl = lambda u: ey - er + 2 * er * (1 - up) - 5 * k * (1 - u * u) + br * 11 * k * -u * s * (1 if up < .97 else .4)               # край века: дуга с наклоном
-            L = [(ex + er * 1.1 * u, yl(u)) for u in np.linspace(-1, 1, 22)]; e.poly(L + [(ex + er * 1.2, ey - er * 1.4), (ex - er * 1.2, ey - er * 1.4)], RED_D); e.line(L, GOLD, 4.0 * k)
-            if up < .9: e.poly([(ex + er * 1.1 * u, ey + er - 9 * k * (1 - up) - 4 * k * u * u) for u in np.linspace(-1, 1, 14)] + [(ex + er * 1.2, ey + er * 1.3), (ex - er * 1.2, ey + er * 1.3)], RED_D)
-        mk = Image.new("L", p.im.size, 0); a, b = p.p(ex, ey); r_ = er * p.q; ImageDraw.Draw(mk).ellipse((a - r_, b - r_, a + r_, b + r_), fill=255); eye.putalpha(Image.fromarray(np.minimum(np.asarray(eye.getchannel("A")), np.asarray(mk)))); p.im.alpha_composite(eye); p.d = ImageDraw.Draw(p.im)
-        q = []                                                               # бровь — язычок золотого пламени
-        for t in np.linspace(0, 1, 24):
-            x = 12 + 66 * t; y = -54 - 12 * math.sin(math.pi * t * .8) - 15 * t ** 2.2 - 9 * br * (t - .35) * 1.5 + (4 * br if br > 0 else 7 * br) * (1 - t); q.append((X(s * x), YY(y), (9.8 * (4 * min(.5, .12 + t) * (1 - min(.5, .12 + t))) ** .7 * (1 - max(0, t - .38) / .62) ** .8 + .5) * k))
-        for col, dy, kk in ((GOLD_D, 1.6, 1.0), (GOLD, -.8, .82)): p.poly([(x, y + dy - r * kk) for x, y, r in q] + [(x, y + dy + r * kk) for x, y, r in q[::-1]], col)
+        lip = [(34 * u, 17 + 15 * (1 - u * u)) for u in np.linspace(-1, 1, 24)]; low = [(34 * u, 17 + 25 * (1 - u * u) + 1) for u in np.linspace(1, -1, 24)]; p.poly([(X(x), Y(y)) for x, y in lip + low], RED_DD); p.line([(X(x), Y(y)) for x, y in lip], RED_DD, 4.4 * k)
+        for x, q in ((-21, 1), (21, 1), (-7.5, .62), (7.5, .62)): y0 = 17 + 15 * (1 - (x / 34) ** 2) - 1; p.poly([(X(x - 6.6 * q), Y(y0)), (X(x + 6.6 * q), Y(y0)), (X(x + .6), Y(y0 + 17 * q))], IVORY)
     p.put(dst)
 
 

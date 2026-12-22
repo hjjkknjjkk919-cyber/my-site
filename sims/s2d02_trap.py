@@ -474,7 +474,7 @@ class Scene:
         if not under and t < T0 and pr: pairs()
         if scr and hasattr(q, "tsw"):                                          # капкан влюбился: выглядывает снизу с сердечками в глазах
             hq = t - q.tsw.min() - .45
-            if hq > 0: yy = 250 * (1 - back_out(hq / .5, 1.5)) + (.5 * 2300 * max(0.0, u - .1) ** 2 if u > 0 else 0); TA.draw_head(a, {**TA.REST, "love": 1, "brow": -.9, "sq": .25 * math.sin(t * 6)}, (1.0, 0, 0), at=(CX, CY + 432 + yy), k=1.12)
+            if hq > 0: yy = 250 * (1 - back_out(hq / .5, 1.5)) + (.5 * 2300 * max(0.0, u - .1) ** 2 if u > 0 else 0); TA.peek(a, {**TA.REST, "love": 1, "brow": -.9, "sq": .25 * math.sin(t * 6)}, (1.0, 0, 0), (CX, CY + 446 + yy), 1.12)
         im = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)).convert("RGBA"); zf, zc = 1.0, C
         if t >= T0:
             if t >= q.t_done: s.fin.tk = fi; zf, zc = s.fin.draw(im, F["P"][0].astype(float), F["P"][1].astype(float), u); zc = C if zc is None else zc

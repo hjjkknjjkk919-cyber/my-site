@@ -147,7 +147,7 @@ def end_frame(i):
         if 0 <= h < .9: a += np.array([255, 214, 130], np.float32) * (.20 * (1 - h / .9) ** 2)                                      # тёплая вспышка от удара
         if q > T_TRAP - .1:                                                    # капкан выглядывает из воды; на финальном экране засыпает
             u = q - T_TRAP; y = 210 * (1 - (1 + 2.4 * (min(1, max(0, u / .55)) - 1) ** 3 + 1.4 * (min(1, max(0, u / .55)) - 1) ** 2)); nap = smooth((q - T_OFF - .4) / 1.2); st = dict(TA.REST); st.update(love=1 if nap < .5 else 0, lid=1.0 if nap < .5 else 0.0, brow=-.8 + .8 * nap, sq=(.22 * math.sin(q * 6) if nap < .5 else .10 * math.sin(q * 1.9)))
-            TA.draw_head(a, st, (1.0, 0, 0), at=(960, 1012 + y), k=1.0)
+            TA.peek(a, st, (1.0, 0, 0), (960, 1000 + y), .98)
         im = np.clip(a, 0, 255).astype(np.uint8)
     p = Image.fromarray(im).convert("RGBA"); L = Image.new("RGBA", (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(L)
     if 0 <= h < 1.5:                                                           # звёзды разлетаются от числа
