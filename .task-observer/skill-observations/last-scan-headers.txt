@@ -1,86 +1,21 @@
-# 0001-examples-before-keyword-search.md
-id: 1
-title: "Trend research ran broad keyword searches for a format named by nickname instead of asking for example links first"
-status: actioned
+# 0005-compaction-start-protocol-late.md
+id: 5
+title: "First tool call after a compaction skipped the start protocol"
+status: open
 type: open-source
-skill: []
+skill: ["task-observer:task-observer"]
 proposes_skill: []
-target_file: [/home/user/my-site/CLAUDE.md]
-siblings_checked: "none — no skill-families.md registry; target is the project instruction file, not a skill"
-area: "CLAUDE.md, «поучись на трендах» command, step 1 (choosing what to study)"
-date: 2026-11-26
-session_context: "running scripts/viral_learner.py learn to study a Shorts format the user named as 'like survive 3 days with Babayka'"
+target_file: []
+siblings_checked: "none — no skill family registered in this workspace"
+area: "Session Start Protocol, turn after a compaction"
+date: 2026-12-22
+session_context: "resuming a long build task right after a context compaction"
 parked_until:
-resolved: 2026-12-21
-resolution: "installed 2026-12-21: CLAUDE.md trends rule asks for 2-3 example links after an off-target first batch (review 2026-12-21)"
+resolved:
+resolution:
 reference:
 commands_verified: none
 next_actor: review
 use_evidence:
-escalated:
----
-# 0002-assumed-artifact-from-metric.md
-id: 2
-title: "Assumed which video was the user's own from a coincidental view count instead of asking"
-status: actioned
-type: open-source
-skill: []
-proposes_skill: []
-target_file: [/home/user/my-site/CLAUDE.md]
-siblings_checked: "none — no skill-families.md registry; target is the project instruction file, not a skill"
-area: "reviewing 'our' published video performance (the 'what is wrong with us' review step)"
-date: 2026-11-26
-session_context: "user asked why their first video got 1300 views in two days; I picked a reference link with 1395 views as theirs"
-parked_until:
-resolved: 2026-12-21
-resolution: "installed 2026-12-21: CLAUDE.md new-idea step 1 identifies our video only by link or repo match, else asks (review 2026-12-21)"
-reference:
-commands_verified: none
-next_actor: review
-use_evidence:
-  - 2026-11-27 used — "series 2 with the monster" matched two repo series; asked instead of guessing, user named a third (Avito wardrobe)
-escalated:
----
-# 0003-render-without-approval-phrase.md
-id: 3
-title: "Launched GitHub Actions renders without the required explicit render command, repeatedly"
-status: actioned
-type: open-source
-skill: []
-proposes_skill: []
-target_file: [/home/user/my-site/CLAUDE.md, /home/user/my-site/.claude/settings.json]
-siblings_checked: "none — no skill-families.md registry; target is the project instruction file and harness settings, not a skill"
-area: "CLAUDE.md rule 4 (hard stop before final render / GitHub Actions)"
-date: 2026-11-28
-session_context: "producing episode 2, the remake split-screen and the sleep-paralysis short; renders triggered via gh workflow run render-split.yml"
-parked_until:
-resolved: 2026-12-21
-resolution: "installed 2026-12-21: PreToolUse hook .claude/hooks/render_gate.sh + UserPromptSubmit one-shot flag render_approve.sh in .claude/settings.json; rule 4 text updated (review 2026-12-21)"
-reference:
-commands_verified: "run — gh run cancel 46090742223 accepted the cancel request"
-next_actor: review
-use_evidence:
-escalated:
----
-# 0004-copy-reference-frames-not-summary.md
-id: 4
-title: "Built a 'like the reference' style from summary measurements and added gravity, instead of copying the reference mechanics frame by frame"
-status: actioned
-type: open-source
-skill: []
-proposes_skill: []
-target_file: [/home/user/my-site/CLAUDE.md]
-siblings_checked: "none — no skill-families.md registry; related to entry 1 (references over guesses) but a different stage: copying, not finding"
-area: "sims pipeline — reworking the video after the user names a competitor to copy"
-date: 2026-12-15
-session_context: "user asked to make the sims video 'like Satisfying 2D Sims: look, sound variety, physics with gravity, but unique'; S2DS copy: per-frame tracking revealed the real mechanics; s2d02 triangle/circle overflow rebuilt after the user flagged mass-spawn explosions (2026-12-21)"
-parked_until:
-resolved: 2026-12-21
-resolution: "installed 2026-12-21: sims/refgate.py gate (SPEC ref needs fresh comparison sheet) + CLAUDE.md sims section; wiring into run() pending first ref mechanic (review 2026-12-21)"
-reference:
-commands_verified: none
-next_actor: review
-use_evidence:
-  - 2026-12-21 used — triangle and circle overflow rebuilt from the reference stills (queue spawn into free spots, fill to the brim)
 escalated:
 ---

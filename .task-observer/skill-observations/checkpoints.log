@@ -137,3 +137,5 @@
 2026-12-22 12:01 loaded task-observer — 0 open observations
 2026-12-22 12:01 [sims] session-start scan: files=4 parsed=4 principles=0
 2026-12-22 12:12 [sims] mechanic 10 delivered; listing: 0005-compaction-start-protocol-late.md (start protocol ran late after compaction); user corrections: none; slow-command notices: answered with parallel segment renderer, project-specific, not an observation
+2026-12-22 12:51 loaded task-observer — 1 open observations
+2026-12-22 12:51 [my-site] session-start scan: files=1 parsed=1 principles=0
