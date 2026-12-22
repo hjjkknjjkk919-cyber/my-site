@@ -30,7 +30,7 @@ target_file: ["CLAUDE.md"]
 siblings_checked: "none — no skill family registered in this workspace"
 area: "CLAUDE.md, section on the simulation videos (Sims)"
 date: 2026-12-22
-session_context: "adding a standing person and a sunset background to a physics simulation video, then correcting its sound"
+session_context: "adding a standing person and a sunset background to a physics simulation video, then correcting its sound; user asked for more ideas and narrowed autonomy to propose-first; user asked how to make real 3D water in Blender"
 parked_until:
 resolved:
 resolution:

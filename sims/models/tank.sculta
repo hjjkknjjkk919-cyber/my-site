@@ -1,0 +1,13 @@
+# Стеклянная коробочка для water_box.py: внутри 2.4 × 1.6 × 1.9, стекло 0.045, все кромки скруглены.
+# Собрать: sculta eval --strict --out tank.obj tank.sculta
+th = 0.045
+e = 0.012
+H = 1.9 + th
+# скруглённый прямоугольник: 4 угла по 9 точек
+def rr(a, b, r) = [((a - r) * 1.41421356 * cos((i // 9) * pi / 2 + pi / 4) + r * cos(((i // 9) * 8 + i % 9) * pi / 16), (b - r) * 1.41421356 * sin((i // 9) * pi / 2 + pi / 4) + r * sin(((i // 9) * 8 + i % 9) * pi / 16)) for i in range(36)]
+def o(z, d) = (z, rr(1.2 + th - d, 0.8 + th - d, 0.05 + th - d))
+def n(z, d) = (z, rr(1.2 + d, 0.8 + d, 0.05 + d))
+_out = loft([o(e - e * cos(k * pi / 8), e - e * sin(k * pi / 8)) for k in range(5)] + [o(H - e + e * sin(k * pi / 8), e - e * cos(k * pi / 8)) for k in range(5)])
+_in = loft([n(th + e - e * cos(k * pi / 8), 0 - e + e * sin(k * pi / 8)) for k in range(5)] + [n(H - e + e * sin(k * pi / 8), e - e * cos(k * pi / 8)) for k in range(5)] + [n(H + 0.05, e)])
+tank = _out | cut(_in)
+  | mat("glass", color=(0.965, 1.0, 0.988), roughness=0.0, transmission=1.0)

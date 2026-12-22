@@ -306,30 +306,8 @@ def _bend_glyph(g, d, base, cap):
     return Image.fromarray(np.clip(out, 0, 255).astype(np.uint8))
 
 
-@lru_cache(None)
-def _jelly(r, s, face, ang, acc="", rnd=False):
-    """Аккуратный желе-моти: тело мягко деформируется (s>0 — сплющен: плоское дно, раздаётся у низа; s<0 — вытянут),
-    объём сохраняется, лицо не искажается (рисуется поверх по центру тела). Возвращает (спрайт, anchor_x, anchor_y) — точка
-    касания дна. Угол ang — наклон вокруг точки касания."""
-    K = 3; R = r * K; rx = R * (1 + 0.42 * s); ry = rx if rnd else R * 0.88 * (1 - 0.32 * s)   # rnd — круглый моти (обложки)
-    pad = int(R * 0.9); w = int(2 * rx + 2 * pad); h = int(2 * ry + 2 * pad); cx, cy = w / 2, pad + ry
-    im = Image.new("RGBA", (w, h), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
-    flat = 1.0 if rnd else 0.78 - 0.22 * max(s, 0)                                           # доля полуоси, ниже которой дно плоское
-    pts = []
-    for t in np.linspace(0, 2 * math.pi, 90, endpoint=False):
-        x, y = math.cos(t), math.sin(t)
-        if y > 0: x *= 1 + 0.16 * max(s, 0) * y                             # раздаётся у низа
-        y = min(y, flat + (1 - flat) * 0.35) if y > flat else y
-        pts.append((cx + rx * x, cy + ry * y))
-    bot = max(p[1] for p in pts)
-    d.polygon(pts, fill=(255, 236, 242, 255))                                # без обводки: форму держит мягкая тень снизу
-    sh = Image.new("L", (w, h), 0); ImageDraw.Draw(sh).ellipse((cx - rx * .9, cy + ry * .1, cx + rx * .9, bot + ry * .3), fill=60)
-    shade = Image.new("RGBA", (w, h), (240, 170, 196, 0)); shade.putalpha(ImageChops.multiply(sh.filter(ImageFilter.GaussianBlur(R * .25)), im.getchannel("A")))
-    im.alpha_composite(shade); ov = Image.new("RGBA", (w, h), (0, 0, 0, 0)); d = ImageDraw.Draw(ov)   # лицо/блик — отдельным слоем поверх
-    d.ellipse((cx - rx * .55, cy - ry * .74, cx - rx * .12, cy - ry * .46), fill=(255, 255, 255, 200))      # блик
-    fy = cy + ry * 0.05; ex = R * 0.36 * (1 + 0.25 * s)
-    look = 1 if face.endswith("_r") else -1 if face.endswith("_l") else 0; kind = face.split("_")[0]
-    cx = cx + look * R * 0.13                                                  # лицо поворачивается в сторону взгляда
+def draw_face(d, kind, look, cx, cy, fy, ex, R, K, rx, ry):
+    """Лицо моти (румянец, глаза, рот): общее для плоских спрайтов и для текстуры 3D-моти (water_box.py)."""
     DK = (52, 30, 50, 255); MO = (70, 36, 56, 255)
     for sg in (-1, 1): d.ellipse((cx + sg * ex * 1.45 - R * .2, fy + R * .1, cx + sg * ex * 1.45 + R * .2, fy + R * .26), fill=(255, 150, 182, 150 if kind == "love" else 110))   # румянец
     if kind == "shock":
@@ -381,6 +359,33 @@ def _jelly(r, s, face, ang, acc="", rnd=False):
             ex0 = cx + sg * ex; px = ex0 + look * R * .04; d.ellipse((px - R * .1, fy - R * .24, px + R * .1, fy + R * .02), fill=DK)
             d.ellipse((px - R * .05 + look * R * .03, fy - R * .2, px + R * .01 + look * R * .03, fy - R * .12), fill=(255, 255, 255, 255))
         d.arc((cx - R * .14, fy - R * .02, cx + R * .14, fy + R * .22), 20, 160, fill=MO, width=int(2.4 * K))
+
+
+@lru_cache(None)
+def _jelly(r, s, face, ang, acc="", rnd=False):
+    """Аккуратный желе-моти: тело мягко деформируется (s>0 — сплющен: плоское дно, раздаётся у низа; s<0 — вытянут),
+    объём сохраняется, лицо не искажается (рисуется поверх по центру тела). Возвращает (спрайт, anchor_x, anchor_y) — точка
+    касания дна. Угол ang — наклон вокруг точки касания."""
+    K = 3; R = r * K; rx = R * (1 + 0.42 * s); ry = rx if rnd else R * 0.88 * (1 - 0.32 * s)   # rnd — круглый моти (обложки)
+    pad = int(R * 0.9); w = int(2 * rx + 2 * pad); h = int(2 * ry + 2 * pad); cx, cy = w / 2, pad + ry
+    im = Image.new("RGBA", (w, h), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    flat = 1.0 if rnd else 0.78 - 0.22 * max(s, 0)                                           # доля полуоси, ниже которой дно плоское
+    pts = []
+    for t in np.linspace(0, 2 * math.pi, 90, endpoint=False):
+        x, y = math.cos(t), math.sin(t)
+        if y > 0: x *= 1 + 0.16 * max(s, 0) * y                             # раздаётся у низа
+        y = min(y, flat + (1 - flat) * 0.35) if y > flat else y
+        pts.append((cx + rx * x, cy + ry * y))
+    bot = max(p[1] for p in pts)
+    d.polygon(pts, fill=(255, 236, 242, 255))                                # без обводки: форму держит мягкая тень снизу
+    sh = Image.new("L", (w, h), 0); ImageDraw.Draw(sh).ellipse((cx - rx * .9, cy + ry * .1, cx + rx * .9, bot + ry * .3), fill=60)
+    shade = Image.new("RGBA", (w, h), (240, 170, 196, 0)); shade.putalpha(ImageChops.multiply(sh.filter(ImageFilter.GaussianBlur(R * .25)), im.getchannel("A")))
+    im.alpha_composite(shade); ov = Image.new("RGBA", (w, h), (0, 0, 0, 0)); d = ImageDraw.Draw(ov)   # лицо/блик — отдельным слоем поверх
+    d.ellipse((cx - rx * .55, cy - ry * .74, cx - rx * .12, cy - ry * .46), fill=(255, 255, 255, 200))      # блик
+    fy = cy + ry * 0.05; ex = R * 0.36 * (1 + 0.25 * s)
+    look = 1 if face.endswith("_r") else -1 if face.endswith("_l") else 0; kind = face.split("_")[0]
+    cx = cx + look * R * 0.13                                                  # лицо поворачивается в сторону взгляда
+    draw_face(d, kind, look, cx, cy, fy, ex, R, K, rx, ry)
     cx = cx - look * R * 0.13
     if acc == "bow":                                                            # она: бантик на макушке справа
         bx, by = cx + rx * .42, cy - ry * .86; b = R * .2; BC = (255, 78, 128, 255)
@@ -508,7 +513,7 @@ def hud_layer(tag, q_lines, rule_lines, tcx=265, top=215):
 
 
 NAMES = {1: "KATANA", 2: "HYDRAULIC PRESS", 3: "BLENDER", 4: "GIANT GEAR", 5: "WEDDING ROAD", 6: "CRYSTAL GEODE",
-         7: "TRIANGLE ESCAPE", 8: "POLYGON TO CIRCLE", 9: "CIRCLE ESCAPE", 10: "CLIMB THE FALLEN"}
+         7: "TRIANGLE ESCAPE", 8: "POLYGON TO CIRCLE", 9: "CIRCLE ESCAPE", 10: "CLIMB THE FALLEN", 11: "DOUBLE DROP"}
 
 
 def name_layer(tag, name, tcx=265, top=270):

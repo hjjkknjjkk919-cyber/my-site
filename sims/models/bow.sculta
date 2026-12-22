@@ -1,0 +1,7 @@
+# Бантик (она) и бабочка (он) для 3D-моти в water_box.py: два лепестка и узелок, стык сглажен.
+# Собрать: sculta eval --strict --out bow.obj bow.sculta
+_r = loft([(0.10, [(0.16 * cos(2 * pi * i / 24), 0.13 * sin(2 * pi * i / 24)) for i in range(24)]), (0.45, [(0.40 * cos(2 * pi * i / 24), 0.22 * sin(2 * pi * i / 24)) for i in range(24)]), (0.95, [(0.62 * cos(2 * pi * i / 24), 0.25 * sin(2 * pi * i / 24)) for i in range(24)]), (1.12, [(0.58 * cos(2 * pi * i / 24), 0.17 * sin(2 * pi * i / 24)) for i in range(24)]), (1.16, [(0.50 * cos(2 * pi * i / 24), 0.08 * sin(2 * pi * i / 24)) for i in range(24)])])
+_a = _r | rot(0, 90, 0)
+_b = _r | rot(0, -90, 0)
+bow = sphere(0.27, segs=32) | add(_a) | add(_b)
+  | mat("ribbon", color=(1.0, 0.31, 0.50), roughness=0.4)
