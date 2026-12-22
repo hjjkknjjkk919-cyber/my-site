@@ -196,8 +196,8 @@ def run(out, fps=30, probe=False, t_from=0.0):
     sim = BlenderSim()
     bg, dust, shine = (None, None, None) if probe else make_bg(look=3); ring = None if probe else ring_layer("porcelain")
     glass = None if probe else LiquidGlass(CX, CY, R0, W, H); flies = None if probe else Fireflies(np.random.default_rng(3))
-    tx, hud_xy = name_layer("#03", NAMES[3])
-    trans = None if probe else Transition(["GIANT", "GEAR"], 4, make_bg(shogun=False, look=4)[0], pair=True)   # дальше — весна
+    tx, hud_xy = name_layer("#04", NAMES[3])
+    trans = None if probe else Transition(["GIANT", "GEAR"], 5, make_bg(shogun=False, look=4)[0], pair=True)   # дальше — весна
     TDUR = Transition.R(2.06 + Transition.DL) + 0.5; fin = CoupleFinale(r=10, kiss=True)
     guard = autocam.Guard("3", SHOT)                                   # замок: камера с ошибкой — рендер не идёт
     t_tr, end, fall = None, 44.0, None; log = []

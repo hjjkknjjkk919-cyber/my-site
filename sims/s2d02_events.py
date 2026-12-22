@@ -8,7 +8,7 @@ from camcheck import MODS
 from mochi_style import CoupleFinale
 
 OUT = Path(__file__).parent / "out" / "s2d02" / "ev"
-CLS = {2: "PressSim", 3: "BlenderSim"}
+CLS = {"katana": "KatanaSim", 2: "PressSim", 3: "BlenderSim"}
 
 
 def trap():

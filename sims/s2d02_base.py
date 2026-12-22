@@ -221,7 +221,7 @@ def run(M, out, fps=30, probe=False, t_from=0.0):
         glass = LiquidGlass(CX, CY, R0, W, H); flies = Fireflies(np.random.default_rng(3))
         wth = Weather(S["pal"], 50.0, garland=bg.info.get("garland", ()), seed=S.get("wseed", 3), rain=bg.info.get("rain"))
     tx, hud_xy = name_layer(S["tag"], NAMES.get(S["k"], " ".join(S.get("name", []))))
-    trans = None if probe else Transition(S["next_words"], S.get("next_num", S["k"] + 1), make_bg(shogun=False, palette=S["next_pal"], look=S.get("next_look", S["k"] + 1))[0], pair=True)
+    trans = None if probe else Transition(S["next_words"], S.get("next_num", S["k"] + 2), make_bg(shogun=False, palette=S["next_pal"], look=S.get("next_look", S["k"] + 1))[0], pair=True)
     TDUR = Transition.R(2.06 + Transition.DL) + 0.5; fin = CoupleFinale(r=S.get("fin_r", 13), kiss=S.get("kiss", False), zmax=1.6, outline=True); fin.meet_at = S.get("meet"); fin.dim_col = S.get("dim_col", (6, 4, 14))
     if glass is not None and hasattr(M, "glass_edit"): M.glass_edit(glass)
     t_tr, end, fall = None, 46.0, None; log = []

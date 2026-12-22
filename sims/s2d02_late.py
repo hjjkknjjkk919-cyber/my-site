@@ -14,8 +14,8 @@ from s2d02_sound2 import EvH, STAR, tune
 HERE = Path(__file__).parent; OUT = HERE / "out"; V3 = OUT / "s2d02" / "v3"; FPS = 30; TDUR = Transition.R(2.06 + Transition.DL) + 0.5; XF = .6
 #        ключ     файл сцены (60 к/с)                      события  название                    файл в ролике
 LATE = [("garden", OUT / "garden" / "shadow_garden.mp4", 12, "SHADOW GARDEN", "garden"), ("tree", OUT / "kintsugi" / "golden_tree_sunset.mp4", 14, "GOLDEN TREE", "tree"), ("sun", OUT / "hourglass" / "sun_hourglass.mp4", 16, "SUN HOURGLASS", "sun")]
-NUM = dict(garden=11, tree=12, sun=15, end=16)                               # номера в ролике: между деревом и часами — лёд (№13) и огонь против воды (№14)
-NEXT = dict(garden=("GOLDEN TREE", 12, dict(look=12)), tree=("CRACKING ICE", 13, dict(look=16, palette="winter")), sun=None)          # что объявляет заставка в конце
+NUM = dict(garden=12, tree=13, sun=15, end=16)                               # номера в ролике: между деревом и часами — лёд (№14)
+NEXT = dict(garden=("GOLDEN TREE", 13, dict(look=12)), tree=("CRACKING ICE", 14, dict(look=16, palette="winter")), sun=None)          # что объявляет заставка в конце
 V0, V1, VPRE = float(total_count(10, 2000, 2000)), 1e12, 6.2e11                       # TOTAL: чем кончилась №10, финал, с чего стартует финальный разгон
 KEYS = [q[0] for q in LATE]
 num = NUM.__getitem__
@@ -32,7 +32,7 @@ def ends(j):
 
 
 def total_at(key, t, ev={}):
-    e = ev.setdefault(key, EvH(LATE[KEYS.index(key)][2])); j = KEYS.index(key); a, b = (2.7e11 if key == "sun" else ends(j)), ends(j + 1); return a * (b / a) ** smooth(min(1.0, .06 * t / 3 + .94 * e.prog(t)))
+    e = ev.setdefault(key, EvH(LATE[KEYS.index(key)][2])); j = KEYS.index(key); a, b = (1.2e11 if key == "sun" else ends(j)), ends(j + 1); return a * (b / a) ** smooth(min(1.0, .06 * t / 3 + .94 * e.prog(t)))
 
 
 # ---------------- надписи: слой с мягкой тенью → премультиплицированный float ----------------

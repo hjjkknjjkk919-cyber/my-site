@@ -223,8 +223,8 @@ def run(out, fps=30, probe=False, t_from=0.0):
     sim = PressSim(); sim.plate_cache = {}
     bg, dust, shine = (None, None, None) if probe else make_bg(look=2); ring = None if probe else ring_layer("iron")
     glass = None if probe else LiquidGlass(CX, CY, R0, W, H); flies = None if probe else Fireflies(np.random.default_rng(3))
-    tx, hud_xy = name_layer("#02", NAMES[2])
-    trans = None if probe else Transition(["BLENDER"], 3, make_bg(shogun=False, look=3)[0], pair=True)
+    tx, hud_xy = name_layer("#03", NAMES[2])
+    trans = None if probe else Transition(["BLENDER"], 4, make_bg(shogun=False, look=3)[0], pair=True)
     TDUR = Transition.R(2.06 + Transition.DL) + 0.5; fin = CoupleFinale(r=12)
     guard = autocam.Guard("2", SHOT)                                   # замок: камера с ошибкой — рендер не идёт
     t_tr, end, fall = None, 40.0, None; log = []
@@ -285,7 +285,7 @@ def run(out, fps=30, probe=False, t_from=0.0):
         if ktx > 0:
             hud = Image.new("RGBA", (W, H), (0, 0, 0, 0))
             hud.alpha_composite(tx)
-            if kc > 0: draw_big_counter(hud, sim.n, hud_xy, a=kc); draw_total(hud, total_count(2, sim.n, TARGET), hud_xy, a=kc)
+            if kc > 0: draw_big_counter(hud, sim.n, hud_xy, a=kc); draw_total(hud, 16000 + round(sim.n * (total_count(2, TARGET, TARGET) - 16000) / TARGET), hud_xy, a=kc)
             if u is not None and u > 0: ktx *= 1 - smooth(u / 0.8)
             if ktx < 1: hud.putalpha(hud.getchannel("A").point(lambda v: int(v * ktx)))
             put_hud(im, hud)

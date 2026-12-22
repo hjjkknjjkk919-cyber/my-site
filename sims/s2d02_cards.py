@@ -10,7 +10,7 @@ from s2d02_sound2 import TH as TH2
 import s2d02_late as L
 
 TDUR = L.TDUR; R = Transition.R; DL = Transition.DL
-THEME = {**{k: TH1[k] for k in TH1}, **{L.num(q[0]): TH2[q[2]] for q in L.LATE}, 13: TH2[15], 14: TH2[13]}               # номер в ролике → тема механики
+THEME = {1: TH1[1], 2: TH1["katana"], **{k + 1: TH1[k] for k in range(2, 11)}, **{L.num(q[0]): TH2[q[2]] for q in L.LATE}, 14: TH2[15]}               # номер в ролике → тема механики
 
 
 def fade(o, a=.004, b=.5): n = int(a * SR); m = int(b * SR); o = o.copy(); o[:n] *= np.linspace(0, 1, n)[:, None]; o[-m:] *= (np.linspace(1, 0, m) ** 2)[:, None]; return o

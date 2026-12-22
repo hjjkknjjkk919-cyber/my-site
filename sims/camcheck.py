@@ -6,7 +6,7 @@ import numpy as np
 import autocam
 from mochi_style import W, H, C, CX, CoupleFinale
 
-MODS = {1: "s2d02_trap", 2: "s2d02_press", 3: "s2d02_blender", 4: "s2d02_gear", 5: "s2d02_road", 6: "s2d02_geode",
+MODS = {1: "s2d02_trap", "katana": "s2d02_katana", 2: "s2d02_press", 3: "s2d02_blender", 4: "s2d02_gear", 5: "s2d02_road", 6: "s2d02_geode",
         7: "s2d02_triangle", 8: "s2d02_polygon", 9: "s2d02_circle_hole", 10: "s2d02_climb", "ice": "s2d02_ice", "fire": "s2d02_fire"}
 
 
@@ -22,7 +22,7 @@ def check(k, fps=30):
     m = importlib.import_module(MODS[k])
     if hasattr(m, "SPEC"):
         import s2d02_base as B; shot, g = B.make_shot(m); hv0, t0, poses = B.HV0, B.T0, lambda hv: B.hook_poses(m, hv); zmax, meet = 1.6, m.SPEC.get("meet")
-    else: shot, hv0, t0, poses = m.SHOT, m.HV0, m.T0, m.hook_poses; g = autocam.Guard(str(k), shot, near=50.0 if k == 1 else 62.0); zmax, meet = 0.9, None
+    else: shot, hv0, t0, poses = m.SHOT, m.HV0, m.T0, m.hook_poses; g = autocam.Guard(str(k), shot, near=50.0 if k in (1, "katana") else 62.0); zmax, meet = 0.9, None
     for fi in range(int((t0 + 1.0) * fps)):
         vt = fi / fps; on = vt >= t0; hv = hv0 + vt / autocam.HS; z, c = shot.view(hv) if not on else (1.0, C)
         g.frame(hv, z, c, [] if on else poses(hv), autocam.hud_in(vt, t0), on)

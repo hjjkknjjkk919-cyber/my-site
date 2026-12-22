@@ -28,7 +28,7 @@ GAP = 0.27                                                 # длина дыры
 G = 1000.0
 AIM = 0.9
 NEON = [(90, 230, 220), (255, 140, 120), (255, 226, 110), (140, 240, 170), (120, 200, 255), (255, 180, 140)]
-SPEC = dict(tag="#07", q=[["Will the TRIANGLE"], [("OVERFLOW?", True)]],
+SPEC = dict(tag="#08", q=[["Will the TRIANGLE"], [("OVERFLOW?", True)]],
             rule=[["Each ", ("ESCAPED", True), " ball"], ["spawns 3 more inside"]],
             k=7, pal="summer", next_words=["POLYGON", "TO CIRCLE"], next_pal="summer", kiss=False, wseed=12, snd="marimba", hook="baby")
 NO_GLASS = True

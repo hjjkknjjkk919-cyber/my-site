@@ -136,17 +136,19 @@ def draw_tool(im, sim, alpha, hook_hv):
     im.alpha_composite(g, O_)
 
 
+def hat(d, x, y0, s, fire, wob=0.0):
+    """Язычок пламени или капелька над головой: y0 — низ фигуры, s — масштаб (1 — для моти радиусом 40)."""
+    if fire:
+        for q, c in ((1.0, (255, 92, 36)), (.68, (255, 164, 52)), (.38, (255, 232, 150))): u = np.linspace(0, 1, 24); a = 15 * s * q; h = 40 * s * q; w = lambda v: a * math.sin(math.pi * min(1, .28 + v * .72)) ** .8 * (1 - v ** 2.4); d.polygon([(x + w(v) + wob * v, y0 - h * v) for v in u] + [(x - w(v) + wob * v, y0 - h * v) for v in u[::-1]], fill=c + (255,))
+    else: a = 12 * s; cy = y0 - a * 1.1; d.polygon([(x, cy - a * 2.3), (x + a * .92, cy - a * .38), (x - a * .92, cy - a * .38)], fill=(74, 164, 255, 255)); d.ellipse((x - a, cy - a, x + a, cy + a), fill=(74, 164, 255, 255)); d.ellipse((x - a * .55, cy - a * .35, x - a * .05, cy + a * .25), fill=(226, 246, 255, 255))
+
+
 def hook_prop(im, hv, poses):
     """Над ним огонёк, над ней капелька — до поцелуя; потом только пар и сердечки."""
     k = (1 - smooth((hv - .84) / .22)) * smooth((hv - .1) / .15)
     if k <= 0: return
     L = Image.new("RGBA", (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(L)
-    for x, y, r, sg in poses:
-        s = r / 40 * k; y0 = y - 2 * r - 6 * s; wob = math.sin(hv * 34) * 3 * s
-        if sg < 0:
-            for q, c in ((1.0, (255, 92, 36)), (.68, (255, 164, 52)), (.38, (255, 232, 150))): u = np.linspace(0, 1, 12); a = 15 * s * q; h = 40 * s * q; pts = [(x + a * math.sin(math.pi * min(1, .28 + v * .72)) ** .8 * (1 - v ** 2.4) + wob * v, y0 - h * v) for v in u] + [(x - a * math.sin(math.pi * min(1, .28 + v * .72)) ** .8 * (1 - v ** 2.4) + wob * v, y0 - h * v) for v in u[::-1]]; d.polygon(pts, fill=c + (255,))
-        else:
-            a = 12 * s; cy = y0 - a * 1.1; d.polygon([(x, cy - a * 2.3), (x + a * .92, cy - a * .38), (x - a * .92, cy - a * .38)], fill=(74, 164, 255, 255)); d.ellipse((x - a, cy - a, x + a, cy + a), fill=(74, 164, 255, 255)); d.ellipse((x - a * .55, cy - a * .35, x - a * .05, cy + a * .25), fill=(226, 246, 255, 255))
+    for x, y, r, sg in poses: s = r / 40 * k; hat(d, x, y - 2 * r - 6 * s, s, sg < 0, math.sin(hv * 34) * 3 * s)
     g = L.filter(ImageFilter.GaussianBlur(9)); im.alpha_composite(g); im.alpha_composite(L)
 
 

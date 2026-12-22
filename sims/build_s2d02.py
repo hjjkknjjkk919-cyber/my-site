@@ -10,31 +10,32 @@ import numpy as np
 from scipy.io import wavfile
 from sound_kit import SR, loudness, report, save, true_peak
 import s2d02_late as L
+from renumber import SRC
 
 HERE = Path(__file__).parent; OUT = HERE / "out" / "s2d02"; V3 = OUT / "v3"; SND = OUT / "snd"; FIN = OUT / "final"; FPS = 30
 #        файл видео, звук, имя для глав, строка описания
 PARTS = [("m00_teaser", "teaser", None, None),
          ("m01_trap", "1", "LOVE TRAP", "The trap snaps shut and every ball becomes 3. Can ONE ball make 8,000?"),
-         ("m02_press", "2", "HYDRAULIC PRESS", "Every CRUSHED ball splits into 3. How many until the screen is full?"),
-         ("m03_blender", "3", "BLENDER", "Every blade hit makes 3. How big can the whirl get?"),
-         ("m04_gear", "4", "GIANT GEAR", "The gear GROWS a tooth with every round. Will it fit the ring?"),
-         ("m05_road", "5", "WEDDING ROAD", "One sticky ball rolls downhill and collects 500 guests"),
-         ("m06_geode", "6", "CRYSTAL GEODE", "Every hit cracks the stone. What is inside?"),
-         ("m07_triangle", "7", "TRIANGLE ESCAPE", "One escapes, 3 more are born. Can the triangle hold them?"),
-         ("m08_polygon", "8", "POLYGON TO CIRCLE", "Every bounce adds a SIDE. How many until it is a circle?"),
-         ("m09_circle", "9", "CIRCLE ESCAPE", "The clock hand points at the way out"),
-         ("m10_climb", "10", "CLIMB THE FALLEN", "Every fallen ball becomes a STEP for the next one"),
-         ("m11_garden", "12", "SHADOW GARDEN", "Lotuses open only in the SHADOW of the balls"),
-         ("m12_tree", "14", "GOLDEN TREE", "It breaks 7 times. Gold puts it back together"),
-         ("m13_ice", "ice", "CRACKING ICE", "Every hit cracks the frozen lake. How long will it hold?"),
-         ("m14_fire", "fire", "FIRE VS WATER", "The winner repaints the loser. Who takes the circle?"),
+         ("m02_katana", "katana", "KATANA", "Every ball the blade touches is cut into 2. How many slices fill the screen?"),
+         ("m03_press", "2", "HYDRAULIC PRESS", "Every CRUSHED ball splits into 3. How many until the screen is full?"),
+         ("m04_blender", "3", "BLENDER", "Every blade hit makes 3. How big can the whirl get?"),
+         ("m05_gear", "4", "GIANT GEAR", "The gear GROWS a tooth with every round. Will it fit the ring?"),
+         ("m06_road", "5", "WEDDING ROAD", "One sticky ball rolls downhill and collects 500 guests"),
+         ("m07_geode", "6", "CRYSTAL GEODE", "Every hit cracks the stone. What is inside?"),
+         ("m08_triangle", "7", "TRIANGLE ESCAPE", "One escapes, 3 more are born. Can the triangle hold them?"),
+         ("m09_polygon", "8", "POLYGON TO CIRCLE", "Every bounce adds a SIDE. How many until it is a circle?"),
+         ("m10_circle", "9", "CIRCLE ESCAPE", "The clock hand points at the way out"),
+         ("m11_climb", "10", "CLIMB THE FALLEN", "Every fallen ball becomes a STEP for the next one"),
+         ("m12_garden", "12", "SHADOW GARDEN", "Lotuses open only in the SHADOW of the balls"),
+         ("m13_tree", "14", "GOLDEN TREE", "It breaks 7 times. Gold puts it back together"),
+         ("m14_ice", "ice", "CRACKING ICE", "Every hit cracks the frozen lake. How long will it hold?"),
          ("m15_sun", "16", "SUN HOURGLASS", "The sun runs out grain by grain. Then the world flips"),
          ("m16_end", "end", "ONE TRILLION", "Which one was your favorite?")]
 FIRST_CARD, LAST_CARD = 2, 15                                                   # заставки: в конце части n звучит карточка n + 1
 
 
 def frames(p): return int(subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v", "-show_entries", "stream=nb_frames", "-of", "csv=p=0", str(p)], capture_output=True, text=True, check=True).stdout.strip().strip(","))
-def vid(p): return V3 / f"{p}.mp4.v.mp4"
+def vid(p): return V3 / f"{SRC.get(p, p)}.mp4.v.mp4"                              # у частей со сменой номера исходник под прежним именем (renumber.py)
 def wav(k): r, x = wavfile.read(SND / f"{k}.wav"); assert r == SR and x.shape[1] == 2; return x.astype(np.float32) / 32768
 
 
@@ -102,7 +103,7 @@ def main(job="all"):
     if job == "audio": return
     DEL = OUT / "deliver"; head = set()
     for p, *_ in PARTS:                                                        # сжатая часть свежее исходника, той же длины и с тем же заголовком — иначе копией не склеить
-        q = DEL / f"{p}.mp4"; assert q.exists() and q.stat().st_mtime > vid(p).stat().st_mtime, f"{p}: сначала bash {DEL / 'enc.sh'} {p}"; assert frames(q) == frames(vid(p)), f"{p}: длина не совпала"
+        q = DEL / f"{p}.mp4"; assert q.exists() and q.stat().st_mtime > vid(p).stat().st_mtime, f"{p}: сначала " + (f"python3 renumber.py {p}" if p in SRC else f"bash {DEL / 'enc.sh'} {p}"); assert frames(q) == frames(vid(p)), f"{p}: длина не совпала"
         head.add(subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v", "-show_entries", "stream=extradata_hash", "-show_data_hash", "md5", "-of", "csv=p=0", str(q)], capture_output=True, text=True, check=True).stdout.strip())
     assert len(head) == 1, f"части сжаты по-разному: {head}"
     lst = FIN / "list.txt"; lst.write_text("".join(f"file '{DEL / p}.mp4'\n" for p, *_ in PARTS)); ms = FIN / "s2d02_1080p.mp4"

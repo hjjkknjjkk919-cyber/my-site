@@ -3,7 +3,7 @@ deco_ring(style, cx, cy, R, W, H, seed) -> RGBA-слой W×H; R — радиу�
 Рисуем в 2× и уменьшаем — края гладкие. Все заливки непрозрачные (ImageDraw на RGBA заменяет пиксели, а не смешивает).
 Стили (по отчёту критика — у каждой механики свой): sakura — лоза с сакурой (#1); iron — кованое железо с заклёпками (#2, пресс);
 porcelain — фарфор сомэцукэ: белая глазурь и кобальтовые волны сэйгайха (#3, блендер); amethyst — гнездо из прутьев, мох и аметисты (#6);
-daisy — ромашки и подсолнухи (#8, финал многоугольника); про запас: shimenawa, wisteria, ivy. none — без ободка."""
+daisy — ромашки и подсолнухи (#8, финал многоугольника); bamboo — бамбуковый обруч с алым шнуром (катана); про запас: shimenawa, wisteria, ivy. none — без ободка."""
 import math
 import numpy as np
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
@@ -320,7 +320,33 @@ def embertide(cv, rng):
     return (255, 200, 210), 46
 
 
-STYLES = {"frost": frost, "embertide": embertide, "iron": iron, "porcelain": porcelain, "shimenawa": shimenawa, "wisteria": wisteria, "ivy": ivy, "amethyst": amethyst, "daisy": daisy}
+def bamboo(cv, rng):
+    """Катана (№2): обруч из бамбука — на нём и проверяют клинок. Коленца, узкие листья наружу, алый шнур с золотыми бусинами."""
+    R = cv.R; hw = 8.0; r0 = R + 2; D_, M_, L_, H_ = (22, 52, 30), (88, 152, 72), (134, 192, 92), (206, 236, 150)
+    cv.circle(r0 + 3, 2 * hw + 6, (4, 10, 6, 140)); N = 24; at = np.sort(np.linspace(0, 2 * math.pi, N, endpoint=False) + rng.uniform(-.05, .05, N))
+    def leaves(t, n, L0):
+        bx, by = cv.xy(r0 + hw - 1, t)
+        for j in range(n):
+            a = t + (j - (n - 1) / 2) * .62 + rng.uniform(-.12, .12); L = L0 * rng.uniform(.75, 1.1) * K; g = rng.uniform(.8, 1.15)
+            _leaf(cv.d, bx, by, a, L, 4.6 * K, tuple(int(min(255, v * g)) for v in ((58, 122, 62) if j % 2 else (92, 164, 80))), (168, 216, 124), pw=.7)
+    for i, t in enumerate(at):
+        if i % 2 == 0 or rng.random() < .35: leaves(t, int(rng.integers(2, 5)), 17 if abs(math.cos(t) + 1) < .12 else 29)
+    cv.circle(r0, 2 * hw + 3, D_)
+    for i in range(N):                                                       # коленца: каждый отрезок чуть своего тона, свет по внутреннему краю
+        a, b = at[i], at[(i + 1) % N] + (2 * math.pi if i == N - 1 else 0); us = np.linspace(a + .006, b - .006, 20); g = rng.uniform(.88, 1.12); y = rng.uniform(0, 26); c = lambda q: tuple(int(min(255, v * g + (y if k == 0 else 0))) for k, v in enumerate(q))
+        _poly_line(cv.d, [cv.xy(r0, u) for u in us], c(M_), int(2 * hw * K)); _poly_line(cv.d, [cv.xy(r0 - 2.6, u) for u in us], c(L_), int(6.4 * K)); _poly_line(cv.d, [cv.xy(r0 - 4.2, u) for u in us[2:-2]], c(H_), int(2.0 * K)); _poly_line(cv.d, [cv.xy(r0 + 5.8, u) for u in us], c((58, 112, 56)), int(3.0 * K))
+        for q, w, col in ((0, 5.5, (196, 222, 140)), (.0075, 1.8, D_), (-.0075, 1.8, D_)): cv.d.line([cv.xy(r0 - hw - 1.5, a + q), cv.xy(r0 + hw + 1.5, a + q)], fill=col, width=int(w * K))
+    for deg in (28, 152, 212, 270, 328):                                     # алый шнур; сверху по бокам — кисти
+        t = math.radians(deg)
+        for j in range(-2, 3): cv.d.line([cv.xy(r0 - hw - 2.5, t + j * .0098), cv.xy(r0 + hw + 2.5, t + j * .0098 + .006)], fill=(216, 44, 54) if j % 2 == 0 else (168, 24, 40), width=int(4.4 * K))
+        x, y = cv.xy(r0, t); cv.dot(x, y, 5.6, (150, 96, 30)); cv.dot(x, y, 4.6, (240, 190, 84)); cv.dot(x - 1.5 * K, y - 1.5 * K, 1.5, (255, 244, 200))
+        if deg in (212, 328):
+            ax, ay = cv.xy(r0 + hw + 1, t); L1 = 20 * K; cv.d.line([(ax, ay), (ax, ay + L1)], fill=(216, 44, 54), width=int(3 * K)); cv.d.ellipse((ax - 5 * K, ay + L1 - 3 * K, ax + 5 * K, ay + L1 + 6 * K), fill=(240, 190, 84))
+            cv.d.polygon([(ax - 4 * K, ay + L1 + 4 * K), (ax + 4 * K, ay + L1 + 4 * K), (ax + 7 * K, ay + L1 + 26 * K), (ax - 7 * K, ay + L1 + 26 * K)], fill=(216, 44, 54)); [cv.d.line([(ax + j * 1.7 * K, ay + L1 + 7 * K), (ax + j * 2.3 * K, ay + L1 + 26 * K)], fill=(150, 20, 34), width=K) for j in range(-2, 3)]
+    return (150, 230, 150), 34
+
+
+STYLES = {"bamboo": bamboo, "frost": frost, "embertide": embertide, "iron": iron, "porcelain": porcelain, "shimenawa": shimenawa, "wisteria": wisteria, "ivy": ivy, "amethyst": amethyst, "daisy": daisy}
 
 
 def deco_ring(style, cx, cy, R, W, H, seed=3):

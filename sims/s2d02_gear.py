@@ -14,7 +14,7 @@ from mochi_style import W, H, CX, CY, R0, C, GOLD, smooth, draw_heart
 NR, D, N0 = 60, 18, 10                                # зубьев у венца, глубина зуба, зубьев у шестерни на старте
 ROUT = R0 - 6; RROOT = R0 - 22; RTIP = RROOT - D; RP = RROOT - D / 2   # венец: обод, впадины, вершины, делительная окружность
 AMP, OM, TAU0 = 0.8, 2 * math.pi / 6.5, 1.0 * HS      # маятник по низу венца; TAU0 — сколько он уже катился в хуке
-SPEC = dict(tag="#04", q=[["Will the GEAR"], ["fit at ", ("10,000?", True)]],
+SPEC = dict(tag="#05", q=[["Will the GEAR"], ["fit at ", ("10,000?", True)]],
             rule=[["Each ball the ", ("GEAR", True), " crushes"], ["splits in 2 — and it grows"]],
             k=4, pal="spring", next_words=["WEDDING", "ROAD"], next_pal="spring", kiss=False, wseed=4, snd="musicbox", hook="catch", ring="none")
 

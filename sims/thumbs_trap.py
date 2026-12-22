@@ -69,11 +69,11 @@ def arcs(dst, S, view, skip=36.0):
     TA.TEETH[:] = keep; TA.jaw.cache_clear(); TA._H.clear(); TA.jaw_eyes(dst, S, view, **CE); TA.axis(dst, S, view, **CA)
 
 
-def backdrop(seed, tint, edge):
-    """Фон половины: чёрный, лёгкое свечение вокруг круга и по бокам, ветки сакуры в углах и летящие лепестки."""
+def backdrop(seed, tint, edge, glow=0.0):
+    """Фон половины: чистый чёрный (свечение пользователь попросил убрать; glow=1 — вернуть), ветки сакуры в углах и летящие лепестки."""
     yy, xx = np.mgrid[0:H, 0:HW].astype(np.float32); r = np.hypot(xx - C0[0], yy - C0[1]); out = np.clip((r - RC) / 10, 0, 1); g = np.exp(-np.clip(r - RC, 0, None) / 46) * .30 + .10 * np.exp(-np.clip(r - RC, 0, None) / 200); a = (g * out)[..., None] * np.array(tint, np.float32)
     for x in (0, HW): a += (np.exp(-(((xx - x) / 210) ** 2 + ((yy - 300) / 250) ** 2)) * .20 * out)[..., None] * np.array(edge, np.float32) + (np.exp(-(((xx - x) / 190) ** 2 + ((yy - 1000) / 210) ** 2)) * .18 * out)[..., None] * np.array(edge, np.float32)
-    K = 2; rg = np.random.default_rng(seed); m = Image.fromarray((np.clip((r - RC - 4) / 14, 0, 1) * 255).astype(np.uint8))
+    a *= glow; K = 2; rg = np.random.default_rng(seed); m = Image.fromarray((np.clip((r - RC - 4) / 14, 0, 1) * 255).astype(np.uint8))
     def put(lst, bloom, blur=0, al=1.0):
         l = Image.new("RGBA", (HW * K, H * K), (0, 0, 0, 0)); [draw_branch(l, rg, x * K, y * K, an, L * K, w * K, bloom) for x, y, an, L, w in lst]; l = l.resize((HW, H), Image.LANCZOS); l.putalpha(Image.fromarray((np.minimum(np.array(l.getchannel("A")), np.array(m)) * al).astype(np.uint8))); l = l.filter(ImageFilter.GaussianBlur(blur)) if blur else l; q = TA._rgba(l); dark = np.clip(1 - q[..., :3].max(-1) / 125, 0, 1) * q[..., 3] / 255; q[..., :3] += dark[..., None] * np.array([66, 34, 52], np.float32); TA.over(a, q, 0, 0)        # кору чуть светлее: видна на чёрном
     pi = math.pi; put([(-40, 520, -1.05, 470, 13), (HW + 40, 520, pi + 1.05, 470, 13), (-30, 180, .10, 230, 9), (HW + 30, 180, pi - .10, 230, 9), (-40, 800, .98, 330, 12), (HW + 40, 800, pi - .98, 330, 12)], 1.5)

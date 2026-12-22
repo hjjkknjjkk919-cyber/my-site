@@ -8,6 +8,7 @@ from sound_kit import Track, air, conduct, harmony, hz, inflate, report, save, s
 
 HERE = Path(__file__).parent; EV = HERE / "out" / "s2d02" / "ev"; OUT = HERE / "out" / "s2d02" / "snd"
 
+SAKURA = "A4 A4 B4:2 | A4 A4 B4:2 | A4 B4 C5 B4 | A4 B4:.5 A4:.5 F4:2 | E4 C4 E4 F4 | E4 E4:.5 C4:.5 B3:2 | A4 B4 C5 B4 | A4 B4:.5 A4:.5 F4:2 | E4 C4 E4 F4 | E4 E4:.5 C4:.5 B3:2 | A4 A4 B4:2 | A4 A4 B4:2 | E4 F4 B4:.5 A4:.5 F4 | E4:4"
 HAB = ("D5 C#5 C5:.667 C5:.667 C5:.666 | B4 Bb4 A4:1.5 A4:.5 | Ab4 G4 F4 E4:.5 F4:.5 | G4 F4 E4:2 | D5 C#5 C5:.667 C5:.667 C5:.666 | B4 Bb4 A4:1.5 A4:.5 | G4 F4 E4 D4:.5 E4:.5 | F4 E4 D4:2",
        "D4 E4 F#4:1.5 A4:.5 | F#4 E4 D4:1.5 E4:.5 | F#4 G4 A4:2")                       # «Хабанера» Бизе (1875): минорный куплет «любовь — вольная птица» и мажорный припев; один укус капкана = один такт
 KING = "B3 C#4 D4 E4 F#4 D4 F#4:1 | F4 C#4 F4:1 E4 C4 E4:1 | B3 C#4 D4 E4 F#4 D4 F#4 B4 | A4 F#4 D4 F#4 A4:2 | F#4 G#4 A#4 B4 C#5 A#4 C#5:1 | D5 A#4 D5:1 C#5 A#4 C#5:1 | F#4 G#4 A#4 B4 C#5 A#4 C#5:1 | D5 A#4 D5:1 C#5:2"
@@ -23,6 +24,7 @@ MORNING = "G5 E5 D5 C5 D5 E5 | G5 E5 D5 C5 D5:.5 E5:.5 D5:.5 E5:.5 | G5 E5 G5 A5
 # тема: инструмент, мотив, тональность (0 — до), минор, такт, затакт, темп (в начале, под конец), комната с, «пересыпание», подпись
 TH = {
     1: dict(name="LOVE TRAP", inst="pizz", tune=tune(HAB[0]), key=2, minor=True, bar=4, bpm=(70, 100), room=1.7, bed="rice", cap="пиццикато · «Хабанера» из «Кармен» · хлоп челюстей, «ням-ням», лавина «поп»"),
+    "katana": dict(name="KATANA", inst="koto", tune=tune(SAKURA), key=9, minor=True, bar=4, bpm=(92, 132), room=2.0, bed="rice", cap="кото · «Сакура, сакура» · шар разрезан — «чпок-чпок»"),
     2: dict(name="HYDRAULIC PRESS", inst="felt", tune=tune(KING, .5), key=11, minor=True, bar=4, bpm=(84, 168), room=1.5, bed="beads", cap="мягкое пианино · «В пещере горного короля» · пупырка под прессом"),
     3: dict(name="BLENDER", inst="bowl", tune=tune(DANUBE), key=2, minor=False, bar=3, pickup=1, bpm=(120, 172), room=1.7, bed="stick", dur=.42, cap="поющие чаши · «Голубой Дунай» · лёд и капли"),
     4: dict(name="GIANT GEAR", inst="musicbox", tune=tune(ELISE, .25), key=9, minor=True, bar=1.5, pickup=.5, bpm=(58, 84), room=1.3, bed="beads", cap="музыкальная шкатулка · «К Элизе» · щелчки зубьев"),
@@ -147,6 +149,17 @@ def s1(T, e, th):
     T.fin = F; return now
 
 
+def s_katana(T, e, th):
+    """Катана: разрез — «чпок-чпок» (один стал двумя), кото ведёт «Сакуру», у клинка — лёгкий взмах."""
+    cut, hit = e.of("cut"), e.of("hit"); lead = np.sort(np.r_[cut, hit]); now = score(T, e, th, lead, until=e.done); rg = T.rg
+    for i in thin(e, cut, 11):
+        t, x, q = e.t[i], e.x[i], e.prog(e.t[i]); T.fol(t, "pop", .24, x, -2 + 5 * q); T.fol(t + .046, "pop", .19, x + .12, 2 + 5 * q); T.low(t, now(t)[1], .22, x)
+        if rg.random() < .16: T.fol(t, "marble", .10, x, 5, bright=.8)
+    for i in thin(e, hit, 9): T.fol(e.t[i], "wood", .10, e.x[i], -1 + 4 * e.prog(e.t[i]), bright=.6)
+    T.swarm(*e.rate(lead), th["bed"], .20, 3); boom(T, e, th, now, e.burst, (("stone", .55, -4), ("cork", .5, -3), ("blade", .10, 0)))
+    return now
+
+
 def s2(T, e, th):
     cr, hit, th_, hs = e.of("crush"), e.of("hit"), e.of("thump"), e.of("hiss"); now = score(T, e, th, np.sort(np.r_[cr, hit, th_]), until=e.done)
     for i in th_:
@@ -243,6 +256,9 @@ def hook(T, e, k, th):
         for t in e.t[e.of("chew")][:2]: T.fol(t, "slime", .26, 0, -2, bright=.7)
         T.fol(e.t[e.of("open")][0], "bounce", .24, 0, -4); T.note(e.t[e.of("open")][0], "jelly", 62, .22, 0, wet=.3, dur=.5, tag="рост")
         for a, t in enumerate((o_[0], o_[0] + .09)): T.fol(t, "pop", .46, .3 * (-1) ** (a + 1), -3 + 4 * a, keep=True); T.low(t, 62, .4, 0, 90); N(t + .01, 77 + 4 * a, .44, .3 * (-1) ** (a + 1))
+    elif k == "katana":                                                         # клинок крадётся → взмах → один моти стал двумя → сердечки
+        evs = [(.92, "hop", .1, .8), (1.10, "land", .1, .7)] + [(1.98 + .22 * j, "heart", 0, j) for j in range(3)]; t = V(1.634); T.fol(t - .10, "blade", .16, .5, 0, wet=.5, keep=True); T.fol(t, "pop", .5, -.1, -3, keep=True); T.fol(t + .06, "pop", .42, .1, 1, keep=True); T.low(t, base, .6, 0, 120)
+        for a, v in enumerate(tri): T.note(t + .03 + .06 * a, th["inst"], base + v, .34, .4 * (-1) ** a, wet=.5)
     else:
         evs = []
         for t, kd, x, z, p in HM.hook_events(STY[k]):
@@ -280,14 +296,14 @@ def finale(T, e, k, th, now):
     T.low(e.tr, key + 36, .7, 0, 260); g = np.arange(e.tr - .1, e.tr + 1.2, .05); T.swarm(g, 220 * np.exp(-((g - e.tr - .45) / .35) ** 2), th["bed"], .20, -3)
 
 
-FN = {1: s1, 2: s2, 3: s3, 4: s4, 5: s5, 6: s6, 7: s7, 8: s8, 9: s9, 10: s10}
+FN = {1: s1, "katana": s_katana, 2: s2, 3: s3, 4: s4, 5: s5, 6: s6, 7: s7, 8: s8, 9: s9, 10: s10}
 
 
 def make(k):
-    e, th = Ev(k), TH[k]; T = Track(e.end, seed=100 + k, room=th["room"]); hook(T, e, k, th); now = FN[k](T, e, th); bridge(T, e, th); finale(T, e, k, getattr(T, "fin", th), now); o = T.render(th.get("aim"), (e.T0, e.peak)); return o, T, e
+    e, th = Ev(k), TH[k]; T = Track(e.end, seed=101 if k == "katana" else 100 + k, room=th["room"]); hook(T, e, k, th); now = FN[k](T, e, th); bridge(T, e, th); finale(T, e, k, getattr(T, "fin", th), now); o = T.render(th.get("aim"), (e.T0, e.peak)); return o, T, e
 
 
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
-    for k in [int(a) for a in sys.argv[1:]] or FN:
+    for k in [int(a) if a.isdigit() else a for a in sys.argv[1:]] or FN:
         a = time.time(); o, T, e = make(k); save(OUT / f"{k}.wav", o); r = report(o, f"№{k}"); print(json.dumps(r, ensure_ascii=False), f"нот мелодии {T.notes}, {time.time() - a:.0f} с\n    слой: (как вышло, дБ к мелодии; поправка)", T.lv, "верх ×", T.crisp, flush=True)

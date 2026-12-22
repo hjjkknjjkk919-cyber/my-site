@@ -20,7 +20,7 @@ S_HOOK = VS / SC0 * 0.75                              # сколько шар п
 S_LAND = 150.0                                        # где пара стоит на склоне (мир, от старта шара)
 PAL = [(142, 197, 255), (255, 226, 122), (198, 168, 255), (255, 179, 138), (127, 216, 176), (108, 140, 255)]   # гости: небо, масло, сирень, персик, мята, васильки
 MEET = [BX, BY - 120.0]                               # точка встречи пары — заполняется на финале (вершина шара)
-SPEC = dict(tag="#05", q=[["Can it pick up"], ["the ", ("CHAPEL?", True)]],
+SPEC = dict(tag="#06", q=[["Can it pick up"], ["the ", ("CHAPEL?", True)]],
             rule=[["Everything it touches ", ("STICKS", True)], ["500 guests → the chapel"]],
             k=5, pal="spring", next_words=["CRYSTAL", "GEODE"], next_pal="spring", kiss=True, fin_r=FIN_R, wseed=7, meet=MEET, snd="bells", hook="tumble")
 NO_GLASS = True

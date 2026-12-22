@@ -1,4 +1,4 @@
-"""s2d02 №1 — Сакура-Катана ×2 (30 с, 2D). Честное деление: все моти одного радиуса R, катана режет острой кромкой
+"""s2d02 №2 — Сакура-Катана ×2 (30 с, 2D). Честное деление: все моти одного радиуса R, катана режет острой кромкой
 пополам, шары толкаются и плотно пакуются в круге → круг лопается → шары забивают весь экран до y=0 ровно на 8,000.
 Запуск: python3 s2d02_katana.py render [out.mp4] [fps]   |   python3 s2d02_katana.py probe"""
 import math, subprocess, sys
@@ -10,7 +10,7 @@ from engine import World
 from mochi_style import (W, H, CX, CY, R0, C, MOCHI, SAKURA, GOLD, CREAM, smooth, lerp, make_bg, ring_layer, mochi, jelly_mochi, _bend_env,
                          Fireflies, zoom, question_layer, draw_counter, Transition, LiquidGlass,
                          draw_couple_member, draw_heart, hud_layer, CoupleFinale, draw_big_counter, total_count, draw_total, NAMES, name_layer, put_hud)
-PALK = tuple([(233, 180, 80), (130, 170, 255), (170, 140, 240), (236, 96, 70), (255, 160, 110), (100, 204, 184)])   # палитра шаров механики (сумерки: золото, васильки, лаванда, киноварь, абрикос, нефрит)
+PALK = tuple([(126, 206, 104), (190, 226, 120), (250, 236, 196), (72, 180, 146), (240, 192, 92), (240, 104, 72)])   # палитра шаров механики (бамбук: зелень, матча, рис, нефрит, золото, киноварь) — розовую пару видно сразу
 
 DUR = 30.0
 import autocam
@@ -125,8 +125,10 @@ def draw_katana(im, half, sim, hist, intro=False, only_blade=True, alpha=1.0):
         lay.putalpha(lay.getchannel("A").point(lambda v: int(v * alpha))); im.alpha_composite(lay); return
     L = sim.L
     tr = Image.new("RGBA", (W // 2, H // 2), (0, 0, 0, 0)); g = ImageDraw.Draw(tr)   # акварельный шлейф (полуразмер, мягко)
+    seg = []                                                                # быстрый взмах — мелкие шаги: край веера дугой, а не ломаной
     for k in range(1, len(hist)):
-        f = k / len(hist); a0, a1 = hist[k - 1], hist[k]
+        m = max(1, int(math.ceil(abs(hist[k] - hist[k - 1]) / .05))); seg += [((k - 1 + (j + 1) / m) / len(hist), hist[k - 1] + (hist[k] - hist[k - 1]) * j / m, hist[k - 1] + (hist[k] - hist[k - 1]) * (j + 1) / m) for j in range(m)]
+    for f, a0, a1 in seg:
         pts = []
         s0 = 0.62 if intro else 0.25                                        # интро: тонкая дуга-росчерк у кончика, а не веер
         for s in np.linspace(s0, 1.0, 9): pts.append(tuple((C + L * s * np.array([math.cos(a0), math.sin(a0)])) / 2))
@@ -136,15 +138,19 @@ def draw_katana(im, half, sim, hist, intro=False, only_blade=True, alpha=1.0):
     blade, edge, guard, handle = katana_poly(sim.th, L)
     lay = Image.new("RGBA", (W, H), (0, 0, 0, 0)); g = ImageDraw.Draw(lay)
     g.polygon(blade, fill=(255, 190, 215, 150)); gl = lay.filter(ImageFilter.GaussianBlur(10)); im.alpha_composite(gl)
-    d = ImageDraw.Draw(im)
-    d.polygon(blade, fill=(236, 228, 240, 255)); d.line(edge, fill=(255, 250, 252, 255), width=3)
-    sp = blade[:41]; d.line(sp, fill=GOLD + (255,), width=3)                   # золотой обух
-    d.polygon(handle, fill=(70, 34, 52, 255))
+    # сам клинок — в 4× и уменьшение: на крупном плане край гладкий, без «лесенки»
+    K = 4; al = np.array(list(map(tuple, blade)) + list(map(tuple, handle)) + list(map(tuple, guard)) + [(CX - 9, CY - 9), (CX + 9, CY + 9)], float)
+    x0, y0 = (max(0, int(v) - 8) for v in al.min(0)); x1, y1 = (min(m, int(v) + 9) for v, m in zip(al.max(0), (W, H)))
+    big = Image.new("RGBA", ((x1 - x0) * K, (y1 - y0) * K), (0, 0, 0, 0)); d = ImageDraw.Draw(big); q = lambda P: [((float(x) - x0 + .5) * K, (float(y) - y0 + .5) * K) for x, y in P]
+    d.polygon(q(blade), fill=(236, 228, 240, 255)); d.line(q(edge), fill=(255, 250, 252, 255), width=3 * K, joint="curve")
+    sp = blade[:41]; d.line(q(sp), fill=GOLD + (255,), width=3 * K, joint="curve")          # золотой обух
+    d.polygon(q(handle), fill=(70, 34, 52, 255))
     u = np.array([math.cos(sim.th), math.sin(sim.th)]); n = np.array([-u[1], u[0]])
     for j in range(6):                                                    # обмотка рукояти
-        c0 = C - u * (14 + j * 18); d.line((tuple(c0 + n * 8), tuple(c0 - u * 9 - n * 8)), fill=(255, 175, 200, 255), width=3)
-    d.polygon(guard, fill=(255, 205, 120, 255), outline=(255, 238, 190, 255))
-    d.ellipse((CX - 9, CY - 9, CX + 9, CY + 9), fill=(255, 225, 150, 255))
+        c0 = C - u * (14 + j * 18); d.line(q((c0 + n * 8, c0 - u * 9 - n * 8)), fill=(255, 175, 200, 255), width=3 * K)
+    d.polygon(q(guard), fill=(255, 205, 120, 255)); d.line(q(list(guard) + [guard[0]]), fill=(255, 238, 190, 255), width=K + K // 2, joint="curve")
+    d.ellipse([v for pt in q(((CX - 9, CY - 9), (CX + 9, CY + 9))) for v in pt], fill=(255, 225, 150, 255))
+    im.alpha_composite(big.resize((x1 - x0, y1 - y0), Image.LANCZOS), (x0, y0))
 
 
 
@@ -231,10 +237,10 @@ def draw_hook(im, vt):
 # ---------------- рендер ----------------
 def run(out, fps=30, probe=False, t_from=0.0):
     sim = KatanaSim(1)
-    bg, dust, shine = (None, None, None) if probe else make_bg(look=1); ring = None if probe else ring_layer("sakura")
+    bg, dust, shine = (None, None, None) if probe else make_bg(look=1); ring = None if probe else ring_layer("bamboo")
     glass = None if probe else LiquidGlass(CX, CY, R0, W, H); flies = None if probe else Fireflies(np.random.default_rng(3))
-    tx, hud_xy = name_layer("#01", NAMES[1])
-    trans = None if probe else Transition(["HYDRAULIC", "PRESS"], 2, make_bg(shogun=False, look=2)[0], pair=True)
+    tx, hud_xy = name_layer("#02", "KATANA")
+    trans = None if probe else Transition(["HYDRAULIC", "PRESS"], 3, make_bg(shogun=False, look=2)[0], pair=True)
     TDUR = Transition.R(2.06 + Transition.DL) + 0.5; fin = CoupleFinale()
     guard = autocam.Guard("1", SHOT, near=50.0)                        # замок: камера с ошибкой — рендер не идёт
     t_tr, end, fall_v = None, 36.0, None
@@ -304,7 +310,7 @@ def run(out, fps=30, probe=False, t_from=0.0):
         if ktx > 0:
             hud = Image.new("RGBA", (W, H), (0, 0, 0, 0))
             hud.alpha_composite(tx)
-            if kc > 0: draw_big_counter(hud, sim.n, hud_xy, a=kc); draw_total(hud, total_count(1, sim.n, TARGET), hud_xy, a=kc)
+            if kc > 0: draw_big_counter(hud, sim.n, hud_xy, a=kc); draw_total(hud, 8000 + sim.n, hud_xy, a=kc)
             if u is not None and u > 0: ktx *= 1 - smooth(u / 0.8)
             if ktx < 1: hud.putalpha(hud.getchannel("A").point(lambda v: int(v * ktx)))
             put_hud(im, hud)

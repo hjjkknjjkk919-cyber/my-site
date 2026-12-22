@@ -12,7 +12,7 @@ from s2d02_base import BaseSim, sparkle, HS
 from mochi_style import W, H, CX, CY, R0, C, GOLD, smooth, draw_heart, jelly_mochi
 
 RG = 140.0
-SPEC = dict(tag="#06", q=[["Will the EGG crack"], ["at ", ("2,500?", True)]],
+SPEC = dict(tag="#07", q=[["Will the EGG crack"], ["at ", ("2,500?", True)]],
             rule=[["Each HIT on the ", ("GEODE", True)], ["breaks off 2 new balls"]],
             k=6, pal="spring", next_words=["TRIANGLE", "ESCAPE"], next_pal="summer", kiss=False, wseed=11, snd="crystal", hook="float", ring="amethyst")
 

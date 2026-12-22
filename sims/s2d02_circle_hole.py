@@ -19,7 +19,7 @@ GAPA = 0.66                                                 # ширина ды�
 OMG = 1.05                                                  # скорость дыры, рад/с (по часовой на экране)
 G = 1000.0
 AIM = 2.4
-SPEC = dict(tag="#09", q=[["Will the CIRCLE"], [("OVERFLOW?", True)]],
+SPEC = dict(tag="#10", q=[["Will the CIRCLE"], [("OVERFLOW?", True)]],
             rule=[["Each ", ("ESCAPED", True), " ball"], ["spawns 3 more inside"]],
             k=9, pal="summer", next_words=["CLIMB", "THE FALLEN"], next_pal="sunset", kiss=False, wseed=19, snd="handpan", hook="piggy")
 NO_GLASS = True

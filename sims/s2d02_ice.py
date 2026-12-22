@@ -15,8 +15,8 @@ ICE_Y, TH = CY + 34.0, 66.0; ICE_B = ICE_Y + TH                                 
 N_BRK, T_BRK, T_CRIT, T_POUR = 1150, 10.8, .8, 6.6                              # сколько шаров выдержит лёд, когда, сколько «держится» и заливка круга
 LAND = (CX, ICE_Y); HOOK_C = np.array([CX, ICE_Y - 92.0]); TOOL_ABOVE = 26        # пара стоит на льду; запас спрайта над льдом
 T0_, T1_ = 4.5e10, 1.2e11                                                       # общий счётчик TOTAL: от и до
-SPEC = dict(tag="#13", name=["CRACKING", "ICE"], q=[["Will the ICE hold"], [("3,000?", True)]], rule=[["Each HIT cracks the ", ("ICE", True)], ["and makes 2 new balls"]],
-            k=13, look=16, pal="winter", next_words=["FIRE", "VS", "WATER"], next_num=14, next_look=19, next_pal="stars", kiss=False, wseed=14, snd="crystal", hook="skate", ring="frost", meet=(CX, CY - 20),
+SPEC = dict(tag="#14", name=["CRACKING", "ICE"], q=[["Will the ICE hold"], [("3,000?", True)]], rule=[["Each HIT cracks the ", ("ICE", True)], ["and makes 2 new balls"]],
+            k=13, look=16, pal="winter", next_words=["SUN", "HOURGLASS"], next_num=15, next_look=16, next_pal="sunset", kiss=False, wseed=14, snd="crystal", hook="skate", ring="frost", meet=(CX, CY - 20),
             total=lambda n, target: int(round(T0_ * (T1_ / T0_) ** min(1.0, math.log(max(n, 1)) / math.log(target)))))
 
 

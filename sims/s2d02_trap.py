@@ -414,7 +414,7 @@ def fx(dst, s, t, view):
 class Scene:
     def __init__(s):
         s.S = sim(); q = s.S; q.ev_suck = [e[0] for e in q.ev if e[1] == "suck"]; s.bg, s.dust, s.shine = make_bg(look=1); s.ring = ring_layer("sakura"); s.glass = LiquidGlass(CX, CY, R0, W, H); s.flies = Fireflies(np.random.default_rng(3)); s.tx, s.hud = name_layer("#01", NAMES[1])
-        s.trans = Transition(["HYDRAULIC", "PRESS"], 2, make_bg(shogun=False, look=2)[0], pair=True); s.TD = Transition.R(2.06 + Transition.DL) + 0.5; s.t_tr = q.t_done + HOLD; s.end = s.t_tr + DROP - XF + s.TD; s.nf = int(math.ceil(s.end * FPS - 1e-6)); s.fin = CoupleFinale(r=13, zmax=.9, outline=True); s.fin.dim = 70; s.fin.meet_at = (CX, 462.0)
+        s.trans = Transition(["KATANA"], 2, make_bg(shogun=False, look=1)[0], pair=True); s.TD = Transition.R(2.06 + Transition.DL) + 0.5; s.t_tr = q.t_done + HOLD; s.end = s.t_tr + DROP - XF + s.TD; s.nf = int(math.ceil(s.end * FPS - 1e-6)); s.fin = CoupleFinale(r=13, zmax=.9, outline=True); s.fin.dim = 70; s.fin.meet_at = (CX, 462.0)
         F = q.F[-1]; A0, B0 = F["P"][0].astype(float), F["P"][1].astype(float); s.fin.meet = (A0, B0, np.array(s.fin.meet_at), 0 if A0[0] <= B0[0] else 1); rg = np.random.default_rng(5); n = F["n"]; y0 = F["P"][:, 1]
         s.dl = 0.45 * np.abs(F["P"][:, 0] - CX) / (W / 2) + 0.12 * (1 - y0 / H) + rg.uniform(0, 0.05, n); s.gg = rg.uniform(0.92, 1.08, n) * 2100; atlas()
 

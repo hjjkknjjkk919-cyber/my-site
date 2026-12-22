@@ -18,7 +18,7 @@ N0, NMAX = 3, 48
 KR0, KR1 = 30.0, 300.0                                   # радиус малыша: старт → финал
 V = 650.0
 HUES = [(255, 150, 70), (255, 214, 70), (110, 226, 120), (70, 220, 200), (90, 160, 255), (140, 120, 255), (196, 110, 255), (255, 110, 200), (255, 96, 110)]
-SPEC = dict(tag="#08", q=[["Will it become"], ["a ", ("CIRCLE?", True)]],
+SPEC = dict(tag="#09", q=[["Will it become"], ["a ", ("CIRCLE?", True)]],
             rule=[["Every ", ("BOUNCE", True), " adds a side"], ["and the kid grows"]],
             k=8, pal="summer", next_words=["CIRCLE", "ESCAPE"], next_pal="summer", kiss=False, wseed=15, unit="SIDES", meet=[float(CX), CY - RP - 17.0], snd="harp", hook="apex")
 NO_GLASS = True
