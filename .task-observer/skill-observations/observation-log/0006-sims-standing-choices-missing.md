@@ -9,7 +9,7 @@ target_file: ["CLAUDE.md"]
 siblings_checked: "none — no skill family registered in this workspace"
 area: "CLAUDE.md, section on the simulation videos (Sims)"
 date: 2026-12-22
-session_context: "adding a standing person and a sunset background to a physics simulation video, then correcting its sound; user asked for more ideas and narrowed autonomy to propose-first; user asked how to make real 3D water in Blender"
+session_context: "adding a standing person and a sunset background to a physics simulation video, then correcting its sound; user asked for more ideas and narrowed autonomy to propose-first; user asked how to make real 3D water in Blender; user asked to fit the water mechanic into the episode theme and capped it at 20 seconds"
 parked_until:
 resolved:
 resolution:
@@ -31,3 +31,7 @@ escalated:
 **Addition to the improvement:** In the same Sims block state the working order: ideas are listed in chat, nothing is built until the user picks one; after the pick, a sketch frame goes out for approval before the full render. Saving work with commit and push stays automatic.
 
 **Change of a standing choice (2026-12-22, later the same day):** The user asked for examples of real 3D water with thrown 3D balls, rendered in Blender at 4K, "not pseudo-3D". The line proposed above, "layered pseudo-3D is allowed, full 3D is not", is therefore out of date. In the Sims block write instead: layered pseudo-3D is the default look; real 3D in Blender is allowed where the user asks for it (first case: the water piece).
+
+**New instance (2026-12-22, evening):** The water mechanic was built as a stand-alone picture: neutral room, plain number on the wall, no characters. Only after a trial frame did the user write that it has to be worked into the theme of the running episode and must not last longer than 20 seconds. The look had to be redone. The earlier wish "no background, just a room and a glass box" was read as "no episode style either", which it was not.
+
+**Addition to the improvement:** In the same Sims block state the default for a new mechanic: it belongs to the running episode unless the user says otherwise, so it takes the episode's left column (tag, name, counter, total), the mochi couple and the season's colours from the first sketch on. Name its place in the episode and its length in the first proposal; the water mechanic is capped at 20 seconds.
