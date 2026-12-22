@@ -2,6 +2,7 @@
 Звук кладётся по началам частей; заставка «НАЗВАНИЕ #N» звучит нотами следующей механики; хвосты перетекают через стык.
 Общей нормализации нет: механики уже сведены к −15 LUFS, при надобности работает только ограничитель пика (−1 dBTP).
 Запуск: python3 build_s2d02.py audio  — только звук и замеры (секунды)
+        python3 build_s2d02.py join   — только склейка (звук прежний)
         python3 build_s2d02.py        — камера → звук → готовый файл: части из out/s2d02/deliver (enc_deliver.sh — одни настройки у всех)
                                         склеиваются копией, поэтому сборка занимает секунды; главы, описание"""
 import json, math, subprocess, sys
@@ -100,7 +101,10 @@ def main(job="all"):
     for p, s, *_ in PARTS: assert vid(p).exists() and (SND / f"{s}.wav").exists(), f"нет {p} или звука {s}"
     if job == "all":
         import camcheck; assert camcheck.main() == 0, "камера не прошла проверку — ролик не собираю"
-    o, st, log, tp, g = audio(); print(f"пик до ограничителя {tp:.1f} dBTP, самое сильное приглушение {20 * math.log10(g):.1f} дБ"); measure(o, st); print(words(st)); total = st[-1]; print(f"всего {int(total) // 60}:{total % 60:05.2f}", flush=True)
+    if job == "join":                                                          # звук уже сведён и порядок тот же — только склейка (секунды)
+        r, x = wavfile.read(FIN / "s2d02.wav"); n, st = timeline(); assert abs(len(x) / r - st[-1]) < .02, "звук от другой сборки"; print(f"всего {st[-1]:.2f} с, звук прежний")
+    else:
+        o, st, log, tp, g = audio(); print(f"пик до ограничителя {tp:.1f} dBTP, самое сильное приглушение {20 * math.log10(g):.1f} дБ"); measure(o, st); print(words(st)); total = st[-1]; print(f"всего {int(total) // 60}:{total % 60:05.2f}", flush=True)
     if job == "audio": return
     DEL = OUT / "deliver"; head = set(); pick = {}
     for p, *_ in PARTS:                                                        # сжатая часть свежее исходника, той же длины и с тем же заголовком — иначе копией не склеить
