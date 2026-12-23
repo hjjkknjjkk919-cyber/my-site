@@ -10,13 +10,13 @@ import engine                                                               # р
 import cv2, numba as nb, numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 from scipy.spatial import cKDTree
-import autocam, trap_art as TA
-from chunks import pipe
-from mochi_style import (W, H, CX, CY, R0, C, NAMES, PORTRAIT, FALL, Transition, CoupleFinale, Fireflies, LiquidGlass, draw_big_counter, draw_couple_member, draw_heart, draw_total,
+import autocam, subpx, trap_art as TA
+from chunks import Chunks
+from mochi_style import (W, H, CX, CY, R0, C, NAMES, PORTRAIT, SUBPX, FALL, dust_at, ring_shake, Transition, CoupleFinale, Fireflies, LiquidGlass, draw_big_counter, draw_couple_member, draw_heart, draw_total,
                          jelly_mochi, make_bg, name_layer, put_hud, ring_layer, smooth, total_count, zoom)
 from trap_art import HINGE, PHI1, RJ, THC
 
-HERE = Path(__file__).parent; OUT = HERE / "out" / ("shorts" if PORTRAIT else "s2d02"); FPS, SUB = 30, 10; HD = 1 / (FPS * SUB); G = 1900.0
+HERE = Path(__file__).parent; OUT = HERE / "out" / ("shorts" if PORTRAIT else "s2d02"); TICK, SUB, FPS = 30, 10, autocam.VFPS; DF = FPS // TICK; G = 1900.0        # физика — 30 тактов в секунду; DF — кадров на такт: в Shorts 2 (60 к/с), событиям это не мешает
 TC, TARGET, RW, RS = 2000, 8000, R0 - 8.0, 8.70                                           # круг полон на 2 000; цель; стенка круга
 T_SNAP1, T_OUT1 = 1.02, 1.52                                                    # хук: щелчок и выход пары (секунды ролика)
 HS, HV0, T0 = autocam.HS, 0.0, 2.45                                             # игра (общий план) — с этой секунды
@@ -24,6 +24,7 @@ SHOT = autocam.Shot(HV0, 1.74 / HS, T0 / HS, z=1.46 if PORTRAIT else 1.8, c=(CX,
 HY, HK = (CY + 10, 1.12) if PORTRAIT else (CY - 78, 1.0)                         # большое сердце из шаров: середина и размер
 NEAR = 42.0 if PORTRAIT else 50.0                                               # крупный план: наименьший радиус моти на экране
 GONE = H - CY + 90.0 if PORTRAIT else 420.0                                     # на сколько капкан падает, чтобы уйти за нижний край
+THROAT = CY + 372.0                                                             # горло: сюда уходит воронка засасывания (между глазами, за головой)
 HOLD, DROP, XF = CoupleFinale.HOLD, 1.6, 0.6
 PAL = [(255, 196, 84), (126, 168, 255), (178, 146, 250), (246, 104, 82), (255, 164, 118), (98, 212, 190)]                     # палитра шаров №1 (как была у катаны, чуть сочнее)
 HEART = [(255, 58, 120), (255, 88, 138), (255, 112, 138), (244, 40, 104)]; EDGE = [(255, 244, 236), (255, 226, 214)]; NIGHT = [(50, 46, 112), (62, 54, 132), (78, 62, 150), (44, 58, 128)]; STAR = [(255, 214, 120)]
@@ -46,8 +47,9 @@ def _jaw(x, y, r, th, side):
 
 
 @nb.njit(cache=True, fastmath=True)
-def step(P, V, R, RT, ST, n, g, ths, mode, wx, wy, wr, box, kr, h, sx, sy, sa, ev, vth, seed):
-    """Кадр: SUB мелких шагов. mode 0 — пасть открыта, 1 — закрывается (хватает), 2 — закрыта, 3 — открывается, 4 — втягивает, 5 — без капкана.
+def step(P, V, R, RT, ST, n, g, ths, mode, wx, wy, wr, box, kr, h, ev, vth, seed, Pm, Vm, Rm, STm):
+    """Кадр: SUB мелких шагов. mode 0 — пасть открыта, 1 — закрывается (хватает), 2 — закрыта, 3 — открывается, 5 — без капкана.
+    Pm, Vm, Rm, STm — сюда копируется состояние в середине такта: из него рисуется промежуточный кадр 60 к/с.
     ST: 0 — в игре, 1 — схвачен дугой, 2 — съеден, 3 — проскальзывает за дугу внутрь, 4 — ведёт сценарий."""
     np.random.seed(seed); sub = len(ths) - 1; ne = 0; rm = 4.0
     for i in range(n):
@@ -59,43 +61,39 @@ def step(P, V, R, RT, ST, n, g, ths, mode, wx, wy, wr, box, kr, h, sx, sy, sa, e
             W0[i, 0] = P[i, 0]; W0[i, 1] = P[i, 1]
             if ST[i] == 2 or ST[i] == 4: continue
             R[i] += (RT[i] - R[i]) * kr
-            if mode == 4:
-                dx, dy = sx - P[i, 0], sy - P[i, 1]; d = math.hypot(dx, dy) + 1e-6; sp = 340 + sa * (1.15 - min(1.0, d / 900)); w = .62 * min(1.0, d / 420); V[i, 0] += ((dx / d - dy / d * w) * sp - V[i, 0]) * 10 * h; V[i, 1] += ((dy / d + dx / d * w) * sp - V[i, 1]) * 10 * h
-                if d < 64: ST[i] = 2; continue
-            elif ST[i] == 1: V[i, 0] *= .97; V[i, 1] *= .97
+            if ST[i] == 1: V[i, 0] *= .97; V[i, 1] *= .97
             else: V[i, 1] += g * h
             if ST[i] == 3: V[i, 0] += (CX - P[i, 0]) * 9 * h; V[i, 1] += (CY - P[i, 1]) * 9 * h
             q = 1 - .10 * h; P[i, 0] += V[i, 0] * h * q; P[i, 1] += V[i, 1] * h * q
         nc = 0
-        if mode != 4:
-            head[:] = 0
+        head[:] = 0
+        for i in range(n):
+            if ST[i] == 2 or ST[i] == 1: cid[i] = -1; continue
+            a = int((P[i, 0] + 80) / cell); b = int((P[i, 1] + 160) / cell); a = 0 if a < 0 else nx - 1 if a >= nx else a; b = 0 if b < 0 else ny - 1 if b >= ny else b; cid[i] = b * nx + a; head[cid[i] + 1] += 1
+        for c in range(nx * ny): head[c + 1] += head[c]
+        fill = head[:-1].copy()
+        for i in range(n):
+            if cid[i] >= 0: idx[fill[cid[i]]] = i; fill[cid[i]] += 1
+        for it in range(2):
             for i in range(n):
-                if ST[i] == 2 or ST[i] == 1: cid[i] = -1; continue
-                a = int((P[i, 0] + 80) / cell); b = int((P[i, 1] + 160) / cell); a = 0 if a < 0 else nx - 1 if a >= nx else a; b = 0 if b < 0 else ny - 1 if b >= ny else b; cid[i] = b * nx + a; head[cid[i] + 1] += 1
-            for c in range(nx * ny): head[c + 1] += head[c]
-            fill = head[:-1].copy()
-            for i in range(n):
-                if cid[i] >= 0: idx[fill[cid[i]]] = i; fill[cid[i]] += 1
-            for it in range(2):
-                for i in range(n):
-                    if cid[i] < 0: continue
-                    a = cid[i] % nx; b = cid[i] // nx
-                    for bb in range(max(0, b - 1), min(ny, b + 2)):
-                        for aa in range(max(0, a - 1), min(nx, a + 2)):
-                            c = bb * nx + aa
-                            for m in range(head[c], head[c + 1]):
-                                j = idx[m]
-                                if j <= i: continue
-                                dx = P[j, 0] - P[i, 0]; dy = P[j, 1] - P[i, 1]; rr = R[i] + R[j]; d2 = dx * dx + dy * dy
-                                if d2 >= rr * rr: continue
-                                if d2 < 1e-9: dx = np.random.random() - .5; dy = -.5; d2 = dx * dx + dy * dy
-                                d = math.sqrt(d2); ux = dx / d; uy = dy / d; wi = 0.0 if ST[i] == 4 else 1 / (R[i] * R[i]); wj = 0.0 if ST[j] == 4 else 1 / (R[j] * R[j]); w = (rr - d) / (wi + wj + 1e-12) * .9
-                                P[i, 0] -= ux * w * wi; P[i, 1] -= uy * w * wi; P[j, 0] += ux * w * wj; P[j, 1] += uy * w * wj
-                                if it == 0 and nc < cap: ci[nc, 0] = i; ci[nc, 1] = j; con[nc, 0] = ux; con[nc, 1] = uy; con[nc, 2] = (V[j, 0] - V[i, 0]) * ux + (V[j, 1] - V[i, 1]) * uy; nc += 1
+                if cid[i] < 0: continue
+                a = cid[i] % nx; b = cid[i] // nx
+                for bb in range(max(0, b - 1), min(ny, b + 2)):
+                    for aa in range(max(0, a - 1), min(nx, a + 2)):
+                        c = bb * nx + aa
+                        for m in range(head[c], head[c + 1]):
+                            j = idx[m]
+                            if j <= i: continue
+                            dx = P[j, 0] - P[i, 0]; dy = P[j, 1] - P[i, 1]; rr = R[i] + R[j]; d2 = dx * dx + dy * dy
+                            if d2 >= rr * rr: continue
+                            if d2 < 1e-9: dx = np.random.random() - .5; dy = -.5; d2 = dx * dx + dy * dy
+                            d = math.sqrt(d2); ux = dx / d; uy = dy / d; wi = 0.0 if ST[i] == 4 else 1 / (R[i] * R[i]); wj = 0.0 if ST[j] == 4 else 1 / (R[j] * R[j]); w = (rr - d) / (wi + wj + 1e-12) * .9
+                            P[i, 0] -= ux * w * wi; P[i, 1] -= uy * w * wi; P[j, 0] += ux * w * wj; P[j, 1] += uy * w * wj
+                            if it == 0 and nc < cap: ci[nc, 0] = i; ci[nc, 1] = j; con[nc, 0] = ux; con[nc, 1] = uy; con[nc, 2] = (V[j, 0] - V[i, 0]) * ux + (V[j, 1] - V[i, 1]) * uy; nc += 1
         for i in range(n):
             if ST[i] == 2 or ST[i] == 4: continue
             x, y = P[i, 0], P[i, 1]; r = R[i]
-            if mode < 4:
+            if mode != 5:
                 for side in (-1, 1):
                     pen, ux, uy, f = _jaw(x, y, r, th, side)
                     if f == 0: continue
@@ -133,6 +131,8 @@ def step(P, V, R, RT, ST, n, g, ths, mode, wx, wy, wr, box, kr, h, sx, sy, sa, e
                 vn = V[i, 0] * ux + V[i, 1] * uy; w = -.46 * v0 - vn
                 if w > 0: V[i, 0] += ux * w; V[i, 1] += uy * w
             if v0 < -vth * 2 and ne < len(ev): ev[ne, 0] = (s + 1) * h; ev[ne, 1] = P[i, 0]; ev[ne, 2] = P[i, 1]; ev[ne, 3] = -v0; ev[ne, 4] = 0 if j >= 0 else 1 if j == -1 else 2; ev[ne, 5] = i; ne += 1
+        if s == sub // 2 - 1:
+            for i in range(n): Pm[i, 0] = P[i, 0]; Pm[i, 1] = P[i, 1]; Vm[i, 0] = V[i, 0]; Vm[i, 1] = V[i, 1]; Rm[i] = R[i]; STm[i] = ST[i]
     return ne
 
 
@@ -154,11 +154,11 @@ class Sim:
     """Весь ролик №1 заранее: массивы по кадрам + состояние капкана + события."""
     def __init__(s, t_max=60.0):
         s.rng = np.random.default_rng(7); M = TARGET + 40; s.P = np.zeros((M, 2)); s.V = np.zeros((M, 2)); s.R = np.full(M, 30.0); s.RT = np.full(M, 30.0); s.ST = np.zeros(M, np.int64); s.col = np.zeros(M, int); s.born = np.full(M, -9.0); s.n = 1; s.ev = []; s.F = []; s.bites = []
-        s.mode, s.th, s.t_ph = 0, 0.0, 0.0; s.queue = []; s.q0 = 0; s.nb = 0; s.K = 1; s.kk = 0; s.phase = "hook"; s.puff = 0.0; s.bub = None; s.t_pop = s.t_done = s.t_tr = None; s.swell = 0.0
-        s.face = dict(lid=0.0, brow=.2, gx=0.0, gy=-.4, pup=.3, mouth=0.0, puff=0.0, sq=0.0, lure=1.0, on=1.0); s.fl = dict(happy=0, love=0, dizzy=0); s.lasth = 0.0; s.buf = np.zeros((6000, 6)); s.ST[0] = 4; s.evac = 0.0; s.blink = 3.4; s.dropY = 0.0; s.vY = 0.0
-        fi = 0
-        while fi / FPS < t_max:
-            t = fi / FPS; s.frame(t, fi)
+        s.mode, s.th, s.t_ph = 0, 0.0, 0.0; s.queue = []; s.outs = []; s.halves = []; s.q0 = 0; s.nb = 0; s.K = 1; s.kk = 0; s.phase = "hook"; s.puff = 0.0; s.bub = None; s.t_pop = s.t_done = s.t_tr = None; s.swell = 0.0
+        s.face = dict(lid=0.0, brow=.2, gx=0.0, gy=-.4, pup=.3, mouth=0.0, puff=0.0, sq=0.0, lure=1.0, on=1.0, gap=0.0); s.fl = dict(happy=0, love=0, dizzy=0); s.lasth = 0.0; s.buf = np.zeros((6000, 6)); s.ST[0] = 4; s.evac = 0.0; s.blink = 3.4; s.dropY = 0.0; s.vY = 0.0
+        s.mid = (np.zeros((M, 2)), np.zeros((M, 2)), np.zeros(M), np.zeros(M, np.int64)); s.vx = None; s.bub0 = None; fi = 0
+        while fi / TICK < t_max:
+            t = fi / TICK; s.frame(t, fi)
             if s.t_done is not None and t >= s.t_done: break
             fi += 1
         s.nf = len(s.F)
@@ -170,36 +170,66 @@ class Sim:
         hx, hy = CX + 26, CY + 372 - 150; k = min(1.0, (t - .80) / .20); return CX - 26 + 30 * smooth(k), yb - (yb - hy - 46) * math.sin(math.pi / 2 * k), -.22 * (1 - k * .5), "love_r" if k < .75 else "shock"
     # --- кадр ---
     def frame(s, t, fi):
-        f = s.face; tgt = {}; sub = 48 if s.mode == 1 else SUB; hd = 1 / (FPS * sub); ths = np.full(sub + 1, s.th); g = G; wall = (CX, CY, RW); box = 0; kr = .05; sa = 0.0; vth = 110.0
+        f = s.face; tgt = {}; sub = 48 if s.mode == 1 else SUB; hd = 1 / (TICK * sub); ths = np.full(sub + 1, s.th); g = G; wall = (CX, CY, RW); box = 0; kr = .05; vth = 110.0; ph0 = s.phase; was = dict(f, inner=s.swell, y=s.dropY); s.te = t - (DF - 1) / FPS      # te — когда начало такта видно на экране
         def go(fn):
-            for q in range(len(ths)): ths[q] = math.radians(max(-2.0, fn(t - 1 / FPS + q * hd)))
+            for q in range(len(ths)): ths[q] = math.radians(max(-2.0, fn(t - 1 / TICK + q * hd)))
+        def blow():
+            nonlocal wall, g, kr, vth
+            s.bubble(t, go, tgt, ths); wall = (CX, s.bub[1], s.bub[2]); g = 260.0; s.mode = 5; kr = .35; vth = 1e9
         if s.phase == "hook" and t < T_SNAP1 - .10:
             x, y, *_ = s.lone(t); s.P[0] = x, y - 26; tgt = dict(lid=0.0 if t < .42 else .30 if t < .66 else .62, brow=.9, gx=0, gy=-.9, pup=.25); s.mode = 0
         elif s.phase == "hook": s.phase = "play"; s.snap(t)
-        if s.mode == 1 and sub == SUB: sub = 48; hd = 1 / (FPS * sub); ths = np.full(sub + 1, math.radians(s.th))
+        if s.mode == 1 and sub == SUB: sub = 48; hd = 1 / (TICK * sub); ths = np.full(sub + 1, math.radians(s.th))
         if s.phase in ("play", "last"): s.jaws(t, go, tgt)
         elif s.phase == "suck":
-            q = t - s.t_ph; s.mode = 4; sa = 900 + 1500 * min(1, q / .4); go(lambda u: 5 * math.sin(u * 60) * .4 + 4); tgt.update(lid=1.0, brow=-.7, pup=.95, mouth=1.0, puff=min(1.0, q / .8), lure=.0); wall = (CX, CY, RW)
-            if q > .30 and (s.ST[: s.n] != 2).sum() == 0 or q > 1.10: s.ST[: s.n] = 2; s.phase = "gulp"; s.t_ph = t; s.ev.append((t, "snap", 0.0, 1.0, s.n))
+            q = t - s.t_ph; s.mode = 4; s.vx is None and s.spin(); go(lambda u: (1.6 * math.sin(u * 60) + 3) * min(1, (u - s.t_ph) / .1)); tgt.update(lid=1.0, brow=-.7, pup=.95, mouth=1.0, puff=min(1.0, q / .8), lure=.0, gap=1.0)
+            if q > s.vx["end"] + .03: s.ST[: s.n] = 2; s.phase = "gulp"; s.t_ph = t; s.ev.append((t, "snap", 0.0, 1.0, s.n))
         elif s.phase == "gulp":                                              # проглотил всех: тишина, щёки ходят
             q = t - s.t_ph; s.mode = 2; go(lambda u: THC * ease_in(min(1, (u - s.t_ph) / .10)) if u - s.t_ph < .10 else THC - 4 * max(0, math.sin((u - s.t_ph - .10) * 2 * math.pi / .24)) * (1 - (u - s.t_ph) / .8)); tgt.update(lid=.9, brow=-.5, pup=.8, puff=1.0 + .35 * abs(math.sin(q * 2 * math.pi / .48)), lure=0.0, mouth=0); s.fl["happy"] = 1 if .12 < q < .55 else 0
             for m in range(3):
-                if abs(q - (.12 + .16 * m)) < .5 / FPS: s.ev.append((t, "chew", 0.0, .8 - .1 * m, 0))
-            if q > .66: s.phase = "bubble"; s.t_ph = t; s.fl["happy"] = 0; s.ev.append((t, "bubble", 0.0, 1.0, 0)); s.start_bubble()
-        elif s.phase == "bubble": s.bubble(t, go, tgt, ths); wall = (CX, s.bub[1], s.bub[2]); g = 260.0; s.mode = 5; kr = .35; vth = 1e9
+                if abs(q - (.12 + .16 * m)) < .5 / TICK: s.ev.append((t, "chew", 0.0, .8 - .1 * m, 0))
+            if q > .66: s.phase = "bubble"; s.t_ph = t; s.fl["happy"] = 0; s.ev.append((t, "bubble", 0.0, 1.0, 0)); s.start_bubble(); blow()      # пузырь надувается в том же такте: иначе 2 000 шаров из рта на один кадр разлетаются кучей
+        elif s.phase == "bubble": blow()
         elif s.phase == "screen":
-            q = t - s.t_pop; box = 1; s.mode = 5; g = 1500.0 * min(1.0, q / .4); s.RT[: s.n] = 4.1 + (RS - 4.1) * smooth(q / .85); kr = .3; vth = 200.0; s.fl["dizzy"] = 1; s.vY += 2600 / FPS; s.dropY = min(GONE, s.dropY + s.vY / FPS); go(lambda u: -2.0)
+            q = t - s.t_pop; box = 1; s.mode = 5; g = 1500.0 * min(1.0, q / .4); s.RT[: s.n] = 4.1 + (RS - 4.1) * smooth(q / .85); kr = .3; vth = 200.0; s.fl["dizzy"] = 1; s.vY += 2600 / TICK; s.dropY = min(GONE, s.dropY + s.vY / TICK); go(lambda u: -2.0)
             if q > 1.15 and s.t_done is None: s.paint(t); s.t_done = t + 1.05                      # экран забит → волна цвета → сердце; дальше шары стоят
-        if s.phase != "bubble" or True:
-            ne = step(s.P, s.V, s.R, s.RT, s.ST, s.n, g, ths, s.mode, *map(float, wall), box, kr * SUB / sub, hd, float(CX), CY + 300.0, sa, s.buf, vth, fi)
-            s.hits(t, ne)
+        if ph0 == "suck": s.swirl(t)
+        else: ne = step(s.P, s.V, s.R, s.RT, s.ST, s.n, g, ths, s.mode, *map(float, wall), box, kr * SUB / sub, hd, s.buf, vth, fi, *s.mid); s.hits(s.te, ne)
         s.th = math.degrees(ths[-1]); s.after(t)
         # лицо: плавно к цели
-        for k, v in tgt.items(): f[k] += (v - f[k]) * (.55 if k in ("lid", "mouth", "puff", "lure") else .30)
+        tgt.setdefault("gap", 0.0)
+        for k, v in tgt.items(): f[k] += (v - f[k]) * (.55 if k in ("lid", "mouth", "puff", "lure", "gap") else .30)
         if s.phase in ("play", "last") and t > s.blink and s.mode == 0: s.blink = t + s.rng.uniform(2.0, 3.6)
-        bl = 1.0 if t > s.blink - 3.6 + 5 or True else 0
-        S_ = dict(thL=s.th, thR=s.th, thp=math.degrees(ths[0]), sway=.12 * math.sin(t * 3.1), happy=s.fl["happy"], love=0, dizzy=s.fl["dizzy"], inner=s.swell, y=s.dropY, **{k: float(v) for k, v in f.items()})
-        s.F.append(dict(t=t, n=s.n, P=s.P[: s.n].astype(np.float32).copy(), V=s.V[: s.n].astype(np.float32).copy(), R=s.R[: s.n].astype(np.float32).copy(), ST=s.ST[: s.n].astype(np.int8).copy(), S=S_, phase=s.phase, bub=None if s.phase != "bubble" else tuple(s.bub)))
+        s.record(t, ph0, ths, was, dict(f, inner=s.swell, y=s.dropY))
+    def record(s, t, ph0, ths, was, now):
+        """Кадры такта. В Shorts их два: середина такта (t − 1/60) и его конец."""
+        def add(t, st, ph, bub, th0, th1, face, **q):
+            P, V, R, ST = st; n = s.n; s.F.append(dict(t=t, n=n, P=P[:n].astype(np.float32), V=V[:n].astype(np.float32), R=R[:n].astype(np.float32), ST=ST[:n].astype(np.int8), phase=ph, bub=bub, **q,
+                S=dict(thL=math.degrees(th1), thR=math.degrees(th1), thp=math.degrees(th0), sway=.12 * math.sin(t * 3.1), happy=s.fl["happy"], love=0, dizzy=s.fl["dizzy"], **{k: float(v) for k, v in face.items()})))
+        m = len(ths) // 2; bub = tuple(s.bub) if s.phase == "bubble" else None
+        if DF == 2 and t > 0:
+            h = {k: (was[k] + now[k]) / 2 for k in now}; k = {}
+            if s.phase != ph0 and s.phase in ("bubble", "screen"): L = s.F[-1]; Z = [np.zeros((s.n,) + L[q].shape[1:], L[q].dtype) for q in ("P", "V", "R", "ST")]; [z.__setitem__(slice(0, len(L[q])), L[q]) for z, q in zip(Z, ("P", "V", "R", "ST"))]; add(t - 1 / FPS, Z, L["phase"], L["bub"], ths[0], ths[m], h)      # пузырь появился или лопнул: до него — прошлая картинка
+            elif ph0 == "suck": *Z, k["dz"] = s.vortex(t - 1 / FPS); add(t - 1 / FPS, Z, "suck", None, ths[0], ths[m], h, **k)
+            else:
+                Z = s.mid; b = bub
+                if bub: b0 = np.array(s.bub0); b1 = np.array(bub); b = tuple((b0 + b1) / 2); q = b[2] / b1[2]; Z = ((Z[0] - b1[:2]) * q + b[:2], Z[1], Z[2] * q, Z[3])                                  # пузырь за полтакта вырос наполовину
+                add(t - 1 / FPS, Z, s.phase, b, ths[0], ths[m], h)
+        add(t, (s.P, s.V, s.R, s.ST), s.phase, bub, ths[m] if DF == 2 else ths[0], ths[-1], now, **(dict(dz=s.vx["dz"]) if ph0 == "suck" else {}))
+    # --- засасывание: толпа раскручивается вокруг оси капкана и воронкой уходит в горло ---
+    def spin(s):
+        """Каждому шару — место в объёме (у половины — на дальней стороне), свой черёд и путь. Ближние к горлу уходят первыми, поэтому кучи нигде нет."""
+        n = s.n; r = np.random.default_rng(11); x, h = s.P[:n, 0] - CX, np.maximum(1.0, THROAT - s.P[:n, 1]); w = np.maximum(RW ** 2 - (s.P[:n, 1] - CY) ** 2, 1.0); ro = np.sqrt(x * x + np.maximum(w - x * x, 0) * r.uniform(0, 1, n)) + 1e-6; a = np.arcsin(np.clip(x / ro, -1, 1)); a = np.where(r.random(n) < .5, a, math.pi - a)
+        k = np.hypot(x, h); k = (k - k.min()) / np.ptp(k); d = .34 * k ** 1.15 + r.uniform(0, .05, n); T = .44 + .24 * k; s.vx = dict(t0=s.t_ph, x=x.copy(), h=h, ro=ro, a=a, d=d, T=T, R=s.R[:n].copy(), w=r.uniform(.30, 1.0, n) ** .7, k=r.uniform(.85, 1.15, n), end=float((d + T).max())); s.ST[:n] = 0
+        for i in np.argsort(d + T): s.ev.append((s.t_ph + float(d[i] + T[i]), "sip", float(np.sin(a[i])) * .25, .5, int(i)))
+    def vortex(s, t):
+        """Где шары воронки в момент t: (место, скорость, радиус, состояние, глубина −1…1)."""
+        v = s.vx; q = t - v["t0"]; n = len(v["x"])
+        def at(q):
+            u = np.clip((q - v["d"]) / v["T"], 0, 1); e = u ** 2.2; h = v["h"] * (1 - e); m = np.clip(u * 1.5, 0, 1); m = m * m * (3 - 2 * m); w = v["w"] * (20 + 330 * (h / 760) ** 1.5); ro = np.exp(np.log(v["ro"]) * (1 - m) + np.log(np.maximum(w, 1)) * m); f = v["a"] + 2 * math.pi * (.42 * max(0.0, q) ** 2 + .95 * e * v["k"]); c = np.cos(f)
+            return np.c_[CX + ro * np.sin(f), THROAT - h + .17 * ro * c * m], v["R"] * (1 - .50 * e) * (1 + .16 * c * m), u, c * m
+        P, R, u, c = at(q); return P, (P - at(q - 1 / 120)[0]) * 120, R, np.where(u >= 1, 2, 0), c.astype(np.float32)
+    def swirl(s, t): n = s.n; s.P[:n], s.V[:n], s.R[:n], st, s.vx["dz"] = s.vortex(t); s.ST[:n] = np.where(s.ST[:n] == 2, 2, st)
     # --- укус: замах → хлоп → жуёт → распахнулся ---
     INT = [0, 1.72, 1.92, 1.84, 1.74, 1.64, 1.54, 1.44, 1.34, 1.26, 1.20, 1.16, 1.12, 1.10]
     def snap(s, t): s.nb += 1; s.mode = 1; s.t_ph = t; s.n0 = s.n; s.ev.append((t, "wind", 0.0, .4, s.nb))
@@ -212,7 +242,7 @@ class Sim:
         elif s.mode == 2:                                                    # жуёт
             go(lambda u: THC - (7 if first else 5) * max(0.0, math.sin((u - s.t_ph) * 2 * math.pi / .20)) * (1 - .5 * (u - s.t_ph) / CH)); s.fl["happy"] = 1; tgt.update(lid=.6, brow=-.2, puff=.55 + .35 * math.sin(q * 2 * math.pi / .20), lure=.15, sq=.6 * math.sin(q * 2 * math.pi / .20)); s.swell = .35 + .25 * math.sin(q * 31)
             for m in range(2):
-                if abs(q - (.05 + .20 * m)) < .5 / FPS and q < CH - .04: s.ev.append((t, "chew", 0.0, .55, m))
+                if abs(q - (.05 + .20 * m)) < .5 / TICK and q < CH - .04: s.ev.append((t, "chew", 0.0, .55, m))
             if q >= CH: s.mode = 3; s.t_ph = t; s.fl["happy"] = 0; s.ev.append((t, "open", 0.0, .6, s.nb)); s.RT[: s.n] = rad(min(TC, s.n + sum(1 for i in s.queue if i < 0)))
         elif s.mode == 3:                                                    # распахивается, моти вылетают
             go(lambda u: THC * (1 - back_out(max(0.0, (u - s.t_ph) / OP), .55))); s.release(t, q); s.swell *= .6; wd = min(1.0, .72 + .03 * math.log2(s.n + 1)); tgt.update(lid=wd, brow=-.35, pup=.55, puff=0.0, sq=-.3, lure=.4, mouth=0.0)
@@ -251,11 +281,11 @@ class Sim:
             k = s.kk; s.kk += 1; sg = 1 if k % 2 else -1; tx = sg * (int(k // 2) + .7) / (K / 2) * 330; T_ = 2 * U / G; pr = i < 2
             s.P[i] = x, y; s.R[i] = r * (.86 if s.nb == 1 else .72); s.RT[i] = r; s.ST[i] = 0; s.born[i] = t; s.V[i] = (tx / T_ * (1.0 if small else 1.4) + s.rng.normal(0, 14), -U * (1.06 if pr else s.rng.uniform(.80, 1.08)))
             if s.nb == 1: s.V[i] = ((-1 if x < CX else 1) * 205, -790)
-            s.ev.append((t + used / cap / FPS, "out", (x - CX) / 960, .5, s.n)); used += 1
+            s.ev.append((s.te + used / cap / TICK, "out", (x - CX) / 960, .5, s.n)); s.outs.append((s.te + used / cap / TICK, float(x), float(y), i)); used += 1
     # --- пузырь ---
     def start_bubble(s): s.bub = [CX, CY + 330.0, 36.0]; a = s.rng.uniform(0, 6.283, TC); q = np.sqrt(s.rng.uniform(0, 1, TC)) * 32; s.P[:TC] = np.c_[CX + np.cos(a) * q, s.bub[1] + np.sin(a) * q]; s.V[:TC] = 0; s.ST[:TC] = 0; s.splits = 0
     def bubble(s, t, go, tgt, ths):
-        q = t - s.t_ph; D = 1.95; k = min(1.0, q / D); Rb = 36 + 359 * (k * k * (3 - 2 * k)) ** .92; wob = 1 + .012 * math.sin(t * 17) * (1 - k); bot = CY + 362 + 6 * k; nw = [CX, bot - Rb if k < 1 else CY - 27.0, Rb * wob]; old = s.bub[:]; s.bub = nw; n = s.n; sc = nw[2] / old[2]
+        q = t - s.t_ph; D = 1.95; k = min(1.0, q / D); Rb = 36 + 359 * (k * k * (3 - 2 * k)) ** .92; wob = 1 + .012 * math.sin(t * 17) * (1 - k); bot = CY + 362 + 6 * k; nw = [CX, bot - Rb if k < 1 else CY - 27.0, Rb * wob]; old = s.bub0 = s.bub[:]; s.bub = nw; n = s.n; sc = nw[2] / old[2]
         s.P[:n] = (s.P[:n] - old[:2]) * sc + nw[:2]; go(lambda u: THC * (1 - smooth(min(1.0, max(0.0, (Rb - 40) / 250))))); s.splits_do(t, Rb); n = s.n; s.RT[:n] = Rb * math.sqrt(.80 / n); s.R[:n] = np.minimum(s.R[:n] * sc, s.RT[:n] * 1.05); s.V[:n] = 0
         tgt.update(lid=1.0, brow=-1.0, pup=.98, mouth=1.0, puff=.5 + .5 * k, lure=0.0, gx=0, gy=-1); s.swell = 0
         if q > D + .34: s.pop(t)
@@ -267,9 +297,9 @@ class Sim:
             if Rb >= r0 and s.splits == m: s.splits = m + 1; s.wave = [t, s.n, goal, None]; s.ev.append((t, "split", 0, .6 + .3 * m, goal)); d = np.hypot(*(s.P[: s.n] - s.bub[:2]).T); s.wave[3] = np.argsort(d)
         w = getattr(s, "wave", None)
         if w is None: return
-        base, goal, order = w[1], w[2], w[3]; k = smooth(min(1.0, (t - w[0] + 1 / FPS) / .42)); want = base + int(round((goal - base) * k)); have = s.n
+        base, goal, order = w[1], w[2], w[3]; k = smooth(min(1.0, (t - w[0] + 1 / TICK) / .42)); want = base + int(round((goal - base) * k)); have = s.n
         if want > have:
-            src = order[have - base: want - base]; m = want - have; a = s.rng.uniform(0, 6.283, m); r = s.R[src]; o = np.c_[np.cos(a), np.sin(a)] * r[:, None] * .7; s.P[have:want] = s.P[src] + o; s.P[src] -= o; s.R[have:want] = r * .8; s.RT[have:want] = r; s.V[have:want] = 0; s.ST[have:want] = 0; s.col[have:want] = s.rng.integers(0, len(PAL), m); s.born[have:want] = t; s.born[src] = t; s.n = want
+            src = order[have - base: want - base]; m = want - have; a = s.rng.uniform(0, 6.283, m); r = s.R[src]; o = np.c_[np.cos(a), np.sin(a)] * r[:, None] * .7; s.P[have:want] = s.P[src] + o; s.P[src] -= o; s.R[have:want] = r * .8; s.RT[have:want] = r; s.V[have:want] = 0; s.ST[have:want] = 0; s.col[have:want] = s.rng.integers(0, len(PAL), m); s.born[have:want] = t; s.born[src] = t; s.n = want; s.halves += [(s.te + (j + .5) / m / TICK, float(s.P[q, 0]), float(s.P[q, 1]), int(q)) for j, q in enumerate(src)]
         if k >= 1: s.wave = None
     def pop(s, t):
         s.phase = "screen"; s.t_pop = t; n = s.n = TARGET; d = s.P[:n] - s.bub[:2]; q = np.hypot(*d.T)[:, None] + 1; s.V[:n] = d / q * (520 + 900 * q / q.max()); s.ev.append((t, "pop", 0, 1.0, n)); s.vY = -420.0
@@ -302,7 +332,7 @@ def sim():
     global _SIM
     if _SIM is None:
         import hashlib, inspect, pickle
-        key = hashlib.md5((inspect.getsource(Sim) + inspect.getsource(step.py_func) + inspect.getsource(_jaw.py_func) + inspect.getsource(heart_field) + repr((TC, TARGET, RR, G, SUB, T_SNAP1, RS, W, H, CX, CY, HY, HK))).encode()).hexdigest()[:10]; p = OUT / "ev" / f"trap_{key}.pkl"; p.parent.mkdir(parents=True, exist_ok=True)
+        key = hashlib.md5((inspect.getsource(Sim) + inspect.getsource(step.py_func) + inspect.getsource(_jaw.py_func) + inspect.getsource(heart_field) + repr((TC, TARGET, RR, G, SUB, T_SNAP1, RS, W, H, CX, CY, HY, HK, DF, THROAT))).encode()).hexdigest()[:10]; p = OUT / "ev" / f"trap_{key}.pkl"; p.parent.mkdir(parents=True, exist_ok=True)
         if p.exists(): _SIM = Sim.__new__(Sim); _SIM.__dict__.update(pickle.loads(p.read_bytes()))          # храним поля, а не класс: кэш читается из любого скрипта
         else: [q.unlink() for q in p.parent.glob("trap_*.pkl")]; _SIM = Sim(); p.write_bytes(pickle.dumps(_SIM.__dict__, 4))
     return _SIM
@@ -399,13 +429,13 @@ def fx(dst, s, t, view):
             for j in range(18):
                 y = rg.uniform(CY - 40, CY + 340); sd = -1 if j % 2 else 1; an = rg.uniform(-.7, .7); d0, d1 = 58 + 190 * e * rg.uniform(.6, 1.1), 58 + 190 * max(0, e - .22) * rg.uniform(.6, 1.0); u = np.array([sd * math.cos(an), math.sin(an) - .25]); p = np.array([CX, y]); seg(p + u * d0, p + u * d1, ((255, 214, 110), (255, 246, 214), (255, 120, 160))[j % 3], 3.4 * (1 - a) + .8, (1 - a) ** .7)
             cv2.ellipse(L, (int(X(CX) * 8), int(Y(CY + 160) * 8)), (int((90 + 300 * e) * z * 8), int((240 + 210 * e) * z * 8)), 0, 0, 360, (255, 236, 244, int(110 * (1 - a) ** 1.6)), max(1, int(5 * (1 - a) * z) + 1), cv2.LINE_AA, 3)
-    for e_ in s.ev_suck:
-        a = t - e_
-        if 0 <= a < 1.0:
+    for e_ in s.ev_suck:                                                       # воздух закручивается в ту же воронку, что и шары
+        a = (t - e_) / (s.vx["end"] - .06); R0_ = np.random.default_rng(5).uniform(0, 6.283, 20)
+        if 0 <= a < 1:
             used = True
-            for j in range(16):
-                ph = j * 2.4 + a * 7.5; k = (j * .37 + a * 1.5) % 1.0; r1 = 400 * (1 - k); r2 = r1 + 46; c = np.array([CX, CY + 260.0 - 260 * (1 - k)]); p = [c + np.array([math.cos(ph + .5 * i / 6), math.sin(ph + .5 * i / 6)]) * (r1 + (r2 - r1) * i / 6) for i in range(7)]
-                for i in range(6): seg(p[i], p[i + 1], (255, 226, 240), 2.4, .42 * math.sin(math.pi * k) * min(1, (1 - a) * 5))
+            for j in range(20):
+                k = (j * .618 + a * 1.5) % 1.0; h_ = 770 * (1 - k) ** 1.3; w_ = 30 + 365 * (h_ / 760) ** 1.5; ph = R0_[j] + 2 * math.pi * (.42 * a ** 2 + 1.3 * k); q = [ph + 1.15 * i / 9 for i in range(10)]; al = .55 * math.sin(math.pi * k) * min(1, a * 7, (1 - a) * 6)
+                for i in range(9): u, v = q[i], q[i + 1]; seg((CX + w_ * math.sin(u), THROAT - h_ + .17 * w_ * math.cos(u)), (CX + w_ * math.sin(v), THROAT - h_ + .17 * w_ * math.cos(v)), (255, 226, 240), 1.2 + 1.6 * (i / 9), al * (.35 + .65 * i / 9) * (.55 + .45 * math.cos(u)))
     if s.t_pop is not None and 0 <= t - s.t_pop < .9:
         a = t - s.t_pop; used = True; rg = np.random.default_rng(3); bx, by, br = s.bub
         for j in range(34):                                                    # клочья розовой плёнки
@@ -426,8 +456,8 @@ class Scene:
     def ids(s, F, t):
         q = s.S; n = F["n"]; r = F["R"]; col = q.col[:n].copy(); b = np.zeros(n)
         if q.t_pop is not None and hasattr(q, "tsw"): on = t >= q.tsw[:n]; col = np.where(on, q.col2[:n], col); a = t - q.tsw[:n]; b = np.where((a > 0) & (a < .22), .30 * np.sin(np.pi * np.clip(a / .22, 0, 1)), 0)
-        z = F["z"]; big = r * z >= 12.4; age = t - q.born[:n]; danger = F["S"]["thL"] > 1 and q.F[min(len(q.F) - 1, int(t * FPS))]["S"]["thL"] >= F["S"]["thp"] or F["S"]["lid"] < .55; low = F["P"][:, 1] > CY + 20
-        return tex_id(col, np.where(big, np.where((age > 0) & (age < .55), 2, np.where(danger & low, 3, 1)), 0), r * z < 6.6), r * (1 + b)
+        z = F["z"]; big = r * z >= 12.4; age = t - q.born[:n]; danger = F["phase"] == "suck" or F["S"]["thL"] > 1 and F["S"]["thL"] >= F["S"]["thp"] or F["S"]["lid"] < .55; low = F["P"][:, 1] > CY + 20
+        return tex_id(col, np.where(big, np.where((age > 0) & (age < .55), 2, np.where(danger & (low | (F["phase"] == "suck")), 3, 1)), 0), r * z < 6.6), r * (1 + b)
 
     def shine_at(s, z, c):
         if z > 1.001: return TA._rgba(zoom(s.glass.shine, z, c))
@@ -447,12 +477,18 @@ class Scene:
         for j in range(2):
             if ST[j] == 2: continue
             d = P[1 - j, 0] - P[j, 0]; sp = abs(V[j, 1]); fc = "shock" if F["S"]["thL"] > 2 and F["S"]["thL"] > F["S"]["thp"] else ("love_r" if d > 0 else "love_l") if near or t < 2.5 else ("look_r" if d > 0 else "look_l") if (t * .7 + j * .5) % 3 > 2.2 else "happy"
-            o.append((float(P[j, 0]), float(P[j, 1]), max(15.0, float(R[j]) * (1.0 if R[j] > 20 else 1.12)), fc, "tie" if j == 0 else "bow", -min(.16, sp / 9000)))
+            o.append((float(P[j, 0]), float(P[j, 1]), 15.0 * float(R[j]) / RS if F["phase"] == "suck" else max(15.0, float(R[j]) * (1.0 if R[j] > 20 else 1.12)), fc, "tie" if j == 0 else "bow", -min(.16, sp / 9000)))
         return o
+
+    BEAT = ((.56, 1.0), (.73, .6), (.96, 1.0), (1.13, .6), (1.46, 1.2))             # сердце бьётся вместе со звуком: (секунды после цели, сила)
+    def alive(s, P, t):
+        """После цели большое сердце из шаров бьётся, по толпе идёт лёгкая волна: картинка ни на миг не застывает."""
+        q = t - s.S.t_done; A = 1.5 * smooth(q / .6); x, y = P[:, 0], P[:, 1]; b = sum(k * math.sin(math.pi * min(1.0, max(0.0, (q - d) / .20))) for d, k in s.BEAT); f = 2 * math.pi * .55 * q
+        k = 1 + .030 * b * np.exp(-((x - CX) ** 2 + (y - HY) ** 2) / 430.0 ** 2); return np.c_[CX + (x - CX) * k + A * np.sin(f + .011 * x + .017 * y), HY + (y - HY) * k + A * np.cos(f * 1.13 + .015 * x - .012 * y)]
 
     def back(s, t):
         """Задник в момент t: небо, мерцание, пыль, светлячки."""
-        im = s.bg.copy(); off = int(t * 14) % W; im.alpha_composite(Image.blend(Image.new("RGBA", (W, H), (0, 0, 0, 0)), s.shine, .55 + .45 * math.sin(t * 1.3) ** 2)); im.alpha_composite(s.dust.crop((off, 0, off + W, H))); s.flies.draw(im, t); return im
+        im = s.bg.copy(); im.alpha_composite(Image.blend(Image.new("RGBA", (W, H), (0, 0, 0, 0)), s.shine, .55 + .45 * math.sin(t * 1.3) ** 2)); im.alpha_composite(dust_at(s.dust, t)); s.flies.draw(im, t); return im
 
     def comeback(s, t):
         """Shorts: одинокий моти перед первым кадром. Падает сверху, отскакивает от капкана — и в последний миг ролика висит ровно там, где ролик начинается."""
@@ -460,27 +496,40 @@ class Scene:
         if t > -.32: return [(CX - 26, y0 + (yb - y0) * k * k - 26, 40.0, "happy", "", .30 * math.exp(-12 * (t + .32)) - .16 * min(1, -k * 1.6))]
         b = -.32 - t; h = 1300 - .5 * g * max(0.0, math.sqrt(2600 / g) - b) ** 2; return [(CX - 26, yb - h - 26, 40.0, "happy", "", -.16)] if b < math.sqrt(2600 / g) else []
 
+    def jaw(s, t):
+        """Пасть жуёт плавной волной: закрылась — два коротких «ням» без остановки — и распахивается с того же места. В расчёте между «нямами» пасть стояла 0.1 с,
+        а перед раскрытием отскакивала назад — на каждом укусе картинка будто подвисала. На шары это не влияет: внутри пасти их не видно."""
+        if not hasattr(s, "chew"):
+            e = s.S.ev; op = [q[0] for q in e if q[1] == "open"]; sn = [q[0] for q in e if q[1] == "snap"]; bub = min(q[0] for q in e if q[1] == "bubble"); s.chew = [(a, min(b for b in op if b > a), 3 if j == 0 else 2, 7.0 if j == 0 else 5.0) for j, a in enumerate(sn[:-1])] + [(sn[-1] + .10, bub, 4, 3.4)]
+        for a, b, n, k in s.chew:
+            if a <= t <= b: v = (t - a) / (b - a); return THC - k * math.sin(math.pi * n * v) ** 2 * (1 - .45 * v)
+        return None
+
     def frame(s, fi):
         q = s.S; t = fi / FPS; u = t - s.t_tr; u2 = u - (DROP - XF); lp = PORTRAIT and u > 0
         if u2 >= .35 and not PORTRAIT: im = Image.new("RGBA", (W, H), (0, 0, 0, 255)); s.trans.draw(im, u2); return np.asarray(im.convert("RGB"))
-        F = dict(q.F[min(fi, q.nf - 1)]); S = dict(F["S"]); z, c, view = s.view(t); F["z"] = z; dth = S["thL"] - S["thp"]; S["blur"] = [(a, a) for a in np.linspace(S["thp"], S["thL"], 5 + int(min(18, abs(dth) / 2)))[1:-1]] if abs(dth) > 4 else ()
+        F = dict(q.F[min(fi, q.nf - 1)]); S = dict(F["S"]); z, c, view = s.view(t); F["z"] = z
+        if SUBPX and s.jaw(t) is not None: S["thL"] = S["thR"] = s.jaw(t); S["thp"] = s.jaw(t - 1 / FPS) or S["thp"]
+        dth = S["thL"] - S["thp"]; S["blur"] = [(a, a) for a in np.linspace(S["thp"], S["thL"], 5 + int(min(18, abs(dth) / 2)))[1:-1]] if abs(dth) > 4 else ()
         im = s.back(t)
         if lp and u > autocam.LOOP_IN: im = Image.blend(im, s.back(t - s.end), smooth((u - autocam.LOOP_IN) / (autocam.LOOP - autocam.LOOP_IN)))
         gk = 1.0 if q.t_pop is None or t < q.t_pop else max(0.0, 1 - (t - q.t_pop) / .12); rg = np.random.default_rng(fi); hit = [t - b[0] for b in q.bites if 0 <= t - b[0] < .14]; jit = 3.2 * (1 - hit[0] / .14) if hit else 0.0
         if lp: gk = smooth((u - .40) / .45); S = dict(q.F[0]["S"], y=1000 * (1 - back_out((u - .50) / .80, .9)), blur=())                # Shorts: круг и капкан возвращаются на место
         if F["phase"] == "bubble": jit = max(jit, 3.0 * smooth((F["bub"][2] - 330) / 60))
-        if gk > 0: s.glass.refract(im); rl = s.ring if gk >= 1 else Image.blend(Image.new("RGBA", (W, H), (0, 0, 0, 0)), s.ring, gk); im.alpha_composite(rl, (max(0, int(rg.uniform(0, jit + .99))), max(0, int(rg.uniform(0, jit + .99)))) if jit > .3 else (0, 0))
+        if gk > 0: s.glass.refract(im); rl = s.ring if gk >= 1 else Image.blend(Image.new("RGBA", (W, H), (0, 0, 0, 0)), s.ring, gk); im.alpha_composite(rl, ring_shake(jit, t) if SUBPX else (max(0, int(rg.uniform(0, jit + .99))), max(0, int(rg.uniform(0, jit + .99)))) if jit > .3 else (0, 0))
         im = zoom(im, z, c); a = np.asarray(im.convert("RGB"), np.float32).copy(); P, V, R, ST = F["P"], F["V"], F["R"], F["ST"]; scr = F["phase"] == "screen"
+        if SUBPX and t >= q.t_done: P = s.alive(P.astype(float), t)
         if u >= 0: tt = np.maximum(0.0, u - s.dl); P = P.copy(); P[:, 1] += .5 * s.gg * tt * tt
         if not scr or S["y"] < GONE - 20: TA.draw_back(a, S, view)
-        id_, rr = s.ids(F, t); al = np.where(ST == 2, 0.0, 1.0); al[:2] = 0; k = np.where(al > 0)[0]; sp = np.hypot(V[:, 0], V[:, 1])
+        id_, rr = s.ids(F, t); al = np.where(ST == 2, 0.0, 1.0); al[:2] = 0; k = np.where(al > 0)[0]; dz = F.get("dz"); sp = np.hypot(V[:, 0], V[:, 1])
         if t >= q.t_done: sp = sp * 0
+        if dz is not None: k = k[np.argsort(dz[k], kind="stable")]; al = al * (.80 + .20 * dz)                 # воронка: дальние — сзади и темнее
         if len(k):
             if len(k) < 900 and not scr:                                       # быстрые тянут за собой короткий след
                 f = k[sp[k] > 620]
                 for m in (3, 2, 1): balls(a, P[f] - V[f] * (m * .011), rr[f] * (1 - .10 * m), id_[f] - (id_[f] % 4) * (id_[f] < 24), view, np.full(len(f), .30 / m ** .6))
-            st = np.clip((sp - 260) / 5200, 0, .16) if len(k) < 2600 and not scr else np.zeros(len(P)); balls(a, P[k], rr[k], id_[k], view, None, st[k], V[k])
-        pr = s.pair(F, t) if t < q.t_done else s.comeback(t) if lp else []; under = F["n"] == 1 or lp or S["thL"] > S["thp"] and S["thL"] > 2
+            st = np.clip((sp - 260) / 5200, 0, .16) if len(k) < 2600 and not scr else np.zeros(len(P)); balls(a, P[k], rr[k], id_[k], view, None if dz is None else al[k], st[k], V[k])
+        pr = s.pair(F, t) if t < q.t_done else s.comeback(t) if lp else []; under = F["n"] == 1 or lp or F["S"]["thL"] > F["S"]["thp"] and F["S"]["thL"] > 2
         def pairs():
             for x, y, r, fc, ac, sq in pr: mochi_at(a, x, y, r, sq, fc, ac, view)
         if under: pairs()
@@ -494,15 +543,16 @@ class Scene:
             if hq > 0: yy = (430 if PORTRAIT else 250) * (1 - back_out(hq / .5, 1.5)) + (.5 * (3600 if PORTRAIT else 2300) * max(0.0, u - .1) ** 2 if u > 0 else 0); TA.peek(a, {**TA.REST, "love": 1, "brow": -.9, "sq": .25 * math.sin(t * 6)}, (1.0, 0, 0), (CX, (H - 160 if PORTRAIT else CY + 446) + yy), 1.75 if PORTRAIT else 1.12)
         im = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)).convert("RGBA"); zf, zc = 1.0, C
         if t >= T0:
-            if t >= q.t_done: s.fin.tk = fi; zf, zc = s.fin.draw(im, F["P"][0].astype(float), F["P"][1].astype(float), u); zc = C if zc is None else zc
+            if t >= q.t_done: s.fin.tk = fi * 30 / FPS; zf, zc = s.fin.draw(im, F["P"][0].astype(float), F["P"][1].astype(float), u); zc = C if zc is None else zc
             elif pr:
                 small = pr[0][2] < 24; d = ImageDraw.Draw(im, "RGBA")
                 if len(pr) == 2 and small: s.fin._thread(im, pr[0][:2], pr[1][:2])
                 for j, (x, y, r, fc, ac, sq) in enumerate(pr):
-                    if not under: draw_couple_member(im, x, y, int(round(r)), fc, ac, s=sq, outline=small)
-                    draw_heart(d, x, y - r * 1.55 - 12 + 4 * math.sin(fi * .21 + 3 * j), 12, 240)
+                    if not under: draw_couple_member(im, x, y, r if SUBPX else int(round(r)), fc, ac, s=sq, outline=small)
+                    draw_heart(d, x, y - r * 1.55 - 12 + 4 * math.sin(t * 6.3 + 3 * j), 12, 240)
         fl = max([.13 * (1 - (t - b[0]) / .10) for b in q.bites if 0 <= t - b[0] < .10] + [.80 * (1 - (t - q.t_pop) / .13) ** 1.5 if q.t_pop is not None and 0 <= t - q.t_pop < .13 else 0, 0])
-        if fl > 0: v_ = np.asarray(im.convert("RGB"), np.float32); im = Image.fromarray(np.clip(v_ + (255 - v_) * np.array([1.0, .86, .93], np.float32) * fl, 0, 255).astype(np.uint8)).convert("RGBA")
+        if fl > 0 and SUBPX: im = subpx.flash(im, CX, CY if q.t_pop is not None and t >= q.t_pop else CY + 130, 430 if q.t_pop is not None and t >= q.t_pop else 240, fl * (.8 if q.t_pop is not None and t >= q.t_pop else 1.7))      # свет — от места удара: весь экран не мигает
+        elif fl > 0: v_ = np.asarray(im.convert("RGB"), np.float32); im = Image.fromarray(np.clip(v_ + (255 - v_) * np.array([1.0, .86, .93], np.float32) * fl, 0, 255).astype(np.uint8)).convert("RGBA")
         if hasattr(q, "tsw") and 0 < t - q.tsw.min() - .35 < 3.4 and u < 0:          # искорки по контуру сердца
             d = ImageDraw.Draw(im, "RGBA"); rg = np.random.default_rng(12)
             for j in range(30):
@@ -533,7 +583,11 @@ def render(out, a=0, b=None, procs=4):
     global _SC; import multiprocessing as mp; _SC = Scene(); g = autocam.Guard("1", SHOT, near=NEAR); b = min(b or _SC.nf, _SC.nf)
     for fi in range(int(T0 * FPS) + 30): t = fi / FPS; z, c, _ = _SC.view(t); g.frame(HV0 + t / HS, z, c, hook_poses(HV0 + t / HS) if t < T0 else [], autocam.hud_in(t, T0), t >= T0)
     print("камера", g.done(), "| кадров", b - a, flush=True)
-    ff = pipe(out + ".v.mp4", W, H, FPS) if PORTRAIT else subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv420p", out + ".v.mp4"], stdin=subprocess.PIPE)
+    if PORTRAIT:
+        ff = Chunks(out + ".v.mp4", W, H, FPS, procs=procs)
+        for fi in range(a, b): ff.tick(fi) and ff.write(_SC.frame(fi).tobytes())
+        ff.close(); print(out + ".v.mp4", round((b - a) / FPS, 2), "с"); return
+    ff = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv420p", out + ".v.mp4"], stdin=subprocess.PIPE)
     with mp.get_context("fork").Pool(procs) as pool:
         for x in pool.imap(_job, range(a, b), chunksize=2): ff.stdin.write(x)
     ff.stdin.close(); ff.wait(); print(out + ".v.mp4", round((b - a) / FPS, 2), "с")
@@ -546,5 +600,5 @@ if __name__ == "__main__":
     elif m == "stills":
         ts = [float(v) for v in sys.argv[2].split(",")]; o = sys.argv[3] if len(sys.argv) > 3 else "/tmp/claude-0/s/436718148641/scratchpad/style/sheet_trap.jpg"; cols = int(sys.argv[4]) if len(sys.argv) > 4 else 3; _SC = Scene(); import multiprocessing as mp
         with mp.get_context("fork").Pool(4) as p: im = [Image.frombytes("RGB", (W, H), x) for x in p.map(_job, [int(round(t * FPS)) for t in ts], chunksize=1)]
-        w = 1800 // cols; h = w * H // W; sh = Image.new("RGB", (w * cols, h * -(-len(im) // cols))); [sh.paste(x.resize((w, h), Image.LANCZOS), ((i % cols) * w, (i // cols) * h)) for i, x in enumerate(im)]; sh.save(o, quality=86); print(o, sh.size, "конец", round(_SC.end, 2), round(time.time() - a, 1), "с")
+        w = 1200 // cols; h = w * H // W; sh = Image.new("RGB", (w * cols, h * -(-len(im) // cols))); [sh.paste(x.resize((w, h), Image.LANCZOS), ((i % cols) * w, (i // cols) * h)) for i, x in enumerate(im)]; sh.save(o, quality=78); print(o, sh.size, "конец", round(_SC.end, 2), round(time.time() - a, 1), "с")
     elif m == "render": render(sys.argv[2] if len(sys.argv) > 2 else str(OUT / "v3" / "m01_trap.mp4"), *(int(float(v) * FPS) for v in sys.argv[3:5]))

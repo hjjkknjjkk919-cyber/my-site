@@ -8,6 +8,7 @@ import numpy as np
 
 # цвет: матрица BT.709 и пометка о ней — иначе плеер покажет розовый и зелёный не теми, что на кадрах
 ENC = ["-vf", "scale=out_color_matrix=bt709:out_range=tv", "-c:v", "libx264", "-preset", "medium", "-crf", "17", "-pix_fmt", "yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv", "-video_track_timescale", "15360"]
+MASTER = [{"medium": "veryfast", "17": "11"}.get(q, q) for q in ENC]      # куски — почти без потерь и быстро: это исходник, до нормального размера готовый ролик ужимает shrink.py
 
 
 def pipe(path, W, H, fps, enc=ENC): return subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(fps), "-i", "-", *enc, str(path)], stdin=subprocess.PIPE)
@@ -24,7 +25,7 @@ class Chunks:
         if fi % s.n == 0 if s.only is None else fi in s.only:
             while len(s.pids) >= s.procs: s._reap()
             p = f"{s.out}.c{fi:05d}.mp4"; s.segs.append(p); sys.stdout.flush(); pid = os.fork()
-            if pid == 0: s.child, s.stop, s.fi = True, fi + (s.n if s.only is None else s.only[fi]), fi; np.random.seed(fi); s.ff = pipe(p, *s.a); return True
+            if pid == 0: s.child, s.stop, s.fi = True, fi + (s.n if s.only is None else s.only[fi]), fi; np.random.seed(fi); s.ff = pipe(p, *s.a, MASTER); return True
             s.pids[pid] = p
         return False
 

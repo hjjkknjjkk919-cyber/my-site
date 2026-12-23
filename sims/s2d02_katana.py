@@ -9,7 +9,8 @@ from refrules import HookWorld
 from engine import World
 from mochi_style import (W, H, CX, CY, R0, C, MOCHI, SAKURA, GOLD, CREAM, smooth, lerp, make_bg, ring_layer, mochi, jelly_mochi, _bend_env,
                          Fireflies, zoom, question_layer, draw_counter, Transition, LiquidGlass,
-                         draw_couple_member, draw_heart, hud_layer, CoupleFinale, draw_big_counter, total_count, draw_total, NAMES, name_layer, put_hud, PORTRAIT, FALL)
+                         draw_couple_member, draw_heart, hud_layer, CoupleFinale, draw_big_counter, total_count, draw_total, NAMES, name_layer, put_hud, PORTRAIT, FALL, SUBPX, dust_at, jelly_at, ring_shake)
+import subpx
 PALK = tuple([(126, 206, 104), (190, 226, 120), (250, 236, 196), (72, 180, 146), (240, 192, 92), (240, 104, 72)])   # палитра шаров механики (бамбук: зелень, матча, рис, нефрит, золото, киноварь) — розовую пару видно сразу
 
 DUR = 30.0
@@ -35,7 +36,7 @@ class KatanaSim:
     def __init__(self, seed=1):
         self.rng = np.random.default_rng(seed)
         self.w = HookWorld(self.rng, self, v0=V0, normalize=True, R=R0)
-        self.phase = "circle"; self.vt = 0.0; self.th = math.pi / 2 + 0.2; self.om = 0.0; self.L = R0 - 6
+        self.phase = "circle"; self.vt = 0.0; self.half = 0.0; self.th = math.pi / 2 + 0.2; self.om = 0.0; self.L = R0 - 6
         self.ev9 = []; self.flash = []; self.drops = []; self.speed = V0; self.kmax = 1
         self.cd = np.zeros(0); self.cut_t = np.zeros(0); self.cut_n = np.zeros((0, 2)); self.t_full = self.t_burst = self.t_done = None
         yb = CY + R0 - 8 - R                                           # двое после разреза в хуке: внизу круга, разлетаются
@@ -44,6 +45,8 @@ class KatanaSim:
         p = np.atleast_2d(p); k = len(p)
         self.w.add(p, v, R, col); self.cd = np.r_[self.cd, np.full(k, 0.25)]
         self.cut_t = np.r_[self.cut_t, np.full(k, -9.0)]; self.cut_n = np.r_[self.cut_n, np.zeros((k, 2))]
+    @property
+    def now(self): return self.vt + self.half                              # half — сдвиг кадра внутри такта (Shorts, 60 к/с); в 30 к/с всегда 0
     @property
     def n(self): return len(self.w.p)
     def fill(self):
@@ -69,6 +72,7 @@ class KatanaSim:
             for _ in range(2): w._relax()
         if self.phase == "screen": self.walls(w)
         if self.phase in ("circle", "screen") and self.t_done is None: self.cut(w, dt)
+        elif PORTRAIT and self.t_done is not None: self.om *= math.exp(-dt / .30); self.th += self.om * dt      # цель взята: клинок плавно останавливается
     def cut(self, w, dt):
         self.om = min(4.4, self.om + 30 * dt); self.th += self.om * dt
         u = np.array([math.cos(self.th), math.sin(self.th)]); nrm = np.array([-u[1], u[0]])
@@ -82,12 +86,12 @@ class KatanaSim:
         p0 = w.p[hit].copy(); sp = np.maximum(np.linalg.norm(w.v[hit], axis=1), 1)[:, None]
         va = w.v[hit] / sp + sn * 1.1; vb = w.v[hit] / sp - sn * 1.1
         va /= np.linalg.norm(va, axis=1)[:, None]; vb /= np.linalg.norm(vb, axis=1)[:, None]
-        w.p[hit] = p0 + sn * R * 0.55; w.v[hit] = va * V0; self.cd[hit] = 0.25; self.cut_t[hit] = self.vt; self.cut_n[hit] = sn
-        k0 = self.n; self._add(p0 - sn * R * 0.55, vb * V0, self.rng.integers(0, len(MOCHI), len(hit))); self.cut_t[k0:] = self.vt; self.cut_n[k0:] = -sn
+        w.p[hit] = p0 + sn * R * 0.55; w.v[hit] = va * V0; self.cd[hit] = 0.25; self.cut_t[hit] = self.now; self.cut_n[hit] = sn
+        k0 = self.n; self._add(p0 - sn * R * 0.55, vb * V0, self.rng.integers(0, len(MOCHI), len(hit))); self.cut_t[k0:] = self.now; self.cut_n[k0:] = -sn
         for p in p0[:6]:
-            self.flash.append((float(p[0]), float(p[1]), float(u[0]), float(u[1]), self.vt))
+            self.flash.append((float(p[0]), float(p[1]), float(u[0]), float(u[1]), self.now))
             for s in (-1, 1):
-                if self.rng.random() < 0.6: self.drops.append([float(p[0]), float(p[1]), *(s * nrm * self.rng.uniform(120, 260) + u * self.rng.uniform(-60, 60)), self.vt])
+                if self.rng.random() < 0.6: self.drops.append([float(p[0]), float(p[1]), *(s * nrm * self.rng.uniform(120, 260) + u * self.rng.uniform(-60, 60)), self.now])
         self.flash = self.flash[-120:]; self.drops = self.drops[-160:]
         self.ev9.append((self.vt, "cut", float(np.clip((p0[:, 0].mean() - CX) / (W / 2), -1, 1)), 0.1, min(1.0, len(hit) / 30)))
     def step(self, dt): self.w.step(self, dt)
@@ -158,12 +162,15 @@ def draw_katana(im, half, sim, hist, intro=False, only_blade=True, alpha=1.0):
 
 
 
-def draw_balls(im, sim):
-    w = sim.w; p = w.p; col = w.col % len(PALK); age = sim.vt - sim.cut_t
+def draw_balls(im, sim, off_=None, pos=None):
+    w = sim.w; p = w.p if pos is None else pos; p = p if off_ is None else p + off_; col = w.col % len(PALK); age = sim.now - sim.cut_t
     fresh = np.where(age < 0.15)[0][:260]; fm = np.zeros(len(p), bool); fm[fresh] = True
     sprites = [mochi(8, c, PALK) for c in range(len(PALK))]; off = sprites[0].width / 2
     fm[:2] = True                                                       # пару рисуем отдельно
     ok = np.where(~fm & (p[:, 0] > -20) & (p[:, 0] < W + 20) & (p[:, 1] > -20) & (p[:, 1] < H + 20))[0]
+    if SUBPX:                                                           # плавно: дробные места, тысячи шаров разом
+        a = np.array(im); subpx.blit(a, 8, PALK, col[ok], p[ok, 0], p[ok, 1]); f = fresh[fresh > 1]; k = age[f] / 0.15; n = sim.cut_n[f]
+        subpx.squash(a, 8, PALK, col[f], p[f, 0] - n[:, 0] * 3 * (1 - k), p[f, 1] - n[:, 1] * 3 * (1 - k), .55 + .45 * k, 1.18 - .18 * k, n[:, 0], n[:, 1]); im.paste(Image.fromarray(a, "RGBA")); return
     for i in ok: im.alpha_composite(sprites[col[i]], (int(p[i, 0] - off), int(p[i, 1] - off)))
     for i in fresh[fresh > 1]:                                          # половинка округляется: сжата вдоль нормали разреза → 1
         k = age[i] / 0.15; sp = sprites[col[i]]; nx, ny = sim.cut_n[i]; ang = math.degrees(math.atan2(ny, nx))
@@ -174,8 +181,8 @@ def draw_balls(im, sim):
 
 
 def draw_cut_fx(im, sim, fps):
-    d = ImageDraw.Draw(im, "RGBA"); t = sim.vt
-    for x, y, ux, uy, tc in sim.flash:                                  # вспышка линии реза вдоль клинка, 4 кадра
+    d = ImageDraw.Draw(im, "RGBA"); t = sim.now; fps = min(fps, 30)
+    for x, y, ux, uy, tc in sim.flash:                                  # вспышка линии реза вдоль клинка, 0.13 с
         a = 1 - (t - tc) / (4 / fps)
         if a <= 0: continue
         L = R * 1.9; d.line([(x - ux * L, y - uy * L), (x + ux * L, y + uy * L)], fill=(255, 250, 245, int(240 * a)), width=2)
@@ -221,12 +228,14 @@ def draw_hook(im, vt):
             if vt < -0.43: return
             k = (vt + 0.43) / 0.55; dy = -1300 * (1 - k * k); s = -0.22 * min(1, k * 1.5)
         elif vt < 0.6: s += 0.38 * _bend_env(vt - 0.12)
+        if SUBPX: jelly_at(im, CX, yb + dy, r0, s, face); return
         sp, ax, ay = jelly_mochi(r0, s, face, 0); im.alpha_composite(sp, (int(CX - ax), int(yb + dy - ay)))
         return
     k = smooth((vt - TCUT) / 0.3); sh = smooth((vt - 2.55) / 0.3); r1 = r0 / math.sqrt(2); r = r1 + (R - r1) * sh
     for sg in (-1, 1):
         face = "happy" if vt < 1.95 else ("love_r" if sg < 0 else "love_l"); acc = "" if vt < 2.0 else ("tie" if sg < 0 else "bow")
         x = CX + sg * (5 + 25 * k); s = -0.22 * (1 - k) + (0.18 * _bend_env(vt - TCUT - 0.3) if vt > TCUT + 0.3 else 0)
+        if SUBPX: jelly_at(im, x, yb, r, s, face, -sg * 10 * (1 - k), acc); continue
         sp, ax, ay = jelly_mochi(max(8, int(round(r))), s, face, -sg * 10 * (1 - k), acc)
         im.alpha_composite(sp, (int(x - ax), int(yb - ay)))
     d = ImageDraw.Draw(im, "RGBA"); a = vt - TCUT
@@ -242,8 +251,9 @@ def draw_hook(im, vt):
 
 
 # ---------------- рендер ----------------
-def run(out, fps=30, probe=False, t_from=0.0):
-    sim = KatanaSim(1)
+def run(out, fps=autocam.VFPS, probe=False, t_from=0.0, rec=None):
+    if SUBPX and not probe: raw = []; run(None, fps, probe=True, rec=raw); calm = subpx.calm(raw, fps / 20); raw = [float(q.sum()) for q in raw]      # репетиция: места всех шаров наперёд → показ толпы без дрожи
+    sim = KatanaSim(1); DF = 2 if fps == 60 else 1; TICK = fps // DF; HN = 8 * DF + 1      # физика идёт тактами 1/30 с; в 60 к/с такт рисуется дважды — после 3-го и 6-го шага
     bg, dust, shine = (None, None, None) if probe else make_bg(look=1); ring = None if probe else ring_layer("bamboo")
     glass = None if probe else LiquidGlass(CX, CY, R0, W, H); flies = None if probe else Fireflies(np.random.default_rng(3))
     tx, hud_xy = name_layer("#02", "KATANA")
@@ -259,28 +269,32 @@ def run(out, fps=30, probe=False, t_from=0.0):
     ff = None if probe else (Chunks(out + ".v.mp4", W, H, fps) if PORTRAIT and not stills else _Still() if stills else subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(fps), "-i", "-",
                                             "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv420p", out + ".v.mp4"], stdin=subprocess.PIPE))
     first_cut = None
-    fi = -1
+    fi = k_ = -1; on = False; h_ = DF - 1
     while True:
-        fi += 1; vt = fi / fps; st = vt - T0; on = st >= 0
+        fi += 1; vt = fi / fps; st = vt - T0; h_ = 0 if not on else (h_ + 1) % DF; on = on or st >= 0; h0 = h_ == 0      # h_ — который кадр такта
         if vt >= end - 1e-6: break
         if t_tr is None and sim.t_done is not None: t_tr = sim.t_done + T0 + HOLD; end = math.ceil((t_tr + autocam.LOOP) * fps) / fps if PORTRAIT else t_tr + DROP - XF + TDUR
         u = None if t_tr is None else vt - t_tr
         hv = HV0 + vt / HS                                                      # сценарное время хука
         if not on: sim.th = hook_th(hv)                                   # хук: клинок крадётся и взмахивает
-        elif u is None or u < 0:
-            slow = first_cut is not None and st - first_cut < 0.45           # короткое замедление на первом разрезе
-            sdt = (0.3 if slow else 1.0) / fps
-            sim.update(st)
-            for _ in range(6): sim.step(sdt / 6)
+        elif u is None or u < (1.0 if PORTRAIT else 0):                     # Shorts: пока масса падает, она всё ещё живая — перед люком нет стоп-кадра
+            slow = not PORTRAIT and first_cut is not None and st - first_cut < 0.45           # короткое замедление на первом разрезе; в Shorts его нет — выглядит как подвисание
+            sdt = (0.3 if slow else 1.0) / TICK; sim.half = h_ / fps
+            if h0: sim.update(st)
+            for _ in range(6 // DF): sim.step(sdt / 6)
             if first_cut is None and len(sim.ev9) and any(e[1] == "cut" for e in sim.ev9): first_cut = st
         log.append((round(vt, 2), sim.n, sim.phase))
+        if rec is not None and on: rec.append(sim.w.p.astype(np.float32))
         lp = PORTRAIT and u is not None and u > 0; hl = HV0 - (end - vt) / HS     # Shorts: после люка доигрываем то, что было до первого кадра, — ролик замкнут в петлю
         z_, c_ = SHOT.view(hv) if not on else SHOT.loop(u) if lp and u > autocam.LOOP_IN else (1.0, C)                    # одна камера на все механики
         if u is None or u < 0: guard.frame(hv, z_, c_, [] if on else hook_poses(hv), autocam.hud_in(vt, T0), on)
         if probe: continue
-        hist = (hist + [sim.th])[-9:]
+        if on: k_ += 1; Q = sim.w.p if not SUBPX else calm[k_][: sim.n].astype(float); assert not SUBPX or raw[k_] == float(sim.w.p.astype(np.float32).sum()), "репетиция разошлась с рендером"
+        hist = (hist + [sim.th])[-HN:]
+        if fall_v is None and u is not None and u >= 0:                   # люк раскрывается от центра к краям: центр падает первым (считает и главный процесс — иначе куски рендера разойдутся)
+            y0 = sim.w.p[:, 1].copy(); rg = np.random.default_rng(5); dl = 0.45 * np.abs(sim.w.p[:, 0] - CX) / (W / 2) + 0.12 * (1 - y0 / H) + rg.uniform(0, 0.05, sim.n); fall_v = (y0, dl, rg.uniform(0.92, 1.08, sim.n) * FALL)
         if isinstance(ff, Chunks) and not ff.tick(fi):                    # этот кадр рисует копия, здесь — только физика
-            if on: fin.skip(sim.w.p[0], sim.w.p[1], u)
+            if on: fin.skip(Q[0], Q[1], u)
             continue
         if vt < t_from: continue                                          # лёгкое превью: только хвост
         if stills:
@@ -290,15 +304,14 @@ def run(out, fps=30, probe=False, t_from=0.0):
         if u2 is not None and u2 >= 0.35 and not PORTRAIT:                # заставка-переход
             im = Image.new("RGBA", (W, H), (0, 0, 0, 255)); trans.draw(im, u2); ff.stdin.write(im.convert("RGB").tobytes()); continue
         if u is not None and u >= 0:                                      # масса проваливается вниз гравитацией
-            if fall_v is None:                                            # люк раскрывается от центра к краям: центр падает первым
-                y0 = sim.w.p[:, 1].copy(); rg = np.random.default_rng(5)
-                dl = 0.45 * np.abs(sim.w.p[:, 0] - CX) / (W / 2) + 0.12 * (1 - y0 / H) + rg.uniform(0, 0.05, sim.n)
-                fall_v = (y0, dl, rg.uniform(0.92, 1.08, sim.n) * FALL)
-            y0, dl, g = fall_v; tt = np.maximum(0.0, u - dl); sim.w.p[:, 1] = y0 + 0.5 * g * tt * tt
+            y0, dl, g = fall_v; tt = np.maximum(0.0, u - dl)
+            if PORTRAIT: drop = np.c_[np.zeros(sim.n), 0.5 * g * tt * tt]
+            else: sim.w.p[:, 1] = y0 + 0.5 * g * tt * tt
+        else: drop = None
         def back(t):
-            im = bg.copy(); off = int(t * 14) % W
+            im = bg.copy()
             pul = 0.55 + 0.45 * math.sin(t * 1.3) ** 2
-            im.alpha_composite(Image.blend(Image.new("RGBA", (W, H), (0, 0, 0, 0)), shine, pul)); im.alpha_composite(dust.crop((off, 0, off + W, H)))
+            im.alpha_composite(Image.blend(Image.new("RGBA", (W, H), (0, 0, 0, 0)), shine, pul)); im.alpha_composite(dust_at(dust, t))
             flies.draw(im, t); return im
         im = back(vt)
         if lp and u > autocam.LOOP_IN: im = Image.blend(im, back(vt - end), smooth((u - autocam.LOOP_IN) / (autocam.LOOP - autocam.LOOP_IN)))
@@ -308,18 +321,19 @@ def run(out, fps=30, probe=False, t_from=0.0):
             glass.refract(im)
             jit = 0.0 if sim.phase == "screen" else max(0.0, sim.fill() / FULL_CIRCLE - 0.72) / 0.28 * (2.5 if sim.phase == "circle" else 5.0)
             rl = ring if gk >= 1 else Image.blend(Image.new("RGBA", (W, H), (0, 0, 0, 0)), ring, gk)
-            im.alpha_composite(rl, (int(np.random.uniform(-jit, jit)), int(np.random.uniform(-jit, jit))) if jit > 0.3 else (0, 0))
-        if on: draw_balls(im, sim); draw_cut_fx(im, sim, fps)
+            im.alpha_composite(rl, ring_shake(jit, vt) if SUBPX else (int(np.random.uniform(-jit, jit)), int(np.random.uniform(-jit, jit))) if jit > 0.3 else (0, 0))
+        if on: draw_balls(im, sim, drop if PORTRAIT else None, Q); draw_cut_fx(im, sim, fps)
         else: draw_hook(im, hv)
         if on: draw_katana(im, None, sim, hist, alpha=1.0 if u is None or u < 0 else 1 - smooth(u / 0.7))   # катана остаётся и после взрыва
         else: draw_katana(im, None, sim, hist, intro=hv > 1.45)
         if lp and u > 0.72: sim.th = hook_th(hl); hist = []; draw_katana(im, None, sim, hist, alpha=smooth((u - 0.72) / 0.4)); draw_hook(im, hl)      # клинок и моти встают на свои места
         zf, zc = 1.0, C
         if on:                                                            # пара: всегда видна с сиянием; на цели — находят друг друга
-            zf, zc = fin.draw(im, sim.w.p[0], sim.w.p[1], u); zc = C if zc is None else zc
+            zf, zc = fin.draw(im, Q[0], Q[1], u); zc = C if zc is None else zc
         if gk > 0: im.alpha_composite(glass.shine if gk >= 1 else Image.blend(Image.new("RGBA", (W, H), (0, 0, 0, 0)), glass.shine, gk))
         fl = max(0.0, 1 - abs(hv - TCUT) / 0.1)                           # вспышка разреза
-        if fl > 0: im.alpha_composite(Image.new("RGBA", (W, H), (255, 236, 205, int(26 * fl))))
+        if fl > 0 and SUBPX: im = subpx.flash(im, CX, CY + R0 - 34, 120, .40 * fl, (1.0, .93, .80))      # искра в месте разреза; весь экран не мигает
+        elif fl > 0: im.alpha_composite(Image.new("RGBA", (W, H), (255, 236, 205, int(26 * fl))))
         im = zoom(im, z_, c_)
         if zf > 1.001: im = zoom(im, zf, zc)
         ktx = kc = autocam.hud_in(vt, T0)                                  # название и счётчик — вместе, в конце отъезда
@@ -332,6 +346,7 @@ def run(out, fps=30, probe=False, t_from=0.0):
             put_hud(im, hud)
         if u2 is not None and u2 >= 0 and not PORTRAIT: trans.draw(im, u2)                               # наплыв тьмы заставки поверх провала
         ff.stdin.write(im.convert("RGB").tobytes())
+    if rec is not None: return
     if probe:
         for t in (1, 3, 5, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28):
             print(t, [(c, ph) for tt, c, ph in log if abs(tt - t) < 0.02][:1])
@@ -368,6 +383,6 @@ def run(out, fps=30, probe=False, t_from=0.0):
 
 
 if __name__ == "__main__":
-    if sys.argv[1] == "probe": run(None, 30, probe=True)
-    else: run(sys.argv[2] if len(sys.argv) > 2 else "out/s2d02/m01_katana.mp4", int(sys.argv[3]) if len(sys.argv) > 3 else 30,
+    if sys.argv[1] == "probe": run(None, autocam.VFPS, probe=True)
+    else: run(sys.argv[2] if len(sys.argv) > 2 else "out/s2d02/m01_katana.mp4", int(sys.argv[3]) if len(sys.argv) > 3 else autocam.VFPS,
               t_from=float(sys.argv[4]) if len(sys.argv) > 4 else 0.0)

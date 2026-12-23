@@ -7,6 +7,7 @@ from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 from vine_ring import vine_ring
 from liquid_glass import LiquidGlass
 from engine import W, H, CX, CY, R0, PORTRAIT
+import subpx
 
 C = np.array([CX, CY], float)
 MOCHI = [(255, 214, 190), (255, 190, 200), (255, 170, 185), (255, 228, 205), (250, 160, 190), (255, 200, 170)]
@@ -14,6 +15,7 @@ SAKURA, GOLD, CREAM = (255, 170, 200), (255, 205, 120), (255, 240, 225)
 WHITE, PINK = (255, 255, 255), (255, 120, 172)                               # текст белый; розовым — только цель
 F_TXT = "/usr/share/fonts/opentype/inter/Inter-Bold.otf"                   # строгий геометрический (не Display)
 TXT_SIZE, HUD_SIZE = 30, 36                                                # −22% от прежних ~38/46
+SUBPX = PORTRAIT or os.environ.get("S2D_SUBPX") == "1"                      # всё, что едет, — в дробных координатах (subpx.py); в готовых ландшафтных сценах картинка прежняя
 FALL = 3360 if PORTRAIT else 2100                                          # как быстро масса падает в люк: в высоком кадре путь длиннее, время то же
 
 
@@ -210,8 +212,31 @@ class Fireflies:
         for x, y, ph, s in self.q:
             xx = (x + 25 * math.sin(t * s + ph)) % W; yy = (y - 14 * t * s + 18 * math.cos(t * s * 1.3 + ph)) % H
             if math.hypot(xx - CX, yy - CY) < R0 + 10: continue
-            a = 0.5 + 0.5 * math.sin(t * 2 * s + ph); sp = self.sp.copy(); sp.putalpha(sp.getchannel("A").point(lambda v: int(v * a)))
+            a = 0.5 + 0.5 * math.sin(t * 2 * s + ph)
+            if SUBPX: subpx.place(im, _pre(self.sp), 1, 20, 20, xx, yy, al=a); continue
+            sp = self.sp.copy(); sp.putalpha(sp.getchannel("A").point(lambda v: int(v * a)))
             im.alpha_composite(sp, (int(xx - 20), int(yy - 20)))
+
+
+_PRE = {}
+def _pre(im, K=1):
+    """Картинка для subpx.place: готовится один раз."""
+    q = _PRE.get((id(im), K))
+    if q is None or q[0] is not im: q = _PRE[(id(im), K)] = (im, subpx.pre(im, K))
+    return q[1]
+
+
+_DUST = {}
+def dust_at(dust, t, v=14):
+    """Звёздная пыль плывёт влево со скоростью v пикселей в секунду. Возвращает слой размером с кадр."""
+    if not SUBPX: off = int(t * v) % W; return dust.crop((off, 0, off + W, H))
+    if id(dust) not in _DUST: _DUST[id(dust)] = subpx.shifts(dust)
+    q = (t * v) % W; off = int(q); return _DUST[id(dust)][int((q - off) * 4)].crop((off, 0, off + W, H))
+
+
+def ring_shake(j, t):
+    """Дрожь ободка от тесноты: плавное качание вместо случайного прыжка на каждом кадре."""
+    return (0, 0) if j <= .3 else (int(round(j * math.sin(71 * t))), int(round(j * math.sin(97 * t + 1))))
 
 
 def zoom(im, z, c):
@@ -374,10 +399,10 @@ def draw_face(d, kind, look, cx, cy, fy, ex, R, K, rx, ry):
 
 
 @lru_cache(None)
-def _jelly(r, s, face, ang, acc="", rnd=False):
+def _jelly3(r, s, face, acc="", rnd=False):
     """Аккуратный желе-моти: тело мягко деформируется (s>0 — сплющен: плоское дно, раздаётся у низа; s<0 — вытянут),
     объём сохраняется, лицо не искажается (рисуется поверх по центру тела). Возвращает (спрайт, anchor_x, anchor_y) — точка
-    касания дна. Угол ang — наклон вокруг точки касания."""
+    касания дна. Рисунок в 3 раза крупнее; обычный размер и наклон — _jelly."""
     K = 3; R = r * K; rx = R * (1 + 0.42 * s); ry = rx if rnd else R * 0.88 * (1 - 0.32 * s)   # rnd — круглый моти (обложки)
     pad = int(R * 0.9); w = int(2 * rx + 2 * pad); h = int(2 * ry + 2 * pad); cx, cy = w / 2, pad + ry
     im = Image.new("RGBA", (w, h), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
@@ -410,20 +435,48 @@ def _jelly(r, s, face, ang, acc="", rnd=False):
         d.polygon([(bx, by), (bx + b * 1.4, by - b * .75), (bx + b * 1.4, by + b * .75)], fill=TC)
         d.ellipse((bx - b * .35, by - b * .35, bx + b * .35, by + b * .35), fill=(90, 66, 110, 255))
     ov.putalpha(ImageChops.multiply(ov.getchannel("A"), Image.new("L", (w, h), 255))); im.alpha_composite(ov)
-    im = im.resize((w // K, h // K), Image.LANCZOS); ax, ay = cx / K, bot / K
+    return im, cx, bot
+
+
+@lru_cache(None)
+def _jelly(r, s, face, ang, acc="", rnd=False):
+    """Моти обычного размера; ang — наклон вокруг точки касания."""
+    im, cx, bot = _jelly3(r, s, face, acc, rnd); im = im.resize((im.width // 3, im.height // 3), Image.LANCZOS); ax, ay = cx / 3, bot / 3
     if ang:
         im = im.rotate(ang, resample=Image.BICUBIC, center=(ax, ay))
     return im, ax, ay
+
+
+@lru_cache(96)
+def _jelly_pre(r, s, face, acc): im, cx, bot = _jelly3(r, s, face, acc); return subpx.pre(im, 3), cx, bot
+
+
+def jelly_at(im, x, y, r, s=0.0, face="happy", ang=0.0, acc=""):
+    """Моти касается дна в точке (x, y). Место, размер и наклон — дробные: движется без прыжков по пикселям."""
+    b = max(6, math.ceil(r / 4 - 1e-6) * 4); q, ax, ay = _jelly_pre(b, round(float(np.clip(s, -0.3, 0.45)) * 50) / 50, face, acc); subpx.place(im, q, 3, ax, ay, x, y, r / b, ang)
 
 
 def jelly_mochi(r, s, face="happy", ang=0.0, acc="", rnd=False):
     return _jelly(int(r), round(float(np.clip(s, -0.3, 0.45)) * 50) / 50, face, round(ang / 2) * 2, acc, rnd)
 
 
+@lru_cache(64)
+def _member(r):
+    """Ореол и белая обводка одного из пары (рисунок в 4×)."""
+    g = Image.new("RGBA", (r * 6, r * 6), (0, 0, 0, 0)); c = r * 3; ImageDraw.Draw(g).ellipse((c - r * 1.9, c - r * 1.9, c + r * 1.9, c + r * 1.9), fill=(255, 120, 172, 120)); g = g.filter(ImageFilter.GaussianBlur(r * 0.6))
+    K = 4; q = r * 1.32; wq = max(2, int(r * 0.16)); n = int(2 * (q + wq + 3)); o = Image.new("RGBA", (n * K, n * K), (0, 0, 0, 0)); d = ImageDraw.Draw(o); m = n * K / 2; e = lambda a, f, w: d.ellipse((m - a * K, m - a * K, m + a * K, m + a * K), outline=f, width=int(w * K)); e(q + wq, (43, 18, 48, 140), 2); e(q, (255, 255, 255, 225), wq)
+    return subpx.pre(g), subpx.pre(o, K), m
+
+
 _HALO = {}
 def draw_couple_member(im, x, y, r, face, acc, halo=1.0, s=0.0, ang=0.0, outline=False):
     """Один из пары: моти с лицом и аксессуаром (bow/tie), центр (x, y), мягкое розовое сияние — видно среди тысяч.
     outline — белая обводка-кольцо (видно даже на мелком экране телефона)."""
+    if SUBPX:
+        b = max(6, math.ceil(r - 1e-6)); g, o, m = _member(b)
+        if halo > 0: subpx.place(im, g, 1, b * 3, b * 3, x, y, r / b, al=min(1.0, halo))
+        if outline: subpx.place(im, o, 4, m, m, x, y, r / b)
+        jelly_at(im, x, y + r * 0.8, r, s, face, ang, acc); return
     if halo > 0:
         if r not in _HALO:
             g = Image.new("RGBA", (int(r * 6), int(r * 6)), (0, 0, 0, 0)); c = r * 3
@@ -451,7 +504,7 @@ class CoupleFinale:
     u — время от открытия люка (на паузе отрицательное, до цели None). events(th0) — звуки, th0 = начало паузы."""
     HOLD = 2.7
 
-    def __init__(self, r=11, kiss=False, zmax=0.9, outline=False): self.r = int(round(r * 1.25)); self.meet = None; self.kiss = kiss; self.zmax = zmax; self.outline = outline
+    def __init__(self, r=11, kiss=False, zmax=0.9, outline=False): self.r = int(round(r * 1.25)); self.meet = None; self.kiss = kiss; self.zmax = zmax; self.outline = outline; self.dtk = .5 if PORTRAIT else 1               # шаг покачивания сердечек за кадр: у Shorts кадров вдвое больше
 
     def fix(self, P0, P1):
         """Где они встретятся: решается один раз — в первый кадр после цели."""
@@ -462,7 +515,7 @@ class CoupleFinale:
     def skip(self, P0, P1, u):
         """Кадр не рисуется (chunks.py), но память сцены идёт дальше: место встречи и покачивание сердечек."""
         if u is not None and u > -self.HOLD and self.meet is None: self.fix(P0, P1)
-        if self.outline and (u is None or u < -self.HOLD + 0.05): self.tk = getattr(self, "tk", 0) + 1
+        if self.outline and (u is None or u < -self.HOLD + 0.05): self.tk = getattr(self, "tk", 0) + self.dtk
 
     def draw(self, im, P0, P1, u):
         H_ = self.HOLD; hpos = [np.array(P0, float), np.array(P1, float)]; faces = ["happy", "happy"]; zf, zc = 1.0, None
@@ -490,7 +543,7 @@ class CoupleFinale:
         for j in range(2): draw_couple_member(im, hpos[j][0], hpos[j][1], self.r, faces[j], "tie" if j == 0 else "bow", outline=self.outline)
         if self.outline and (u is None or u < -H_ + 0.05):                  # в игре над каждым — крошечное сердечко: «вот они»
             d_ = ImageDraw.Draw(im, "RGBA")
-            self.tk = getattr(self, "tk", 0) + 1; bob = 5 * math.sin(self.tk * 0.21)
+            self.tk = getattr(self, "tk", 0) + self.dtk; bob = 5 * math.sin(self.tk * 0.21)
             for j in range(2): draw_heart(d_, hpos[j][0], hpos[j][1] - self.r * 2.1 - 6 + (bob if j == 0 else -bob), 13, 240)
         if u is not None and -H_ + 1.5 < u < 0:                            # сердечки над встретившимися
             d_ = ImageDraw.Draw(im, "RGBA"); h = u + H_; M = self.meet[2]

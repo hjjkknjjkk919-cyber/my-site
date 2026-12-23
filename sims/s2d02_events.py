@@ -2,12 +2,15 @@
 Внутри: t, kind, x, z, p — удары и деления в секундах РОЛИКА; nt, n, ph — счётчик шаров и фаза по времени; T0, HV0 — старт игры;
 t_full, t_burst, t_done, t_tr, end — «круг полон», взрыв, цель, люк, конец. Запуск: python3 s2d02_events.py [номера]
 wt, wx, wy, wp — удары шаров О СТЕНКУ (круг, треугольник, ступени; после взрыва — край экрана): время с точностью до шага
-расчёта (1/180 с), место и сила 0..1. Из них играет вся музыка, поэтому писать их отдельно от ударов шар о шар."""
+расчёта (1/180 с), место и сила 0..1. Из них играет вся музыка, поэтому писать их отдельно от ударов шар о шар.
+bt, bx, by — КАЖДЫЙ новый шар: когда и где он родился (bx −1..1 от центра кадра, by — пиксели). Приказ пользователя 23.12.2026: у каждого разрезанного,
+раздавленного, разделившегося шарика свой хлопок, без пропусков. У капкана ещё bk: 0 — съеден пастью, 1 — вылетел изо рта, 2 — втянут, 3 — разделился в пузыре."""
 import importlib, math, sys, time
 from pathlib import Path
 import numpy as np
+import autocam
 from camcheck import MODS
-from mochi_style import CX, PORTRAIT, CoupleFinale
+from mochi_style import CX, PORTRAIT, W, CoupleFinale
 
 OUT = Path(__file__).parent / "out" / ("shorts" if PORTRAIT else "s2d02") / "ev"
 CLS = {"katana": "KatanaSim", 2: "PressSim", 3: "BlenderSim"}
@@ -24,6 +27,12 @@ def packw(wl):
     a = a[sorted(keep)]; return dict(wt=a[:, 0], wx=np.clip((a[:, 1] - CX) / 960, -1, 1), wy=a[:, 2], wp=np.clip(a[:, 3] / np.percentile(a[:, 3], 95), 0, 1.2))
 
 
+def packb(b):
+    """Рождения шаров → массивы по времени; b — [(t, x, y[, вид])]."""
+    if not b: return {}
+    a = np.array(b, float); a = a[np.argsort(a[:, 0], kind="stable")]; return dict(bt=a[:, 0], bx=np.clip((a[:, 1] - CX) / (W / 2), -1, 1), by=a[:, 2], **(dict(bk=a[:, 3].astype(int)) if a.shape[1] > 3 else {}))
+
+
 def trap():
     """№1 считает всё заранее: события уже лежат в симуляции капкана. Удары о кольцо и челюсти отделяем от ударов шар о шар повторным расчётом (тот же seed)."""
     import s2d02_trap as M
@@ -33,9 +42,11 @@ def trap():
             if s.phase not in ("bubble", "suck", "gulp"): wl.extend((float(t + q[0]), float(q[1]), float(q[2]), float(q[3])) for q in s.buf[:ne] if q[4] > 0)
             return super().hits(t, ne)
     r = Rec(); assert r.nf == s.nf and [q[:2] for q in sorted(r.ev, key=lambda q: q[0])] == [q[:2] for q in e], "повторный расчёт капкана разошёлся с роликом"
-    np.savez_compressed(OUT / "1.npz", t=np.array([q[0] for q in e]), kind=np.array([q[1] for q in e]), x=np.array([float(q[2]) for q in e]), z=np.full(len(e), .15), p=np.array([float(q[3]) for q in e]), nt=np.array([q["t"] for q in f]), n=np.array([q["n"] for q in f]), ph=np.array([q["phase"] for q in f]),
+    rg = np.random.default_rng(4); op = [q[0] for q in e if q[1] == "open"]; b = [(t, x, y, 1) for t, x, y, _ in s.outs] + [(t, x, y, 3) for t, x, y, _ in s.halves] + [(q[0], CX + 960 * float(q[2]), M.THROAT, 2) for q in e if q[1] == "sip"]
+    for t, _, k in s.bites: z = min([v for v in op if v > t], default=t + .3) - t; b += [(t + min(z, v), CX + 150 * w, M.THROAT - 120, 0) for v, w in zip(np.where(rg.random(k) < .6, rg.exponential(.035, k), rg.uniform(0, z, k)), rg.uniform(-1, 1, k))]      # зубы сомкнулись: каждый съеденный хрустнул — большинство сразу, остальные, пока жуёт
+    np.savez_compressed(OUT / "1.npz", **packb(b), t=np.array([q[0] for q in e]), kind=np.array([q[1] for q in e]), x=np.array([float(q[2]) for q in e]), z=np.full(len(e), .15), p=np.array([float(q[3]) for q in e]), nt=np.array([q["t"] for q in f]), n=np.array([q["n"] for q in f]), ph=np.array([q["phase"] for q in f]),
                         T0=M.T0, HV0=M.HV0, t_full=g, t_burst=s.t_pop, t_done=s.t_done, t_tr=s.t_done + CoupleFinale.HOLD, **packw(wl))
-    return f"№1: событий {len(e)}, о стенку {len(wl)}; старт {M.T0:.2f}, полон {g:.2f}, хлопок пузыря {s.t_pop:.2f}, цель {s.t_done:.2f}, люк {s.t_done + CoupleFinale.HOLD:.2f}; шаров {f[-1]['n']}"
+    return f"№1: событий {len(e)}, о стенку {len(wl)}; съедено {sum(q[2] for q in s.bites)}, вылетело {len(s.outs)}, втянуто {sum(q[1] == 'sip' for q in e)}, разделилось {len(s.halves)}; старт {M.T0:.2f}, полон {g:.2f}, хлопок пузыря {s.t_pop:.2f}, цель {s.t_done:.2f}, люк {s.t_done + CoupleFinale.HOLD:.2f}; шаров {f[-1]['n']}"
 
 
 def extract(k):
@@ -43,7 +54,7 @@ def extract(k):
     m = importlib.import_module(MODS[k]); keep = {}
     def wrap(C):
         class Rec(C):
-            def __init__(s, *a, **q): s.wl = []; s.sub = 0; super().__init__(*a, **q); s.log9 = []; keep["s"] = s
+            def __init__(s, *a, **q): s.wl = []; s.b9 = []; s.sub = 0; super().__init__(*a, **q); s.log9 = []; keep["s"] = s
             def wlog(s, i, x, y, d): t = s.vt + s.sub / 180; s.wl += [(t, float(a), float(b), float(c)) for a, b, c in sorted(zip(x[i], y[i], d[i]), key=lambda q: -q[2])[:8]]
             def walls(s, w):
                 """Кто сменил скорость внутри walls() — тот ударился о стенку."""
@@ -52,14 +63,14 @@ def extract(k):
                 return r
             def step(s, dt):
                 """Удары о стенки и друг о друга (№7, №9 их сами не пишут): резкая смена скорости у того же шара."""
-                w = s.w; p0, v0 = w.p.copy(), w.v.copy()
+                w = s.w; p0, v0 = w.p.copy(), w.v.copy(); t9 = s.vt + s.sub / 180
                 if k == 10: A = np.where(~w.static)[0]; s.A9 = A[[not (i < 2 and s.out[i] is not None) for i in A]] if len(A) else A
-                r = super().step(dt); s.sub += 1; n = min(len(v0), len(w.v))
+                r = super().step(dt); s.sub += 1; n = min(len(v0), len(w.v)); s.b9 += [(t9, float(a), float(b)) for a, b in w.p[len(p0):]]
                 if k in (7, 9) and n:
                     d = np.linalg.norm(w.v[:n] - v0[:n], axis=1); sp = np.linalg.norm(v0[:n], axis=1); ok = (np.abs(w.p[:n] - p0[:n]).max(1) < 25) & (d > .45 * np.maximum(sp, 90)) & (d > 70); i = np.where(ok)[0]
                     for j in i[np.argsort(-d[i])][:5]: s.ev9.append((s.vt, "tap", float((w.p[j, 0] - CX) / 960), .15, float(min(1.0, d[j] / 900))))
                 return r
-            def update(s, st, *a, **q): s.sub = 0; r = super().update(st, *a, **q); s.log9.append((st, s.n, s.phase)); return r
+            def update(s, st, *a, **q): s.sub = 0; m = len(s.w.p); r = super().update(st, *a, **q); s.log9.append((st, s.n, s.phase)); s.b9 += [(st, float(a_), float(b_)) for a_, b_ in s.w.p[m:]]; return r
             if hasattr(C, "_con"):
                 def _con(s, i, nn, V, *a):
                     """№10: удар о ступень (уснувший шар) или о стенку круга."""
@@ -69,15 +80,15 @@ def extract(k):
         Rec.__name__ = C.__name__; return Rec
     import io, contextlib
     with contextlib.redirect_stdout(io.StringIO()):
-        if k in CLS: setattr(m, CLS[k], wrap(getattr(m, CLS[k]))); m.run(None, 30, probe=True); T0, HV0 = m.T0, m.HV0
+        if k in CLS: setattr(m, CLS[k], wrap(getattr(m, CLS[k]))); m.run(None, autocam.VFPS, probe=True); T0, HV0 = m.T0, m.HV0
         else:
             import s2d02_base as B; m.Sim = wrap(m.Sim); B.run(m, None, 30, probe=True); T0, HV0 = B.T0, B.HV0
     s = keep["s"]; e = sorted(s.ev9, key=lambda q: q[0]); t_tr = s.t_done + T0 + CoupleFinale.HOLD; lg = s.log9
     OUT.mkdir(parents=True, exist_ok=True); f = lambda v: -1.0 if v is None else float(v) + T0
     np.savez_compressed(OUT / f"{k}.npz", t=np.array([q[0] for q in e]) + T0, kind=np.array([q[1] for q in e]), x=np.array([float(q[2]) for q in e]), z=np.array([float(q[3]) for q in e]), p=np.array([float(q[4]) for q in e]),
-                        nt=np.array([q[0] for q in lg]) + T0, n=np.array([q[1] for q in lg]), ph=np.array([q[2] for q in lg]), T0=T0, HV0=HV0, t_full=f(s.t_full), t_burst=f(s.t_burst), t_done=f(s.t_done), t_tr=t_tr, **packw([(a + T0, b, c, d) for a, b, c, d in s.wl]))
+                        nt=np.array([q[0] for q in lg]) + T0, n=np.array([q[1] for q in lg]), ph=np.array([q[2] for q in lg]), T0=T0, HV0=HV0, t_full=f(s.t_full), t_burst=f(s.t_burst), t_done=f(s.t_done), t_tr=t_tr, **packw([(a + T0, b, c, d) for a, b, c, d in s.wl]), **packb([(a + T0, b, c) for a, b, c in s.b9]))
     kinds, cnt = np.unique([q[1] for q in e], return_counts=True)
-    return f"№{k}: событий {len(e)} {dict(zip(kinds.tolist(), cnt.tolist()))}; о стенку {len(s.wl)}; старт {T0:.2f}, полон {f(s.t_full):.2f}, взрыв {f(s.t_burst):.2f}, цель {f(s.t_done):.2f}, люк {t_tr:.2f}; шаров {lg[-1][1]}"
+    return f"№{k}: событий {len(e)} {dict(zip(kinds.tolist(), cnt.tolist()))}; о стенку {len(s.wl)}; родилось шаров {len(s.b9)}; старт {T0:.2f}, полон {f(s.t_full):.2f}, взрыв {f(s.t_burst):.2f}, цель {f(s.t_done):.2f}, люк {t_tr:.2f}; шаров {lg[-1][1]}"
 
 
 WATER = Path("/tmp/claude-0/s/436718148641/scratchpad/w8")                    # расчёт воды черновика №11 (ход.npz)

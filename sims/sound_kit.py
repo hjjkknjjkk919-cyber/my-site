@@ -5,6 +5,8 @@
   • фоновой музыки нет: каждая нота — настоящий удар шарика о стенку, в тот же момент и с той же стороны (knock); материал стенки — инструмент;
   • пока ударов мало, каждый удар — следующая нота мотива; когда много, из ударов берутся те, что попали в ритм (conduct);
   • хлопок (pop) — другой звук: сухой, короткий, без тона-хвоста и реверба, встаёт МЕЖДУ нотами, хвосты нот под ним приседают на 7 дБ;
+  • КАЖДЫЙ разрезанный, раздавленный, разделившийся шарик хлопает сам (приказ 23.12.2026: «даже если это превратится в звуковую кашу») — ничего не
+    прореживать; гущу собирает Track.crowd: каждый хлопок короче и тише, но все до одного, а на каждой ноте каша на миг приседает — мелодию слышно;
   • все звуки приведены к одной слышимой громкости (unit), render() мерит, на сколько дБ каждый хлопок и стук громче всего остального, —
     сборка не пропускает микс, где они тонут (GATE в s2d02_sound.py);
 Остальные правила («без фонового шума, спокойно, тихо, до мурашек»):
@@ -211,13 +213,31 @@ POPS = {
 }
 
 
+@lru_cache(8)
+def bank(name, takes=4):
+    """Заготовки хлопков набора name для гущи: [голос × живая запись][полутон −14…+22] — те же звуки, что в Track.pop, приведены к одной громкости."""
+    o = []
+    for j, voice in enumerate(POPS[name]):
+        for v in range(takes):
+            row = []
+            for sm in range(-14, 23):
+                a = np.zeros(int(.20 * SR))
+                for src, d, ms in voice:
+                    if isinstance(src, tuple): f0, up, ln, *c = src; q = blip(f0 * 2 ** (sm / 12), up, ln, c[0] if c else .3, 13 * j + v)
+                    else: k, _, u = src.partition(":"); k, _, n = k.partition("#"); w = foley()[k]; q = trim(pitch(np.asarray(w[int(n) if n else (5 * j + 3 * v) % len(w)], float), float(u) + sm + (v - 1.5) * .3))
+                    i = int(ms * 1e-3 * SR); q = unit(q)[: len(a) - i] * db(d); a[i:i + len(q)] += q
+                a = unit(lowpass(a, 11000)); n = np.where(np.abs(a) > 2e-3 * np.abs(a).max())[0]; row.append(a[: int(n[-1]) + 1].astype(np.float32))
+            o.append(row)
+    return o
+
+
 class Track:
     """Собирает события, потом render() сводит. Главное правило (приказ пользователя, дважды): ФОНОВОЙ МУЗЫКИ НЕТ.
     Музыку выбивают шарики: knock() — удар о стенку и нота одним звуком, в момент удара; pop() — сухой хлопок впереди, без реверба;
     под каждый хлопок хвосты нот приседают. render() сам мерит, слышны ли хлопки и стуки (self.clear), сборка тихий микс не пропускает."""
 
     def __init__(self, sec, seed=7, room=1.9, wet=1.0, air=1.0):
-        self.sec = sec; self.ev = []; self.rg = np.random.default_rng(seed); self.room, self.wetk, self.air = room, wet, air; self.breaths = []; self.lastv = {}; self.bus = []; self.count = {}; self.on = []; self.popt = []; self.free = 0; self.loop = False
+        self.sec = sec; self.ev = []; self.rg = np.random.default_rng(seed); self.room, self.wetk, self.air = room, wet, air; self.breaths = []; self.lastv = {}; self.bus = []; self.count = {}; self.on = []; self.popt = []; self.free = 0; self.loop = False; self.crowds = []; self.made = 0
 
     # --- слои ---
     def pick(self, kind):
@@ -256,6 +276,39 @@ class Track:
             i = int(ms * 1e-3 * SR); s = unit(s)[: len(o) - i] * db(d); o[i:i + len(s)] += s
         n = np.where(np.abs(o) > 1e-4)[0]; o = o[: int(n[-1]) + 1] if len(n) else o; self.ev.append((t, unit(lowpass(o, 12000)), g * r.uniform(.94, 1.06), float(np.clip(x, -1, 1)), .05, 4 * g, tag, True)); self.popt.append(t)
 
+    RARE = 2                                                                    # столько делений в окне ±0.1 с ещё слышно каждое целиком
+
+    def crowd(self, t, x, name, semis, g=1.0, amp=None, pair=0.0, dark=0.0, spread=3.2, mel=(0, 3, -2, 5, 1, -4, 4, 2)):
+        """Каждому делению — свой хлопок, ни одно не пропущено. t, x — когда и где лопнул каждый шарик, semis — его высота, amp — во сколько раз громче.
+        Редкие деления звучат целиком (pop) и ведут рисунок mel; pair — через сколько секунд отзывается вторая половинка. В гуще (больше RARE за 0.2 с) хлопок
+        короче (160 → 14 мс) и тише, зато разброс громкости шире: из каши всё время выскакивают отдельные «поп». dark — срез верха, Гц (хруст внутри закрытой пасти)."""
+        t = np.asarray(t, float); o = np.argsort(t, kind="stable"); full = lambda v: np.broadcast_to(np.asarray(v, float), t.shape)[o]; x, semis, amp = full(x), full(semis), full(1.0 if amp is None else amp) * g; t = t[o]; c = np.searchsorted(t, t + .1) - np.searchsorted(t, t - .1); r = self.rg; m = 0
+        for i in np.where(c <= self.RARE)[0]:
+            s = float(semis[i]) + mel[m % len(mel)]; m += 1; self.pop(float(t[i]), name, float(amp[i]), float(x[i]), s)
+            if pair and (i + 1 == len(t) or t[i + 1] - t[i] > 2 * pair): self.pop(float(t[i]) + pair, name, .86 * float(amp[i]), float(x[i]) + .15, s + 4)
+        k = np.where(c > self.RARE)[0]; self.made += len(t)
+        if len(k): self.crowds.append(dict(t=t[k], x=x[k], name=name, sm=semis[k] + r.normal(0, spread, len(k)), g=amp[k], rho=c[k] / .2, dark=dark))
+        self.popt.sort(); return len(t)
+
+    def _crowd(self, N):
+        """Сумма всех хлопков гущи: (стерео, густота по времени). Каждый — со своим голосом, записью, высотой, стороной и громкостью."""
+        o = np.zeros((N, 2)); r = np.random.default_rng(23); a = np.sort(np.concatenate([c["t"] for c in self.crowds]))
+        for c in self.crowds:
+            B = bank(c["name"]); lg = np.log10(np.maximum(c["rho"], 10)); sg = np.interp(lg, (1, 2.5), (1.0, 6.0)); dbs = -2.0 - 7.5 * (lg - 1) - .115 * sg ** 2 + r.normal(0, 1, len(lg)) * sg; ln = np.exp(np.interp(lg, (1.1, 2.5), (math.log(.16), math.log(.014)))); j = r.integers(0, len(B), len(lg)); j = np.where(np.r_[False, j[1:] == j[:-1]], (j + 1) % len(B), j)
+            for t, x, sm, g, d, l, q in zip(c["t"], c["x"], c["sm"], c["g"], dbs, ln, j):
+                s = B[q][int(np.clip(round(sm), -14, 22)) + 14]; n = min(len(s), int(l * SR)); s = s[:n] * (g * 10 ** (min(d, .5) / 20))
+                if n < len(B[q][int(np.clip(round(sm), -14, 22)) + 14]): f = n // 2; s[-f:] *= np.cos(np.linspace(0, np.pi / 2, f)) ** 2
+                if c["dark"]: s = lowpass(lowpass(s, c["dark"]), c["dark"])
+                i = int(round((t - LEAD) * SR))
+                if i < 0 or i + n + 50 >= N: continue
+                p = .75 * min(1.0, abs(x)); fs = s if p < .04 else s * (1 - .75 * p) + lowpass(s, 4000) * .75 * p; w = int((.35 + .30 * p) * p ** .25 * 1e-3 * SR) if p > .02 else 0; e, f = (0, 1) if x < 0 else (1, 0); o[i:i + n, e] += s * math.sqrt((1 + p) / 2); o[i + w:i + w + n, f] += fs * math.sqrt((1 - p) / 2)
+        rho = lambda u: (np.searchsorted(a, u + .06) - np.searchsorted(a, u - .06)) / .12; dip = np.zeros(N); on = np.array(sorted(self.on)); D = 8.0 * np.clip((np.log10(np.maximum(rho(on), 1)) - 1.2) / .7, 0, 1) if len(on) else []      # на каждой ноте каша приседает на 8 дБ и за 0.1 с возвращается
+        m = np.arange(int(.17 * SR)) / SR; e = np.where(m < .062, np.minimum(1, m / .005), np.maximum(0, 1 - (m - .062) / .10)) ** .8
+        for u, v in zip(on, D):
+            i = max(0, int((u - LEAD - .005) * SR)); j = min(N, i + len(e))
+            if v > 0 and j > i: dip[i:j] = np.maximum(dip[i:j], v * e[: j - i])
+        return o * db(-dip)[:, None], rho
+
     def breath(self, tb, d=.14): self.breaths.append((tb, d))
 
     def swarm(self, t, rate, bed="beads", g=.12, semis=0.0, x=None):
@@ -269,6 +322,13 @@ class Track:
             if i + len(s) >= N: break
             px = r.uniform(-.7, .7) if x is None else np.clip(x + r.normal(0, .25), -.7, .7); a = g * min(1.0, (q / 60) ** .5) * r.uniform(.5, 1.1); o[i:i + len(s), 0] += s * a * math.sqrt((1 - px) / 2); o[i:i + len(s), 1] += s * a * math.sqrt((1 + px) / 2); n += 1
         e = np.convolve((o ** 2).sum(1), np.ones(19200) / 19200, "same").max(); self.bus.append(o * (g / .20) * db(-13) * .1 / math.sqrt(e + 1e-12)); self.count["зёрна"] = self.count.get("зёрна", 0) + n
+
+    @staticmethod
+    def _band(q, mix, duck):
+        """Слышна ли нота сквозь остальное: её самый сильный тон против всего, что звучит в той же полосе слуха (ERB) первые 80 мс, дБ."""
+        _, i, s = q; n = 3840; w = np.r_[np.ones(n // 2), np.cos(np.linspace(0, np.pi / 2, n // 2)) ** 2]; f = np.fft.rfftfreq(n, 1 / SR); S = np.abs(np.fft.rfft(np.r_[s, np.zeros(n - len(s))] * w)) ** 2; ok = (f > 140) & (f < 4500); c = f[ok][np.argmax(S[ok])]; b = np.abs(f - c) <= max(13.0, 12.35 * (4.37 * c / 1000 + 1)); m = mix[i:i + n]
+        if len(m) < n: return 99.0
+        me = S[b].sum() * float(duck[min(len(duck) - 1, i + 480), 0]) ** 2; al = (np.abs(np.fft.rfft(m * w[:, None], axis=0)) ** 2)[b].sum(); return 10 * math.log10(max(1e-9, me / max(al - me, 1e-3 * me)))
 
     # --- сведение ---
     def _voices(self):
@@ -288,7 +348,7 @@ class Track:
 
     def render(self, aim=None, span=None):
         """Сводит слои, приседает хвосты нот под хлопки, мерит слышимость каждого хлопка и стука, потом «вдох» и мастер."""
-        N = int((self.sec + 1.2) * SR); G = {}; A = dict(self.AIM, **(aim or {})); cut = slice(int(span[0] * SR), int(span[1] * SR)) if span else slice(0, N); own = []
+        N = int((self.sec + 1.2) * SR); G = {}; A = dict(self.AIM, **(aim or {})); cut = slice(int(span[0] * SR), int(span[1] * SR)) if span else slice(0, N); own = []; heard = []
         kt = np.sort(np.array([v[0] for v in self.ev if v[6] == "стук"] or [1e9]))
         for t, s, g, x, w, pr, tag, keep, stop in self._voices():
             if tag == "стук":                                                   # стенку ударили снова — прошлый звон глушится, новый удар чистый
@@ -302,11 +362,14 @@ class Track:
             s = s[:N - i - 40]
             if len(s) < 8: continue
             self.count[tag] = self.count.get(tag, 0) + 1; dry, wet = G.setdefault(grp, (np.zeros((N, 2)), np.zeros((N, 2))))
+            if grp == "стуки": heard.append((t, i, s[:3840] * g))
             if grp in ("хлопки", "стуки"): own.append((t, i, grp, float((kw(np.r_[s[:N60], np.zeros(max(0, N60 - len(s)))]) ** 2).sum()) * g * g))
             px = .7 * x; near, far = math.sqrt((1 + abs(px)) / 2), math.sqrt((1 - abs(px)) / 2); dl = int((.35 + .30 * abs(x)) * abs(x) ** .25 * 1e-3 * SR) if abs(x) > .02 else 0
             fs = s if abs(x) < .05 else s * (1 - .75 * abs(x)) + lowpass(s, 4000) * .75 * abs(x)                                              # тень головы: дальнее ухо глуше выше 4 кГц
             a, b = (0, 1) if x < 0 else (1, 0); dry[i:i + len(s), a] += s * g * near; dry[i + dl:i + dl + len(s), b] += fs * g * far
             if w > 0: ww = w * self.wetk; wet[i:i + len(s), a] += s * g * ww * near; wet[i:i + len(s), b] += s * g * ww * far
+        rho = None
+        if self.crowds: o, rho = self._crowd(N); o = o * db(A.get("хлопки", 0.0)); G["гуща"] = (o, o * .04)
         if self.bus: o = sum(q[:N] if len(q) >= N else np.r_[q, np.zeros((N - len(q), 2))] for q in self.bus); G["зёрна"] = (o, o * .2 * self.wetk)
         duck = np.zeros(N)                                                      # под хлопок хвосты нот приседают на 7 дБ и мягко возвращаются
         for t in self.popt:
@@ -318,7 +381,7 @@ class Track:
         sos = butter(2, [260, 5200 * self.air], "band", fs=SR, output="sos"); ir = np.c_[sosfilt(sos, ir[:, 0]), sosfilt(sos, ir[:, 1])]
         wv = np.c_[fftconvolve(wet[:, 0], ir[:, 0])[:N], fftconvolve(wet[:, 1], ir[:, 1])[:N]]; wv *= db(loudness(dry[cut]) + A["реверб"] - loudness(wv[cut])); wv = wv * duck
         en = lambda v: np.r_[0, np.cumsum((kw(v) ** 2).sum(1))]; Z = np.zeros((N, 2)); st = lambda q: G[q][0] if q in G else Z; W_ = lambda P, i: P[min(N, i + N60)] - P[i]                     # слышен ли каждый звук: его первые 60 мс против ВСЕГО остального
-        Pp = en(st("хлопки")); Po = en(dry + wv - st("хлопки") - st("тело")); Pk = en(dry + wv - st("тело")); K_ = [(i, e * float(duck[min(N - 1, i + 480), 0]) ** 2) for t, i, g_, e in own if g_ == "стуки"]; ki, ke = np.array([q[0] for q in K_] or [0]), np.array([q[1] for q in K_] or [0.0]); self.events = []; self.clear = {}
+        pops = st("хлопки") + st("гуща"); Pp = en(pops); Po = en(dry + wv - pops - st("тело")); Pk = en(dry + wv - st("тело")); K_ = [(i, e * float(duck[min(N - 1, i + 480), 0]) ** 2) for t, i, g_, e in own if g_ == "стуки"]; ki, ke = np.array([q[0] for q in K_] or [0]), np.array([q[1] for q in K_] or [0.0]); self.events = []; self.clear = {}
         for t, i, g_, e in own:                                                 # хлопок — против стуков, нот, реверба и прочего; стук — против хлопков и хвостов прошлых нот («тело» — часть самого удара)
             if g_ == "хлопки": c = W_(Pp, i) / max(W_(Po, i), 1e-9)
             else: me = ke[np.abs(ki - i) < .06 * SR].sum(); c = me / max(W_(Pk, i) - me, 1e-9)
@@ -326,6 +389,9 @@ class Track:
         for g_ in ("хлопки", "стуки"):
             v = np.array([c for t, q, c in self.events if q == g_ and (span is None or span[0] <= t <= span[1])])
             if len(v): self.clear[g_] = dict(n=len(v), med=round(float(np.median(v)), 1), ok=round(float(np.mean(v >= 3)), 2))
+        if self.crowds:                                                         # гуща: хлопки все вместе против всего остального; ноты — каждая в своей полосе частот (так их и слышит ухо сквозь кашу)
+            a, b = span or (0, self.sec); w = np.sort(np.concatenate([c["t"] for c in self.crowds])); w = w[(w >= a) & (w <= b)]; i = ((w[:: max(1, len(w) // 1500)] - LEAD) * SR).astype(int); v = np.array([10 * math.log10(max(1e-9, W_(Pp, q) / max(W_(Po, q), 1e-9))) for q in i]); len(v) and self.clear.update({"гуща": dict(n=len(w), med=round(float(np.median(v)), 1), ok=round(float(np.mean(v >= 0)), 2), top=int(rho(w).max()))})
+            v = [self._band(q, dry + wv - st("тело"), duck) for q in heard if a <= q[0] <= b]; len(v) and self.clear.update({"стуки": dict(n=len(v), med=round(float(np.median(v)), 1), ok=round(float(np.mean(np.array(v) >= 3)), 2))}); self.band = [(round(q[0], 2), round(z, 1)) for q, z in zip([q for q in heard if a <= q[0] <= b], v)]
         for tb, d in self.breaths:                                          # «вдох»: реверб и верха гаснут, потом удар
             i0, i1 = int((tb - LEAD - d) * SR), int((tb - LEAD) * SR)
             if i0 < 0 or i1 >= N: continue

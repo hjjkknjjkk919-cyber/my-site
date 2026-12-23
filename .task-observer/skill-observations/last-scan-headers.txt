@@ -208,3 +208,24 @@ next_actor: review
 use_evidence:
 escalated:
 ---
+# 0015-description-text-not-checked-against-scene-data.md
+id: 15
+title: "Delivered video description stated a wrong rule for one scene because the text was never compared with the scene data"
+status: open
+type: open-source
+skill: []
+proposes_skill: [multi-scene-render-pipeline]
+target_file: []
+siblings_checked: "none — no skill family registered in this workspace"
+area: "texts that go out with a rendered video: chapter lines, titles, descriptions"
+date: 2026-12-23
+session_context: "writing titles for short versions of scenes whose long video had already been delivered"
+parked_until:
+resolved:
+resolution:
+reference:
+commands_verified: "`python3 -c load ev/1.npz and print first counts` — counts 1, 2, 4, 8, 16, 32: the scene doubles, the text said triples; all other scenes matched their text"
+next_actor: review
+use_evidence:
+escalated:
+---

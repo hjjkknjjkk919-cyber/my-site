@@ -38,7 +38,7 @@ TH = {
     9: dict(name="CIRCLE ESCAPE", inst="clock", tune=tune(WESTMIN), key=4, minor=False, bar=6, bpm=(112, 160), room=1.6, bed="rice", pop="люк", tau=(.20, .80), cap="бой часов · «Вестминстер» · «бульк» из дырки"),
     10: dict(name="CLIMB THE FALLEN", inst="kalimba", tune=tune(MORNING, up=-3), key=9, minor=False, bar=6, bpm=(168, 226), room=1.6, bed="sugar", pop="росток", tau=(.14, .45), cap="калимба-ступенька · «Утро» Грига · родился — «плип»"),
 }
-GATE = {"хлопки": (6.0, .85), "стуки": (6.0, .85)}                               # во сколько раз звук громче всего остального: обычно ≥ 6 дБ и не меньше чем у 85 % — явно (≥ 3 дБ)
+GATE = {"хлопки": (6.0, .85), "стуки": (6.0, .85), "гуща": (3.0, .70)}                               # во сколько раз звук громче всего остального: обычно ≥ 6 дБ и не меньше чем у 85 % — явно (≥ 3 дБ)
 
 
 class Ev:
@@ -47,9 +47,12 @@ class Ev:
     def __init__(s, k):
         z = np.load(EV / f"{k}.npz"); s.t, s.kind, s.x, s.z, s.p = z["t"], z["kind"], z["x"], z["z"], z["p"]; s.nt, s.n, s.T0, s.HV0 = z["nt"], z["n"].astype(float), float(z["T0"]), float(z["HV0"])
         s.wt, s.wx, s.wp = (z[q] for q in ("wt", "wx", "wp")) if "wt" in z.files else (np.zeros(0),) * 3
-        s.burst, s.done, s.tr = float(z["t_burst"]), float(z["t_done"]), float(z["t_tr"]); s.peak = s.burst if s.burst > 0 else s.done; s.end = math.ceil((s.tr + autocam.LOOP) * 30 - 1e-6) / 30 if PORTRAIT else s.tr + 1.2      # Shorts: ровно длина ролика вместе с возвратом к первому кадру
+        s.bt, s.bx, s.by, s.bk = (z[q] if q in z.files else np.zeros(0) for q in ("bt", "bx", "by", "bk"))      # каждый новый шар: когда, где, как родился
+        s.burst, s.done, s.tr = float(z["t_burst"]), float(z["t_done"]), float(z["t_tr"]); s.peak = s.burst if s.burst > 0 else s.done; s.end = math.ceil((s.tr + autocam.LOOP) * autocam.VFPS - 1e-6) / autocam.VFPS if PORTRAIT else s.tr + 1.2      # Shorts: ровно длина ролика вместе с возвратом к первому кадру
         a, b = max(2.0, s.n[0]), np.interp(s.peak, s.nt, s.n); s._lg = np.clip(np.log(np.maximum(s.n, 2) / a) / max(.1, math.log(b / a)), 0, 1)
         for kd in np.unique(s.kind): m = s.kind == kd; s.p[m] = np.clip(s.p[m] / max(1e-6, np.percentile(s.p[m], 95)), 0, 1.2)     # силу — к шкале 0..1 внутри вида
+
+    ymid = 880.0 if PORTRAIT else 540.0
 
     def prog(s, t): return float(np.interp(t, s.nt, s._lg, left=0.0))
     def of(s, *kinds): return np.where(np.isin(s.kind, kinds))[0]
@@ -94,15 +97,17 @@ MEL = (0, 3, -2, 5, 1, -4, 4, 2)
 MASK = ["x..x..x.", "x...x.x.", "..x..xx.", "x.xx....", "x..x..xx", ".xx..x.x", "x.xx.x..", "xx..x.x.", "x.xx.xx.", "xx.xx..x", ".xx.xx.x", "xxx.x.x."]
 
 
-def groove(T, e, th, now, t, x, p, name, until=1e9, sem=(-3, 5), burst=2, skip=(), gain=1.0, side=1.0, t0=None, echo=True):
+def groove(T, e, th, now, t, x, p, name, until=1e9, sem=(-3, 5), burst=2, skip=(), gain=1.0, side=1.0, t0=None, echo=True, sung=None):
     """Хлопки (t, x, p — настоящие деления) и тихие призвуки стенки — между нотами, никогда не поверх них.
     Пока делений мало, хлопает каждое: «поп-поп», один стал двумя. Когда их сотни, из них берутся те, что попадают в рисунок:
-    один, пара, горсть, большой низкий, передышка. Чем мельче шары, тем выше хлопок. Остальные удары о стенку — тихие призвуки на нотах аккорда."""
-    t0 = e.T0 - .3 if t0 is None else t0; until = min(until, e.end); cut = lambda v: np.logical_and.reduce([(v >= t0) & (v <= until)] + [(v < a) | (v > b) for a, b in skip]); o = np.argsort(t, kind="stable"); t, x, p = t[o], x[o], p[o]; ok = cut(t); t, x, p = t[ok], x[ok], p[ok]
+    один, пара, горсть, большой низкий, передышка (sung — отметить их: остальным хлопок даст every()). Чем мельче шары, тем выше хлопок. Остальные удары о стенку — тихие призвуки на нотах аккорда."""
+    t0 = e.T0 - .3 if t0 is None else t0; until = min(until, e.end); cut = lambda v: np.logical_and.reduce([(v >= t0) & (v <= until)] + [(v < a) | (v > b) for a, b in skip]); o = np.argsort(t, kind="stable"); t, x, p = t[o], x[o], p[o]; ok = cut(t); t, x, p = t[ok], x[ok], p[ok]; ids = o[ok]
     wt, wx, _ = T.wall; free = np.array([j not in T.used for j in range(len(wt))], bool) & cut(wt) if len(wt) else np.zeros(0, bool); fw, fx = wt[free], wx[free]; on = np.array(sorted(v for v in T.on if t0 < v < until)); walls = [t0, *on, until]; out = []; n = c = 0; tri = (0, 3 if th["minor"] else 4, 7)
     for a_, b_ in skip: walls = [v for v in walls if not a_ < v < b_] + [a_, b_]
     walls = sorted(set(walls)); near = lambda arr, v, d: (lambda j: j if len(arr) and abs(arr[j] - v) <= d else None)(int(np.argmin(np.abs(arr - v))) if len(arr) else 0)
-    def P(v, X, s, g): X = float(np.clip(X * side, -1, 1)); T.pop(v, name, g * gain, X, s); out.append(v)
+    def P(v, X, s, g, j=None):
+        X = float(np.clip(X * side, -1, 1)); T.pop(v, name, g * gain, X, s); out.append(v)
+        if sung is not None and j is not None: sung[ids[j]] = True
     def W(v, X, g):
         nonlocal c
         _, m, root = now(v); q = [w for w in (root + 12 * k + i for k in range(2, 8) for i in tri) if m - 14 <= w <= m - 3]; c += 1; T.knock(v, th["inst"], q[(0, 2, 1, 3, 2, 1)[c % 6] % len(q)], g, X, min(.16, th["tau"][0]), tag="призвук", keep=False)
@@ -113,7 +118,7 @@ def groove(T, e, th, now, t, x, p, name, until=1e9, sem=(-3, 5), burst=2, skip=(
             last = -9.0; mine = []
             for j in i:
                 if t[j] - last < .10 or (q > .3 and min(t[j] - a, b - t[j]) < .05): continue
-                nx = min([b] + [v for v in t[i] if v > t[j] + .10]) - t[j]; s = base + MEL[n % 8]; n += 1; last = t[j]; mine.append(t[j]); P(t[j], x[j], s, 1.0)
+                nx = min([b] + [v for v in t[i] if v > t[j] + .10]) - t[j]; s = base + MEL[n % 8]; n += 1; last = t[j]; mine.append(t[j]); P(t[j], x[j], s, 1.0, j)
                 if burst >= 2 and nx > .13: P(t[j] + .066, x[j] + .15, s + 4, .86); mine.append(t[j] + .066)
                 if burst >= 3 and nx > .19: P(t[j] + .125, x[j] - .2, s + 7, .74); mine.append(t[j] + .125)
             if echo and len(w) and L > .42:                                     # призвук — не чаще одного на паузу и только в длинной: сплошной ряд — это уже фон
@@ -127,11 +132,41 @@ def groove(T, e, th, now, t, x, p, name, until=1e9, sem=(-3, 5), burst=2, skip=(
             big = pat == "big"; pat = (.5,) if big else pat; s = base + MEL[n % 8] - 6 * big; n += 1; busy = [(a0, 0)]
             for y, f in enumerate(pat):
                 j = near(t[i], a0 + f * l, min(.065 if q < .45 else .04, .2 * l))
-                if j is not None: P(t[i][j], x[i][j], s + 3 * y, 1.18 if big else 1.0 - .11 * y); busy.append((t[i][j], 1))
+                if j is not None: P(t[i][j], x[i][j], s + 3 * y, 1.18 if big else 1.0 - .11 * y, i[j]); busy.append((t[i][j], 1))
             if echo and l >= .34 and n % 3 == 0:
                 j = near(fw[w], a0 + .25 * l, .04)
                 if j is not None and all(abs(fw[w][j] - v) > .07 for v, h in busy if h): W(fw[w][j], fx[w][j], .38)
     T.popt.sort(); return out
+
+
+def every(T, e, sung, name, sem=(-3, 5), low=0.0, **k):
+    """Каждый родившийся шарик — свой хлопок, без пропусков (приказ пользователя 23.12.2026). Те, что отмечены в sung, уже прозвучали отдельно и ведут рисунок;
+    остальные — все до одного — ложатся гущей вокруг них. Чем полнее круг и чем выше на экране, тем выше звук. Рождения одного шага расчёта рассыпаны
+    по этому шагу (1/180 с): иначе сотня хлопков в один момент сливается в один."""
+    i = np.where(~sung)[0]; t, y = e.bt[i], e.by[i]; q = np.interp(t, e.nt, e._lg); T.made += int(sung.sum()); T.crowd(t + T.rg.uniform(0, 1 / 180, len(t)), e.bx[i], name, sem[0] + (sem[1] - sem[0]) * q + 2.0 * np.clip((e.ymid - y) / 700, -1, 1) + np.broadcast_to(low, sung.shape)[i], **k)
+
+
+def each(T, e, th, now, name, until, skip=(), sem=(-3, 5), pair=0.0, burst=2, side=1.0, gain=1.0):
+    """Всё вместе: часть рождений ведёт рисунок громко и отдельно (groove), остальные — все до одного — вокруг них (every), редкие тихие отзвуки стенки (echoes)."""
+    sung = np.zeros(len(e.bt), bool); groove(T, e, th, now, e.bt, e.bx, np.ones(len(e.bt)), name, until=until, skip=skip, sem=sem, burst=burst, side=side, gain=gain, echo=False, sung=sung); every(T, e, sung, name, sem=sem, pair=pair, g=gain); echoes(T, e, th, now, until, skip)
+
+
+def solo(T, e, i, n, gap=.042):
+    """Кто из рождений i прозвучит отдельно и громко: не больше n, ровно по всей длине, не ближе gap друг к другу и не поверх ноты."""
+    o = []; last = -9.0
+    for q in i[np.unique(np.linspace(0, len(i) - 1, n).round().astype(int))] if len(i) else []:
+        if e.bt[q] - last >= gap and off(T, e.bt[q]): o.append(int(q)); last = e.bt[q]
+    return o
+
+
+def echoes(T, e, th, now, until, skip=()):
+    """Остальные удары о стенку — тихие призвуки на нотах аккорда, и только в длинных паузах, где почти никто не лопается."""
+    wt, wx, _ = T.wall; on = np.array(sorted([e.T0 - .3, *T.on, until])); tri = (0, 3 if th["minor"] else 4, 7); n = 0; busy = np.sort(np.r_[e.bt, T.popt])
+    for a, b in zip(on[:-1], on[1:]):
+        if b - a <= .42 or any(a < v and b > u for u, v in skip): continue
+        c = [j for j in range(int(np.searchsorted(wt, a + .075)), int(np.searchsorted(wt, b - .06))) if j not in T.used and np.searchsorted(busy, wt[j] + .07) == np.searchsorted(busy, wt[j] - .07)]
+        if not c: continue
+        j = c[int(np.argmin(np.abs(wt[c] - a - .55 * (b - a))))]; _, m, root = now(wt[j]); q = [w for w in (root + 12 * k + i for k in range(2, 8) for i in tri) if m - 14 <= w <= m - 3]; n += 1; T.knock(wt[j], th["inst"], q[(0, 2, 1, 3, 2, 1)[n % 6] % len(q)], .40, wx[j], min(.16, th["tau"][0]), tag="призвук", keep=False)
 
 
 def bubbles(T, e, th, now, i, name, **k): return groove(T, e, th, now, e.t[i], e.x[i], e.p[i], name, **k)
@@ -175,12 +210,14 @@ def s1(T, e, th):
     for t in e.t[sn]: ok &= (e.wt < t - .02) | (e.wt > t + .09)                  # касание закрывающихся зубов — это сам хлоп
     t = np.r_[e.wt[ok], B[:-1]]; x = np.r_[e.wx[ok], np.zeros(len(B) - 1)]; p = np.r_[e.wp[ok], np.full(len(B) - 1, 2.0)]; now = music(T, e, th, t, x, p, until=e.done - .1, skip=[(suck - .05, pop + .9)] + [(a + .26, min(b - .05, a + .70)) for a, b in zip(B[:-1], B[1:])], low=.26)
     for j, (a, z) in enumerate(zip(B[:-1], B[1:])):
-        chomp(T, a, .85 + .03 * j, now(a)[2] + 36); o = out[(e.t[out] >= a) & (e.t[out] < z)]; n = min(len(o), 9); o = o[np.linspace(0, len(o) - 1, n).astype(int)] if n else o; last = -9.0
-        for y, i in enumerate(o):
-            u = max(e.t[i], last + .042)
-            if off(T, u): last = u; T.pop(u, "рот", .92 + .02 * y, e.x[i] * 1.6 + .25 * (-1) ** y, -5 + 9 * y / max(1, n - 1) + 4 * e.prog(a))            # вылетают: «блоп-блоп-блоп» всё выше
+        chomp(T, a, .85 + .03 * j, now(a)[2] + 36); v = (e.bt >= a) & (e.bt < (z if j < len(B) - 2 else suck + .3)); q = e.prog(a)
+        i = np.where(v & (e.bk == 0))[0]; T.crowd(e.bt[i], e.bx[i], "рот", -9 + 3 * q, g=.80, dark=2600)                                             # сомкнулись зубы: каждый съеденный хрустнул внутри, глухо
+        i = np.where(v & (e.bk == 1))[0]; r = -5 + 9 * np.arange(len(i)) / max(1, len(i) - 1) + 4 * q; c = solo(T, e, i, 10)                          # вылетают: каждый — «блоп», всё выше и выше
+        for y, u in enumerate(c): T.pop(e.bt[u], "рот", .92 + .02 * y, e.bx[u] * .9 + .25 * (-1) ** y, r[u - i[0]] if len(i) == i[-1] - i[0] + 1 else np.interp(e.bt[u], e.bt[i], r))
+        k = ~np.isin(i, c); T.made += len(c); T.crowd(e.bt[i[k]], e.bx[i[k]], "рот", r[k], spread=2.4)
+    busy = np.sort(e.bt)
     for j, (a, z) in enumerate(zip(B[:-1], B[1:])):                             # шарики зависли в воздухе, пасть ждёт: стучит сердечко-приманка, пружина взводится всё быстрее — пока ударов мало, это и есть напряжение перед укусом
-        a0, z0 = a + .74, z - .26; near = lambda u, d: any(abs(v - u) < d for v in T.on + T.popt)
+        a0, z0 = a + .74, z - .26; near = lambda u, d: any(abs(v - u) < d for v in T.on + T.popt) or np.searchsorted(busy, u + d) > np.searchsorted(busy, u - d)
         if z0 - a0 < .3 or sum(a0 < v < z0 for v in T.on) > 2: continue
         n = max(3, int((z0 - a0) / .10))
         for y in range(n):
@@ -191,32 +228,39 @@ def s1(T, e, th):
         t = e.t[i]
         if t > 2 and (t > suck or off(T, t, .09)): T.fol(t, "slime", (.14 if off(T, t, .20) else .07) if t < gulp else .24, .15 * (-1) ** int(i), -3 + 2 * e.prog(t), bright=.7)                                                                            # жуёт: «ням-ням»
     for i in op[1:]: off(T, e.t[i]) and T.fol(e.t[i], "bounce", .13, 0, -4 + 5 * e.prog(e.t[i]))                                                                                                                  # распахнулся: «боинг»
-    groove(T, e, th, now, np.zeros(0), np.zeros(0), np.zeros(0), "рот", until=suck); d = gulp - suck; T.put(suck, air(d + .02, 240, 2100) * np.linspace(.15, 1, int((d + .02) * 48000)) ** 1.4, .055, 0, .2, prio=1.0, tag="вихрь", keep=True)   # втягивает: шарики летят всё быстрее и выше
-    for a in range(17): T.pop(suck + d * (a / 17) ** .62, "рот", .75 + .02 * a, .7 * math.sin(a * 1.9), -7 + 1.1 * a)
+    echoes(T, e, th, now, suck); d = gulp - suck; T.put(suck, air(d + .02, 240, 2100) * np.linspace(.15, 1, int((d + .02) * 48000)) ** 1.4, .055, 0, .2, prio=1.0, tag="вихрь", keep=True)   # втягивает: шарики летят всё быстрее и выше
+    i = np.where(e.bk == 2)[0]; r = -7 + 18 * np.clip((e.bt[i] - suck) / d, 0, 1); c = solo(T, e, i, 18); k = ~np.isin(i, c); T.made += len(c); T.crowd(e.bt[i[k]], np.sin(np.arange(k.sum()) * 1.9) * .8, "рот", r[k], g=.85)      # каждый втянутый — свой «ап», всё выше
+    for a, u in enumerate(c): T.pop(e.bt[u], "рот", .75 + .02 * a, .7 * math.sin(a * 1.9), float(np.interp(e.bt[u], e.bt[i], r)))
     chomp(T, gulp, 1.05, 43, False); T.fol(gulp + .05, "gulp", .50, 0, -2, wet=.2, keep=True); T.put(bub, inflate(hush - bub, 55, 71), .10, 0, .3, prio=1.0, tag="надув", keep=True)           # проглотил всех и надувает пузырь; внутри две волны деления
-    for w, i in enumerate(e.of("split")):
-        for a in range(14): T.pop(e.t[i] + .044 * a, "рот", .95 - .02 * a, (.15 + .055 * a) * (-1) ** a, -4 + 4 * w + .9 * a)
+    for w, a in enumerate(e.of("split")):                                       # в пузыре делится каждый: две волны, обе вверх
+        z = e.t[e.of("split")[1]] if w == 0 else 1e9; i = np.where((e.bk == 3) & (e.bt >= e.t[a] - .05 * (w == 0) - .02) & (e.bt < z - .02))[0]; r = -4 + 4 * w + 11 * np.linspace(0, 1, len(i)); c = solo(T, e, i, 14); k = ~np.isin(i, c); T.made += len(c); T.crowd(e.bt[i[k]], np.clip(e.bx[i[k]] * 1.8, -1, 1), "рот", r[k], spread=2.6)
+        for y, u in enumerate(c): T.pop(e.bt[u], "рот", .95 - .02 * y, (.15 + .055 * y) * (-1) ** y, float(np.interp(e.bt[u], e.bt[i], r)))
+    T.made += int((e.bt < B[0]).sum())                                          # самый первый укус — в хуке: хруст и два «блопа» там уже поставлены
     F = dict(th, inst="lovebox", tune=tune("G5 A5 B5 D6"), key=7, minor=False); boom(T, e, F, lambda t: (t, 67, 7), pop, (("cork", .36, -6), ("slime", .14, -6), ("chime", .06, 0))); T.breaths[-1] = (pop, min(.30, pop - hush))
     for a in range(9): T.knock(hrt + .06 + .085 * a, "lovebox", (67, 71, 74, 79, 83, 86, 91, 95, 98)[a], .55 * (1 - a / 24), (.1 + .1 * a) * (-1) ** a, .40, wet=.5, tag="призвук")            # шары по очереди встают на место: волна цвета, сердце
     T.fol(hrt + .06, "chime", .12, 0, 0, wet=.5, keep=True); T.low(hrt + .05, 43, .55, 0, 200); T.fol(hrt + .55, "bounce", .18, 0, -6); T.fin = F; return now                                 # капкан влюбился: выглянул
 
 
 def s_katana(T, e, th):
-    """Катана: шар ударился о бамбук — нота «Сакуры»; разрез — «чпок-чпок», один стал двумя."""
-    now = music(T, e, th, until=e.done, skip=quiet(e.burst)); bubbles(T, e, th, now, e.of("cut"), "клинок", until=e.done, skip=quiet(e.burst))
+    """Катана: шар ударился о бамбук — нота «Сакуры»; каждый разрезанный шар — свой «чпок-чпок», один стал двумя."""
+    now = music(T, e, th, until=e.done, skip=quiet(e.burst)); each(T, e, th, now, "клинок", e.done, quiet(e.burst), pair=.066)
     for a in range(8): T.put(e.T0 + .15 + .714 * a, air(.34, 700, 2600, .7, a) * np.hanning(int(.34 * 48000)), .055 * (1 - a / 10), .7 * (-1) ** a, .1, prio=.1, tag="взмах")                 # клинок проходит круг: лёгкий взмах, пока шаров мало
     boom(T, e, th, now, e.burst, (("stone", .40, -4), ("cork", .36, -3), ("blade", .07, 0))); return now
 
 
 def s2(T, e, th):
-    """Пресс: плита давит — «пр-р-хлоп», целый ряд пупырок; стенка отвечает нотами в паузах между нажатиями."""
-    cr = e.of("crush"); t = e.t[cr]; g = np.r_[0, np.where(np.diff(t) > .25)[0] + 1, len(t)]; run = []
-    for a, b in zip(g[:-1], g[1:]):
-        if b > a and abs(t[a] - e.burst) > .2 and t[a] < e.done - .05: run.append((float(t[a]), min(5, 1 + int(round(math.log2(b - a + 1)))), float(e.x[cr[a]])))
-    now = music(T, e, th, until=e.done, skip=quiet(e.burst) + tuple((a - .05, a + .046 * n + .02) for a, n, _ in run))
-    for j, (a, n, x) in enumerate(run):
-        q = e.prog(a)
-        for i in range(n): T.pop(a + .046 * i, "пупырка", (.96 - .05 * i) if i < n - 1 else 1.08, np.clip(x + .5 * (-1) ** (i + j) * (i > 0), -1, 1), -3 + 7 * q + (0, 4, 1, 6, 3)[(i * 2 + j) % 5] - 5 * (i == n - 1))      # последний — самый сочный и низкий
+    """Пресс: плита давит — «пр-р-хлоп», каждая пупырка лопается сама; стенка отвечает нотами в паузах между нажатиями."""
+    t = e.bt; g = np.r_[0, np.where(np.diff(t) > .15)[0] + 1, len(t)]; run = [(float(t[a]), float(t[b - 1]), a, b) for a, b in zip(g[:-1], g[1:])]; sung = np.zeros(len(t), bool); low = np.zeros(len(t))
+    now = music(T, e, th, until=e.done, skip=quiet(e.burst) + tuple((a0 - .05, max(b0 + .05, a0 + .046 * min(5, 1 + round(math.log2(b - a + 1))) + .02)) for a0, b0, a, b in run))
+    for j, (a0, b0, a, b) in enumerate(run):                                    # один ход плиты: «пр-р-хлоп» — до пяти сочных хлопков подряд, а вокруг них лопаются все остальные
+        q = e.prog(a0); n = min(5, b - a, 1 + round(math.log2(b - a + 1))); low[a:b] = -4.0 * np.linspace(0, 1, b - a)      # плита идёт вниз — и звук сползает вниз
+        if abs(a0 - e.burst) > .2:
+            for i, u in enumerate(a + np.linspace(0, b - a - 1, n).round().astype(int)): sung[u] = True; T.pop(a0 + .046 * i, "пупырка", (.96 - .05 * i) if i < n - 1 else 1.08, np.clip(e.bx[u] * .8 + .4 * (-1) ** (i + j) * (i > 0), -1, 1), -3 + 7 * q + (0, 4, 1, 6, 3)[(i * 2 + j) % 5] - 5 * (i == n - 1))      # последний — самый сочный и низкий
+    d = np.zeros(len(t))
+    for a0, b0, a, b in run:                                                    # каждый раздавленный шар даёт двоих: первый хлопает сразу, второй вдогонку; большой ряд рассыпается «пр-р-р»
+        if b - a > 4: d[a:b] = T.rg.uniform(0, min(.045, .0011 * (b - a)), b - a)
+        else: d[a:b] = .05 * (np.arange(b - a) // 2)
+    e.bt = t + d; every(T, e, sung, "пупырка", (-2, 5), low, spread=3.6); e.bt = t; echoes(T, e, th, now, e.done, quiet(e.burst))
     for i in e.of("thump"):                                                     # плита легла: глубокий мягкий «тум»
         if abs(e.t[i] - e.burst) > .3: T.low(e.t[i], now(e.t[i])[2] + 36, .62, 0, 140); off(T, e.t[i]) and T.fol(e.t[i], "wood", .09, 0, -9, bright=.5, keep=True)
     for i in e.of("hiss")[:7]: T.fol(e.t[i], "hydro", .03, 0, -2, wet=.2, bright=.35)
@@ -349,21 +393,22 @@ FN = {1: s1, "katana": s_katana, 2: s2, 3: s3, 4: s4, 5: s5, 6: s6, 7: s7, 8: s8
 
 
 def make(k):
-    e, th = Ev(k), TH[k]; T = Track(e.end, seed=101 if k == "katana" else 100 + k, room=th["room"]); hook(T, e, k, th); now = FN[k](T, e, th); drop(T, e); finale(T, e, k, getattr(T, "fin", th), now); PORTRAIT and again(T, e, k, th); o = T.render(th.get("aim"), (e.T0, e.done)); return o, T, e
+    e, th = Ev(k), TH[k]; T = Track(e.end, seed=101 if k == "katana" else 100 + k, room=th["room"]); T.born = len(e.bt); assert len(e.bt) or k not in (1, "katana", 2), f"№{k}: в событиях нет рождений шаров — пересчитай: python3 s2d02_events.py {k}"; hook(T, e, k, th); now = FN[k](T, e, th); drop(T, e); finale(T, e, k, getattr(T, "fin", th), now); PORTRAIT and again(T, e, k, th); o = T.render(th.get("aim"), (e.T0, e.done)); return o, T, e
 
 
 def gate(T, span):
     """Барьер: фоновой музыки в игре нет, каждый вид звука слышен отдельно. Иначе файл не пишем."""
     bad = [f"{q}: обычно {T.clear[q]['med']:+.0f} дБ, явно слышно {T.clear[q]['ok']:.0%} (надо ≥ {a:+.0f} и ≥ {b:.0%})" for q, (a, b) in GATE.items() if q in T.clear and (T.clear[q]["med"] < a or T.clear[q]["ok"] < b)]
+    if T.crowds or T.made: bad += [f"рождений {T.born}, а хлопков {T.made}: у каждого шарика должен быть свой"] if T.made != T.born else []
     free = [round(v[0], 2) for v in T.ev if v[6] in ("нота", "аккорд", "перелив", "рост") and span[0] < v[0] < span[1]]
     return bad + ([f"ноты без удара шарика: {len(free)}, первые {free[:5]}"] if free else [])
 
 
 def finish(k, o, T, e, span, sec):
     """Замер, барьер, запись wav и json (по json сборка проверяет, что звук прошёл барьер)."""
-    r = report(o, f"№{k}"); bad = gate(T, span); c = "; ".join(f"{q} {v['n']} шт: громче остального на {v['med']:.0f} дБ, явно слышно {v['ok']:.0%}" for q, v in T.clear.items()); print(f"№{k}: {c}; нот {getattr(T, 'notes', 0)} · {r['lufs']} LUFS, пик {r['tp']}, тихо до {r['silence']} с, верх {r['air']}, резкое {r['harsh']}, низ {r['body']} · {sec:.0f} с" + ("   НЕ ПРОШЁЛ: " + " | ".join(bad) if bad else ""), flush=True)
+    r = report(o, f"№{k}"); bad = gate(T, span); c = "; ".join(f"{q} {v['n']} шт: громче остального на {v['med']:.0f} дБ, явно слышно {v['ok']:.0%}" for q, v in T.clear.items()); print(f"№{k}: {c}; лопнуло шариков {T.made} из {T.born}; нот {getattr(T, 'notes', 0)} · {r['lufs']} LUFS, пик {r['tp']}, тихо до {r['silence']} с, верх {r['air']}, резкое {r['harsh']}, низ {r['body']} · {sec:.0f} с" + ("   НЕ ПРОШЁЛ: " + " | ".join(bad) if bad else ""), flush=True)
     if bad and "force" not in sys.argv: return False
-    save(OUT / f"{k}.wav", o); (OUT / f"{k}.json").write_text(json.dumps(dict(r, clear=T.clear, bad=bad, md5=hashlib.md5((OUT / f"{k}.wav").read_bytes()).hexdigest()), ensure_ascii=False, default=float)); return True
+    save(OUT / f"{k}.wav", o); (OUT / f"{k}.json").write_text(json.dumps(dict(r, clear=T.clear, bad=bad, born=T.born, popped=T.made, md5=hashlib.md5((OUT / f"{k}.wav").read_bytes()).hexdigest()), ensure_ascii=False, default=float)); return True
 
 
 if __name__ == "__main__":

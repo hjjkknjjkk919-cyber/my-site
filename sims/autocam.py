@@ -17,6 +17,7 @@ HS = 1.15                                          # сценарное врем
 HUD_X = 500.0                                      # правый край левой колонки текста
 HUD_Y = 408.0                                      # Shorts: нижний край счётчика (он сверху по центру)
 HZ, HC = (1.90, (CX, CY + 330.0)) if PORTRAIT else (1.8, (CX, 780.0))         # крупный план хука: зум и центр
+VFPS = 60 if PORTRAIT else 30                       # кадров в секунду у готового ролика: Shorts — 60 (быстрые шары не «шагают»), длинный — 30
 LOOP, LOOP_IN = 1.75, 0.62                         # Shorts: столько секунд после люка до конца; с LOOP_IN камера едет к первому кадру — ролик замкнут в петлю
 FULL = (0.0, 0.0, float(W))                        # общий план: левый верхний угол вида и его ширина
 RING = (CX - R0 - 22.0, CY - R0 - 22.0, CX + R0 + 22.0, CY + R0 + 22.0)     # круг вместе с ободком
@@ -71,6 +72,7 @@ class Guard:
 
     def __init__(self, name, shot, fig=RING, axis=0.05, near=62.0, far_ok=0.0):
         self.name, self.shot, self.fig, self.axis, self.near, self.far_ok = name, shot, fig, axis, near, far_ok
+        self.jmax = 74.0 if VFPS == 30 else 38.5                             # больше стольких пикселей за кадр камера не прыгает (в 60 к/с пик скорости не усредняется, запас 4 %)
         self.prev = None; self.n = 0; self.best = 0.0; self.zmax = 0.0; self.play_view = None
 
     def bad(self, hv, why): raise CameraFault(f"КАМЕРА №{self.name}: hv={hv:.2f} — {why}. Рендер остановлен, см. правило в autocam.py")
@@ -84,7 +86,7 @@ class Guard:
             if max(abs(a - b) for a, b in zip(self.play_view, (x0, y0, w))) > 0.5: self.bad(hv, "камера уплыла во время игры")
         if self.prev is not None:                                           # --- без рывков и «качелей» ---
             px, py, pw, ph_ = self.prev; jump = max(abs(x0 - px), abs(y0 - py), abs(x0 + w - px - pw), abs(y0 + h - py - pw * H / W)) * s
-            if jump > 74: self.bad(hv, f"рывок {jump:.0f} px за кадр")
+            if jump > self.jmax: self.bad(hv, f"рывок {jump:.0f} px за кадр")
             if ph_ == "out" and w < pw - 0.5: self.bad(hv, "после отъезда камера снова поехала вперёд")
         phase = "out" if self.prev is not None and (self.prev[3] == "out" or w > self.prev[2] + 0.5) else "in"
         self.prev = (x0, y0, w, phase); self.zmax = max(self.zmax, s)

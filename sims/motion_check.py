@@ -1,0 +1,37 @@
+"""Проверка движения готового ролика — то, чего не видно на отдельных кадрах:
+вспышка — картинка на один-два кадра подменяется и возвращается (куча шаров на 21-й секунде капкана, 23.12.2026, прошла все проверки стоп-кадрами);
+замирание — кадр повторяет соседний, хотя вокруг всё движется (так видно рывки).
+Точка разворота (челюсть жуёт: дошла до края и пошла назад) — не поломка: движение туда и обратно равномерное, кадры до и после похожи зеркально.
+Запуск: python3 motion_check.py ролик.mp4 […]"""
+import subprocess, sys
+from concurrent.futures import ThreadPoolExecutor
+import numpy as np
+
+
+def probe(f): w, h, r, n = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height,r_frame_rate,nb_frames", "-of", "csv=p=0", str(f)], capture_output=True, text=True, check=True).stdout.strip().strip(",").split(","); a, b = map(int, r.split("/")); return int(w), int(h), a / b, int(n)
+
+
+def small(f, a, n, fps, w, h):
+    b = subprocess.run(["ffmpeg", "-loglevel", "error", "-threads", "1", "-ss", f"{max(0, a / fps - .001):.4f}", "-i", str(f), "-frames:v", str(n), "-vf", f"scale={w}:{h}:flags=area", "-f", "rawvideo", "-pix_fmt", "gray", "-"], capture_output=True, check=True).stdout; return np.frombuffer(b, np.uint8).reshape(-1, h, w).astype(np.int16)
+
+
+def part(q):
+    f, a, n, fps, w, h, B = q; z = small(f, max(0, a - 3), n + 6, fps, w, h); o = max(0, a - 3); g = lambda d: d.reshape(len(d), h // B, B, w // B, B).mean((2, 4)); D = lambda k: g(np.abs(z[k:] - z[:-k]).astype(np.float32)); d1, d2, d3 = D(1), D(2), D(3); fl = []; st = d1.max((1, 2)); lead = lambda i, k: np.minimum(d1[i - 2] if i > 1 else 0, d1[i + k] if i + k < len(d1) else 0)      # обычный ход места до и после подозрительного кадра
+    for i in range(1, len(z) - 1):                                              # кадр i не похож на оба соседа, а соседи похожи друг на друга
+        s = np.minimum(d1[i - 1], d1[i]) - 1.6 * d2[i - 1] - lead(i, 1)
+        if s.max() > 6: fl.append((o + i, 1, float(s.max()), int((s > 6).sum())))
+        if i < len(z) - 2:
+            s = np.minimum(d1[i - 1], d1[i + 1]) - 1.6 * d3[i - 1] - .5 * d1[i] - lead(i, 2)
+            if s.max() > 8: fl.append((o + i, 2, float(s.max()), int((s > 8).sum())))
+    return [q for q in fl if a <= q[0] < a + n], [(o + i + 1, float(v), float(d3[i - 1].max()) if 0 < i <= len(d3) else 0.0) for i, v in enumerate(st) if a <= o + i + 1 < a + n]
+
+
+def check(f, procs=4):
+    W, H, fps, n = probe(f); w, h, B = (270, 480, 30) if H > W else (480, 270, 30); m = -(-n // (procs * 2)); q = [(f, a, min(m, n - a), fps, w, h, B) for a in range(0, n, m)]
+    with ThreadPoolExecutor(procs) as p: r = list(p.map(part, q))
+    fl = sorted(x for a, _ in r for x in a); st, far = np.array([v[1:] for v in sorted(x for _, b in r for x in b)]).T; med = np.array([np.median(st[max(0, i - 6): i + 7]) for i in range(len(st))]); fr = np.where((st < .12 * med) & (med > 1.5) & (far > 1.2 * med))[0] + 1
+    return dict(file=str(f), fps=fps, frames=n, flashes=[(round(a / fps, 2), a, k, round(s, 1), c) for a, k, s, c in fl], freezes=[(round(float(i) / fps, 2), int(i)) for i in fr], steps=st)
+
+
+if __name__ == "__main__":
+    for f in sys.argv[1:]: r = check(f); print(f"{f}: {r['frames']} кадров, {r['fps']:g} к/с; вспышек {len(r['flashes'])} {r['flashes'][:12]}; замираний {len(r['freezes'])} {r['freezes'][:12]}", flush=True)

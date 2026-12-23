@@ -5,7 +5,7 @@ v — высота точки касания над полом. Пол — дн�
 лица «ах», 1.62 решимость, 1.95 уменьшаются до шариков игры. Третий персонаж (малыш) — в LAST["third"]."""
 import math
 from PIL import Image, ImageDraw, ImageFilter
-from mochi_style import CX, CY, jelly_mochi, draw_heart, smooth, _bend_env
+from mochi_style import CX, CY, SUBPX, jelly_at, jelly_mochi, draw_heart, smooth, _bend_env
 
 R0H = 40                    # радиус пары в хуке
 DS = R0H * 0.95 + 4         # полурасстояние «рядом»
@@ -159,7 +159,8 @@ def pair_hook(im, hv, sim_R, style=None, floor=None, land=None, shock=(1.3, 1.62
         ps = _pose(hv, S[who], floor, land, sh, sg, r, shock, drift)
         if ps is None: continue
         x, y, ang, s, face = ps; P[who] = (x, y)
-        sp, ax, ay = jelly_mochi(max(7, int(round(r))), s, face, ang, acc); im.alpha_composite(sp, (int(x - ax), int(y - ay)))
+        if SUBPX: jelly_at(im, x, y, r, s, face, ang, acc)
+        else: sp, ax, ay = jelly_mochi(max(7, int(round(r))), s, face, ang, acc); im.alpha_composite(sp, (int(x - ax), int(y - ay)))
         poses.append((x, y, r, sg))
     LAST["third"] = None
     if S["third"] is not None:
