@@ -204,3 +204,6 @@
 2026-12-23 13:26 [my-site] session-start scan: files=12 parsed=12 principles=0
 2026-12-23 13:27 [sims] checkpoint after task «ссылка на ролик с гигантскими кубиками Рубика: разбор и предложение»: listed 12 open records 0005-0016; logged in this task: 0005 extended (start protocol ran one batch late again after a compaction, second occurrence), no new record. User corrections: none. Incident: one studied short was first filed as a simulation ending from its title alone and turned out to be live footage when its frames were opened; corrected in the playbook before anyone read it, not logged because the frame check that is already part of the routine caught it.
 2026-12-23 14:09 [sims] checkpoint after task «сравнить примеры с нашим последним длинным роликом»: listed 13 open records 0005-0017; logged in this task: 0017 (outdated version published). User corrections: sound was asked for earlier -> cause found and logged in 0017; earlier part is 0014.
+2026-12-23 14:17 loaded task-observer — 1 open observations
+2026-12-23 14:17 [my-site] session-start scan: files=13 parsed=13 principles=0
+2026-12-23 14:19 [sims] checkpoint after task «эскизы обложки с пастью и список механик»: listed 13 open records 0005-0017; none logged in this task. User corrections: none; the character direction (crocodile, flytrap trend) is a new wish, not a correction. Incidents: none.

@@ -9,7 +9,7 @@ target_file: []
 siblings_checked: "none — no skill family registered in this workspace"
 area: "Session Start Protocol, turn after a compaction"
 date: 2026-12-22
-session_context: "resuming a long build task right after a context compaction"
+session_context: "resuming a long build task right after a context compaction; answering a bare reference link right after a compaction"
 parked_until:
 resolved:
 resolution:
@@ -246,6 +246,27 @@ resolved:
 resolution:
 reference: "sims/motion_check.py, sims/subpx.py (calm)"
 commands_verified: "`python3 motion_check.py <old video>` — finds the reported flash at 21.23 s and one more at 20.5 s; on the new render — none"
+next_actor: review
+use_evidence:
+escalated:
+---
+# 0017-outdated-version-published.md
+id: 17
+title: "User published an outdated video version because the corrected one had the same file name and nobody said the old one was obsolete"
+status: open
+type: open-source
+skill: []
+proposes_skill: [multi-scene-render-pipeline]
+target_file: []
+siblings_checked: "none — no skill family registered in this workspace"
+area: "delivery of a corrected version"
+date: 2026-12-23
+session_context: "comparing a published long video with successful examples"
+parked_until:
+resolved:
+resolution:
+reference:
+commands_verified: "waveform correlation of the published audio with both local versions — about 1.0 with the old file, at most 0.26 with the corrected one"
 next_actor: review
 use_evidence:
 escalated:
