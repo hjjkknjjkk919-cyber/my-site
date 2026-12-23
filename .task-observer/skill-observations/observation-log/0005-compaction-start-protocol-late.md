@@ -9,7 +9,7 @@ target_file: []
 siblings_checked: "none — no skill family registered in this workspace"
 area: "Session Start Protocol, turn after a compaction"
 date: 2026-12-22
-session_context: "resuming a long build task right after a context compaction; answering a bare reference link right after a compaction; finishing a video scene right after a compaction"
+session_context: "resuming a long build task right after a context compaction; answering a bare reference link right after a compaction; finishing a video scene right after a compaction; reviewing frames of a scene right after a compaction"
 parked_until:
 resolved:
 resolution:
@@ -29,3 +29,5 @@ escalated:
 **Second occurrence (2026-12-23, first turn after a compaction).** The turn opened with a read of a project file and the protocol ran one batch later. All three supports were in place this time: the rule was in the instruction file, repeated as the first line of the hand-over summary, and repeated by the session-start hook's text. The resumption prompt says to pick the task up directly and not to acknowledge the summary, and that pull won. The duty is written down in three places and still not enforced, so the fix is the barrier already proposed above, not a fourth reminder.
 
 **Third occurrence (2026-12-23, another turn after a compaction).** The first call was a finishing step of the running task (a measurement and a compression); the protocol ran one batch later, although the hand-over summary named it as the first step. Three occurrences with the rule loaded each time: only the pre-tool-use barrier proposed above remains as a fix.
+
+**Fourth occurrence (2026-12-23, turn after a compaction).** The first batch was fifteen image reads of the running task; the protocol ran one batch later. The hand-over summary named it as step one again. The barrier is still not built.

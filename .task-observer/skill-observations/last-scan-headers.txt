@@ -9,7 +9,7 @@ target_file: []
 siblings_checked: "none — no skill family registered in this workspace"
 area: "Session Start Protocol, turn after a compaction"
 date: 2026-12-22
-session_context: "resuming a long build task right after a context compaction; answering a bare reference link right after a compaction"
+session_context: "resuming a long build task right after a context compaction; answering a bare reference link right after a compaction; finishing a video scene right after a compaction"
 parked_until:
 resolved:
 resolution:
@@ -30,7 +30,7 @@ target_file: ["CLAUDE.md"]
 siblings_checked: "none — no skill family registered in this workspace"
 area: "CLAUDE.md, section on the simulation videos (Sims)"
 date: 2026-12-22
-session_context: "adding a standing person and a sunset background to a physics simulation video, then correcting its sound; user asked for more ideas and narrowed autonomy to propose-first; user asked how to make real 3D water in Blender; user asked to fit the water mechanic into the episode theme and capped it at 20 seconds; user repeated for the third time that knocks and pops drown in the music and asked that the balls knock out the music themselves; user ordered that every ball sounds and that every delivered video is compressed without visible loss; correction of the first scene of the black-background simulation video"
+session_context: "adding a standing person and a sunset background to a physics simulation video, then correcting its sound; user asked for more ideas and narrowed autonomy to propose-first; user asked how to make real 3D water in Blender; user asked to fit the water mechanic into the episode theme and capped it at 20 seconds; user repeated for the third time that knocks and pops drown in the music and asked that the balls knock out the music themselves; user ordered that every ball sounds and that every delivered video is compressed without visible loss; correction of the first scene of the black-background simulation video; user stated the physics rule for all simulation scenes"
 parked_until:
 resolved:
 resolution:
@@ -240,7 +240,7 @@ target_file: []
 siblings_checked: "none — no skill family registered in this workspace"
 area: "delivery check of rendered simulation videos"
 date: 2026-12-23
-session_context: "fixing three short physics videos after the user reported a lump of balls flashing at one second and a stutter in all videos"
+session_context: "fixing three short physics videos after the user reported a lump of balls flashing at one second and a stutter in all videos; reviewing a simulation scene for faults on the user's request; fixing micro bugs in a simulation scene after a user complaint; second round of small faults in the same simulation scene"
 parked_until:
 resolved:
 resolution:
@@ -267,6 +267,27 @@ resolved:
 resolution:
 reference:
 commands_verified: "waveform correlation of the published audio with both local versions — about 1.0 with the old file, at most 0.26 with the corrected one"
+next_actor: review
+use_evidence:
+escalated:
+---
+# 0018-unphysical-rules-hide-faults.md
+id: 18
+title: "A visible fault in a physics scene was hidden with unphysical rules instead of being solved by the physics itself"
+status: open
+type: open-source
+skill: []
+proposes_skill: [multi-scene-render-pipeline]
+target_file: []
+siblings_checked: "none — no skill family registered in this workspace"
+area: "simulation rules of a rendered physics scene"
+date: 2026-12-23
+session_context: "several rounds of corrections on one falling-balls scene; the user finally asked for full freedom, gravity and solid moving parts"
+parked_until:
+resolved:
+resolution:
+reference: "sims/s3_shark.py"
+commands_verified: "`python3 s3_shark.py check` — per-object jumps 3, disappearances 0 after the rewrite"
 next_actor: review
 use_evidence:
 escalated:
