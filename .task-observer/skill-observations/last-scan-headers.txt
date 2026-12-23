@@ -30,7 +30,7 @@ target_file: ["CLAUDE.md"]
 siblings_checked: "none — no skill family registered in this workspace"
 area: "CLAUDE.md, section on the simulation videos (Sims)"
 date: 2026-12-22
-session_context: "adding a standing person and a sunset background to a physics simulation video, then correcting its sound; user asked for more ideas and narrowed autonomy to propose-first; user asked how to make real 3D water in Blender; user asked to fit the water mechanic into the episode theme and capped it at 20 seconds; user repeated for the third time that knocks and pops drown in the music and asked that the balls knock out the music themselves"
+session_context: "adding a standing person and a sunset background to a physics simulation video, then correcting its sound; user asked for more ideas and narrowed autonomy to propose-first; user asked how to make real 3D water in Blender; user asked to fit the water mechanic into the episode theme and capped it at 20 seconds; user repeated for the third time that knocks and pops drown in the music and asked that the balls knock out the music themselves; user ordered that every ball sounds and that every delivered video is compressed without visible loss"
 parked_until:
 resolved:
 resolution:
@@ -198,7 +198,7 @@ target_file: []
 siblings_checked: "none — no skill family registered in this workspace"
 area: "audio mix of event-driven videos, delivery check"
 date: 2026-12-22
-session_context: "re-mixing the sound of a long physics simulation video after the user repeated that pops and wall hits drown in the music"
+session_context: "re-mixing the sound of a long physics simulation video after the user repeated that pops and wall hits drown in the music; user ordered that every single split ball sounds, no thinning"
 parked_until:
 resolved:
 resolution:
@@ -225,6 +225,27 @@ resolved:
 resolution:
 reference:
 commands_verified: "`python3 -c load ev/1.npz and print first counts` — counts 1, 2, 4, 8, 16, 32: the scene doubles, the text said triples; all other scenes matched their text"
+next_actor: review
+use_evidence:
+escalated:
+---
+# 0016-motion-between-frames-unchecked.md
+id: 16
+title: "One-frame flash and trembling crowd were delivered because the checks looked at sparse stills, never at the motion between frames"
+status: open
+type: open-source
+skill: []
+proposes_skill: [multi-scene-render-pipeline]
+target_file: []
+siblings_checked: "none — no skill family registered in this workspace"
+area: "delivery check of rendered simulation videos"
+date: 2026-12-23
+session_context: "fixing three short physics videos after the user reported a lump of balls flashing at one second and a stutter in all videos"
+parked_until:
+resolved:
+resolution:
+reference: "sims/motion_check.py, sims/subpx.py (calm)"
+commands_verified: "`python3 motion_check.py <old video>` — finds the reported flash at 21.23 s and one more at 20.5 s; on the new render — none"
 next_actor: review
 use_evidence:
 escalated:
