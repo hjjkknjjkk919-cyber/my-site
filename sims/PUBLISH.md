@@ -19,6 +19,45 @@
 3. **Нормальный размер без потери качества.** `shrink.py` сжимает и сам сверяет с исходником (VMAF ≥ 95); для Shorts это делает `shorts.py mux`.
 4. Как и раньше: `python3 scripts/viral_learner.py selfcheck <mp4>` из корня репозитория, посмотреть лист кадров.
 
+## Лонг s2d03 «Акула» — `out/s2d03/s2d03_full_v1.mp4` (8:15, 18 сцен, без музыки)
+**Название:** `I Fed 1 Ball to a SHARK… It Became 8,192 (18 Satisfying Simulations)`
+Запасные: `1 Ball vs SHARK = 8,192 Balls (18 Satisfying Simulations)` · `Every Bite Doubles the Balls… 18 Oddly Satisfying Simulations`
+
+**Обложка:** `out/s2d03/cover_shark_v2.jpg` (число 8,192 в сцене набирается честно). **Конечная заставка:** 8:00–8:15, рамки под два видео и подписку.
+
+**Описание:**
+```
+18 satisfying simulations, and each one follows a single rule you can read on the screen.
+Every bite of the shark doubles the balls: 1, 2, 4… 8,192. Lightsabers cut every ball in two. A 1,500° ball melts its way through ice, chocolate, wax, wood and aluminium.
+And at the end 8,192 balls build a picture. What did they make? Tell me in the comments!
+
+No background music, only the sounds of the balls. 🎧 Headphones recommended.
+
+0:00 Shark Jaws: Every Bite Doubles
+0:20 Every Hit Adds a Ring
+0:40 Lightsabers Cut Every Ball
+1:03 A Full Square Splits Into 4
+1:28 Will They Line Up Again?
+2:03 Every Cell Divides
+2:26 Red Eats Green, Who Wins?
+2:56 1,024 Balls Become One
+3:30 Where Will 1,650 Balls Land?
+3:55 One Escapes, Three Come Back
+4:25 Every Ball Grows Until It Touches
+4:49 Will the Tape Close?
+5:14 Brass Triangle Becomes a Wheel
+5:37 Drops vs Soap
+6:03 Every Key Steals a Corner
+6:28 Fluffy Ball vs Tiny Holes
+6:55 1,500° Ball vs 6 Layers
+7:27 What Are 8,192 Balls Making?
+
+Everything here is an original physics simulation, coded from scratch.
+
+#satisfying #simulation #asmr
+```
+**Сборка:** `s3_a/b/c/d.py <k> sim|render` → `s3_voice.py all` → `s3_join.py` → `shrink.py`.
+
 ## Лонг №1 — `out/sims/ep01/ep01_long.mp4` (8:32, 25 механик по 20 с)
 **Название:** `1 Ball Became 2,400… Then the Circle EXPLODED (25 Satisfying Simulations)`
 Запасные (A/B «Проверить обложку»):

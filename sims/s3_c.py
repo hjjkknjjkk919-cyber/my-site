@@ -436,7 +436,7 @@ def sim17():
         if k >= 0:
             if fi % 2 == 0: ev.append((t, 2, k / 5, 0, .3 + .7 * max(0, min(1, (T - 300) / 1200))))
             c = np.array(LAY[k][2]); a = rg.uniform(0, math.pi, 4); top = max(LY[k], y - RH_)
-            if k == 0: sp += [(t, HX + rg.uniform(-60, 60), top, rg.uniform(-30, 30), -rg.uniform(60, 150), 0, rg.uniform(.7, 1.4), rg.uniform(20, 38), 44, 52, 60, 2) for _ in range(2)] + [(t, HX + rg.uniform(-50, 50), min(LY[k] + T17, y + 40), rg.uniform(-60, 60), rg.uniform(0, 80), 1200, .8, rg.uniform(4, 8), 150, 205, 250, 0)]
+            if k == 0: sp += [(t, HX + rg.uniform(-60, 60), top, rg.uniform(-30, 30), -rg.uniform(60, 150), 0, rg.uniform(.7, 1.4), rg.uniform(16, 30), 26, 31, 36, 2)] + [(t, HX + rg.uniform(-50, 50), min(LY[k] + T17, y + 40), rg.uniform(-60, 60), rg.uniform(0, 80), 1200, .8, rg.uniform(4, 8), 150, 205, 250, 0)]
             if k in (1, 2) and fi % 3 == 0 and y + RH_ > LY[k] + T17 * .6: sp.append((t, HX + rg.uniform(-60, 60), LY[k] + T17, 0, 30, 900, 1.0, rg.uniform(7, 13), *c, 0))
             if k in (1, 2, 3) and fi % 4 == 0: sp.append((t, HX + rg.uniform(-60, 60), top, rg.uniform(-20, 20), -rg.uniform(60, 130), 0, 1.5, rg.uniform(20, 34), 62, 58, 58, 2))
             if k == 3: sp += [(t, HX + rg.uniform(-66, 66), top + 6, rg.uniform(-30, 30), -rg.uniform(120, 330), -200, rg.uniform(.25, .6), rg.uniform(14, 30), 255, rg.uniform(90, 170), 30, 2) for _ in range(3)] + [(t, HX + rg.uniform(-60, 60), top, rg.uniform(-240, 240), -rg.uniform(100, 460), 700, rg.uniform(.4, 1), 3, 255, 190, 90, 1)]
