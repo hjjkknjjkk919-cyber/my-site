@@ -3,7 +3,7 @@ import math
 import numpy as np
 from PIL import Image, ImageDraw
 import shark_art as SA
-from s3_base import pink
+from s3_base import hue_rgb, splat
 from thumbs_jaws import OUT, N
 from thumbs_trap import C0, H, HW, RC, W, beads, fat, heap
 
@@ -19,7 +19,7 @@ def half(full, pile, ang=SA.OPEN, prey=True):
     im = Image.new("RGBA", (HW * K, H * K), (0, 0, 0, 255)); x, y, q = C0[0] * K, C0[1] * K, RC * K; ImageDraw.Draw(im).ellipse((x - q, y - q, x + q, y + q), outline=(255, 255, 255), width=int(4.6 * K))
     if full: beads(im, *pile, K)
     SA.draw(im, K, O, ang, (0, -1), full); a = np.asarray(im.resize((HW, H), Image.LANCZOS).convert("RGB"), np.float32).copy()
-    if prey and not full: pink(a, C0[0], 470, 46, (0, .8))
+    if prey and not full: splat(a, np.array([C0[0]]), np.array([470.0]), np.array([46.0]), hue_rgb([.055]))
     return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
 
 

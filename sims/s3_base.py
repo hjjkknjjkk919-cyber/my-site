@@ -103,17 +103,6 @@ def ring(dst, w=5.0, col=(255, 255, 255)):
     y, x = np.mgrid[0:H, 0:W]; a = np.clip(w / 2 + .5 - np.abs(np.hypot(x + .5 - CX, y + .5 - CY) - R - w / 2), 0, 1)[..., None]; dst[:] = dst * (1 - a) + np.array(col) * a
 
 
-def disc(f, x, y, r, c):
-    x0, x1, y0, y1 = max(0, int(x - r - 1)), int(x + r + 2), max(0, int(y - r - 1)), int(y + r + 2); yy, xx = np.mgrid[y0:y1, x0:x1]; a = np.clip(r + .5 - np.hypot(xx + .5 - x, yy + .5 - y), 0, 1)[..., None]; f[y0:y1, x0:x1] = f[y0:y1, x0:x1] * (1 - a) + np.array(c) * a
-
-
-def pink(f, x, y, r, look=(0, 1)):
-    """Моти из пары: всегда розовый, с белой обводкой."""
-    from thumbs_trap import mochi
-    x, y = float(x), float(y); x0, x1, y0, y1 = max(0, int(x - r * 1.5) - 2), int(x + r * 1.5) + 3, max(0, int(y - r * 1.5) - 2), int(y + r * 1.5) + 3; g = f[y0:y1, x0:x1].copy(); disc(f, x, y, r, (255, 226, 236)); mochi(f, x, y, r, look); t = f[y0:y1, x0:x1] * np.array([1.0, .70, .84]); f[y0:y1, x0:x1] = g; disc(f, x, y, r * 1.15, (255, 255, 255))
-    yy, xx = np.mgrid[y0:min(y1, f.shape[0]), x0:min(x1, f.shape[1])]; a = np.clip(r + .5 - np.hypot(xx + .5 - x, yy + .5 - y), 0, 1)[..., None]; f[y0:y1, x0:x1] = f[y0:y1, x0:x1] * (1 - a) + t * a
-
-
 _S = None
 def _job(fi): return np.clip(_S.frame(fi) + .5, 0, 255).astype(np.uint8).tobytes()
 

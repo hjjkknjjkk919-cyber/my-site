@@ -19,7 +19,7 @@ def step(P, V, Rr, on, st, tag, n, r, a, da, h, t, bounce, damp, hits, nh, gr):
     sa, ca = math.sin(a), math.cos(a); Q = P[:n].copy(); cell = 2 * r * 1.02; x0, y0 = 700.0, 0.0; nx, ny = int(1080 / cell) + 3, int(1090 / cell) + 3
     VN = np.zeros(n); NX = np.zeros(n); NY = np.zeros(n); K = np.zeros(n, np.int64)
     for i in range(n):
-        if on[i]: V[i, 1] += G * (gr if i > 1 or n < 1500 else -.7) * h; P[i, 0] += V[i, 0] * h; P[i, 1] += V[i, 1] * h
+        if on[i]: V[i, 1] += G * gr * h; P[i, 0] += V[i, 0] * h; P[i, 1] += V[i, 1] * h
     head = np.full(nx * ny, -1); nxt = np.full(n, -1)
     for i in range(n):
         if on[i]: c = min(nx - 1, max(0, int((P[i, 0] - x0) / cell))) + nx * min(ny - 1, max(0, int((P[i, 1] - y0) / cell))); nxt[i] = head[c]; head[c] = i
@@ -37,12 +37,6 @@ def step(P, V, Rr, on, st, tag, n, r, a, da, h, t, bounce, damp, hits, nh, gr):
                             if d2 < s * s:
                                 d = math.sqrt(d2) + 1e-6; q = min(mx, .5 * (s - d)) / d; P[i, 0] -= dx * q; P[i, 1] -= dy * q; P[j, 0] += dx * q; P[j, 1] += dy * q
                         j = nxt[j]
-        for i in range(min(2, n)):                                             # пара моти крупнее сетки — проверяем со всеми
-            if on[i] and Rr[i] > r * 1.05:
-                for j in range(n):
-                    if j != i and on[j]:
-                        dx, dy = P[j, 0] - P[i, 0], P[j, 1] - P[i, 1]; s = Rr[i] + Rr[j]; d2 = dx * dx + dy * dy
-                        if d2 < s * s: d = math.sqrt(d2) + 1e-6; q = min(mx, s - d) / d; P[j, 0] += dx * q * .8; P[j, 1] += dy * q * .8; P[i, 0] -= dx * q * .2; P[i, 1] -= dy * q * .2
         for i in range(n):
             if not on[i]: continue
             dx, dy = P[i, 0] - CX, P[i, 1] - CY; d = math.hypot(dx, dy); lim = R - Rr[i] - 1
@@ -75,9 +69,9 @@ def area():
     y, x = np.mgrid[0:H, 0:W]; X, Y = np.abs(x - OX), OY - y; v = -X * math.cos(OP) + Y * math.sin(OP); return int(((np.hypot(x - CX, y - CY) < R) & (v > 7) & (np.hypot(X, Y) > HR + 6)).sum())
 
 
-def sim(seed=15, out=SIM, end=23.0):
+def sim(seed=14, out=SIM, end=23.0):
     rg = np.random.default_rng(seed); RF = math.sqrt(area() * .97 / (math.pi * N)); pw = math.log(31 / RF) / math.log(N); rad = lambda n: 31 * n ** -pw; print("радиус в конце", round(RF, 2))
-    P, V = np.zeros((N, 2)), np.zeros((N, 2)); on = np.zeros(N, np.bool_); st = np.zeros(N, np.int64); tag = np.zeros(N, np.bool_); hue = B.HUES[rg.integers(0, len(B.HUES), N)] + rg.normal(0, .008, N); hue[:2] = .93
+    P, V = np.zeros((N, 2)), np.zeros((N, 2)); on = np.zeros(N, np.bool_); st = np.zeros(N, np.int64); tag = np.zeros(N, np.bool_); hue = B.HUES[rg.integers(0, len(B.HUES), N)] + rg.normal(0, .008, N); hue[0] = .055
     P[0] = (CX - 60, CY - 330); V[0] = (150, 260); on[0] = True; n = shown = 1; r = 31.0; hits = np.zeros((400000, 5)); nh = 0; bites = []; miss = []; eats = []; births = []; F = []; cnt = []; angs = []; next_ = 1.05; ph = 0; tb = 0.0; q = []; done = 0.0; h = 1 / FPS / SUB; a0 = OP
     gap = lambda k: np.interp(k, [0, 1, 4, 10, 14], [1.25, 1.18, 1.02, .90, .92])
     for fi in range(int(end * FPS)):
@@ -106,12 +100,12 @@ def sim(seed=15, out=SIM, end=23.0):
                 if k >= 1 and not q:
                     ph = 0; next_ = max(t + .05, tb + gap(len(bites)))
                     if n == N: done = t
-            Rr = np.full(N, r); Rr[:2] = max(r, 14.5); late = done and t > done + .55
+            Rr = np.full(N, r); late = done and t > done + .55
             nh = step(P, V, Rr, on, st, tag, n, r, a, -1.0 if ph == 1 else 1.0, h, t, .62 if n < 60 else .35 if n < 600 else .12, (.985 if late else .9985) if n > 600 else .9995, hits, nh, .30 if ph in (1, 2) and n > 900 else 1.0)
         F.append((P[:n].astype(np.float32).copy(), on[:n].copy(), r, ph)); cnt.append(int(n)); angs.append(math.degrees(a))
         if done and t > done + 2.0: break
     m = [len(f[0]) for f in F]; np.savez(out, P=np.concatenate([f[0] for f in F]), on=np.concatenate([f[1] for f in F]), m=m, r=[f[2] for f in F], ph=[f[3] for f in F], cnt=cnt, ang=angs, hue=hue, hits=hits[:nh], eats=np.array(eats), births=np.array(births), bites=bites, done=done)
-    print("зерно", seed, "кадров", len(F), "укусов", len(bites), np.round(bites, 2), "мимо", miss, [cnt[min(len(cnt) - 1, int((b + .55) * FPS))] for b in bites], "готово", round(done, 2), "ударов", nh)
+    print("зерно", seed, "готово", round(done, 2), "кадров", len(F), "укусов", len(bites), np.round(bites, 2), "мимо", miss, [cnt[min(len(cnt) - 1, int((b + .55) * FPS))] for b in bites], "готово", round(done, 2), "ударов", nh)
 
 
 class Scene:
@@ -137,11 +131,8 @@ class Scene:
         y = np.interp(p[:, 1], [CY - R, CY - R + 60, CY - R + 170, CY - 160, CY + 20, CY + 160, CY + 260, CY + 370], [.0, .055, .145, .34, .50, .63, .77, .86]); d = (y - hue + .5) % 1 - .5; return B.hue_rgb((hue + d * s.mix[i]) % 1)
 
     def frame(s, i):
-        f = s.bg.copy(); p, on, r = s.balls(i); k = np.where(on)[0]; j = k[k > 1]; q = p[j].astype(float); B.splat(f, q[:, 0], q[:, 1], np.full(len(j), r), s.colors(i, q, s.z["hue"][j])); t = i / FPS; done = float(s.z["done"]); full = 0 < done < t + .02
-        R2 = max(r, 14.5)
-        for m in k[k < 2][::-1]:
-            B.pink(f, *p[m], R2, (0, 0) if full else tuple(-s.look[i]))
-        z = 1.0; x0, y0, x1, y1 = int(OX - 520), int(OY - LJ - 30), int(OX + 520), H; im = Image.new("RGBA", ((x1 - x0) * 2, (y1 - y0) * 2), (0, 0, 0, 0)); SA.draw(im, 2, (OX - x0, OY - y0), float(s.z["ang"][i]), tuple(s.look[i]), 1 if full else 0, Z); B.over(f, B.premul(im, (x1 - x0, y1 - y0)), x0, y0)
+        f = s.bg.copy(); p, on, r = s.balls(i); j = np.where(on)[0]; q = p[j].astype(float); B.splat(f, q[:, 0], q[:, 1], np.full(len(j), r), s.colors(i, q, s.z["hue"][j])); t = i / FPS; done = float(s.z["done"]); full = 0 < done < t + .02
+        x0, y0, x1, y1 = int(OX - 520), int(OY - LJ - 30), int(OX + 520), H; im = Image.new("RGBA", ((x1 - x0) * 2, (y1 - y0) * 2), (0, 0, 0, 0)); SA.draw(im, 2, (OX - x0, OY - y0), float(s.z["ang"][i]), tuple(s.look[i]), 1 if full else 0, Z); B.over(f, B.premul(im, (x1 - x0, y1 - y0)), x0, y0)
         s.hud.count(f, int(s.show[i]), s.bump[i]); return f
 
 

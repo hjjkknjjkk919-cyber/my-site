@@ -9,7 +9,7 @@ target_file: ["CLAUDE.md"]
 siblings_checked: "none — no skill family registered in this workspace"
 area: "CLAUDE.md, section on the simulation videos (Sims)"
 date: 2026-12-22
-session_context: "adding a standing person and a sunset background to a physics simulation video, then correcting its sound; user asked for more ideas and narrowed autonomy to propose-first; user asked how to make real 3D water in Blender; user asked to fit the water mechanic into the episode theme and capped it at 20 seconds; user repeated for the third time that knocks and pops drown in the music and asked that the balls knock out the music themselves; user ordered that every ball sounds and that every delivered video is compressed without visible loss"
+session_context: "adding a standing person and a sunset background to a physics simulation video, then correcting its sound; user asked for more ideas and narrowed autonomy to propose-first; user asked how to make real 3D water in Blender; user asked to fit the water mechanic into the episode theme and capped it at 20 seconds; user repeated for the third time that knocks and pops drown in the music and asked that the balls knock out the music themselves; user ordered that every ball sounds and that every delivered video is compressed without visible loss; correction of the first scene of the black-background simulation video"
 parked_until:
 resolved:
 resolution:
@@ -43,3 +43,7 @@ escalated:
 **New instance (2026-12-23):** Two more standing orders exist only in the conversation: every ball that is cut, crushed or split sounds, with nothing thinned out; and every delivered video is compressed to a normal size without visible quality loss. Both were given as "always". They are now enforced by the scripts (`s2d02_sound.py` counts the pops, `shorts.py` runs `shrink.py` with a quality meter) and written in `sims/PUBLISH.md`, but the instruction file still says nothing about them.
 
 **Addition to the improvement:** In the same Sims block add one line for each: "every split has its own sound" and "always run `shrink.py` before sending". Point to `sims/PUBLISH.md` for the full pre-send list.
+
+**Change of a standing choice (2026-12-23, first scene of the new long video):** The user saw a trial scene and asked for it without the mochi characters and without the intrusive, recognisable music. Two lines proposed above are therefore out of date for the new video: "the mochi couple from the first sketch on" and "the music is knocked out by the balls hitting the wall". The tune followed the earlier order to the letter and still read as music laid over the picture.
+
+**Addition to the improvement:** In the same Sims block write for videos in the plain black style: ordinary balls only, no characters; no melody at all, a wall hit is a short knock whose height follows the size of the ball. A known tune is not to be used as the source of the notes.
