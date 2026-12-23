@@ -9,7 +9,7 @@ import s3_base as B
 from s3_base import CX, CY, FPS, H, OUT, R, W
 
 N, Z = 8192, R / 464.0; OX, OY = CX, CY + 363 * Z; LJ, HR = SA.L * Z, SA.HR * Z; SUB = 4; G = 3100.0; OP = math.radians(SA.OPEN)
-TC, TH, TO = .17, .14, .20                                                     # закрыть, жевать, открыть
+TC, TH, TO, TE = .17, .14, .20, .42                                                     # закрыть, жевать, открыть
 SIM = OUT / "s01.npz"
 
 
@@ -69,7 +69,7 @@ def area():
     y, x = np.mgrid[0:H, 0:W]; X, Y = np.abs(x - OX), OY - y; v = -X * math.cos(OP) + Y * math.sin(OP); return int(((np.hypot(x - CX, y - CY) < R) & (v > 7) & (np.hypot(X, Y) > HR + 6)).sum())
 
 
-def sim(seed=14, out=SIM, end=23.0):
+def sim(seed=18, out=SIM, end=23.0):
     rg = np.random.default_rng(seed); RF = math.sqrt(area() * .97 / (math.pi * N)); pw = math.log(31 / RF) / math.log(N); rad = lambda n: 31 * n ** -pw; print("радиус в конце", round(RF, 2))
     P, V = np.zeros((N, 2)), np.zeros((N, 2)); on = np.zeros(N, np.bool_); st = np.zeros(N, np.int64); tag = np.zeros(N, np.bool_); hue = B.HUES[rg.integers(0, len(B.HUES), N)] + rg.normal(0, .008, N); hue[0] = .055
     P[0] = (CX - 60, CY - 330); V[0] = (150, 260); on[0] = True; n = shown = 1; r = 31.0; hits = np.zeros((400000, 5)); nh = 0; bites = []; miss = []; eats = []; births = []; F = []; cnt = []; angs = []; next_ = 1.05; ph = 0; tb = 0.0; q = []; done = 0.0; h = 1 / FPS / SUB; a0 = OP
@@ -87,16 +87,17 @@ def sim(seed=14, out=SIM, end=23.0):
             if ph == 1:
                 k = (t - tb) / TC; a = OP * (1 - min(1, k) ** 1.8); X, Y = np.abs(P[:n, 0] - OX), OY - P[:n, 1]; v = -X * math.cos(a) + Y * math.sin(a)
                 for i in np.where(tag[:n] & on[:n] & ((v < r + 16) | (k >= 1)))[0]: on[i] = False; mem[int(i)] = (math.hypot(P[i, 0] - OX, OY - P[i, 1]), math.atan2(P[i, 0] - OX, OY - P[i, 1])); eats.append((t, P[i, 0], P[i, 1], len(bites)))
-                if k >= 1: ph = 2; m = len(mem); q = sorted(mem, key=lambda i: abs(mem[i][1])); r_from = r
+                if k >= 1: ph = 2; m = len(mem); q = [(i, c) for i in sorted(mem, key=lambda i: abs(mem[i][1])) for c in (0, 1)]; gapq = min(.075, TE / len(q)); nq = 0; r_from = r
             if ph == 2:
                 a = math.radians(4.5) * math.sin(math.pi * min(1, (t - tb - TC) / TH)) ** 2; r = r_from + (r_goal - r_from) * min(1, (t - tb - TC) / TH)
                 if t - tb >= TC + TH: ph = 3; r = r_goal
             if ph == 3:
                 k = min(1, (t - tb - TC - TH) / TO); a = OP * (.5 - .5 * math.cos(math.pi * k ** .75)); w = min(1.0, m / 40)
-                while q and (abs(mem[q[0]][1]) * .86 + .05 < a or k >= 1):
-                    i = q.pop(0); rho, th = mem[i]; jj = [i, n]; n += 1; ax = th * .80; rho = max(HR + 26, rho * .9); side = rg.choice((-1, 1)); s0 = rg.uniform(0, 6.28)
-                    for c, j in enumerate(jj):
-                        g = (side if c == 0 else -side); px, py = OX + rho * math.sin(ax) + g * r * .75, OY - rho * math.cos(ax) - (c * .5) * r; P[j] = (px, py); sp = rg.uniform(760, 1060) * np.interp(n, [700, 2500], [1, .85]) if m > 6 else (1240, 1120)[c]; di = ax * .55 + g * (.17 if m < 6 else rg.uniform(.02, .20)); V[j] = (sp * math.sin(di), -sp * math.cos(di)); on[j] = True; st[j] = 8; births.append((t, px, py, len(bites)))
+                while q and t - tb - TC - TH >= .05 + nq * gapq:                # вылетают по очереди, друг за другом: каждый слышно отдельно
+                    i, c = q.pop(0); nq += 1; rho, th = mem[i]; ax = th * .80 * min(1, a / OP + .15); rho = max(HR + 26, rho * .9)
+                    if c == 0: j = i; side = rg.choice((-1, 1))
+                    else: j = n; n += 1
+                    g = side if c == 0 else -side; px, py = OX + rho * math.sin(ax) + g * r * .75, OY - rho * math.cos(ax) - c * .5 * r; P[j] = (px, py); sp = rg.uniform(760, 1060) * np.interp(n, [700, 2500], [1, .85]) if m > 6 else (1240, 1120)[c]; di = ax * .55 + g * (.17 if m < 6 else rg.uniform(.02, .20)); V[j] = (sp * math.sin(di), -sp * math.cos(di)); on[j] = True; st[j] = 8; births.append((t, px, py, len(bites)))
                 if k >= 1 and not q:
                     ph = 0; next_ = max(t + .05, tb + gap(len(bites)))
                     if n == N: done = t
@@ -116,7 +117,7 @@ class Scene:
         c = s.z["cnt"]; v = c.copy()
         s.show = v; last, lc = v[0], -9
         for i in range(1, s.n):                                                 # цифры: до 64 — сразу итог укуса, дальше — раз в 4 кадра, без мельтешения
-            if c[i] != last and i - lc >= 4: f = c[min(s.n - 1, i + 14)]; last, lc = (f if f <= 64 else c[i]), i
+            if c[i] != last and i - lc >= 4: last, lc = c[i], i
             v[i] = last
         c = v.astype(float); hop = np.r_[0, np.diff(c) > 0]; b = 0; s.bump = [];
         for v in hop: b = min(1, b + .5) if v else b * .82; s.bump.append(b)

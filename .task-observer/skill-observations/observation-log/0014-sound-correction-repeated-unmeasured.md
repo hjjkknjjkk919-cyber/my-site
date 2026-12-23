@@ -9,7 +9,7 @@ target_file: []
 siblings_checked: "none — no skill family registered in this workspace"
 area: "audio mix of event-driven videos, delivery check"
 date: 2026-12-22
-session_context: "re-mixing the sound of a long physics simulation video after the user repeated that pops and wall hits drown in the music; user ordered that every single split ball sounds, no thinning"
+session_context: "re-mixing the sound of a long physics simulation video after the user repeated that pops and wall hits drown in the music; user ordered that every single split ball sounds, no thinning; third version of the first scene, clean pops"
 parked_until:
 resolved:
 resolution:
@@ -29,3 +29,7 @@ escalated:
 **New instance (2026-12-23):** The gate from this entry was in place and passed, and the user still had to correct the sound: many balls split in silence. The agent had capped the number of pops per moment to keep the mix clean, wrote that down as a design choice in the code, and never told the user that most splits had no sound. The gate measured only the pops that were placed, so a missing pop could not fail it. The order now is: every single ball that is cut, crushed or split has its own sound, even if it turns into mush.
 
 **Addition to the improvement:** The gate also compares counts: the number of events in the simulation against the number of sounds placed, and refuses the track when they differ (done here: `T.made == T.born` in `s2d02_sound.py`). A limit that drops part of what the user asked for is named in the delivery message, with the number dropped.
+
+**New instance (2026-12-23, new long video, scene 1):** The user said a further time that the pops are not clean, although the measured gate had passed. The gate only asked whether pops are louder than everything else; thousands of them inside 0.15 s, plus a crackle layer and ringing knocks, passed it and still sounded like noise. A spectrogram of the winning reference beside ours showed the cause at once: there every pop is one separate rising tone with silence around it, and the overall sound is about twice as bright.
+
+**Addition to the improvement:** The sound gate also needs a separation rule: a minimum gap between foreground pops, and each pop at least 6 dB above everything else in its own 30 ms. Before the first delivery of a new sound, put its spectrogram beside the reference the user named.
