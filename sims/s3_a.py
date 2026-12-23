@@ -60,7 +60,7 @@ def sim3():
     
 
 class S3(Packed):
-    def __init__(s): super().__init__(3); s.hud = hud(3, [[("THE", w_), ("SABERS", r_)], [("CUT EVERY", w_)], [("BALL IN", w_), ("2", r_)]], "BALLS"); s.bg = s.hud.bg.copy(); B.ring(s.bg); s.c = calm(s.z["m"]); s.b = bumps(s.c); s.col = None
+    def __init__(s): super().__init__(3); s.hud = hud(3, [[("THE", w_), ("SABERS", r_)], [("CUT EVERY", w_)], [("BALL IN", w_), ("2", r_)]], "BALLS"); s.bg = s.hud.bg.copy(); B.ring(s.bg); s.c = calm(s.z["m"]); s.b = bumps(s.c); s.fin = None
 
     def frame(s, i):
         f = s.bg.copy(); t = i / FPS; P, = s.at(i, "P"); n = len(P); h = s.z["hue"]; q = s.z["cuts"]
@@ -83,10 +83,9 @@ class S3(Packed):
         s.hud.count(f, int(s.c[i]), s.b[i]); finale(f, t - s.done - .3); return f
 
     def hues(s, i, n):
-        """Радуга делится вместе с шарами: у половинок соседние цвета."""
-        if not hasattr(s, "tab"):
-            q = s.z["cuts"]; N = len(q) + 1; par = np.zeros(N, int); s.tb = np.r_[0, q[:, 0]]; h = s.z["hue"]; s.tab = h.mean(1)
-        full = min(1, max(0, (math.log2(n) - 1) / 3)); return (.07 + (s.tab[:n] - .07) * full) % 1
+        """Цвет шара — его место в готовой куче: пока режут, всё пёстрое, а под конец само складывается в радугу."""
+        if s.fin is None: q, = s.at(s.n - 1, "P"); th = np.arctan2(q[:, 0] - CX, CY + R * 1.02 - q[:, 1]); s.fin = np.clip(.40 + th / math.pi * .86, 0, .82)
+        return s.fin[:n]
 
 
 # ---------- 4. закрашенный квадрат делится на 4 ----------
