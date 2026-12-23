@@ -5,7 +5,7 @@ import os; [os.environ.setdefault(q, "1") for q in ("OPENBLAS_NUM_THREADS", "OMP
 import math, sys, time
 import numpy as np
 import autocam
-from s2d02_sound import Ev, OUT, boom, bubbles, finale, finish, hook, music, off
+from s2d02_sound import Ev, OUT, boom, bubbles, drop, finale, finish, hook, music, off
 from s2d02_sound2 import TH as TH2
 from sound_kit import SR, Track, air
 
@@ -27,7 +27,7 @@ def s_ice(T, e, th):
 
 
 def make(k="ice"):
-    e, th = Ev(k), TH[k]; T = Track(e.end, seed=113, room=th["room"]); hook(T, e, k, th); now = s_ice(T, e, th); finale(T, e, k, th, now); return T.render(th.get("aim"), (e.T0, e.done)), T, e
+    e, th = Ev(k), TH[k]; T = Track(e.end, seed=113, room=th["room"]); hook(T, e, k, th); now = s_ice(T, e, th); drop(T, e); finale(T, e, k, th, now); return T.render(th.get("aim"), (e.T0, e.done)), T, e
 
 
 if __name__ == "__main__":

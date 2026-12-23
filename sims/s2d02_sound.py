@@ -151,6 +151,12 @@ def off(T, t, d=.062):
     return not any(abs(v - t) < d for v in T.on)
 
 
+def drop(T, e):
+    """Пара прыгнула в круг и летит до первой стенки: вместо пустоты — её сердце «тук-тук»."""
+    a = min([t for t in T.on if t > e.T0 + .1], default=e.T0); t = e.T0 + .34
+    while t < a - .28: T.low(t, 43, .50, 0, 90); T.low(t + .17, 41, .34, 0, 80); t += .62
+
+
 def quiet(tb): return ((tb - .16, tb + 1.0),)                                   # вокруг взрыва мелодия и хлопки молчат: там звучит он сам
 
 
@@ -172,6 +178,14 @@ def s1(T, e, th):
         for y, i in enumerate(o):
             u = max(e.t[i], last + .042)
             if off(T, u): last = u; T.pop(u, "рот", .92 + .02 * y, e.x[i] * 1.6 + .25 * (-1) ** y, -5 + 9 * y / max(1, n - 1) + 4 * e.prog(a))            # вылетают: «блоп-блоп-блоп» всё выше
+    for j, (a, z) in enumerate(zip(B[:-1], B[1:])):                             # шарики зависли в воздухе, пасть ждёт: стучит сердечко-приманка, пружина взводится всё быстрее — пока ударов мало, это и есть напряжение перед укусом
+        a0, z0 = a + .74, z - .26; near = lambda u, d: any(abs(v - u) < d for v in T.on + T.popt)
+        if z0 - a0 < .3 or sum(a0 < v < z0 for v in T.on) > 2: continue
+        n = max(3, int((z0 - a0) / .10))
+        for y in range(n):
+            u = a0 + (z0 - a0) * (1 - (1 - y / n) ** 1.7)
+            if not near(u, .06): T.fol(u, "tick", .10 + .07 * y / n, .25 * (-1) ** y, -8 + 6 * y / n, bright=.7)
+        for y in range(1 + int(z0 - a0 > .62)): u = a0 + .02 + .46 * y; T.low(u, 43, .50, 0, 90); T.low(u + .16, 41, .34, 0, 80)
     for i in ch:
         t = e.t[i]
         if t > 2 and (t > suck or off(T, t, .09)): T.fol(t, "slime", (.14 if off(T, t, .20) else .07) if t < gulp else .24, .15 * (-1) ** int(i), -3 + 2 * e.prog(t), bright=.7)                                                                            # жуёт: «ням-ням»
@@ -322,7 +336,7 @@ FN = {1: s1, "katana": s_katana, 2: s2, 3: s3, 4: s4, 5: s5, 6: s6, 7: s7, 8: s8
 
 
 def make(k):
-    e, th = Ev(k), TH[k]; T = Track(e.end, seed=101 if k == "katana" else 100 + k, room=th["room"]); hook(T, e, k, th); now = FN[k](T, e, th); finale(T, e, k, getattr(T, "fin", th), now); o = T.render(th.get("aim"), (e.T0, e.done)); return o, T, e
+    e, th = Ev(k), TH[k]; T = Track(e.end, seed=101 if k == "katana" else 100 + k, room=th["room"]); hook(T, e, k, th); now = FN[k](T, e, th); drop(T, e); finale(T, e, k, getattr(T, "fin", th), now); o = T.render(th.get("aim"), (e.T0, e.done)); return o, T, e
 
 
 def gate(T, span):
