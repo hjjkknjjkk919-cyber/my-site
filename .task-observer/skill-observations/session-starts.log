@@ -80,3 +80,9 @@
 2026-12-22 23:13 [sims] session start 4-5: activation=ok (CLAUDE.md block v3.12.0 present) concurrency=ok (single session)
 2026-12-22 23:42 [my-site] session start: 1 storage=ok 2 scan=files 9 parsed 9 3 review=last 2026-12-21, marker completed 6 staged=no manifest, 1 dirs 7 log=9 entries 4 stamp=not compared (no activation file named); 4-5 appended by the session
 2026-12-22 23:42 [sims] session start 4-5: activation=ok (CLAUDE.md block v3.12.0 present) concurrency=ok (single session)
+2026-12-23 00:28 [my-site] session start: 1 storage=ok 2 scan=files 10 parsed 10 3 review=last 2026-12-21, marker completed 6 staged=no manifest, 1 dirs 7 log=10 entries 4 stamp=not compared (no activation file named); 4-5 appended by the session
+2026-12-23 00:28 [sims] session start 4-5: activation=ok (CLAUDE.md block v3.12.0 present) concurrency=ok (single session)
+2026-12-23 00:30 [sims] session start: 1 storage=ok 2 scan=files 10 parsed 10 3 review=last 2026-12-21, marker completed 6 staged=no manifest, 1 dirs 7 log=10 entries 4 stamp=not compared (no activation file named); 4-5 appended by the session
+2026-12-23 00:30 [sims] session start 4-5: activation=ok (CLAUDE.md block v3.12.0 present) concurrency=ok (single session)
+2026-12-23 00:47 [my-site] session start: 1 storage=ok 2 scan=files 10 parsed 10 3 review=last 2026-12-21, marker completed 6 staged=no manifest, 1 dirs 7 log=10 entries 4 stamp=not compared (no activation file named); 4-5 appended by the session
+2026-12-23 00:47 [sims] session start 4-5: activation=ok (CLAUDE.md block v3.12.0 present) concurrency=ok (single session)

@@ -217,7 +217,7 @@ class Track:
     под каждый хлопок хвосты нот приседают. render() сам мерит, слышны ли хлопки и стуки (self.clear), сборка тихий микс не пропускает."""
 
     def __init__(self, sec, seed=7, room=1.9, wet=1.0, air=1.0):
-        self.sec = sec; self.ev = []; self.rg = np.random.default_rng(seed); self.room, self.wetk, self.air = room, wet, air; self.breaths = []; self.lastv = {}; self.bus = []; self.count = {}; self.on = []; self.popt = []; self.free = 0
+        self.sec = sec; self.ev = []; self.rg = np.random.default_rng(seed); self.room, self.wetk, self.air = room, wet, air; self.breaths = []; self.lastv = {}; self.bus = []; self.count = {}; self.on = []; self.popt = []; self.free = 0; self.loop = False
 
     # --- слои ---
     def pick(self, kind):
@@ -331,7 +331,10 @@ class Track:
             if i0 < 0 or i1 >= N: continue
             k = np.ones(N); n = i1 - i0; k[i0:i1] = np.linspace(1, .28, n); rel = min(N - i1, int(.03 * SR)); k[i1:i1 + rel] = np.linspace(.28, 1, rel); wv *= k[:, None]
             h = 1 - (1 - k) * .9; lo = np.c_[lowpass(dry[:, 0], 1800), lowpass(dry[:, 1], 1800)]; dry = lo + (dry - lo) * h[:, None]; dry *= (1 - (1 - k) * .55)[:, None]
-        return master(dry + wv, self.sec)
+        o = dry + wv
+        if self.loop:                                                           # Shorts крутится по кругу: всё, что ещё звенит за концом, дозвучивает в начале — стыка не слышно
+            n = int(self.sec * SR); m = N - n; o[:m] += o[n:]; f = np.linspace(0, 1, 192)[:, None]; o[:192] *= f; o[n - 192:n] *= f[::-1]
+        return master(o, self.sec)
 
 
 def _peq(x, f, gain, q):

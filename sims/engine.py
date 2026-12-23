@@ -1,11 +1,15 @@
 """Движок залипалок: частицы разного радиуса, статичные тела, чаша-круг / кружка-прямоугольник,
 гравитация, притяжение к центру, разрыв в стенке. Правила (rules.py) вешаются хуками."""
-import math
+import math, os
 import numpy as np
 from scipy.spatial import cKDTree
 
-W, H, FPS, SUB = 1920, 1080, 60, 3
-CX, CY, R0 = 960, 540, 430
+PORTRAIT = os.environ.get("S2D_PORTRAIT") == "1"                             # вертикальный кадр 1080×1920 для Shorts (shorts.py); без переменной всё как в длинном ролике
+W, H, FPS, SUB = (1080, 1920, 60, 3) if PORTRAIT else (1920, 1080, 60, 3)
+CX, CY, R0 = (540, 880, 430) if PORTRAIT else (960, 540, 430)
+if PORTRAIT:                                                                # numba запоминает W, H, CX, CY внутри собранного кода: у вертикали свой кэш, иначе стенки останутся от широкого кадра
+    import sys
+    assert "numba" not in sys.modules, "engine надо импортировать раньше numba"; os.environ["NUMBA_CACHE_DIR"] = os.path.join(os.path.dirname(os.path.abspath(__file__)), "__pycache__", "portrait")
 
 
 class World:

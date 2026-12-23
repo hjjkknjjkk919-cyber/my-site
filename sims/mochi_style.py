@@ -6,7 +6,7 @@ import numpy as np
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 from vine_ring import vine_ring
 from liquid_glass import LiquidGlass
-from engine import W, H, CX, CY, R0
+from engine import W, H, CX, CY, R0, PORTRAIT
 
 C = np.array([CX, CY], float)
 MOCHI = [(255, 214, 190), (255, 190, 200), (255, 170, 185), (255, 228, 205), (250, 160, 190), (255, 200, 170)]
@@ -14,6 +14,7 @@ SAKURA, GOLD, CREAM = (255, 170, 200), (255, 205, 120), (255, 240, 225)
 WHITE, PINK = (255, 255, 255), (255, 120, 172)                               # текст белый; розовым — только цель
 F_TXT = "/usr/share/fonts/opentype/inter/Inter-Bold.otf"                   # строгий геометрический (не Display)
 TXT_SIZE, HUD_SIZE = 30, 36                                                # −22% от прежних ~38/46
+FALL = 3360 if PORTRAIT else 2100                                          # как быстро масса падает в люк: в высоком кадре путь длиннее, время то же
 
 
 def smooth(u): u = min(1.0, max(0.0, u)); return u * u * (3 - 2 * u)
@@ -67,7 +68,8 @@ def make_bg(seed=4, shogun=True, palette="night", look=None):
     rng = np.random.default_rng(seed); P = PALETTES[palette]; bg = _grad(P[0], P[1])
     from shogun import shogun_layer
     if shogun:                                                                 # герой справа (ближе к кругу), за ветками
-        if palette == "night": bg.alpha_composite(shogun_layer(W, H))
+        if PORTRAIT: assert palette == "night", "вертикальный фон пока есть только у №1–3"; bg.alpha_composite(shogun_layer(W, H, fx=720, foot=H - 26, s=.60, lean=.05))     # Shorts: самурай стоит под кругом
+        elif palette == "night": bg.alpha_composite(shogun_layer(W, H))
         else:
             from heroes import HEROES; bg.alpha_composite(HEROES[palette](W, H))
     bk_ = BLOOM.get(palette, 1.0); garl = []
@@ -78,7 +80,7 @@ def make_bg(seed=4, shogun=True, palette="night", look=None):
         for x, y, ang, L, w in lst: draw_branch(l, rb, x * K, y * K, ang, L * K, w * K, bloom * bk_)
         return l.resize((W, H), Image.LANCZOS)
     m = Image.new("L", (W, H), 255); ImageDraw.Draw(m).ellipse((CX - R0 - 60, CY - R0 - 60, CX + R0 + 60, CY + R0 + 60), fill=0)
-    ImageDraw.Draw(m).rectangle((0, 150, 540, 920), fill=0); m = np.array(m.filter(ImageFilter.GaussianBlur(26)))
+    ImageDraw.Draw(m).rectangle((180, 110, 900, 420) if PORTRAIT else (0, 150, 540, 920), fill=0); m = np.array(m.filter(ImageFilter.GaussianBlur(26)))
     def put(l, blur=0, a=1.0, shadow=True):
         l = _regrade(l, P[2], P[3])                                          # гамма: перекрашиваем только цветы на ветках
         l.putalpha(Image.fromarray((np.minimum(np.array(l.getchannel("A")), m) * a).astype(np.uint8)))
@@ -94,14 +96,19 @@ def make_bg(seed=4, shogun=True, palette="night", look=None):
                 rr = np.random.default_rng(len(garl) + 5); pick = rr.choice(len(xs), min(len(xs), 70), replace=False)
                 for i in pick:
                     if all(abs(xs[i] - gx) + abs(ys[i] - gy) > 26 for gx, gy, _ in garl): garl.append((int(xs[i]), int(ys[i]), int(rr.integers(0, 4))))
-    put(branches(((W + 20, 30, math.pi + 0.42, 620, 15), (-20, H - 30, -0.36, 600, 14),                  # дальние углы
+    if PORTRAIT:                                                              # Shorts: ветки сверху по углам и внизу по бокам; центр, счётчик и круг чистые
+        put(branches(((-25, 60, 0.62, 430, 12), (W + 25, 40, math.pi - 0.60, 430, 12), (-25, H - 250, -0.42, 520, 14), (W + 25, H - 420, math.pi + 0.10, 330, 10), (-25, 470, 0.30, 230, 7), (W + 25, 500, math.pi - 0.35, 220, 7)), bloom=1.2))
+        put(branches(((-25, H - 60, -0.30, 430, 12), (W + 25, H - 90, math.pi + 0.38, 360, 11), (330, H + 25, -math.pi / 2 - 0.35, 300, 8)), bloom=1.2))
+        put(branches(((-60, -40, 0.85, 330, 20), (W + 50, -40, math.pi - 0.85, 330, 20), (-60, H + 40, -0.75, 420, 22), (W + 50, H + 40, math.pi + 0.75, 400, 22)), bloom=1.4), blur=7, a=0.85, shadow=False)
+    else: put(branches(((W + 20, 30, math.pi + 0.42, 620, 15), (-20, H - 30, -0.36, 600, 14),                  # дальние углы
                   (1400, H + 25, -math.pi / 2 + 0.55, 300, 6))))                                      # тонкая ветка у ног сёгуна
     # виньетка из сакуры: ветки по всем краям + размытые ближние ветки в углах (глубина резкости)
-    put(branches(((-25, -15, 0.50, 560, 14), (1180, H + 25, -math.pi / 2 - 0.2, 260, 8),
+    if not PORTRAIT:
+      put(branches(((-25, -15, 0.50, 560, 14), (1180, H + 25, -math.pi / 2 - 0.2, 260, 8),
                   (700, -25, math.pi / 2 + 0.55, 330, 9), (1240, -25, math.pi / 2 - 0.35, 300, 8),
                   (620, H + 25, -math.pi / 2 - 0.45, 320, 9), (1300, H + 25, -math.pi / 2 + 0.4, 300, 8),
                   (-25, 250, -0.15, 340, 8), (-25, 860, 0.25, 360, 9)), bloom=1.2))
-    put(branches(((-60, -40, 0.75, 420, 22), (W + 50, -40, math.pi - 0.75, 420, 22),
+      put(branches(((-60, -40, 0.75, 420, 22), (W + 50, -40, math.pi - 0.75, 420, 22),
                   (-60, H + 40, -0.75, 420, 22), (W + 50, H + 40, math.pi + 0.75, 400, 22)), bloom=1.4),
         blur=7, a=0.85, shadow=False)
     yy, xx = np.mgrid[0:H, 0:W]; v = np.clip((np.hypot((xx - W / 2) / (W / 2), (yy - H / 2) / (H / 2)) - 0.75) / 0.7, 0, 1)
@@ -446,14 +453,22 @@ class CoupleFinale:
 
     def __init__(self, r=11, kiss=False, zmax=0.9, outline=False): self.r = int(round(r * 1.25)); self.meet = None; self.kiss = kiss; self.zmax = zmax; self.outline = outline
 
+    def fix(self, P0, P1):
+        """Где они встретятся: решается один раз — в первый кадр после цели."""
+        A0, B0 = np.array(P0, float), np.array(P1, float); M = (A0 + B0) / 2; M = np.array([min(max(M[0], 640), 1300), min(max(M[1], 150), H - 140)]) if not PORTRAIT else np.array([min(max(M[0], 330), 750), min(max(M[1], 640), 1240)])
+        if getattr(self, "meet_at", None) is not None: M = np.array(self.meet_at, float)   # встреча в сюжетном месте (арка)
+        self.meet = (A0, B0, M, 0 if A0[0] <= B0[0] else 1)
+
+    def skip(self, P0, P1, u):
+        """Кадр не рисуется (chunks.py), но память сцены идёт дальше: место встречи и покачивание сердечек."""
+        if u is not None and u > -self.HOLD and self.meet is None: self.fix(P0, P1)
+        if self.outline and (u is None or u < -self.HOLD + 0.05): self.tk = getattr(self, "tk", 0) + 1
+
     def draw(self, im, P0, P1, u):
         H_ = self.HOLD; hpos = [np.array(P0, float), np.array(P1, float)]; faces = ["happy", "happy"]; zf, zc = 1.0, None
         if u is not None and u > -H_:
             h = u + H_
-            if self.meet is None:
-                A0, B0 = hpos; M = (A0 + B0) / 2; M = np.array([min(max(M[0], 640), 1300), min(max(M[1], 150), H - 140)])
-                if getattr(self, "meet_at", None) is not None: M = np.array(self.meet_at, float)   # встреча в сюжетном месте (арка)
-                self.meet = (A0, B0, M, 0 if A0[0] <= B0[0] else 1)
+            if self.meet is None: self.fix(*hpos)
             A0, B0, M, lft = self.meet; gap = self.r * (0.95 if self.kiss and h > 1.5 else 1.3)
             dst = [M + [(-gap if lft == 0 else gap), 0], M + [(gap if lft == 0 else -gap), 0]]
             kk = smooth((h - 0.35) / 1.15); hop = math.sin(math.pi * kk)
@@ -464,7 +479,7 @@ class CoupleFinale:
                 faces[j] = (fk + "_r" if dst[j][0] < M[0] else fk + "_l") if h > 1.5 else ("look_r" if oth > 0 else "look_l") if h > 0.2 else "happy"
             if u >= 0:                                                      # люк: падают вместе
                 tt = max(0.0, u - (0.45 * abs(M[0] - CX) / (W / 2) + 0.12 * (1 - M[1] / H)))
-                for j in range(2): hpos[j] = dst[j] + [0, 0.5 * 2100 * tt * tt]
+                for j in range(2): hpos[j] = dst[j] + [0, 0.5 * FALL * tt * tt]
             elif h > 0.05:                                                  # толпа темнеет, прожекторы на двоих
                 dk = Image.new("L", (W, H), int(getattr(self, "dim", 130) * min(1.0, h / 0.35) * (1 - smooth((h - 2.3) / 0.4)))); g_ = ImageDraw.Draw(dk)
                 for q in hpos: g_.ellipse((q[0] - 46, q[1] - 46, q[0] + 46, q[1] + 46), fill=0)
@@ -525,6 +540,7 @@ def name_layer(tag, name, tcx=265, top=270):
     """Минимальный HUD (пожелание: без кучи текста и без тёмной плашки): розовый тег #NN + название механики.
     Возвращает (слой, (x, y) центра счётчика под ним)."""
     lay = Image.new("RGBA", (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(lay)
+    if PORTRAIT: f = ImageFont.truetype(F_TXT, 62); _shadow_text(lay, (CX - d.textlength(name, font=f) / 2, 126), name, f, WHITE); return lay, (CX, 290)      # Shorts: название и счётчик сверху по центру, номера нет
     ft = ImageFont.truetype(F_TXT, 34); tw = d.textlength(tag, font=ft)
     d.rounded_rectangle((tcx - tw / 2 - 20, top, tcx + tw / 2 + 20, top + 52), 26, fill=PINK + (255,)); d.text((tcx - tw / 2, top + 6), tag, font=ft, fill=WHITE)
     f = ImageFont.truetype(F_TXT, 58); lines, cur = [], ""
@@ -539,7 +555,7 @@ def name_layer(tag, name, tcx=265, top=270):
 
 def put_hud(im, hud, w=720):
     """HUD без плашки: под текстом — только мягкая тёмная тень по форме букв (читается на любом фоне)."""
-    a = hud.crop((0, 0, w, H)).getchannel("A").filter(ImageFilter.GaussianBlur(16)).point(lambda v: int(min(255, v * 2.2) * 0.6))
+    w = W if PORTRAIT else w; a = hud.crop((0, 0, w, H)).getchannel("A").filter(ImageFilter.GaussianBlur(16)).point(lambda v: int(min(255, v * 2.2) * 0.6))
     sh = Image.new("RGBA", (w, H), (8, 6, 18, 0)); sh.putalpha(a); im.alpha_composite(sh); im.alpha_composite(hud)
 
 
@@ -557,6 +573,7 @@ def total_count(k, n, target):
 
 def draw_total(im, v, xy, a=1.0):
     """Строка под гигантским счётчиком: золотое TOTAL-число и подпись."""
+    if PORTRAIT: return                                                      # Shorts — отдельный ролик: общего счёта нет
     f = ImageFont.truetype(F_TXT, 52); fu = ImageFont.truetype(F_TXT, 24); s = f"{v:,}"
     lay = Image.new("RGBA", (560, 110), (0, 0, 0, 0)); d = ImageDraw.Draw(lay)
     while d.textlength(s, font=f) > 520: f = ImageFont.truetype(F_TXT, f.size - 2)
@@ -571,7 +588,7 @@ def draw_big_counter(im, n, xy, unit="BALLS", a=1.0):
     f = ImageFont.truetype(F_TXT, 150); fu = ImageFont.truetype(F_TXT, 34); s = f"{n:,}"
     lay = Image.new("RGBA", (560, 260), (0, 0, 0, 0)); d = ImageDraw.Draw(lay)
     tw = d.textlength(s, font=f); _shadow_text(lay, (280 - tw / 2, 0), s, f, WHITE)
-    uw = d.textlength(unit, font=fu); _shadow_text(lay, (280 - uw / 2, 190), unit, fu, (255, 190, 212))
+    uw = d.textlength(unit, font=fu); _shadow_text(lay, (280 - uw / 2, 166 if PORTRAIT else 190), unit, fu, (255, 190, 212))
     if a < 1: lay.putalpha(lay.getchannel("A").point(lambda v: int(v * a)))
     im.alpha_composite(lay, (int(xy[0] - 280), int(xy[1] - 95)))
 

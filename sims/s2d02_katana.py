@@ -9,19 +9,22 @@ from refrules import HookWorld
 from engine import World
 from mochi_style import (W, H, CX, CY, R0, C, MOCHI, SAKURA, GOLD, CREAM, smooth, lerp, make_bg, ring_layer, mochi, jelly_mochi, _bend_env,
                          Fireflies, zoom, question_layer, draw_counter, Transition, LiquidGlass,
-                         draw_couple_member, draw_heart, hud_layer, CoupleFinale, draw_big_counter, total_count, draw_total, NAMES, name_layer, put_hud)
+                         draw_couple_member, draw_heart, hud_layer, CoupleFinale, draw_big_counter, total_count, draw_total, NAMES, name_layer, put_hud, PORTRAIT, FALL)
 PALK = tuple([(126, 206, 104), (190, 226, 120), (250, 236, 196), (72, 180, 146), (240, 192, 92), (240, 104, 72)])   # палитра шаров механики (бамбук: зелень, матча, рис, нефрит, золото, киноварь) — розовую пару видно сразу
 
 DUR = 30.0
 import autocam
+from chunks import Chunks
 HS = autocam.HS                                   # хук бодрый: сценарное время ×1.15
 HV0 = 0.75                                       # хук без пустоты: старт с середины действия
 T0 = (2.9 - HV0) * HS
 TCUT = 1.634                                     # момент разреза в хуке (сценарное время)
 SHOT = autocam.Shot(HV0, 2.0, 2.9)               # крупно: моти, разрез, глаза-сердечки → отъезд, закончен до старта игры
+NEAR = 50.0                                      # крупный план: наименьший радиус моти на экране
 R = 8.3                                          # один радиус для всех моти (рисуем спрайтом r=8)
 TARGET = 8000                                    # честно забивает 1920×1080 при R=8.3 (плотность ~0.84)
 V0 = 640.0
+GO = (math.sin(math.radians(8)), math.cos(math.radians(8))) if PORTRAIT else (0.6, 0.8)      # куда разлетается пара; в Shorts — почти вверх, под клинок: первый разрез раньше
 FULL_CIRCLE = 0.80                               # доля площади круга → «тесно», дрожь, взрыв
 FULL_SCREEN = 0.84
 HOLD, DROP = CoupleFinale.HOLD, 1.6                            # на 8,000: двое находят друг друга в толпе; потом люк — плавный провал вниз
@@ -36,7 +39,7 @@ class KatanaSim:
         self.ev9 = []; self.flash = []; self.drops = []; self.speed = V0; self.kmax = 1
         self.cd = np.zeros(0); self.cut_t = np.zeros(0); self.cut_n = np.zeros((0, 2)); self.t_full = self.t_burst = self.t_done = None
         yb = CY + R0 - 8 - R                                           # двое после разреза в хуке: внизу круга, разлетаются
-        self._add(np.array([[CX - 30, yb], [CX + 30, yb]]), np.array([[-0.6, -0.8], [0.6, -0.8]]) * V0, np.array([0, 1])); self.dropping = False   # 0 — он, 1 — она: при разрезе остаются собой, отрезанное — обычный шарик
+        self._add(np.array([[CX - 30, yb], [CX + 30, yb]]), np.array([[-GO[0], -GO[1]], [GO[0], -GO[1]]]) * V0, np.array([0, 1])); self.dropping = False   # 0 — он, 1 — она: при разрезе остаются собой, отрезанное — обычный шарик
     def _add(self, p, v, col):
         p = np.atleast_2d(p); k = len(p)
         self.w.add(p, v, R, col); self.cd = np.r_[self.cd, np.full(k, 0.25)]
@@ -214,6 +217,10 @@ def draw_hook(im, vt):
         s = 0.04 * math.sin(vt * 7); dy = 0.0
         if 0.9 <= vt < 1.1: k = (vt - 0.9) / 0.2; dy = -20 * 4 * k * (1 - k); s = -0.14 * (1 - k)
         elif 1.1 <= vt < 1.4: s = 0.26 * _bend_env(vt - 1.1)
+        elif vt < 0.12:                                                    # Shorts, конец петли: моти падает сверху на дно круга
+            if vt < -0.43: return
+            k = (vt + 0.43) / 0.55; dy = -1300 * (1 - k * k); s = -0.22 * min(1, k * 1.5)
+        elif vt < 0.6: s += 0.38 * _bend_env(vt - 0.12)
         sp, ax, ay = jelly_mochi(r0, s, face, 0); im.alpha_composite(sp, (int(CX - ax), int(yb + dy - ay)))
         return
     k = smooth((vt - TCUT) / 0.3); sh = smooth((vt - 2.55) / 0.3); r1 = r0 / math.sqrt(2); r = r1 + (R - r1) * sh
@@ -240,23 +247,23 @@ def run(out, fps=30, probe=False, t_from=0.0):
     bg, dust, shine = (None, None, None) if probe else make_bg(look=1); ring = None if probe else ring_layer("bamboo")
     glass = None if probe else LiquidGlass(CX, CY, R0, W, H); flies = None if probe else Fireflies(np.random.default_rng(3))
     tx, hud_xy = name_layer("#02", "KATANA")
-    trans = None if probe else Transition(["HYDRAULIC", "PRESS"], 3, make_bg(shogun=False, look=2)[0], pair=True)
+    trans = None if probe or PORTRAIT else Transition(["HYDRAULIC", "PRESS"], 3, make_bg(shogun=False, look=2)[0], pair=True)
     TDUR = Transition.R(2.06 + Transition.DL) + 0.5; fin = CoupleFinale()
-    guard = autocam.Guard("1", SHOT, near=50.0)                        # замок: камера с ошибкой — рендер не идёт
+    guard = autocam.Guard("1", SHOT, near=NEAR)                        # замок: камера с ошибкой — рендер не идёт
     t_tr, end, fall_v = None, 36.0, None
     hist = []; log = []
     import os; stills = [float(v) for v in os.environ.get("STILLS", "").split(",") if v]   # STILLS=t1,t2 — только кадры-проверки
     class _Still:
         def __init__(s_): s_.stdin = s_; s_.vt = 0.0
         def write(s_, b): Image.frombytes("RGB", (W, H), b).save(f"{out}_{s_.vt:05.2f}.jpg", quality=88)
-    ff = None if probe else (_Still() if stills else subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(fps), "-i", "-",
+    ff = None if probe else (Chunks(out + ".v.mp4", W, H, fps) if PORTRAIT and not stills else _Still() if stills else subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(fps), "-i", "-",
                                             "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv420p", out + ".v.mp4"], stdin=subprocess.PIPE))
     first_cut = None
     fi = -1
     while True:
         fi += 1; vt = fi / fps; st = vt - T0; on = st >= 0
-        if vt >= end: break
-        if t_tr is None and sim.t_done is not None: t_tr = sim.t_done + T0 + HOLD; end = t_tr + DROP - XF + TDUR
+        if vt >= end - 1e-6: break
+        if t_tr is None and sim.t_done is not None: t_tr = sim.t_done + T0 + HOLD; end = math.ceil((t_tr + autocam.LOOP) * fps) / fps if PORTRAIT else t_tr + DROP - XF + TDUR
         u = None if t_tr is None else vt - t_tr
         hv = HV0 + vt / HS                                                      # сценарное время хука
         if not on: sim.th = hook_th(hv)                                   # хук: клинок крадётся и взмахивает
@@ -267,28 +274,36 @@ def run(out, fps=30, probe=False, t_from=0.0):
             for _ in range(6): sim.step(sdt / 6)
             if first_cut is None and len(sim.ev9) and any(e[1] == "cut" for e in sim.ev9): first_cut = st
         log.append((round(vt, 2), sim.n, sim.phase))
-        z_, c_ = SHOT.view(hv) if not on else (1.0, C)                    # одна камера на все механики
+        lp = PORTRAIT and u is not None and u > 0; hl = HV0 - (end - vt) / HS     # Shorts: после люка доигрываем то, что было до первого кадра, — ролик замкнут в петлю
+        z_, c_ = SHOT.view(hv) if not on else SHOT.loop(u) if lp and u > autocam.LOOP_IN else (1.0, C)                    # одна камера на все механики
         if u is None or u < 0: guard.frame(hv, z_, c_, [] if on else hook_poses(hv), autocam.hud_in(vt, T0), on)
         if probe: continue
         hist = (hist + [sim.th])[-9:]
+        if isinstance(ff, Chunks) and not ff.tick(fi):                    # этот кадр рисует копия, здесь — только физика
+            if on: fin.skip(sim.w.p[0], sim.w.p[1], u)
+            continue
         if vt < t_from: continue                                          # лёгкое превью: только хвост
         if stills:
             if not any(abs(vt - s_) < 0.5 / fps for s_ in stills): continue
             ff.vt = vt
         u2 = None if u is None else u - (DROP - XF)                       # время заставки
-        if u2 is not None and u2 >= 0.35:                                 # заставка-переход
+        if u2 is not None and u2 >= 0.35 and not PORTRAIT:                # заставка-переход
             im = Image.new("RGBA", (W, H), (0, 0, 0, 255)); trans.draw(im, u2); ff.stdin.write(im.convert("RGB").tobytes()); continue
         if u is not None and u >= 0:                                      # масса проваливается вниз гравитацией
             if fall_v is None:                                            # люк раскрывается от центра к краям: центр падает первым
                 y0 = sim.w.p[:, 1].copy(); rg = np.random.default_rng(5)
                 dl = 0.45 * np.abs(sim.w.p[:, 0] - CX) / (W / 2) + 0.12 * (1 - y0 / H) + rg.uniform(0, 0.05, sim.n)
-                fall_v = (y0, dl, rg.uniform(0.92, 1.08, sim.n) * 2100)
+                fall_v = (y0, dl, rg.uniform(0.92, 1.08, sim.n) * FALL)
             y0, dl, g = fall_v; tt = np.maximum(0.0, u - dl); sim.w.p[:, 1] = y0 + 0.5 * g * tt * tt
-        im = bg.copy(); off = int(vt * 14) % W
-        pul = 0.55 + 0.45 * math.sin(vt * 1.3) ** 2
-        im.alpha_composite(Image.blend(Image.new("RGBA", (W, H), (0, 0, 0, 0)), shine, pul)); im.alpha_composite(dust.crop((off, 0, off + W, H)))
-        flies.draw(im, vt)
+        def back(t):
+            im = bg.copy(); off = int(t * 14) % W
+            pul = 0.55 + 0.45 * math.sin(t * 1.3) ** 2
+            im.alpha_composite(Image.blend(Image.new("RGBA", (W, H), (0, 0, 0, 0)), shine, pul)); im.alpha_composite(dust.crop((off, 0, off + W, H)))
+            flies.draw(im, t); return im
+        im = back(vt)
+        if lp and u > autocam.LOOP_IN: im = Image.blend(im, back(vt - end), smooth((u - autocam.LOOP_IN) / (autocam.LOOP - autocam.LOOP_IN)))
         gk = 1.0 if sim.t_burst is None else max(0.0, 1 - (st - sim.t_burst) / 0.25)
+        if lp: gk = smooth((u - 0.40) / 0.45)                              # круг возвращается
         if gk > 0:
             glass.refract(im)
             jit = 0.0 if sim.phase == "screen" else max(0.0, sim.fill() / FULL_CIRCLE - 0.72) / 0.28 * (2.5 if sim.phase == "circle" else 5.0)
@@ -298,6 +313,7 @@ def run(out, fps=30, probe=False, t_from=0.0):
         else: draw_hook(im, hv)
         if on: draw_katana(im, None, sim, hist, alpha=1.0 if u is None or u < 0 else 1 - smooth(u / 0.7))   # катана остаётся и после взрыва
         else: draw_katana(im, None, sim, hist, intro=hv > 1.45)
+        if lp and u > 0.72: sim.th = hook_th(hl); hist = []; draw_katana(im, None, sim, hist, alpha=smooth((u - 0.72) / 0.4)); draw_hook(im, hl)      # клинок и моти встают на свои места
         zf, zc = 1.0, C
         if on:                                                            # пара: всегда видна с сиянием; на цели — находят друг друга
             zf, zc = fin.draw(im, sim.w.p[0], sim.w.p[1], u); zc = C if zc is None else zc
@@ -314,7 +330,7 @@ def run(out, fps=30, probe=False, t_from=0.0):
             if u is not None and u > 0: ktx *= 1 - smooth(u / 0.8)
             if ktx < 1: hud.putalpha(hud.getchannel("A").point(lambda v: int(v * ktx)))
             put_hud(im, hud)
-        if u2 is not None and u2 >= 0: trans.draw(im, u2)                               # наплыв тьмы заставки поверх провала
+        if u2 is not None and u2 >= 0 and not PORTRAIT: trans.draw(im, u2)                               # наплыв тьмы заставки поверх провала
         ff.stdin.write(im.convert("RGB").tobytes())
     if probe:
         for t in (1, 3, 5, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28):
@@ -322,6 +338,7 @@ def run(out, fps=30, probe=False, t_from=0.0):
         print("full", sim.t_full, "burst", sim.t_burst, "done", sim.t_done, "(sim time; +T0 for video)"); return
     if stills: return
     ff.stdin.close(); ff.wait()
+    if PORTRAIT: print(out, "кадров", fi); return                          # звук Shorts — свой: s2d02_sound.py
     ev = []; k = 0
     for t, kind, x, z, p in sim.ev9:
         t += T0

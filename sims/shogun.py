@@ -142,7 +142,7 @@ def shogun_layer(W, H, fx=1688, foot=1074, s=1.0, lean=0.15, halo=(190, 185, 255
     xx = np.arange(W)[None, :]; ramp = np.clip((xx - (fx - 160)) / 300.0, 0, 1) * 0.55
     rgb = np.array(lay)[..., :3].astype(float) * (1 - ramp[..., None]); lay = Image.fromarray(np.dstack([rgb.astype(np.uint8), a]))
     out = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    hl = Image.new("RGBA", (W, H), (0, 0, 0, 0)); ImageDraw.Draw(hl).ellipse((fx - 420, foot - 980, fx + 260, foot - 300), fill=halo + (40,))
+    hl = Image.new("RGBA", (W, H), (0, 0, 0, 0)); ImageDraw.Draw(hl).ellipse((fx - 420 * s, foot - 980 * s, fx + 260 * s, foot - 300 * s), fill=halo + (40,))
     out.alpha_composite(hl.filter(ImageFilter.GaussianBlur(120)))             # лунное свечение позади
     out.alpha_composite(lay.filter(ImageFilter.GaussianBlur(0.5)))
     edge = ImageChops.subtract(m, ImageChops.offset(m, 3, 3)).filter(ImageFilter.GaussianBlur(1.2))   # контровой свет слева-сверху

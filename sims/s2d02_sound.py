@@ -6,9 +6,10 @@ import hashlib, json, math, sys, time
 from pathlib import Path
 import numpy as np
 import autocam
+from mochi_style import PORTRAIT
 from sound_kit import Track, air, harmony, inflate, report, save, tune
 
-HERE = Path(__file__).parent; EV = HERE / "out" / "s2d02" / "ev"; OUT = HERE / "out" / "s2d02" / "snd"
+HERE = Path(__file__).parent; ROOT = HERE / "out" / ("shorts" if PORTRAIT else "s2d02"); EV = ROOT / "ev"; OUT = ROOT / "snd"      # S2D_PORTRAIT=1 — вертикальные версии
 
 SAKURA = "A4 A4 B4:2 | A4 A4 B4:2 | A4 B4 C5 B4 | A4 B4:.5 A4:.5 F4:2 | E4 C4 E4 F4 | E4 E4:.5 C4:.5 B3:2 | A4 B4 C5 B4 | A4 B4:.5 A4:.5 F4:2 | E4 C4 E4 F4 | E4 E4:.5 C4:.5 B3:2 | A4 A4 B4:2 | A4 A4 B4:2 | E4 F4 B4:.5 A4:.5 F4 | E4:4"
 HAB = ("D5 C#5 C5:.667 C5:.667 C5:.666 | B4 Bb4 A4:1.5 A4:.5 | Ab4 G4 F4 E4:.5 F4:.5 | G4 F4 E4:2 | D5 C#5 C5:.667 C5:.667 C5:.666 | B4 Bb4 A4:1.5 A4:.5 | G4 F4 E4 D4:.5 E4:.5 | F4 E4 D4:2",
@@ -46,7 +47,7 @@ class Ev:
     def __init__(s, k):
         z = np.load(EV / f"{k}.npz"); s.t, s.kind, s.x, s.z, s.p = z["t"], z["kind"], z["x"], z["z"], z["p"]; s.nt, s.n, s.T0, s.HV0 = z["nt"], z["n"].astype(float), float(z["T0"]), float(z["HV0"])
         s.wt, s.wx, s.wp = (z[q] for q in ("wt", "wx", "wp")) if "wt" in z.files else (np.zeros(0),) * 3
-        s.burst, s.done, s.tr = float(z["t_burst"]), float(z["t_done"]), float(z["t_tr"]); s.peak = s.burst if s.burst > 0 else s.done; s.end = s.tr + 1.2
+        s.burst, s.done, s.tr = float(z["t_burst"]), float(z["t_done"]), float(z["t_tr"]); s.peak = s.burst if s.burst > 0 else s.done; s.end = math.ceil((s.tr + autocam.LOOP) * 30 - 1e-6) / 30 if PORTRAIT else s.tr + 1.2      # Shorts: ровно длина ролика вместе с возвратом к первому кадру
         a, b = max(2.0, s.n[0]), np.interp(s.peak, s.nt, s.n); s._lg = np.clip(np.log(np.maximum(s.n, 2) / a) / max(.1, math.log(b / a)), 0, 1)
         for kd in np.unique(s.kind): m = s.kind == kd; s.p[m] = np.clip(s.p[m] / max(1e-6, np.percentile(s.p[m], 95)), 0, 1.2)     # силу — к шкале 0..1 внутри вида
 
@@ -332,11 +333,23 @@ def finale(T, e, k, th, now):
     T.low(e.tr, key + 36, .7, 0, 260); g = np.arange(e.tr - .05, e.tr + 1.0, .05); T.swarm(g, 220 * np.exp(-((g - e.tr - .4) / .3) ** 2), th["bed"], .12, -3)
 
 
+def again(T, e, k, th):
+    """Shorts: после люка всё возвращается к первому кадру. Инструмент встаёт на место, моти плюхается (касание — нота), сердце «тук-тук» — и ролик пошёл заново."""
+    key = th["key"]; base = min((m for m, _ in th["tune"] if m), key=lambda m: abs(m - 68 - key % 12 + 6)); base = 60 + key + (12 if base > 76 else 0); N = lambda t, m, g=.8, x=0.0: T.knock(t, th["inst"], m, g, x, min(.5, th["tau"][1])); beat = lambda t: (T.low(t, 43, .50, 0, 90), T.low(t + .17, 41, .34, 0, 80))
+    if k == 1:                                                                  # капкан поднялся на пружине, моти упал на него и подпрыгнул
+        T.fol(e.tr + .56, "bounce", .16, 0, -5); [T.fol(e.tr + .80 + .09 * a, "tick", .09, .25 * (-1) ** a, -6 + 2 * a, bright=.7) for a in range(3)]; t = e.end - .32; T.fol(t, "slime", .30, -.05, 3); T.low(t, 62, .50, 0, 100); N(t + .005, 69, .9)
+    elif k == "katana":                                                         # клинок проявился, моти плюхнулся на дно
+        t = e.end - (e.HV0 - .12) * autocam.HS; T.fol(t - .22, "blade", .05, .5, 0, wet=.3); T.fol(t, "slime", .24, 0, 2); T.low(t, base, .5, 0, 100); N(t + .004, base, .85); beat(t + .32)
+    elif k == 2:                                                                # пресс съехал на место и защёлкнулся
+        T.fol(e.tr + .60, "hydro", .05, 0, -2, wet=.2, bright=.35); t = e.tr + 1.24; T.fol(t, "tick", .12, 0, -6, bright=.7); T.fol(t + .01, "wood", .12, 0, -6); T.low(t, base - 12, .5, 0, 120); beat(t + .20)
+    T.on.sort(); T.loop = True
+
+
 FN = {1: s1, "katana": s_katana, 2: s2, 3: s3, 4: s4, 5: s5, 6: s6, 7: s7, 8: s8, 9: s9, 10: s10}
 
 
 def make(k):
-    e, th = Ev(k), TH[k]; T = Track(e.end, seed=101 if k == "katana" else 100 + k, room=th["room"]); hook(T, e, k, th); now = FN[k](T, e, th); drop(T, e); finale(T, e, k, getattr(T, "fin", th), now); o = T.render(th.get("aim"), (e.T0, e.done)); return o, T, e
+    e, th = Ev(k), TH[k]; T = Track(e.end, seed=101 if k == "katana" else 100 + k, room=th["room"]); hook(T, e, k, th); now = FN[k](T, e, th); drop(T, e); finale(T, e, k, getattr(T, "fin", th), now); PORTRAIT and again(T, e, k, th); o = T.render(th.get("aim"), (e.T0, e.done)); return o, T, e
 
 
 def gate(T, span):

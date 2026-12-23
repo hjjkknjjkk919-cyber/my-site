@@ -6,19 +6,24 @@
 import math, os, subprocess, sys
 from functools import lru_cache
 from pathlib import Path
+import engine                                                               # раньше numba: вертикальному кадру — свой кэш сборки
 import cv2, numba as nb, numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 from scipy.spatial import cKDTree
 import autocam, trap_art as TA
-from mochi_style import (W, H, CX, CY, R0, C, NAMES, Transition, CoupleFinale, Fireflies, LiquidGlass, draw_big_counter, draw_couple_member, draw_heart, draw_total,
+from chunks import pipe
+from mochi_style import (W, H, CX, CY, R0, C, NAMES, PORTRAIT, FALL, Transition, CoupleFinale, Fireflies, LiquidGlass, draw_big_counter, draw_couple_member, draw_heart, draw_total,
                          jelly_mochi, make_bg, name_layer, put_hud, ring_layer, smooth, total_count, zoom)
 from trap_art import HINGE, PHI1, RJ, THC
 
-HERE = Path(__file__).parent; OUT = HERE / "out" / "s2d02"; FPS, SUB = 30, 10; HD = 1 / (FPS * SUB); G = 1900.0
+HERE = Path(__file__).parent; OUT = HERE / "out" / ("shorts" if PORTRAIT else "s2d02"); FPS, SUB = 30, 10; HD = 1 / (FPS * SUB); G = 1900.0
 TC, TARGET, RW, RS = 2000, 8000, R0 - 8.0, 8.70                                           # круг полон на 2 000; цель; стенка круга
 T_SNAP1, T_OUT1 = 1.02, 1.52                                                    # хук: щелчок и выход пары (секунды ролика)
 HS, HV0, T0 = autocam.HS, 0.0, 2.45                                             # игра (общий план) — с этой секунды
-SHOT = autocam.Shot(HV0, 1.74 / HS, T0 / HS, z=1.8, c=(CX, 780.0), pair=(CX, CY + 367.0), push=1.10)
+SHOT = autocam.Shot(HV0, 1.74 / HS, T0 / HS, z=1.46 if PORTRAIT else 1.8, c=(CX, CY + 175.0) if PORTRAIT else (CX, 780.0), pair=(CX, CY + 367.0), push=1.10)
+HY, HK = (CY + 10, 1.12) if PORTRAIT else (CY - 78, 1.0)                         # большое сердце из шаров: середина и размер
+NEAR = 42.0 if PORTRAIT else 50.0                                               # крупный план: наименьший радиус моти на экране
+GONE = H - CY + 90.0 if PORTRAIT else 420.0                                     # на сколько капкан падает, чтобы уйти за нижний край
 HOLD, DROP, XF = CoupleFinale.HOLD, 1.6, 0.6
 PAL = [(255, 196, 84), (126, 168, 255), (178, 146, 250), (246, 104, 82), (255, 164, 118), (98, 212, 190)]                     # палитра шаров №1 (как была у катаны, чуть сочнее)
 HEART = [(255, 58, 120), (255, 88, 138), (255, 112, 138), (244, 40, 104)]; EDGE = [(255, 244, 236), (255, 226, 214)]; NIGHT = [(50, 46, 112), (62, 54, 132), (78, 62, 150), (44, 58, 128)]; STAR = [(255, 214, 120)]
@@ -47,7 +52,7 @@ def step(P, V, R, RT, ST, n, g, ths, mode, wx, wy, wr, box, kr, h, sx, sy, sa, e
     np.random.seed(seed); sub = len(ths) - 1; ne = 0; rm = 4.0
     for i in range(n):
         if ST[i] != 2: rm = max(rm, R[i], RT[i])
-    cell = 2.02 * rm; nx, ny = int(2080 / cell) + 3, int(1300 / cell) + 3; head = np.zeros(nx * ny + 1, np.int64); idx = np.empty(n, np.int64); cid = np.empty(n, np.int64); W0 = np.empty((n, 2)); cap = 7 * n + 64; con = np.empty((cap, 3)); ci = np.empty((cap, 2), np.int64)
+    cell = 2.02 * rm; nx, ny = int((W + 160) / cell) + 3, int((H + 220) / cell) + 3; head = np.zeros(nx * ny + 1, np.int64); idx = np.empty(n, np.int64); cid = np.empty(n, np.int64); W0 = np.empty((n, 2)); cap = 7 * n + 64; con = np.empty((cap, 3)); ci = np.empty((cap, 2), np.int64)
     for s in range(sub):
         th = ths[s + 1]
         for i in range(n):
@@ -134,7 +139,7 @@ def step(P, V, R, RT, ST, n, g, ths, mode, wx, wy, wr, box, kr, h, sx, sy, sa, e
 @lru_cache(None)
 def heart_field():
     """Расстояние до контура большого сердца в пикселях: < 0 внутри."""
-    t = np.linspace(0, 2 * math.pi, 400); x = CX + 25.6 * 16 * np.sin(t) ** 3; y = 462 - 25.4 * (13 * np.cos(t) - 5 * np.cos(2 * t) - 2 * np.cos(3 * t) - np.cos(4 * t)); m = np.zeros((H, W), np.uint8); cv2.fillPoly(m, [np.int32(np.c_[x, y] * 16)], 1, cv2.LINE_8, 4)
+    t = np.linspace(0, 2 * math.pi, 400); x = CX + 25.6 * HK * 16 * np.sin(t) ** 3; y = HY - 25.4 * HK * (13 * np.cos(t) - 5 * np.cos(2 * t) - 2 * np.cos(3 * t) - np.cos(4 * t)); m = np.zeros((H, W), np.uint8); cv2.fillPoly(m, [np.int32(np.c_[x, y] * 16)], 1, cv2.LINE_8, 4)
     return cv2.distanceTransform(1 - m, cv2.DIST_L2, 5) - cv2.distanceTransform(m, cv2.DIST_L2, 5)
 
 
@@ -160,7 +165,7 @@ class Sim:
     # --- сценарий первого моти ---
     def lone(s, t):
         yb = CY + 353.0
-        if t < .32: k = t / .32; return CX - 26, 640 + (yb - 640) * k * k, -.16 * min(1, k * 1.6), "happy"
+        if t < .32: k = t / .32; return CX - 26, CY + 100 + (yb - CY - 100) * k * k, -.16 * min(1, k * 1.6), "happy"
         if t < .80: q = t - .32; return CX - 26, yb, .34 * math.exp(-7 * q) * math.cos(17 * q) if q < .5 else 0.0, "look_r" if t < .47 else "love_r"
         hx, hy = CX + 26, CY + 372 - 150; k = min(1.0, (t - .80) / .20); return CX - 26 + 30 * smooth(k), yb - (yb - hy - 46) * math.sin(math.pi / 2 * k), -.22 * (1 - k * .5), "love_r" if k < .75 else "shock"
     # --- кадр ---
@@ -183,7 +188,7 @@ class Sim:
             if q > .66: s.phase = "bubble"; s.t_ph = t; s.fl["happy"] = 0; s.ev.append((t, "bubble", 0.0, 1.0, 0)); s.start_bubble()
         elif s.phase == "bubble": s.bubble(t, go, tgt, ths); wall = (CX, s.bub[1], s.bub[2]); g = 260.0; s.mode = 5; kr = .35; vth = 1e9
         elif s.phase == "screen":
-            q = t - s.t_pop; box = 1; s.mode = 5; g = 1500.0 * min(1.0, q / .4); s.RT[: s.n] = 4.1 + (RS - 4.1) * smooth(q / .85); kr = .3; vth = 200.0; s.fl["dizzy"] = 1; s.vY += 2600 / FPS; s.dropY = min(420.0, s.dropY + s.vY / FPS); go(lambda u: -2.0)
+            q = t - s.t_pop; box = 1; s.mode = 5; g = 1500.0 * min(1.0, q / .4); s.RT[: s.n] = 4.1 + (RS - 4.1) * smooth(q / .85); kr = .3; vth = 200.0; s.fl["dizzy"] = 1; s.vY += 2600 / FPS; s.dropY = min(GONE, s.dropY + s.vY / FPS); go(lambda u: -2.0)
             if q > 1.15 and s.t_done is None: s.paint(t); s.t_done = t + 1.05                      # экран забит → волна цвета → сердце; дальше шары стоят
         if s.phase != "bubble" or True:
             ne = step(s.P, s.V, s.R, s.RT, s.ST, s.n, g, ths, s.mode, *map(float, wall), box, kr * SUB / sub, hd, float(CX), CY + 300.0, sa, s.buf, vth, fi)
@@ -215,14 +220,14 @@ class Sim:
         else:                                                                # ждёт добычу
             go(lambda u: 0.0); q2 = q - .22
             if s.queue: s.release(t, q)
-            s.swell = 0.0; fr = s.P[: s.n][s.ST[: s.n] == 0]; mv = fr[np.argmin(np.abs(fr[:, 1] - 420))] if len(fr) else np.array([CX, 300]); tgt.update(lid=.66, brow=.55, pup=.36, puff=0.0, sq=0.0, lure=1.0, gx=float(np.clip((mv[0] - CX) / 260, -1, 1)), gy=float(np.clip((mv[1] - 900) / 420, -1, .1)))
+            s.swell = 0.0; fr = s.P[: s.n][s.ST[: s.n] == 0]; mv = fr[np.argmin(np.abs(fr[:, 1] - (CY - 120)))] if len(fr) else np.array([CX, CY - 240]); tgt.update(lid=.66, brow=.55, pup=.36, puff=0.0, sq=0.0, lure=1.0, gx=float(np.clip((mv[0] - CX) / 260, -1, 1)), gy=float(np.clip((mv[1] - (CY + 360)) / 420, -1, .1)))
             per = s.INT[min(s.nb, len(s.INT) - 1)]; since = t - s.bites[-1][0]; low = np.hypot(fr[:, 0] - HINGE[0], fr[:, 1] - HINGE[1]) < 430; rdy = low.mean() if len(fr) else 0
             if since > per - .22: tgt.update(lid=.46, brow=1.0, pup=.14)
             if not s.queue and since > per * .72 and (since > per * (1.22 if s.n <= 64 else 1.0) or (s.n <= 64 and rdy > .999 and since > per * .9)):
                 if s.n >= TC: s.phase = "suck"; s.t_ph = t; s.ev.append((t, "suck", 0.0, 1.0, s.n)); return
                 s.snap(t)
     def lens(s, x, y):
-        a = math.radians(THC); return _jaw(x, y, 0.0, a, 1)[3] == 1 and _jaw(x, y, 0.0, a, -1)[3] == 1 or abs(x - CX) < 30 and 470 < y < 950
+        a = math.radians(THC); return _jaw(x, y, 0.0, a, 1)[3] == 1 and _jaw(x, y, 0.0, a, -1)[3] == 1 or abs(x - CX) < 30 and CY - 70 < y < CY + 410
     def release(s, t, q):
         """Съеденные вылетают наружу — столько, сколько есть места между дугами; ровным симметричным фонтаном."""
         if not s.queue: return
@@ -233,7 +238,7 @@ class Sim:
             xs = np.arange(-7 if small else -22, 8 if small else 23) * d + (d / 2 if m % 2 == (0 if small else 1) else 0)
             for x in xs:
                 if abs(x) < 400: pts.append((CX + x, y))
-        pts = np.array(pts); ok = np.array([all(_jaw(x, y, r * .8, a, sd)[0] <= 0 and _jaw(x, y, 0.0, a, sd)[3] != -1 for sd in (-1, 1)) and abs(x - CX) < 40 + (950 - y) * math.tan(math.radians(max(2.0, 57 - s.th))) for x, y in pts]); pts = pts[ok]
+        pts = np.array(pts); ok = np.array([all(_jaw(x, y, r * .8, a, sd)[0] <= 0 and _jaw(x, y, 0.0, a, sd)[3] != -1 for sd in (-1, 1)) and abs(x - CX) < 40 + (CY + 410 - y) * math.tan(math.radians(max(2.0, 57 - s.th))) for x, y in pts]); pts = pts[ok]
         act = np.where((s.ST[: s.n] != 2))[0]
         if len(act) and len(pts): dd, jj = cKDTree(s.P[act]).query(pts, k=1); pts = pts[dd > (r + s.R[act][jj]) * (.96 if small else max(.42, .80 - .9 * max(0.0, t - s.t_ph - (.0 if s.mode == 3 else -.22) - .10)))]
         if s.nb == 1: pts = np.array([(CX - 31, CY + 262.0), (CX + 31, CY + 262.0)]) if s.th < 34 else pts[:0]
@@ -270,13 +275,13 @@ class Sim:
         s.phase = "screen"; s.t_pop = t; n = s.n = TARGET; d = s.P[:n] - s.bub[:2]; q = np.hypot(*d.T)[:, None] + 1; s.V[:n] = d / q * (520 + 900 * q / q.max()); s.ev.append((t, "pop", 0, 1.0, n)); s.vY = -420.0
     def paint(s, t):
         """Волна от центра перекрашивает шары: внутри сердца — розовые, по краю — кремовые, вокруг — ночь со звёздами."""
-        n = s.n; x, y = s.P[:n].T; f = in_heart(x, y); r = s.rng; c = iN + r.integers(0, 4, n); c[r.random(n) < .018] = iS; e = (f < 11) & (f > -13); c[e] = iE + r.integers(0, 2, e.sum()); h_ = f <= -13; g_ = np.clip((y - 150) / 700 * 3 + r.normal(0, .5, n), 0, 3).astype(int); c[h_] = iH + np.array([1, 2, 0, 3])[g_[h_]]
-        s.col2 = c; d = np.hypot(x - CX, y - 500); s.tsw = t + .05 + d / 1500; s.ev.append((t, "heart", 0, .9, n))
+        n = s.n; x, y = s.P[:n].T; f = in_heart(x, y); r = s.rng; c = iN + r.integers(0, 4, n); c[r.random(n) < .018] = iS; e = (f < 11) & (f > -13); c[e] = iE + r.integers(0, 2, e.sum()); h_ = f <= -13; g_ = np.clip((y - (HY - 312 * HK)) / (700 * HK) * 3 + r.normal(0, .5, n), 0, 3).astype(int); c[h_] = iH + np.array([1, 2, 0, 3])[g_[h_]]
+        s.col2 = c; d = np.hypot(x - CX, y - (HY + 38)); s.tsw = t + .05 + d / 1500; s.ev.append((t, "heart", 0, .9, n))
     shut = False
     def after(s, t):
         """Пасть сомкнулась (после шага физики): кто внутри — съеден; решаем, кто за кем вылетит."""
         if not s.shut: return
-        s.shut = False; s.mode = 2; s.t_ph = t; first = s.nb == 1; x, y = s.P[: s.n].T; ins = np.array([s.lens(a, b) for a, b in zip(x, y)]); eat = ins | ((s.ST[: s.n] == 1) & (y > 452) & (np.abs(x - CX) < 130)); eat &= s.ST[: s.n] != 2
+        s.shut = False; s.mode = 2; s.t_ph = t; first = s.nb == 1; x, y = s.P[: s.n].T; ins = np.array([s.lens(a, b) for a, b in zip(x, y)]); eat = ins | ((s.ST[: s.n] == 1) & (y > CY - 88) & (np.abs(x - CX) < 130)); eat &= s.ST[: s.n] != 2
         s.ST[: s.n][eat] = 2; s.ST[: s.n][~eat & (s.ST[: s.n] == 1)] = 0; k = int(eat.sum()); s.bites.append((round(t, 2), s.n, k)); s.ev.append((t, "snap", 0.0, min(1.0, .55 + .05 * math.log2(k + 1)), k)); ids = np.where(eat)[0]
         new = min(k, TC - s.n); new = TC - s.n if TC - s.n <= 1.15 * k else new; rest = [int(i) for i in ids if i > 1] + [-1] * new; s.rng.shuffle(rest); pair = [int(i) for i in ids if i < 2]
         if first: s.queue = [0, -1]
@@ -297,7 +302,7 @@ def sim():
     global _SIM
     if _SIM is None:
         import hashlib, inspect, pickle
-        key = hashlib.md5((inspect.getsource(Sim) + inspect.getsource(step.py_func) + inspect.getsource(_jaw.py_func) + inspect.getsource(heart_field) + repr((TC, TARGET, RR, G, SUB, T_SNAP1, RS))).encode()).hexdigest()[:10]; p = OUT / "ev" / f"trap_{key}.pkl"; p.parent.mkdir(parents=True, exist_ok=True)
+        key = hashlib.md5((inspect.getsource(Sim) + inspect.getsource(step.py_func) + inspect.getsource(_jaw.py_func) + inspect.getsource(heart_field) + repr((TC, TARGET, RR, G, SUB, T_SNAP1, RS, W, H, CX, CY, HY, HK))).encode()).hexdigest()[:10]; p = OUT / "ev" / f"trap_{key}.pkl"; p.parent.mkdir(parents=True, exist_ok=True)
         if p.exists(): _SIM = Sim.__new__(Sim); _SIM.__dict__.update(pickle.loads(p.read_bytes()))          # храним поля, а не класс: кэш читается из любого скрипта
         else: [q.unlink() for q in p.parent.glob("trap_*.pkl")]; _SIM = Sim(); p.write_bytes(pickle.dumps(_SIM.__dict__, 4))
     return _SIM
@@ -392,14 +397,14 @@ def fx(dst, s, t, view):
         if 0 <= a < 1:
             used = True; rg = np.random.default_rng(int(tb * 100)); e = 1 - (1 - a) ** 2.5
             for j in range(18):
-                y = rg.uniform(500, 880); sd = -1 if j % 2 else 1; an = rg.uniform(-.7, .7); d0, d1 = 58 + 190 * e * rg.uniform(.6, 1.1), 58 + 190 * max(0, e - .22) * rg.uniform(.6, 1.0); u = np.array([sd * math.cos(an), math.sin(an) - .25]); p = np.array([CX, y]); seg(p + u * d0, p + u * d1, ((255, 214, 110), (255, 246, 214), (255, 120, 160))[j % 3], 3.4 * (1 - a) + .8, (1 - a) ** .7)
-            cv2.ellipse(L, (int(X(CX) * 8), int(Y(700) * 8)), (int((90 + 300 * e) * z * 8), int((240 + 210 * e) * z * 8)), 0, 0, 360, (255, 236, 244, int(110 * (1 - a) ** 1.6)), max(1, int(5 * (1 - a) * z) + 1), cv2.LINE_AA, 3)
+                y = rg.uniform(CY - 40, CY + 340); sd = -1 if j % 2 else 1; an = rg.uniform(-.7, .7); d0, d1 = 58 + 190 * e * rg.uniform(.6, 1.1), 58 + 190 * max(0, e - .22) * rg.uniform(.6, 1.0); u = np.array([sd * math.cos(an), math.sin(an) - .25]); p = np.array([CX, y]); seg(p + u * d0, p + u * d1, ((255, 214, 110), (255, 246, 214), (255, 120, 160))[j % 3], 3.4 * (1 - a) + .8, (1 - a) ** .7)
+            cv2.ellipse(L, (int(X(CX) * 8), int(Y(CY + 160) * 8)), (int((90 + 300 * e) * z * 8), int((240 + 210 * e) * z * 8)), 0, 0, 360, (255, 236, 244, int(110 * (1 - a) ** 1.6)), max(1, int(5 * (1 - a) * z) + 1), cv2.LINE_AA, 3)
     for e_ in s.ev_suck:
         a = t - e_
         if 0 <= a < 1.0:
             used = True
             for j in range(16):
-                ph = j * 2.4 + a * 7.5; k = (j * .37 + a * 1.5) % 1.0; r1 = 400 * (1 - k); r2 = r1 + 46; c = np.array([CX, 800.0 - 260 * (1 - k)]); p = [c + np.array([math.cos(ph + .5 * i / 6), math.sin(ph + .5 * i / 6)]) * (r1 + (r2 - r1) * i / 6) for i in range(7)]
+                ph = j * 2.4 + a * 7.5; k = (j * .37 + a * 1.5) % 1.0; r1 = 400 * (1 - k); r2 = r1 + 46; c = np.array([CX, CY + 260.0 - 260 * (1 - k)]); p = [c + np.array([math.cos(ph + .5 * i / 6), math.sin(ph + .5 * i / 6)]) * (r1 + (r2 - r1) * i / 6) for i in range(7)]
                 for i in range(6): seg(p[i], p[i + 1], (255, 226, 240), 2.4, .42 * math.sin(math.pi * k) * min(1, (1 - a) * 5))
     if s.t_pop is not None and 0 <= t - s.t_pop < .9:
         a = t - s.t_pop; used = True; rg = np.random.default_rng(3); bx, by, br = s.bub
@@ -414,14 +419,14 @@ def fx(dst, s, t, view):
 class Scene:
     def __init__(s):
         s.S = sim(); q = s.S; q.ev_suck = [e[0] for e in q.ev if e[1] == "suck"]; s.bg, s.dust, s.shine = make_bg(look=1); s.ring = ring_layer("sakura"); s.glass = LiquidGlass(CX, CY, R0, W, H); s.flies = Fireflies(np.random.default_rng(3)); s.tx, s.hud = name_layer("#01", NAMES[1])
-        s.trans = Transition(["KATANA"], 2, make_bg(shogun=False, look=1)[0], pair=True); s.TD = Transition.R(2.06 + Transition.DL) + 0.5; s.t_tr = q.t_done + HOLD; s.end = s.t_tr + DROP - XF + s.TD; s.nf = int(math.ceil(s.end * FPS - 1e-6)); s.fin = CoupleFinale(r=13, zmax=.9, outline=True); s.fin.dim = 70; s.fin.meet_at = (CX, 462.0)
+        s.trans = None if PORTRAIT else Transition(["KATANA"], 2, make_bg(shogun=False, look=1)[0], pair=True); s.TD = Transition.R(2.06 + Transition.DL) + 0.5; s.t_tr = q.t_done + HOLD; s.end = s.t_tr + (autocam.LOOP if PORTRAIT else DROP - XF + s.TD); s.nf = int(math.ceil(s.end * FPS - 1e-6)); s.end = s.nf / FPS if PORTRAIT else s.end; s.fin = CoupleFinale(r=13, zmax=.9, outline=True); s.fin.dim = 70; s.fin.meet_at = (CX, float(HY))
         F = q.F[-1]; A0, B0 = F["P"][0].astype(float), F["P"][1].astype(float); s.fin.meet = (A0, B0, np.array(s.fin.meet_at), 0 if A0[0] <= B0[0] else 1); rg = np.random.default_rng(5); n = F["n"]; y0 = F["P"][:, 1]
-        s.dl = 0.45 * np.abs(F["P"][:, 0] - CX) / (W / 2) + 0.12 * (1 - y0 / H) + rg.uniform(0, 0.05, n); s.gg = rg.uniform(0.92, 1.08, n) * 2100; atlas()
+        s.dl = 0.45 * np.abs(F["P"][:, 0] - CX) / (W / 2) + 0.12 * (1 - y0 / H) + rg.uniform(0, 0.05, n); s.gg = rg.uniform(0.92, 1.08, n) * FALL; atlas()
 
     def ids(s, F, t):
         q = s.S; n = F["n"]; r = F["R"]; col = q.col[:n].copy(); b = np.zeros(n)
         if q.t_pop is not None and hasattr(q, "tsw"): on = t >= q.tsw[:n]; col = np.where(on, q.col2[:n], col); a = t - q.tsw[:n]; b = np.where((a > 0) & (a < .22), .30 * np.sin(np.pi * np.clip(a / .22, 0, 1)), 0)
-        z = F["z"]; big = r * z >= 12.4; age = t - q.born[:n]; danger = F["S"]["thL"] > 1 and q.F[min(len(q.F) - 1, int(t * FPS))]["S"]["thL"] >= F["S"]["thp"] or F["S"]["lid"] < .55; low = F["P"][:, 1] > 560
+        z = F["z"]; big = r * z >= 12.4; age = t - q.born[:n]; danger = F["S"]["thL"] > 1 and q.F[min(len(q.F) - 1, int(t * FPS))]["S"]["thL"] >= F["S"]["thp"] or F["S"]["lid"] < .55; low = F["P"][:, 1] > CY + 20
         return tex_id(col, np.where(big, np.where((age > 0) & (age < .55), 2, np.where(danger & low, 3, 1)), 0), r * z < 6.6), r * (1 + b)
 
     def shine_at(s, z, c):
@@ -430,7 +435,7 @@ class Scene:
         return s.sh1
 
     def view(s, t):
-        hv = HV0 + t / HS; z, c = SHOT.view(hv) if t < T0 else (1.0, C); x0, y0, w = autocam.rect(max(1.0, z), c); return z, c, (W / w, x0, y0)
+        hv = HV0 + t / HS; u = t - s.t_tr; z, c = SHOT.view(hv) if t < T0 else SHOT.loop(u) if PORTRAIT and u > autocam.LOOP_IN else (1.0, C); x0, y0, w = autocam.rect(max(1.0, z), c); return z, c, (W / w, x0, y0)
 
     def pair(s, F, t):
         """Пара сейчас: (x, y, r, лицо, аксессуар, сжатие) — или одинокий моти в хуке."""
@@ -445,17 +450,29 @@ class Scene:
             o.append((float(P[j, 0]), float(P[j, 1]), max(15.0, float(R[j]) * (1.0 if R[j] > 20 else 1.12)), fc, "tie" if j == 0 else "bow", -min(.16, sp / 9000)))
         return o
 
+    def back(s, t):
+        """Задник в момент t: небо, мерцание, пыль, светлячки."""
+        im = s.bg.copy(); off = int(t * 14) % W; im.alpha_composite(Image.blend(Image.new("RGBA", (W, H), (0, 0, 0, 0)), s.shine, .55 + .45 * math.sin(t * 1.3) ** 2)); im.alpha_composite(s.dust.crop((off, 0, off + W, H))); s.flies.draw(im, t); return im
+
+    def comeback(s, t):
+        """Shorts: одинокий моти перед первым кадром. Падает сверху, отскакивает от капкана — и в последний миг ролика висит ровно там, где ролик начинается."""
+        t -= s.end; y0, yb = CY + 100, CY + 353.0; g = 2 * (yb - y0) / .32 ** 2; k = t / .32
+        if t > -.32: return [(CX - 26, y0 + (yb - y0) * k * k - 26, 40.0, "happy", "", .30 * math.exp(-12 * (t + .32)) - .16 * min(1, -k * 1.6))]
+        b = -.32 - t; h = 1300 - .5 * g * max(0.0, math.sqrt(2600 / g) - b) ** 2; return [(CX - 26, yb - h - 26, 40.0, "happy", "", -.16)] if b < math.sqrt(2600 / g) else []
+
     def frame(s, fi):
-        q = s.S; t = fi / FPS; u = t - s.t_tr; u2 = u - (DROP - XF)
-        if u2 >= .35: im = Image.new("RGBA", (W, H), (0, 0, 0, 255)); s.trans.draw(im, u2); return np.asarray(im.convert("RGB"))
+        q = s.S; t = fi / FPS; u = t - s.t_tr; u2 = u - (DROP - XF); lp = PORTRAIT and u > 0
+        if u2 >= .35 and not PORTRAIT: im = Image.new("RGBA", (W, H), (0, 0, 0, 255)); s.trans.draw(im, u2); return np.asarray(im.convert("RGB"))
         F = dict(q.F[min(fi, q.nf - 1)]); S = dict(F["S"]); z, c, view = s.view(t); F["z"] = z; dth = S["thL"] - S["thp"]; S["blur"] = [(a, a) for a in np.linspace(S["thp"], S["thL"], 5 + int(min(18, abs(dth) / 2)))[1:-1]] if abs(dth) > 4 else ()
-        im = s.bg.copy(); off = int(t * 14) % W; im.alpha_composite(Image.blend(Image.new("RGBA", (W, H), (0, 0, 0, 0)), s.shine, .55 + .45 * math.sin(t * 1.3) ** 2)); im.alpha_composite(s.dust.crop((off, 0, off + W, H))); s.flies.draw(im, t)
+        im = s.back(t)
+        if lp and u > autocam.LOOP_IN: im = Image.blend(im, s.back(t - s.end), smooth((u - autocam.LOOP_IN) / (autocam.LOOP - autocam.LOOP_IN)))
         gk = 1.0 if q.t_pop is None or t < q.t_pop else max(0.0, 1 - (t - q.t_pop) / .12); rg = np.random.default_rng(fi); hit = [t - b[0] for b in q.bites if 0 <= t - b[0] < .14]; jit = 3.2 * (1 - hit[0] / .14) if hit else 0.0
+        if lp: gk = smooth((u - .40) / .45); S = dict(q.F[0]["S"], y=1000 * (1 - back_out((u - .50) / .80, .9)), blur=())                # Shorts: круг и капкан возвращаются на место
         if F["phase"] == "bubble": jit = max(jit, 3.0 * smooth((F["bub"][2] - 330) / 60))
         if gk > 0: s.glass.refract(im); rl = s.ring if gk >= 1 else Image.blend(Image.new("RGBA", (W, H), (0, 0, 0, 0)), s.ring, gk); im.alpha_composite(rl, (max(0, int(rg.uniform(0, jit + .99))), max(0, int(rg.uniform(0, jit + .99)))) if jit > .3 else (0, 0))
         im = zoom(im, z, c); a = np.asarray(im.convert("RGB"), np.float32).copy(); P, V, R, ST = F["P"], F["V"], F["R"], F["ST"]; scr = F["phase"] == "screen"
         if u >= 0: tt = np.maximum(0.0, u - s.dl); P = P.copy(); P[:, 1] += .5 * s.gg * tt * tt
-        if not scr or S["y"] < 400: TA.draw_back(a, S, view)
+        if not scr or S["y"] < GONE - 20: TA.draw_back(a, S, view)
         id_, rr = s.ids(F, t); al = np.where(ST == 2, 0.0, 1.0); al[:2] = 0; k = np.where(al > 0)[0]; sp = np.hypot(V[:, 0], V[:, 1])
         if t >= q.t_done: sp = sp * 0
         if len(k):
@@ -463,18 +480,18 @@ class Scene:
                 f = k[sp[k] > 620]
                 for m in (3, 2, 1): balls(a, P[f] - V[f] * (m * .011), rr[f] * (1 - .10 * m), id_[f] - (id_[f] % 4) * (id_[f] < 24), view, np.full(len(f), .30 / m ** .6))
             st = np.clip((sp - 260) / 5200, 0, .16) if len(k) < 2600 and not scr else np.zeros(len(P)); balls(a, P[k], rr[k], id_[k], view, None, st[k], V[k])
-        pr = s.pair(F, t) if t < q.t_done else []; under = F["n"] == 1 or S["thL"] > S["thp"] and S["thL"] > 2
+        pr = s.pair(F, t) if t < q.t_done else s.comeback(t) if lp else []; under = F["n"] == 1 or lp or S["thL"] > S["thp"] and S["thL"] > 2
         def pairs():
             for x, y, r, fc, ac, sq in pr: mochi_at(a, x, y, r, sq, fc, ac, view)
         if under: pairs()
         if gk > 0: TA.over(a, s.shine_at(z, c), 0, 0, gk)
         if F["phase"] == "bubble": draw_bubble(a, *F["bub"], t, view)
         fx(a, q, t, view)
-        if not scr or S["y"] < 400: TA.draw_front(a, S, view)
+        if not scr or S["y"] < GONE - 20: TA.draw_front(a, S, view)
         if not under and t < T0 and pr: pairs()
         if scr and hasattr(q, "tsw"):                                          # капкан влюбился: выглядывает снизу с сердечками в глазах
             hq = t - q.tsw.min() - .45
-            if hq > 0: yy = 250 * (1 - back_out(hq / .5, 1.5)) + (.5 * 2300 * max(0.0, u - .1) ** 2 if u > 0 else 0); TA.peek(a, {**TA.REST, "love": 1, "brow": -.9, "sq": .25 * math.sin(t * 6)}, (1.0, 0, 0), (CX, CY + 446 + yy), 1.12)
+            if hq > 0: yy = (430 if PORTRAIT else 250) * (1 - back_out(hq / .5, 1.5)) + (.5 * (3600 if PORTRAIT else 2300) * max(0.0, u - .1) ** 2 if u > 0 else 0); TA.peek(a, {**TA.REST, "love": 1, "brow": -.9, "sq": .25 * math.sin(t * 6)}, (1.0, 0, 0), (CX, (H - 160 if PORTRAIT else CY + 446) + yy), 1.75 if PORTRAIT else 1.12)
         im = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)).convert("RGBA"); zf, zc = 1.0, C
         if t >= T0:
             if t >= q.t_done: s.fin.tk = fi; zf, zc = s.fin.draw(im, F["P"][0].astype(float), F["P"][1].astype(float), u); zc = C if zc is None else zc
@@ -490,14 +507,14 @@ class Scene:
             d = ImageDraw.Draw(im, "RGBA"); rg = np.random.default_rng(12)
             for j in range(30):
                 a_, t_ = rg.uniform(0, 6.283), q.tsw.min() + .35 + rg.uniform(0, 3.0); e = (t - t_) / .5
-                if 0 < e < 1: x = CX + 25.6 * 16 * math.sin(a_) ** 3; y = 462 - 25.4 * (13 * math.cos(a_) - 5 * math.cos(2 * a_) - 2 * math.cos(3 * a_) - math.cos(4 * a_)); r = 24 * math.sin(math.pi * e); d.polygon([(x, y - r), (x + r * .16, y - r * .16), (x + r, y), (x + r * .16, y + r * .16), (x, y + r), (x - r * .16, y + r * .16), (x - r, y), (x - r * .16, y - r * .16)], fill=(255, 255, 255, 240))
+                if 0 < e < 1: x = CX + 25.6 * HK * 16 * math.sin(a_) ** 3; y = HY - 25.4 * HK * (13 * math.cos(a_) - 5 * math.cos(2 * a_) - 2 * math.cos(3 * a_) - math.cos(4 * a_)); r = 24 * math.sin(math.pi * e); d.polygon([(x, y - r), (x + r * .16, y - r * .16), (x + r, y), (x + r * .16, y + r * .16), (x, y + r), (x - r * .16, y + r * .16), (x - r, y), (x - r * .16, y - r * .16)], fill=(255, 255, 255, 240))
         if zf > 1.001: im = zoom(im, zf, zc)
         k = autocam.hud_in(t, T0)
         if k > 0:
             hud = Image.new("RGBA", (W, H), (0, 0, 0, 0)); hud.alpha_composite(s.tx); draw_big_counter(hud, F["n"], s.hud, a=k); draw_total(hud, total_count(1, F["n"], TARGET), s.hud, a=k); k *= 1 - smooth(u / .8) if u > 0 else 1
             if k < 1: hud.putalpha(hud.getchannel("A").point(lambda v: int(v * k)))
             put_hud(im, hud)
-        if u2 >= 0: s.trans.draw(im, u2)
+        if u2 >= 0 and not PORTRAIT: s.trans.draw(im, u2)
         return np.asarray(im.convert("RGB"))
 
 
@@ -513,10 +530,10 @@ def _job(fi): return _SC.frame(fi).tobytes()
 
 
 def render(out, a=0, b=None, procs=4):
-    global _SC; import multiprocessing as mp; _SC = Scene(); g = autocam.Guard("1", SHOT, near=50.0); b = min(b or _SC.nf, _SC.nf)
+    global _SC; import multiprocessing as mp; _SC = Scene(); g = autocam.Guard("1", SHOT, near=NEAR); b = min(b or _SC.nf, _SC.nf)
     for fi in range(int(T0 * FPS) + 30): t = fi / FPS; z, c, _ = _SC.view(t); g.frame(HV0 + t / HS, z, c, hook_poses(HV0 + t / HS) if t < T0 else [], autocam.hud_in(t, T0), t >= T0)
     print("камера", g.done(), "| кадров", b - a, flush=True)
-    ff = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv420p", out + ".v.mp4"], stdin=subprocess.PIPE)
+    ff = pipe(out + ".v.mp4", W, H, FPS) if PORTRAIT else subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv420p", out + ".v.mp4"], stdin=subprocess.PIPE)
     with mp.get_context("fork").Pool(procs) as pool:
         for x in pool.imap(_job, range(a, b), chunksize=2): ff.stdin.write(x)
     ff.stdin.close(); ff.wait(); print(out + ".v.mp4", round((b - a) / FPS, 2), "с")
@@ -529,5 +546,5 @@ if __name__ == "__main__":
     elif m == "stills":
         ts = [float(v) for v in sys.argv[2].split(",")]; o = sys.argv[3] if len(sys.argv) > 3 else "/tmp/claude-0/s/436718148641/scratchpad/style/sheet_trap.jpg"; cols = int(sys.argv[4]) if len(sys.argv) > 4 else 3; _SC = Scene(); import multiprocessing as mp
         with mp.get_context("fork").Pool(4) as p: im = [Image.frombytes("RGB", (W, H), x) for x in p.map(_job, [int(round(t * FPS)) for t in ts], chunksize=1)]
-        w = 1800 // cols; h = w * 9 // 16; sh = Image.new("RGB", (w * cols, h * -(-len(im) // cols))); [sh.paste(x.resize((w, h), Image.LANCZOS), ((i % cols) * w, (i // cols) * h)) for i, x in enumerate(im)]; sh.save(o, quality=86); print(o, sh.size, "конец", round(_SC.end, 2), round(time.time() - a, 1), "с")
+        w = 1800 // cols; h = w * H // W; sh = Image.new("RGB", (w * cols, h * -(-len(im) // cols))); [sh.paste(x.resize((w, h), Image.LANCZOS), ((i % cols) * w, (i // cols) * h)) for i, x in enumerate(im)]; sh.save(o, quality=86); print(o, sh.size, "конец", round(_SC.end, 2), round(time.time() - a, 1), "с")
     elif m == "render": render(sys.argv[2] if len(sys.argv) > 2 else str(OUT / "v3" / "m01_trap.mp4"), *(int(float(v) * FPS) for v in sys.argv[3:5]))

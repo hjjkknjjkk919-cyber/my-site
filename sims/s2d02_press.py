@@ -10,18 +10,20 @@ import audio9d as A
 from refrules import HookWorld
 from engine import World
 from mochi_style import (W, H, CX, CY, R0, C, MOCHI, GOLD, smooth, make_bg, ring_layer, mochi, jelly_mochi, _bend_env,
-                         Fireflies, zoom, Transition, LiquidGlass, draw_heart, hud_layer, draw_big_counter, total_count, draw_total, CoupleFinale, NAMES, name_layer, put_hud)
+                         Fireflies, zoom, Transition, LiquidGlass, draw_heart, hud_layer, draw_big_counter, total_count, draw_total, CoupleFinale, NAMES, name_layer, put_hud, PORTRAIT, FALL)
 PALK = tuple([(255, 112, 50), (255, 172, 60), (255, 222, 120), (150, 168, 192), (196, 86, 60), (255, 140, 110)])   # палитра шаров механики (кузница: огонь, янтарь, искра, сталь, ржавчина, коралл)
 
 import autocam
+from chunks import Chunks
 HS = autocam.HS                                   # хук бодрый: сценарное время ×1.15
 import hook_moves
-HV0 = round(hook_moves.enter_hv("stack", R0 - 8, None, autocam.view_top((CX, 780.0), 1.8)), 2)     # хук без пустоты: на первом кадре пара уже летит
+HV0 = round(hook_moves.enter_hv("stack", R0 - 8, None, autocam.view_top(autocam.HC, autocam.HZ)), 2)     # хук без пустоты: на первом кадре пара уже летит
 T0 = (2.3 - HV0) * HS
 SHOT = autocam.Shot(HV0, 1.62, 2.3)              # крупно: пара и удар пресса над ней → отъезд, закончен до старта игры
 R = 9.15                                         # один радиус для всех моти
 TARGET = 6561                                    # 3⁸ — при R=9.15 ровно забивает 1920×1080
 V0 = 600.0
+GO, PH0 = ((math.sin(math.radians(8)), math.cos(math.radians(8))), 0.7875) if PORTRAIT else ((0.6, 0.8), 0.55)     # куда разлетается пара и фаза пресса на старте; в Shorts плита продолжает ход из хука, а пара летит под неё: первый удар через 0.6 с
 FULL_CIRCLE, FULL_SCREEN = 0.80, 0.84
 HOLD, DROP, XF = CoupleFinale.HOLD, 1.6, 0.6     # пауза на цели (пара находит друг друга); люк; наплыв заставки
 PT = 36                                          # толщина плиты
@@ -34,9 +36,9 @@ class PressSim:
         self.w = HookWorld(self.rng, self, v0=V0, normalize=True, R=R0)
         self.phase = "circle"; self.vt = 0.0; self.ev9 = []; self.puffs = []; self.speed = V0; self.kmax = 1
         self.cd = np.zeros(0); self.cut_t = np.zeros(0); self.t_full = self.t_burst = self.t_done = None
-        self.ph = 0.55; self.y = 0.0; self.t_thump = -9; self.vy = 0.0; self.left = 0; self.pw = 300.0; self.lift = 0.0
+        self.ph = PH0; self.y = 0.0; self.t_thump = -9; self.vy = 0.0; self.left = 0; self.pw = 300.0; self.lift = 0.0
         yb = CY + R0 - 8 - R                                               # пара (0 — он, 1 — она) после хука: на дне, разлетаются
-        self._add(np.array([[CX - 30, yb], [CX + 30, yb]]), np.array([[-0.6, -0.8], [0.6, -0.8]]) * V0, np.array([0, 1])); self.dropping = False; self.y = self.press_y()
+        self._add(np.array([[CX - 30, yb], [CX + 30, yb]]), np.array([[-GO[0], -GO[1]], [GO[0], -GO[1]]]) * V0, np.array([0, 1])); self.dropping = False; self.y = self.press_y()
     def _add(self, p, v, col):
         p = np.atleast_2d(p); k = len(p)
         self.w.add(p, np.atleast_2d(v) if np.ndim(v) > 1 else np.tile(v, (k, 1)), R, col)
@@ -46,9 +48,9 @@ class PressSim:
     def fill(self):
         return self.n * R * R / (R0 * R0) if self.phase != "screen" else self.n * math.pi * R * R / (W * H)
     # --- ход пресса ---
-    def rest(self): return (TOPY + 64) if self.phase != "screen" else 70.0
+    def rest(self): return (TOPY + 64) if self.phase != "screen" else 470.0 if PORTRAIT else 70.0       # Shorts: плита ходит под счётчиком
     def low(self):
-        if self.phase == "screen": return H - 30.0
+        if self.phase == "screen": return H - (330.0 if PORTRAIT else 30.0)
         return float(np.interp(self.vt, [0, 5, 10, 15], [CY + 90, CY + 160, CY + R0 - 80, CY + R0 - 46]))
     def period(self): return float(np.interp(self.vt, [0, 6, 12, 18, 24], [1.3, 1.05, 0.75, 0.52, 0.4]))
     def press_y(self):
@@ -224,7 +226,7 @@ def run(out, fps=30, probe=False, t_from=0.0):
     bg, dust, shine = (None, None, None) if probe else make_bg(look=2); ring = None if probe else ring_layer("iron")
     glass = None if probe else LiquidGlass(CX, CY, R0, W, H); flies = None if probe else Fireflies(np.random.default_rng(3))
     tx, hud_xy = name_layer("#03", NAMES[2])
-    trans = None if probe else Transition(["BLENDER"], 4, make_bg(shogun=False, look=3)[0], pair=True)
+    trans = None if probe or PORTRAIT else Transition(["BLENDER"], 4, make_bg(shogun=False, look=3)[0], pair=True)
     TDUR = Transition.R(2.06 + Transition.DL) + 0.5; fin = CoupleFinale(r=12)
     guard = autocam.Guard("2", SHOT)                                   # замок: камера с ошибкой — рендер не идёт
     t_tr, end, fall = None, 40.0, None; log = []
@@ -232,36 +234,45 @@ def run(out, fps=30, probe=False, t_from=0.0):
     class _Still:
         def __init__(s_): s_.stdin = s_; s_.vt = 0.0
         def write(s_, b): Image.frombytes("RGB", (W, H), b).save(f"{out}_{s_.vt:05.2f}.jpg", quality=88)
-    ff = None if probe else (_Still() if stills else subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(fps), "-i", "-",
+    ff = None if probe else (Chunks(out + ".v.mp4", W, H, fps) if PORTRAIT and not stills else _Still() if stills else subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(fps), "-i", "-",
                                             "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv420p", out + ".v.mp4"], stdin=subprocess.PIPE))
     fi = -1
     while True:
         fi += 1; vt = fi / fps; st = vt - T0
-        if vt >= end: break
-        if t_tr is None and sim.t_done is not None: t_tr = sim.t_done + T0 + HOLD; end = t_tr + DROP - XF + TDUR
+        if vt >= end - 1e-6: break
+        if t_tr is None and sim.t_done is not None: t_tr = sim.t_done + T0 + HOLD; end = math.ceil((t_tr + autocam.LOOP) * fps) / fps if PORTRAIT else t_tr + DROP - XF + TDUR
         u = None if t_tr is None else vt - t_tr
         if st >= 0 and (u is None or u < 0):
             sim.update(st)
             for _ in range(6): sim.step(1 / fps / 6)
         log.append((round(vt, 2), sim.n, sim.phase))
-        hv = HV0 + vt / HS; z_, c_ = SHOT.view(hv) if st < 0 else (1.0, C)   # одна камера на все механики
+        lp = PORTRAIT and u is not None and u > 0; hl = HV0 - (end - vt) / HS     # Shorts: после люка доигрываем то, что было до первого кадра, — ролик замкнут в петлю
+        hv = HV0 + vt / HS; z_, c_ = SHOT.view(hv) if st < 0 else SHOT.loop(u) if lp and u > autocam.LOOP_IN else (1.0, C)   # одна камера на все механики
         if u is None or u < 0: guard.frame(hv, z_, c_, [] if st >= 0 else hook_poses(hv), autocam.hud_in(vt, T0), st >= 0)
         if probe or vt < t_from: continue
+        if isinstance(ff, Chunks) and not ff.tick(fi):                        # этот кадр рисует копия, здесь — только физика
+            if st >= 0: fin.skip(sim.w.p[0], sim.w.p[1], u)
+            continue
         if stills:
             if not any(abs(vt - s_) < 0.5 / fps for s_ in stills): continue
             ff.vt = vt
         u2 = None if u is None else u - (DROP - XF)
-        if u2 is not None and u2 >= 0.35:                                     # заставка-переход
+        if u2 is not None and u2 >= 0.35 and not PORTRAIT:                    # заставка-переход
             im = Image.new("RGBA", (W, H), (0, 0, 0, 255)); trans.draw(im, u2); ff.stdin.write(im.convert("RGB").tobytes()); continue
         if u is not None and u >= 0:                                          # люк: масса уходит вниз от центра к краям
             if fall is None:
                 y0 = sim.w.p[:, 1].copy(); rg = np.random.default_rng(5)
-                fall = (y0, 0.45 * np.abs(sim.w.p[:, 0] - CX) / (W / 2) + 0.12 * (1 - y0 / H) + rg.uniform(0, 0.05, sim.n), rg.uniform(0.92, 1.08, sim.n) * 2100)
+                fall = (y0, 0.45 * np.abs(sim.w.p[:, 0] - CX) / (W / 2) + 0.12 * (1 - y0 / H) + rg.uniform(0, 0.05, sim.n), rg.uniform(0.92, 1.08, sim.n) * FALL)
             y0, dl, g = fall; tt = np.maximum(0.0, u - dl); sim.w.p[:, 1] = y0 + 0.5 * g * tt * tt
-        im = bg.copy(); off = int(vt * 14) % W
-        im.alpha_composite(Image.blend(Image.new("RGBA", (W, H), (0, 0, 0, 0)), shine, 0.55 + 0.45 * math.sin(vt * 1.3) ** 2)); im.alpha_composite(dust.crop((off, 0, off + W, H)))
-        flies.draw(im, vt)
+        def back(t):
+            im = bg.copy(); off = int(t * 14) % W
+            im.alpha_composite(Image.blend(Image.new("RGBA", (W, H), (0, 0, 0, 0)), shine, 0.55 + 0.45 * math.sin(t * 1.3) ** 2)); im.alpha_composite(dust.crop((off, 0, off + W, H)))
+            flies.draw(im, t); return im
+        im = back(vt)
+        if lp and u > autocam.LOOP_IN: im = Image.blend(im, back(vt - end), smooth((u - autocam.LOOP_IN) / (autocam.LOOP - autocam.LOOP_IN)))
         gk = 1.0 if sim.t_burst is None else max(0.0, 1 - (st - sim.t_burst) / 0.25)
+        if lp: gk = smooth((u - 0.40) / 0.45)                                  # круг возвращается, пресс опускается на место
+        if lp and u > 0.5: sim.phase, sim.pw, sim.lift = "circle", 300.0, 1 - min(1.0, (u - 0.5) / 0.8); sim.y = sim.rest()
         if gk > 0:
             glass.refract(im)
             jit = 0.0 if sim.phase == "screen" else max(0.0, sim.fill() / FULL_CIRCLE - 0.72) / 0.28 * (2.5 if sim.phase == "circle" else 5.0)
@@ -274,8 +285,9 @@ def run(out, fps=30, probe=False, t_from=0.0):
         if gk > 0: im.alpha_composite(glass.shine if gk >= 1 else Image.blend(Image.new("RGBA", (W, H), (0, 0, 0, 0)), glass.shine, gk))
         hv = HV0 + vt / HS
         if st < 0: sim.y = hook_press_y(sim, hv)                              # хук: пресс грохает над парой
-        draw_press(im, sim, -20)
+        draw_press(im, sim, 402 if PORTRAIT and sim.phase != "screen" else -20)
         if st < 0: draw_hook(im, hv)
+        elif lp: draw_hook(im, hl)
         tth = (st - sim.t_thump) if st >= 0 else (hv - 1.62) * HS
         shk = max(0.0, 1 - tth / 0.12) * (3 if sim.phase != "screen" else 5) if tth >= 0 else 0.0
         cz = c_ + (np.random.uniform(-shk, shk, 2) if shk > 0.3 else 0)
@@ -289,7 +301,7 @@ def run(out, fps=30, probe=False, t_from=0.0):
             if u is not None and u > 0: ktx *= 1 - smooth(u / 0.8)
             if ktx < 1: hud.putalpha(hud.getchannel("A").point(lambda v: int(v * ktx)))
             put_hud(im, hud)
-        if u2 is not None and u2 >= 0: trans.draw(im, u2)
+        if u2 is not None and u2 >= 0 and not PORTRAIT: trans.draw(im, u2)
         ff.stdin.write(im.convert("RGB").tobytes())
     if probe:
         for t in (1, 3, 5, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28):
@@ -297,6 +309,7 @@ def run(out, fps=30, probe=False, t_from=0.0):
         print("full", sim.t_full, "burst", sim.t_burst, "done", sim.t_done, "end", round(end, 2), "(sim time; +T0 for video)"); return
     if stills: return
     ff.stdin.close(); ff.wait()
+    if PORTRAIT: print(out, "кадров", fi); return                              # звук Shorts — свой: s2d02_sound.py
     ev = []
     for t, kind, x, z, p in sim.ev9:
         t += T0

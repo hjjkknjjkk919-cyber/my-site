@@ -11,10 +11,13 @@
 хука идёт в HS раз медленнее реального. hv = hv0 + vt / HS, vt = (hv - hv0) * HS."""
 import math
 import numpy as np
-from mochi_style import W, H, C, CX, CY, R0, smooth
+from mochi_style import W, H, C, CX, CY, R0, PORTRAIT, smooth
 
 HS = 1.15                                          # сценарное время хука ×1.15 (было ×1.5 — «пустое» начало)
 HUD_X = 500.0                                      # правый край левой колонки текста
+HUD_Y = 408.0                                      # Shorts: нижний край счётчика (он сверху по центру)
+HZ, HC = (1.90, (CX, CY + 330.0)) if PORTRAIT else (1.8, (CX, 780.0))         # крупный план хука: зум и центр
+LOOP, LOOP_IN = 1.75, 0.62                         # Shorts: столько секунд после люка до конца; с LOOP_IN камера едет к первому кадру — ролик замкнут в петлю
 FULL = (0.0, 0.0, float(W))                        # общий план: левый верхний угол вида и его ширина
 RING = (CX - R0 - 22.0, CY - R0 - 22.0, CX + R0 + 22.0, CY + R0 + 22.0)     # круг вместе с ободком
 
@@ -38,7 +41,7 @@ def blend(a, b, k):
 class Shot:
     """Камера хука. pair — где стоит пара (точка касания пола); out — когда начинать отъезд, play — старт игры (время hv)."""
 
-    def __init__(self, hv0, out, play, z=1.8, c=(CX, 780.0), pair=(CX, CY + R0 - 8.0), push=1.12, end=0.05):
+    def __init__(self, hv0, out, play, z=HZ, c=HC, pair=(CX, CY + R0 - 8.0), push=1.12, end=0.05):
         self.hv0, self.out, self.play, self.end = hv0, out, play, play - end
         self.a = rect(z, c); w = self.a[2] / push; f = 1 - w / self.a[2]; py = pair[1] - 34.0    # наезд: пара остаётся на своём месте экрана
         self.b = rect(z * push, (self.a[0] + (pair[0] - self.a[0]) * f + w / 2, self.a[1] + (py - self.a[1]) * f + w * H / W / 2))
@@ -49,13 +52,17 @@ class Shot:
         else: x, y, w = blend(self.b, FULL, smooth((hv - self.out) / (self.end - self.out)))
         return W / w, np.array([x + w / 2, y + w * H / W / 2])
 
+    def loop(self, u):
+        """Shorts: один плавный наезд с общего плана ровно в первый кадр ролика (u — секунды от люка)."""
+        x, y, w = blend(FULL, self.a, smooth((u - LOOP_IN) / (LOOP - LOOP_IN))); return W / w, np.array([x + w / 2, y + w * H / W / 2])
+
     @property
     def top(self): return self.a[1]                 # верхний край мира в первом кадре: откуда влетает пара
 
 
 def hud_in(vt, t0):
     """Название и счётчик появляются вместе, в конце отъезда: на крупном плане текста нет, ободок по нему не едет."""
-    return smooth((vt - (t0 - 0.34)) / 0.3)
+    return smooth((vt - (t0 - 0.18)) / 0.25) if PORTRAIT else smooth((vt - (t0 - 0.34)) / 0.3)      # в вертикали счётчик над кругом: ждёт, пока ободок встанет
 
 
 class Guard:
@@ -85,9 +92,10 @@ class Guard:
         if f is not None and (on or hud > 0.05):
             l, t, r, b = (f[0] - x0) * s, (f[1] - y0) * s, (f[2] - x0) * s, (f[3] - y0) * s
             if on and (l < 4 or t < 4 or r > W - 4 or b > H - 4): self.bad(hv, f"фигура обрезана краем экрана ({l:.0f}, {t:.0f}, {r:.0f}, {b:.0f})")
-            if on and l < HUD_X - 6: self.bad(hv, f"фигура залезла под текст (левый край {l:.0f} px)")
+            if on and not PORTRAIT and l < HUD_X - 6: self.bad(hv, f"фигура залезла под текст (левый край {l:.0f} px)")
+            if on and PORTRAIT and t < HUD_Y: self.bad(hv, f"фигура залезла под счётчик (верхний край {t:.0f} px)")
             if on and abs((l + r) / 2 - W / 2) > 0.02 * W: self.bad(hv, f"фигура не по центру ({(l + r) / 2:.0f} px)")
-            if not on and l < 380: self.bad(hv, f"текст появился, пока ободок ещё под ним (край {l:.0f} px)")
+            if not on and (t < 372 if PORTRAIT else l < 380): self.bad(hv, f"текст появился, пока ободок ещё под ним (край {t if PORTRAIT else l:.0f} px)")
         ps = [((p[0] - x0) * s, (p[1] - y0) * s, p[2] * s) for p in poses]
         if self.n == 1 and not on and not any(q[2] < q[0] < W - q[2] and 1.7 * q[2] < q[1] < H for q in ps): self.bad(hv, "первый кадр пустой: героя ещё не видно")
         if ps and not on:

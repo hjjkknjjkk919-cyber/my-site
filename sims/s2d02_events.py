@@ -7,9 +7,9 @@ import importlib, math, sys, time
 from pathlib import Path
 import numpy as np
 from camcheck import MODS
-from mochi_style import CoupleFinale
+from mochi_style import CX, PORTRAIT, CoupleFinale
 
-OUT = Path(__file__).parent / "out" / "s2d02" / "ev"
+OUT = Path(__file__).parent / "out" / ("shorts" if PORTRAIT else "s2d02") / "ev"
 CLS = {"katana": "KatanaSim", 2: "PressSim", 3: "BlenderSim"}
 
 
@@ -21,7 +21,7 @@ def packw(wl):
         j = i
         while j < len(a) and a[j, 0] - a[i, 0] < 1e-4: j += 1
         keep += (i + np.argsort(-a[i:j, 3])[:4]).tolist(); i = j
-    a = a[sorted(keep)]; return dict(wt=a[:, 0], wx=np.clip((a[:, 1] - 960) / 960, -1, 1), wy=a[:, 2], wp=np.clip(a[:, 3] / np.percentile(a[:, 3], 95), 0, 1.2))
+    a = a[sorted(keep)]; return dict(wt=a[:, 0], wx=np.clip((a[:, 1] - CX) / 960, -1, 1), wy=a[:, 2], wp=np.clip(a[:, 3] / np.percentile(a[:, 3], 95), 0, 1.2))
 
 
 def trap():
@@ -57,7 +57,7 @@ def extract(k):
                 r = super().step(dt); s.sub += 1; n = min(len(v0), len(w.v))
                 if k in (7, 9) and n:
                     d = np.linalg.norm(w.v[:n] - v0[:n], axis=1); sp = np.linalg.norm(v0[:n], axis=1); ok = (np.abs(w.p[:n] - p0[:n]).max(1) < 25) & (d > .45 * np.maximum(sp, 90)) & (d > 70); i = np.where(ok)[0]
-                    for j in i[np.argsort(-d[i])][:5]: s.ev9.append((s.vt, "tap", float((w.p[j, 0] - 960) / 960), .15, float(min(1.0, d[j] / 900))))
+                    for j in i[np.argsort(-d[i])][:5]: s.ev9.append((s.vt, "tap", float((w.p[j, 0] - CX) / 960), .15, float(min(1.0, d[j] / 900))))
                 return r
             def update(s, st, *a, **q): s.sub = 0; r = super().update(st, *a, **q); s.log9.append((st, s.n, s.phase)); return r
             if hasattr(C, "_con"):
