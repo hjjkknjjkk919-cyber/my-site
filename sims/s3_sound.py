@@ -44,9 +44,9 @@ class Mix:
 def shark(M, z):
     c = z["cnt"].astype(float); prog = lambda t: math.log(c[min(len(c) - 1, int(t * 60))]) / math.log(8192); own = []; B = z["births"]; E = z["eats"]; busy = []; eaten = 0
     for k, t0 in enumerate(z["bites"], 1):
-        g = prog(t0); M.add("пасть", t0 + .16 - .09, hrum(g), .62); busy.append((t0 + .16, .13, .27)); e = E[E[:, 3] == k]; e = e[np.argsort(e[:, 0], kind="stable")]; n = len(e); m = min(n, 9); last = 0.0
-        for a, w in enumerate(np.unique(np.linspace(0, n - 1, m).round().astype(int))):       # зубы сомкнулись: лопается каждый съеденный (до девяти — все до одного, дальше девять чётких подряд)
-            t = max(e[w, 0], last + (.025 if m > 5 else .036) + rg.uniform(0, .006)); last = t; M.add("укус", t, bubble(hz(NOTES[(a * 3 + k) % 8] - 2) * 2 ** (rg.uniform(-.4, .4) / 12), 1.0, .050, .021, .0008, 2.2), 1.15 - .02 * a, (e[w, 1] - CX) / R * 1.5 + .35 * (-1) ** a); eaten += 1
+        g = prog(t0); M.add("пасть", t0 + .16 - .09, hrum(g), .62); busy.append((t0 + .16, .13, .27)); e = E[E[:, 3] == k]; e = e[np.argsort(e[:, 0], kind="stable")]; n = len(e); m = min(n, 7); last = 0.0
+        for a, w in enumerate(np.unique(np.linspace(0, n - 1, m).round().astype(int))):       # зубы сомкнулись: лопается каждый съеденный (до семи — все до одного, дальше семь чётких подряд)
+            t = max(e[w, 0], last + .036 + rg.uniform(0, .006)); last = t; M.add("укус", t, bubble(hz(NOTES[(a * 3 + k) % 8] - 2) * 2 ** (rg.uniform(-.4, .4) / 12), 1.0, .050, .021, .0008, 2.2), 1.15 - .02 * a, (e[w, 1] - CX) / R * 1.5 + .35 * (-1) ** a); eaten += 1
         i = np.where(B[:, 3] == k)[0][0]; t = B[i, 0] + .02; M.add("хлопки", t, bubble(hz(71 + 3 * g), .85, .080, .046), 1.05); busy.append((t, .05, .10)); own.append(t)      # облако вылетело: один «блоп»
     h = z["hits"]; h = h[(h[:, 0] > .03) & (h[:, 0] < float(z["done"]) + 1.0)]; last = []
     for q in np.lexsort((h[:, 0], -np.minimum(h[:, 3] / 300, 1).round(1))):        # сначала сильные удары; слишком близкие друг к другу молчат — иначе снова треск
@@ -60,7 +60,7 @@ def shark(M, z):
 
 def main(k):
     z = np.load(OUT / f"s{k:02d}.npz"); z = {q: z[q] for q in z.files}; M = Mix(len(z["cnt"]) / 60); heard, born, own = {1: shark}[k](M, z); o = M.out(); d = np.diff(own); lu = loudness(o)
-    print(f"сцена {k}: чистота {M.clean} | хлопки не ближе {d.min() * 1000:.0f} мс, в секунду до {max(np.searchsorted(own, t + 1) - np.searchsorted(own, t) for t in own)} | ударов слышно {heard} из {born} | {lu:.1f} LUFS, ограничитель до {M.red:.1f} дБ"); bad = [q for q, v in M.clean.items() if v["ok"] < .75 and q == "хлопки" or v["med"] < 3] + (["ограничитель давит"] if M.red < -5 else [])
+    print(f"сцена {k}: чистота {M.clean} | хлопки не ближе {d.min() * 1000:.0f} мс, в секунду до {max(np.searchsorted(own, t + 1) - np.searchsorted(own, t) for t in own)} | ударов слышно {heard} из {born} | {lu:.1f} LUFS, ограничитель до {M.red:.1f} дБ"); bad = [q for q, v in M.clean.items() if v["ok"] < .75] + (["ограничитель давит"] if M.red < -5 else [])
     print("барьер:", bad or "пройден")
     if bad: return 1
     SND.mkdir(exist_ok=True); w = SND / f"s{k:02d}{'_hi' if HI == 2 else ''}.wav"; save(w, o); w.with_suffix(".json").write_text(json.dumps(dict(clean=M.clean, heard=heard, born=born, lufs=round(float(lu), 1)), ensure_ascii=False)); return 0
