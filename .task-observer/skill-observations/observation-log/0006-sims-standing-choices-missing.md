@@ -9,7 +9,7 @@ target_file: ["CLAUDE.md"]
 siblings_checked: "none — no skill family registered in this workspace"
 area: "CLAUDE.md, section on the simulation videos (Sims)"
 date: 2026-12-22
-session_context: "adding a standing person and a sunset background to a physics simulation video, then correcting its sound; user asked for more ideas and narrowed autonomy to propose-first; user asked how to make real 3D water in Blender; user asked to fit the water mechanic into the episode theme and capped it at 20 seconds; user repeated for the third time that knocks and pops drown in the music and asked that the balls knock out the music themselves; user ordered that every ball sounds and that every delivered video is compressed without visible loss; correction of the first scene of the black-background simulation video"
+session_context: "adding a standing person and a sunset background to a physics simulation video, then correcting its sound; user asked for more ideas and narrowed autonomy to propose-first; user asked how to make real 3D water in Blender; user asked to fit the water mechanic into the episode theme and capped it at 20 seconds; user repeated for the third time that knocks and pops drown in the music and asked that the balls knock out the music themselves; user ordered that every ball sounds and that every delivered video is compressed without visible loss; correction of the first scene of the black-background simulation video; user stated the physics rule for all simulation scenes"
 parked_until:
 resolved:
 resolution:
@@ -47,3 +47,5 @@ escalated:
 **Change of a standing choice (2026-12-23, first scene of the new long video):** The user saw a trial scene and asked for it without the mochi characters and without the intrusive, recognisable music. Two lines proposed above are therefore out of date for the new video: "the mochi couple from the first sketch on" and "the music is knocked out by the balls hitting the wall". The tune followed the earlier order to the letter and still read as music laid over the picture.
 
 **Addition to the improvement:** In the same Sims block write for videos in the plain black style: ordinary balls only, no characters; no melody at all, a wall hit is a short knock whose height follows the size of the ball. A known tune is not to be used as the source of the notes.
+
+**Another standing choice (2026-12-23).** For the simulation scenes the user wants true marble physics: full gravity for every ball, whatever is not caught pours down, moving parts are solid; gravity may differ between mechanics where it helps. Sound choice for the first scene: the glass-marble variant. Both belong in the instruction file with the other standing choices.
