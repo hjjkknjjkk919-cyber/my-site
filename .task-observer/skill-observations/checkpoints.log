@@ -208,3 +208,8 @@
 2026-12-23 14:17 [my-site] session-start scan: files=13 parsed=13 principles=0
 2026-12-23 14:19 [sims] checkpoint after task «эскизы обложки с пастью и список механик»: listed 13 open records 0005-0017; none logged in this task. User corrections: none; the character direction (crocodile, flytrap trend) is a new wish, not a correction. Incidents: none.
 2026-12-23 14:22 [sims] checkpoint after task «обложка с акулой, голова складывается челюстями»: listed 13 open records 0005-0017; none logged in this task. User corrections: 1 (head must be formed by the jaws as on the example, not a separate face) — a design choice for this cover, applied; not a method finding. Incidents: none.
+2026-12-23 14:28 loaded task-observer — 1 open observations
+2026-12-23 14:28 [my-site] session-start scan: files=13 parsed=13 principles=0
+2026-12-23 14:43 [sims] checkpoint after scene 1 of s2d03 (shark): none logged this session part; listing of open records: 0005 0006 0007 0008 0009 0010 0011 0012 0013 0014 0015 0016 0017 
+  incident: motion check flagged the shark's own fast jaw as flashes; compared with the reference video (same kind of marks at each bite) - one-off reading of a tool, covered by 0016
+  incident: sound gate refused one version (crowd 67% < 70%), pops raised, passed - the gate worked as intended

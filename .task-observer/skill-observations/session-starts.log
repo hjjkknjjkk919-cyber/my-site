@@ -98,3 +98,5 @@
 2026-12-23 13:27 [sims] session start 4-5: activation=ok (CLAUDE.md block v3.12.0 present) concurrency=ok (single session); protocol ran in batch 2, batch 1 after the compaction was a read of the playbook
 2026-12-23 14:17 [my-site] session start: 1 storage=ok 2 scan=files 13 parsed 13 3 review=last 2026-12-21, marker completed 6 staged=no manifest, 1 dirs 7 log=13 entries 4 stamp=not compared (no activation file named); 4-5 appended by the session
 2026-12-23 14:17 [sims] session start 4-5: activation=ok (CLAUDE.md block v3.12.0 present) concurrency=ok (single session)
+2026-12-23 14:28 [my-site] session start: 1 storage=ok 2 scan=files 13 parsed 13 3 review=last 2026-12-21, marker completed 6 staged=no manifest, 1 dirs 7 log=13 entries 4 stamp=not compared (no activation file named); 4-5 appended by the session
+2026-12-23 14:28 [sims] session start 4-5: activation=ok (CLAUDE.md block v3.12.0 present) concurrency=ok (single session)
