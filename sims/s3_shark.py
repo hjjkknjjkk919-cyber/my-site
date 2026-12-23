@@ -81,16 +81,19 @@ def sim(seed=8, out=SIM, end=23.0):
         for sb in range(SUB):
             t = fi / FPS + sb * h; a = OP
             if ph == 0 and t >= next_ and n < N:
-                d = np.hypot(P[:n, 0] - OX, OY - P[:n, 1]); th = np.abs(np.arctan2(P[:n, 0] - OX, OY - P[:n, 1])); i = np.where((d < LJ + r) & (th < OP + .02) & on[:n])[0]; i = np.where((d < LJ + 3.2 * r) & (th < OP + .06) & on[:n])[0] if n <= 512 else i; wait = n <= 2600 and len(i) < (n if n <= 512 else .97 * n) and t < next_ + (.55 if n <= 512 else .25)       # пока шаров мало, пасть ждёт, чтобы попались все: 1, 2, 4, 8…
+                d = np.hypot(P[:n, 0] - OX, OY - P[:n, 1]); th = np.abs(np.arctan2(P[:n, 0] - OX, OY - P[:n, 1])); i = np.where((d < LJ + r) & (th < OP + .02) & on[:n])[0]; i = np.where((d < LJ * 1.25 + 3.2 * r) & (th < OP + .16) & on[:n])[0] if n <= 1100 else i; wait = n <= 2600 and len(i) < (n if n <= 1100 else .97 * n) and t < next_ + (.55 if n <= 1100 else .25)       # пока шаров мало, пасть ждёт, чтобы попались все: 1, 2, 4, 8…
             else: wait = True
             if not wait:
                 ph = 1; tb = t; bites.append(t); tag[:] = False; miss.append(n - len(i))
                 if n + len(i) > N: i = i[np.argsort(d[i])[:N - n]]
-                tag[i] = True; mem = {}; r_goal = rad(n + len(i))
+                tag[i] = True; mem = {}; tr = np.hypot(P[:n, 0] - OX, OY - P[:n, 1]); tt = np.arctan2(P[:n, 0] - OX, OY - P[:n, 1]); tv = np.minimum(tr, LJ * .90) * .93; r_goal = rad(n + len(i))
             if ph == 1:
-                k = (t - tb) / TC; a = OP * (1 - min(1, k) ** 1.8); X, Y = np.abs(P[:n, 0] - OX), OY - P[:n, 1]; v = -X * math.cos(a) + Y * math.sin(a)
-                rho_ = np.hypot(X, Y); crush = (rho_ * math.sin(a) < r * 1.25) if n <= 260 else (v < r + 16) & (k > .22)       # мало шаров — челюсти сгребают их и давят, когда сомкнулись; много — съедает по мере хода
-                for i in np.where(tag[:n] & on[:n] & (crush | (k >= 1)))[0]: on[i] = False; mem[int(i)] = (math.hypot(P[i, 0] - OX, OY - P[i, 1]), math.atan2(P[i, 0] - OX, OY - P[i, 1])); eats.append((t, P[i, 0], P[i, 1], len(bites)))
+                k = (t - tb) / TC; a = OP * (1 - min(1, k) ** 1.8); j = np.where(tag[:n] & on[:n])[0]; e = min(1, k); e = e * e * (3 - 2 * e)       # съедаемых ведёт сама пасть: втягивает внутрь, ничего не выдавливается над зубами
+                ro = tr[j] + (tv[j] - tr[j]) * e; lim = np.maximum(a - np.arcsin(np.minimum(1, (r + 7) / ro)), 0); th = tt[j]
+                if n <= 260: th = np.clip(th, -lim, lim); gone = ro * math.sin(a) < r * 1.25      # мало шаров — челюсти сгребают их и давят, когда сомкнулись
+                else: th = np.where(tr[j] > LJ - 12, np.clip(th, -lim, lim), th); gone = ro * np.sin(a - np.abs(th)) < -r - 4                                    # много — челюсть накрывает шар собой, и только тогда его больше нет
+                P[j, 0] = OX + ro * np.sin(th); P[j, 1] = OY - ro * np.cos(th); V[j] = 0
+                for i in j[gone | (k >= 1)]: on[i] = False; mem[int(i)] = 1; eats.append((t, P[i, 0], P[i, 1], len(bites)))
                 if k >= 1: ph = 2; m = len(mem); q = sorted(mem); r_from = r
             if ph == 2:
                 a = math.radians(4.5) * math.sin(math.pi * min(1, (t - tb - TC) / TH)) ** 2; r = r_from + (r_goal - r_from) * min(1, (t - tb - TC) / TH)
@@ -108,7 +111,8 @@ def sim(seed=8, out=SIM, end=23.0):
                     if n == N: done = t
             Rr = np.full(N, r); late = done and t > done + .55
             gm[:] = .10; gm[fresh] = 1.0 if ph == 3 else .10
-            nh = step(P, V, Rr, on, st, tag, n, r, a, -1.0 if ph == 1 else 1.0, h, t, .55 if n < 60 else .25 if n < 600 else .10, (.985 if late else .9985) if n > 600 else .9995, hits, nh, gm if ph else ones * (1.0 if n < 1200 else 1.7))
+            act = on & ~tag if ph == 1 else on
+            nh = step(P, V, Rr, act, st, tag, n, r, a, -1.0 if ph == 1 else 1.0, h, t, .55 if n < 60 else .25 if n < 600 else .10, (.985 if late else .9985) if n > 600 else .9995, hits, nh, gm if ph else ones * (1.0 if n < 1200 else 1.7))
         F.append((P[:n].astype(np.float32).copy(), on[:n].copy(), r, ph)); cnt.append(int(n)); angs.append(math.degrees(a))
         if done and t > done + 1.45: break
     m = [len(f[0]) for f in F]; np.savez(out, P=np.concatenate([f[0] for f in F]), on=np.concatenate([f[1] for f in F]), m=m, r=[f[2] for f in F], ph=[f[3] for f in F], cnt=cnt, ang=angs, hue=hue, hits=hits[:nh], eats=np.array(eats), births=np.array(births), bites=bites, done=done)
@@ -132,17 +136,25 @@ class Scene:
             p, on = s.balls(i)[:2]; q = p[on].mean(0) if on.any() else np.array([OX, OY - 300]); v = q - (OX, OY - 60); lk.append(v / max(120, np.hypot(*v)))
         lk = np.array(lk); s.look = np.stack([np.convolve(np.pad(lk[:, j], 5, "edge"), np.ones(11) / 11, "valid") for j in (0, 1)], 1)
 
-    def last_birth(s, t):
-        o = np.full(N, -np.inf); b = s.bk[(s.bk[:, 0] <= t + 1e-6) & (s.bk[:, 0] > t - .2)]; o[b[:, 4].astype(int)] = b[:, 0]; return o
+    def last_birth(s, t):                                                      # t — конец кадра: шар родился внутри кадра — он уже летит из пасти, а не вспыхивает облаком
+        o = np.full(N, -np.inf); b = s.bk[(s.bk[:, 0] <= t + 1e-6) & (s.bk[:, 0] > t - .4)]; o[b[:, 4].astype(int)] = b[:, 0]; return o
 
     def balls(s, i): a, b = s.off[i], s.off[i + 1]; return s.z["P"][a:b], s.z["on"][a:b], float(s.z["r"][i])
 
     def colors(s, i, p, hue):
         y = np.interp(p[:, 1], [CY - R, CY - R + 60, CY - R + 170, CY - 160, CY + 20, CY + 160, CY + 260, CY + 370], [.0, .055, .145, .34, .50, .63, .77, .86]); d = (y - hue + .5) % 1 - .5; return B.hue_rgb((hue + d * s.mix[i]) % 1)
 
+    def pos(s, i):
+        """Где шары нарисованы: номера, точки, размер. Новые вылетают из пасти и не шире её раствора."""
+        p, on, r = s.balls(i); j = np.where(on)[0]; q = p[j].astype(float); te = (i + 1) / FPS; age = te - s.last_birth(te)[j]; new = np.isfinite(age) & (age < .30); w = np.ones(len(j))
+        if new.any():
+            k = np.clip(age[new] / .24, 0, 1); k = 1 - (1 - k) ** 2; m0 = np.array([OX, OY - 200.0]); u = m0 + (q[new] - m0) * (.08 + .92 * k)[:, None]; ro = np.hypot(u[:, 0] - OX, OY - u[:, 1]); th = np.arctan2(u[:, 0] - OX, OY - u[:, 1])
+            g = min(1.0, max(math.radians(s.z["ang"][i]) - r / 150, .02) / max(np.abs(th).max(), .05)); e = np.clip((age[new] - .10) / .18, 0, 1); e = e * e * (3 - 2 * e); th = th * (g + (1 - g) * e); q[new] = np.stack([OX + ro * np.sin(th), OY - ro * np.cos(th)], 1); w[new] = .45 + .55 * k
+        return j, q, r * w
+
     def frame(s, i):
-        f = s.bg.copy(); p, on, r = s.balls(i); j = np.where(on)[0]; q = p[j].astype(float); w = np.ones(len(j)); bt = s.last_birth(i / FPS)[j]; k_ = np.clip((i / FPS - bt) / .13, 0, 1); k_ = np.where(np.isfinite(k_), 1 - (1 - k_) ** 2, 1.0); m0 = np.array([OX, OY - 235.0]); c_ = q; q = m0 + (q - m0) * (.10 + .90 * k_)[:, None]; w = .45 + .55 * k_
-        B.splat(f, q[:, 0], q[:, 1], r * w, s.colors(i, q, s.z["hue"][j])); t = i / FPS; done = float(s.z["done"]); full = 0 < done < t + .02
+        f = s.bg.copy(); j, q, rr = s.pos(i)
+        B.splat(f, q[:, 0], q[:, 1], rr, s.colors(i, q, s.z["hue"][j])); t = i / FPS; done = float(s.z["done"]); full = 0 < done < t + .02
         x0, y0, x1, y1 = int(OX - 520), int(OY - LJ - 30), int(OX + 520), H; im = Image.new("RGBA", ((x1 - x0) * 2, (y1 - y0) * 2), (0, 0, 0, 0)); SA.draw(im, 2, (OX - x0, OY - y0), float(s.z["ang"][i]), tuple(s.look[i]), 1 if full else 0, Z); B.over(f, B.premul(im, (x1 - x0, y1 - y0)), x0, y0)
         for b in s.z["bites"]:
             u = t - b - TC
@@ -158,5 +170,15 @@ if __name__ == "__main__":
         S = Scene(); ts = [float(v) for v in sys.argv[2:]] or list(np.linspace(0, S.n / FPS - .02, 20)); w, h = 1200 // 4, 169; im = Image.new("RGB", (1200, h * math.ceil(len(ts) / 4)))
         for a, t in enumerate(ts): im.paste(Image.fromarray(np.clip(S.frame(min(S.n - 1, int(t * FPS))), 0, 255).astype(np.uint8)).resize((w, h), Image.LANCZOS), (a % 4 * w, a // 4 * h))
         im.save(OUT / "s01_sheet.jpg", quality=78)
+    if c == "check":                                                          # ни один шар не прыгает, не вспыхивает и не пропадает на открытом месте
+        S = Scene(); old = None; jump = lost = born = 0; bad = []
+        for i in range(S.n):
+            j, q, _ = S.pos(i); X = np.full((N, 2), np.nan); X[j] = q
+            if old is not None:
+                d = np.hypot(*(X - old).T); a = math.radians(S.z["ang"][i]); u = np.hypot(old[:, 0] - OX, OY - old[:, 1]); v = -np.abs(old[:, 0] - OX) * math.cos(a) + (OY - old[:, 1]) * math.sin(a); r = float(S.z["r"][i]); ok = ~np.isnan(old[:, 0]); no = np.isnan(X[:, 0])
+                J = int((d > 95).sum()); L = int((ok & no & ((v > 26 + r) | (u > LJ + 8))).sum()); Bn = int((~ok & ~no & (np.hypot(X[:, 0] - OX, X[:, 1] - OY) > LJ * .8)).sum()); jump += J; lost += L; born += Bn
+                if J + L + Bn: bad.append((round(i / FPS, 2), J, L, Bn, round(float(np.nanmax(d)))))
+            old = X
+        print("прыжков", jump, "| пропало на открытом месте", lost, "| возникло вне пасти", born, bad[:40])
     if c == "render": S = Scene(); B.render(S, OUT / "s01_master.mp4", S.n)
     print(c, round(time.time() - t0, 1), "с")
