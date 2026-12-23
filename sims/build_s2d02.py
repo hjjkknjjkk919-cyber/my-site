@@ -1,11 +1,12 @@
-"""Сборка ролика s2d02 из готовых частей out/s2d02/v3 и звука out/s2d02/snd (звук каждой механики — только её события).
+"""Сборка ролика s2d02 из готовых частей out/s2d02/v3 и звука out/s2d02/snd (фоновой музыки нет: ноты выбивают удары шариков).
+Барьер (приказ пользователя, сказан трижды): дорожка, где хлопки или стуки тонут, в ролик не попадает — sound_ok() читает замер рядом с wav.
 Звук кладётся по началам частей; заставка «НАЗВАНИЕ #N» звучит нотами следующей механики; хвосты перетекают через стык.
 Общей нормализации нет: механики уже сведены к −15 LUFS, при надобности работает только ограничитель пика (−1 dBTP).
 Запуск: python3 build_s2d02.py audio  — только звук и замеры (секунды)
         python3 build_s2d02.py join   — только склейка (звук прежний)
         python3 build_s2d02.py        — камера → звук → готовый файл: части из out/s2d02/deliver (enc_deliver.sh — одни настройки у всех)
                                         склеиваются копией, поэтому сборка занимает секунды; главы, описание"""
-import json, math, subprocess, sys
+import hashlib, json, math, subprocess, sys
 from pathlib import Path
 import numpy as np
 from scipy.io import wavfile
@@ -39,6 +40,18 @@ FIRST_CARD, LAST_CARD = 2, 15                                                   
 def frames(p): return int(subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v", "-show_entries", "stream=nb_frames", "-of", "csv=p=0", str(p)], capture_output=True, text=True, check=True).stdout.strip().strip(","))
 def vid(p): return V3 / f"{SRC.get(p, p)}.mp4.v.mp4"                              # у частей со сменой номера исходник под прежним именем (renumber.py)
 def wav(k): r, x = wavfile.read(SND / f"{k}.wav"); assert r == SR and x.shape[1] == 2; return x.astype(np.float32) / 32768
+
+
+def sound_ok():
+    """Каждая дорожка прошла барьер слышимости (GATE в s2d02_sound.py) и с тех пор не менялась; иначе — список, что переделать."""
+    bad = []
+    for k in [s for _, s, *_ in PARTS] + [f"card_{n}" for n in range(FIRST_CARD, LAST_CARD + 1)]:
+        w, j = SND / f"{k}.wav", SND / f"{k}.json"
+        if not j.exists(): bad.append(f"{k}: нет замера"); continue
+        q = json.loads(j.read_text())
+        if q["bad"]: bad.append(f"{k}: " + " | ".join(q["bad"]))
+        elif q["md5"] != hashlib.md5(w.read_bytes()).hexdigest(): bad.append(f"{k}: wav не тот, что проверяли")
+    return bad
 
 
 def limit(o, ceil=-1.0):
@@ -81,7 +94,7 @@ def words(st):
     txt = f"""These Satisfying Simulations Will Hug Your Brain
 
 {last - 1} satisfying physics simulations. It all starts with ONE ball and ends with 1,000,000,000,000. Everything you see is coded from scratch.
-Headphones on: every hit plays the next note of a melody, and every simulation has its own instrument.
+Headphones on: there is no background track. The balls play the melody themselves: one knock on the wall = one note, and every simulation has its own instrument and its own pop.
 
 Which one was your favorite? Comment the number 👇
 Got a rule you want to see? Write it below and it might be in the next video.
@@ -99,6 +112,7 @@ Melodies: public domain (first one: Habanera from Carmen, G. Bizet). Sounds: CC0
 
 def main(job="all"):
     for p, s, *_ in PARTS: assert vid(p).exists() and (SND / f"{s}.wav").exists(), f"нет {p} или звука {s}"
+    bad = sound_ok(); assert not bad, "звук не прошёл барьер: " + "; ".join(bad)
     if job == "all":
         import camcheck; assert camcheck.main() == 0, "камера не прошла проверку — ролик не собираю"
     if job == "join":                                                          # звук уже сведён и порядок тот же — только склейка (секунды)

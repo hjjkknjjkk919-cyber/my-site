@@ -1,15 +1,19 @@
-"""Звуковой движок s2d02 (вместо подложек audio9d): звук рождается только из событий механики — ударов, делений, лопнувших шаров.
+"""Звуковой движок s2d02: звук рождается только из событий механики — ударов о стенку и лопнувших шаров.
 
-Правила (список приёмов от пользователя + его же «без фонового шума, спокойно, тихо, до мурашек»):
-  • мелодия вместо случайных «тыньк»: удар запускает следующую ноту узнаваемого мотива (conduct), остальные удары — мягкие, без ноты;
-  • анти-«пулемёт»: у каждого удара свой питч ±15–25 центов, своя атака 0–4 мс, свой срез верха ±10 %;
+Приказ пользователя (сказан трижды): «чтоб звук лопающихся шариков и стука их о стенки круга не сливался с фоновой музыкой, чтобы они были
+приятными и разнообразными»; «музыка должна выбиваться из стуков шариков о стенки круга». Поэтому:
+  • фоновой музыки нет: каждая нота — настоящий удар шарика о стенку, в тот же момент и с той же стороны (knock); материал стенки — инструмент;
+  • пока ударов мало, каждый удар — следующая нота мотива; когда много, из ударов берутся те, что попали в ритм (conduct);
+  • хлопок (pop) — другой звук: сухой, короткий, без тона-хвоста и реверба, встаёт МЕЖДУ нотами, хвосты нот под ним приседают на 7 дБ;
+  • все звуки приведены к одной слышимой громкости (unit), render() мерит, на сколько дБ каждый хлопок и стук громче всего остального, —
+    сборка не пропускает микс, где они тонут (GATE в s2d02_sound.py);
+Остальные правила («без фонового шума, спокойно, тихо, до мурашек»):
   • чем полнее круг, тем выше тональность (ступенями по фразам) и живее темп;
-  • «вдох»: за 0.14 с до взрыва гаснут реверб и верха, потом удар и лавина;
-  • два слоя: живой транзиент (foley, 25–40 %) + тёплое тело 85–140 Гц в тон мелодии;
-  • рой: не больше 16 голосов сразу, при лавине — мягкое гранулярное «пересыпание бусин», а не сотни щелчков;
+  • «вдох»: за 0.14 с до взрыва гаснут реверб и верха, потом удар; «пересыпание бусин» — только в короткой лавине;
   • частоты: срез ниже 65 Гц, −3 дБ на 3.5 кГц; 9D мягкий: панорама ±70 %, задержка 0.35–0.65 мс, дальнее ухо глуше выше 4 кГц;
   • звук на 12 мс раньше кадра; тишины нет — хвост реверба; −15 LUFS, пик −1 dBTP.
 Все мелодии — народные или классика без авторских прав; живые звуки — CC0 (foley/CREDITS.md)."""
+import os; [os.environ.setdefault(q, "1") for q in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS")]      # четыре механики сразу: иначе потоки душат друг друга
 import math
 from functools import lru_cache
 from pathlib import Path
@@ -17,8 +21,8 @@ import numpy as np
 from scipy.signal import butter, fftconvolve, lfilter, resample_poly, sosfilt
 import sound_packs as SP
 
-SR = 48000; LEAD = 0.012; VOICES = 16
-TONAL = {"нота": "мелодия", "аккорд": "аккорды", "перелив": "аккорды", "арпеджио": "аккорды", "рост": "аккорды", "прыжок": "аккорды", "тело": "тело"}
+SR = 48000; LEAD = 0.012; VOICES = 16; N60 = int(.06 * SR)
+TONAL = {"стук": "стуки", "призвук": "призвуки", "хлопок": "хлопки", "тело": "тело", "нота": "ноты", "аккорд": "ноты", "перелив": "ноты", "рост": "ноты"}      # остальное — «события»
 _F = {}
 
 
@@ -58,7 +62,12 @@ def _mod(m, parts, dur, att=.002, bend=0.0, bt=.02, trem=0.0, noise=0.0, seed=0)
     k = int(.25 * len(s)); s[-k:] *= np.cos(np.linspace(0, np.pi / 2, k)) ** 2; return s
 
 
-NEW = {   # инструменты №11–17: у каждого свой материал, а нота — та же, что в мелодии
+NEW = {   # стенки: у каждой механики свой материал, а нота — та же, что в мелодии
+    "bamboo": lambda m: _mod(m, ((1, 1, .26), (2.78, .34, .075), (5.1, .13, .03), (.5, .10, .12)), .9, .0012, bend=.35, bt=.008, noise=.22),               # бамбук: полый тёплый «ток»
+    "steel": lambda m: _mod(m, ((1, 1, .80), (2.0, .20, .40), (2.76, .30, .26), (5.40, .16, .09), (8.93, .05, .03)), 1.8, .0015, noise=.06),              # железо пресса: глуховатое «донг»
+    "litho": lambda m: _mod(m, ((1, 1, .15), (2.76, .42, .055), (5.4, .22, .02), (3.0, .10, .55), (6.0, .05, .30)), 1.4, .0010, noise=.30),              # камень с кристаллом внутри: «тук» и искра следом
+    "xylo": lambda m: _mod(m, ((1, 1, .17), (3.0, .34, .06), (6.1, .14, .022)), .7, .0008, noise=.26),                                                      # деревянный кубик: сухое звонкое «тик»
+    "clock": lambda m: _mod(m, ((1, 1, 1.0), (1.003, .5, .9), (2.76, .42, .42), (5.40, .22, .16), (.5, .25, .8)), 2.2, .0015),                              # бой часов: стержень с глубоким хвостом
     "waterglass": lambda m: _mod(m, ((1, 1, .36), (2.32, .16, .16), (3.1, .06, .07)), 1.1, .003, bend=-3.2, bt=.022),                    # пузырёк в стакане: тон чуть снизу вверх, «плинь»
     "softglass": lambda m: _mod(m, ((1, 1, .95), (1.004, .5, .9), (2, .15, .42), (3, .06, .2), (5.4, .03, .06)), 2.2, .004),              # челеста: стеклянный молоточек
     "porcelain": lambda m: _mod(m, ((1, 1, .34), (.5, .22, .2), (2.76, .34, .10), (5.4, .15, .035)), 1.0, .0012, noise=.10),            # чашка на ноте: звонкое «тон»
@@ -145,37 +154,112 @@ def conduct(t, pw, prog, notes, bpm=(84, 108), rise=((.35, 2), (.6, 4), (.82, 7)
         if i == len(notes): i = 0; beat = -pickup if pickup else 0.0
 
 
+# ---------------- стук, который звучит нотой, и сухой хлопок ----------------
+def kw(s):
+    """К-взвешивание BS.1770: сигнал так, как его громкость слышит ухо."""
+    return lfilter([1.0, -2.0, 1.0], [1.0, -1.99004745483398, .99007225036621], lfilter([1.53512485958697, -2.69169618940638, 1.19839281085285], [1.0, -1.69065929318241, .73248077421585], s, axis=0), axis=0)
+
+
+def unit(s):
+    """Приводит звук к одной слышимой громкости (самые громкие 60 мс): тогда g = 1 у ноты и g = 1 у хлопка звучат одинаково громко."""
+    q = np.r_[0, np.cumsum(kw(np.r_[s[:16800], np.zeros(N60)]) ** 2)]; return s * (.1 / math.sqrt(max(1e-12, (q[N60:] - q[:-N60]).max() / N60)))
+
+
+def trim(s):
+    """Звук начинается ровно с удара: всё, что до первого громкого отсчёта, срезано."""
+    i = max(0, int(np.argmax(np.abs(s) > .12 * np.abs(s).max())) - 40); s = s[i:].copy(); n = min(40, len(s)); s[:n] *= np.linspace(0, 1, n); return s
+
+
+def db(v): return 10 ** (v / 20)
+
+
+# чем стучит шарик: живой удар материала стенки (вид, полутоны, дБ к ноте) — он приклеен к началу каждой ноты
+HITS = dict(pizz=("cork", -2, -7), bamboo=("wood", -1, -3), steel=("tick", -9, -7), crystal=("cup", 0, -6), musicbox=("tick", 1, -6), bell=("marble", -3, -8), litho=("stone", -4, -3), xylo=("wood", 4, -3), harp=("bounce", 6, -7), clock=("marble", -7, -6),
+            kalimba=("stone", -7, -6), softglass=("drop", 0, -6), porcelain=("cup", 3, -4), icebell=("ice", 0, -5), vibes=("marble", 0, -5), waterglass=("drop", -3, -4), ember=("cork", 0, -4), lovebox=("cork", -2, -8), jelly=("slime", 0, -6))
+
+
+@lru_cache(6000)
+def struck(inst, m, tau, j):
+    """Стук о стенку на ноте m: удар материала (вариант j) + тон, который гаснет за tau секунд. Это один звук, а не «нота поверх стука»."""
+    s = np.asarray(tone(inst, m), float); n = min(len(s), int(5.5 * tau * SR)); t = np.arange(n) / SR; s = unit(s[:n] * np.exp(-t / tau)); k = int(.2 * n); s[-k:] *= np.linspace(1, 0, k); kind, sm, d = HITS.get(inst, ("wood", 0, -5))
+    a = foley()[kind]; h = trim(pitch(np.asarray(a[j % len(a)], float), sm + ((j * 5) % 7 - 3) * .5))[: int(.055 * SR)]; h = lowpass(h, 9000); h = h - lowpass(h, 180); c = min(len(h), 600); h[-c:] *= np.linspace(1, 0, c); h = unit(h) * db(d); o = np.zeros(max(n, len(h))); o[:n] = s; o[:len(h)] += h; return unit(o)
+
+
+def blip(f0, up=2.1, ms=48, click=.3, seed=0):
+    """Лопнул пузырёк: тон быстро взлетает вверх и обрывается, в самом начале — щелчок плёнки."""
+    t = np.arange(int(ms * 3.2e-3 * SR)) / SR; f = f0 * up ** (1 - np.exp(-t / (ms * .5e-3))); ph = 2 * np.pi * np.cumsum(f) / SR; s = (np.sin(ph) + .2 * np.sin(2 * ph)) * np.exp(-t / (ms * .42e-3)) * np.clip(t / .0010, 0, 1); k = int(.2 * len(s)); s[-k:] *= np.linspace(1, 0, k)
+    c = np.random.default_rng(seed).normal(0, 1, len(t)); c = c - lowpass(c, 2600); return s + click * lowpass(c, 9000) * np.exp(-t / .0014)
+
+
+# хлопки: у каждой механики свой набор голосов; голос — слои (источник, дБ, задержка мс); источник: «запись:полутоны» или число — пузырёк с этой частоты (вверх, мс)
+POPS = {
+    "рот":      [[((360, 2.3, 62), 0, 0)], [((470, 2.2, 52), 0, 0)], [((300, 2.0, 72), 0, 0), ("pop:-3", -6, 0)], [("pop:-2", 0, 0), ((420, 1.9, 44), -5, 3)], [("slime:5", -3, 0), ((520, 2.0, 42), 0, 4)]],                       # капкан: сочное «пом-блоп»
+    "клинок":   [[("pop:2", 0, 0), ("tick:4", -9, 0)], [("pop:0", 0, 0), ((640, 1.7, 34), -6, 2)], [("pop:4", 0, 0)], [((560, 1.9, 38), 0, 0), ("pop:1", -4, 0)], [("pop:-1", 0, 0), ("paper:7", -10, 0)]],                         # катана: сухой чёткий «чпок»
+    "пупырка":  [[("pop:-5", 0, 0), ("tick:-2", -7, 4)], [("pop:-3", 0, 0), ("pop:1", -6, 22)], [("cork:2", 0, 0), ("pop:-6", -3, 0)], [("pop:-7", 0, 0), ((240, 2.0, 60), -4, 0)], [("pop:-4", 0, 0), ("tick:0", -6, 14), ("tick:3", -9, 27)]],   # пресс: пузырчатая плёнка
+    "брызги":   [[("drop#0:0", 0, 0)], [("drop#4:-2", 0, 0)], [((820, 2.1, 36), 0, 0), ("ice#5:0", -10, 0)], [("drop#1:2", 0, 0), ((620, 2.4, 40), -4, 6)], [("drop#0:5", 0, 0), ((980, 1.8, 26), -5, 10)]],                             # блендер: капли
+    "защёлка":  [[("tick#0:-2", 0, 0), ((980, 1.5, 24), -3, 5)], [("pop:7", 0, 0), ("tick#3:0", -5, 0)], [((1150, 1.4, 22), 0, 0), ("tick:2", -4, 0)], [("pop:5", 0, 0), ("tick#0:4", -4, 12)]],                                        # шестерня: щёлк-поп
+    "чмок":     [[("sticky#1:-3", -5, 0), ((440, 2.1, 46), 0, 6)], [("pop:-1", 0, 0), ("sticky#2:0", -9, 0)], [((350, 2.4, 58), 0, 0), ("slime#1:0", -6, 0)], [("sticky#4:-2", -4, 0), ("pop:2", 0, 8)]],                                 # свадьба: липкий поцелуй
+    "скол":     [[("stone#0:2", 0, 0), ("pop:3", -4, 3)], [("ice#5:-2", -2, 0), ((700, 1.6, 30), 0, 3)], [("stone#2:5", -2, 0), ("marble#1:4", -5, 5), ("pop:0", 0, 2)], [("ice#8:-4", 0, 0), ("stone#10:3", -5, 8)]],                       # жеода: треснул камень
+    "пробка":   [[("cork:1", 0, 0)], [("cork:4", 0, 0), ((520, 2.0, 44), -5, 3)], [("cork:-1", 0, 0), ("pop:2", -5, 0)], [("cork:3", 0, 0), ("wood#0:5", -7, 0)]],                                                                      # треугольник: вылетела пробка
+    "грань":    [[("cup#0:0", 0, 0), ((900, 1.6, 30), -4, 4)], [("pop:3", 0, 0), ("cup#0:-3", -5, 0)], [((700, 1.8, 36), 0, 0), ("cup#1:7", -5, 0)]],                                                                                   # многоугольник: встала новая сторона
+    "люк":      [[("pop:-2", 0, 0), ((330, 2.5, 64), -3, 2)], [((280, 2.6, 70), 0, 0)], [("pop:1", 0, 0), ("drop#0:1", -5, 30)], [((390, 2.2, 56), 0, 0), ("pop:-4", -4, 0)]],                                                          # круг: выскочил в дырку
+    "росток":   [[((760, 2.0, 36), 0, 0)], [("drop#0:2", 0, 0)], [((960, 1.8, 30), 0, 0), ("marble#1:0", -11, 0)], [("pop:6", 0, 0), ((640, 2.2, 40), -4, 4)]],                                                                          # ступени: родился новый
+    "бутон":    [[((620, 2.2, 44, .12), 0, 0)], [((780, 2.0, 38, .10), 0, 0)], [("pop:3", 0, 0)], [((520, 2.3, 50, .12), 0, 0), ("paper:5", -12, 0)], [((690, 1.9, 42, .10), 0, 0), ("drop#0:4", -7, 16)]],                              # сад: раскрылся цветок
+    "черепок":  [[("cup#0:3", 0, 0), ("tick:2", -7, 0)], [("tick#0:3", 0, 0), ((900, 1.5, 24), -5, 4)], [("cup#0:6", 0, 0), ("pop:5", -4, 2)], [("tick#3:5", 0, 0), ("cup#0:-2", -6, 6)]],                                                # дерево: осколок встал на место
+    "наледь":   [[("ice#2:0", 0, 0), ("pop:2", -2, 2)], [("ice#8:-3", 0, 0), ((420, 1.9, 46), -2, 3)], [("ice#5:2", 0, 0), ("tick:0", -6, 0)], [("ice#9:-2", 0, 0), ("pop:4", -3, 4)], [("ice#12:0", 0, 0), ((520, 1.8, 40), -1, 4)]],         # лёд: треск и хлопок
+    "зерно":    [[("marble#1:2", 0, 0)], [("marble#6:-3", 0, 0), ((500, 1.7, 34), -5, 2)], [("marble#11:0", 0, 0)], [("pop:5", 0, 0), ("marble#1:6", -6, 3)]],                                                                            # часы: стеклянная крупинка
+}
+
+
 class Track:
-    """Собирает события, потом render() сводит: голоса, 9D, реверб, «вдох», мастер."""
+    """Собирает события, потом render() сводит. Главное правило (приказ пользователя, дважды): ФОНОВОЙ МУЗЫКИ НЕТ.
+    Музыку выбивают шарики: knock() — удар о стенку и нота одним звуком, в момент удара; pop() — сухой хлопок впереди, без реверба;
+    под каждый хлопок хвосты нот приседают. render() сам мерит, слышны ли хлопки и стуки (self.clear), сборка тихий микс не пропускает."""
 
     def __init__(self, sec, seed=7, room=1.9, wet=1.0, air=1.0):
-        self.sec = sec; self.ev = []; self.rg = np.random.default_rng(seed); self.room, self.wetk, self.air = room, wet, air; self.breaths = []; self.lastv = {}; self.bus = []; self.count = {}
+        self.sec = sec; self.ev = []; self.rg = np.random.default_rng(seed); self.room, self.wetk, self.air = room, wet, air; self.breaths = []; self.lastv = {}; self.bus = []; self.count = {}; self.on = []; self.popt = []; self.free = 0
 
     # --- слои ---
     def pick(self, kind):
-        """Живой звук вида kind: каждый раз другой вариант (не повторяется подряд)."""
-        a = foley()[kind]; j = int(self.rg.integers(len(a)))
+        """Живой звук вида kind: каждый раз другой вариант (не повторяется подряд). «kind#3» — именно третий."""
+        kind, _, n = kind.partition("#"); a = foley()[kind]
+        if n: return np.asarray(a[int(n)], float)
+        j = int(self.rg.integers(len(a)))
         if len(a) > 1 and self.lastv.get(kind) == j: j = (j + 1) % len(a)
-        self.lastv[kind] = j; return a[j]
+        self.lastv[kind] = j; return np.asarray(a[j], float)
 
-    def put(self, t, s, g=1.0, x=0.0, wet=.2, prio=None, tag="?", keep=False):
-        if g > 0: self.ev.append((t, s, g, float(np.clip(x, -1, 1)), wet, g if prio is None else prio, tag, keep))
+    def put(self, t, s, g=1.0, x=0.0, wet=.2, prio=None, tag="?", keep=False, ref=.25):
+        """g / ref = 1 — громкость обычной ноты: звуки приведены к одной слышимой громкости."""
+        if g > 0 and len(s) > 8: self.ev.append((t, unit(np.asarray(s, float)), g / ref, float(np.clip(x, -1, 1)), wet, (g / ref) if prio is None else prio, tag, keep))
 
-    def fol(self, t, kind, g=.3, x=0.0, semis=0.0, wet=.22, spread=1.0, bright=1.0, tag=None, keep=False):
-        """Живой транзиент: случайный питч ±25 центов (spread — шире), срез верха ±10 %, атака ±."""
-        r = self.rg; s = pitch(self.pick(kind), semis + r.uniform(-.25, .25) * spread); s = lowpass(s, 11000 * bright * r.uniform(.9, 1.1)); a = int(r.uniform(0, .004) * SR)
-        if a > 8: s = s.copy(); s[:a] *= np.linspace(.35, 1, a)
-        self.put(t, s, g * r.uniform(.86, 1.1), x, wet, tag=tag or kind, keep=keep)
+    def fol(self, t, kind, g=.3, x=0.0, semis=0.0, wet=.16, spread=1.0, bright=1.0, tag=None, keep=False):
+        """Живой звук события (не хлопок и не стук-нота): случайный питч ±25 центов, срез верха ±10 %."""
+        r = self.rg; s = pitch(self.pick(kind), semis + r.uniform(-.25, .25) * spread); self.put(t, lowpass(s, 11000 * bright * r.uniform(.9, 1.1)), g * r.uniform(.88, 1.1), x, wet, tag=tag or kind.partition("#")[0], keep=keep)
 
-    def low(self, t, m, g=.4, x=0.0, ms=70): self.put(t, body(low_root(m), ms), g, x * .4, .06, prio=g * 1.4, tag="тело")
+    def low(self, t, m, g=.4, x=0.0, ms=70): self.put(t, body(low_root(m), ms), g, x * .4, .04, prio=1.4 * g, tag="тело", ref=.9)
 
     def note(self, t, inst, m, g=.5, x=0.0, wet=.42, cutoff=None, dur=1.0, cents=7, tag="нота"):
-        r = self.rg; s = pitch(tone(inst, m, 1.0, dur), r.uniform(-cents, cents) / 100); s = lowpass(s, (cutoff or 7500) * r.uniform(.9, 1.1)); self.put(t, s, g * r.uniform(.92, 1.06), x, wet, prio=g * 2.2, tag=tag)
+        """Нота НЕ от удара шарика: только для заставок, встречи пары и титров. В игре звучит knock()."""
+        r = self.rg; s = pitch(tone(inst, m, 1.0, dur), r.uniform(-cents, cents) / 100); self.free += 1; self.put(t, lowpass(s, (cutoff or 7500) * r.uniform(.9, 1.1)), g * r.uniform(.92, 1.06), x, wet, prio=g * 4, tag=tag, ref=.5)
+
+    def knock(self, t, inst, m, g=1.0, x=0.0, tau=.35, wet=.30, tag="стук", keep=True):
+        """Шарик ударился о стенку — и стенка прозвучала нотой m. Каждый удар берёт другой вариант стука."""
+        j = int(self.rg.integers(0, 24)); j = (j + 1) % 24 if j == self.lastv.get("j") else j; self.lastv["j"] = j; tau = round(max(.05, tau) * 50) / 50
+        self.ev.append((t, struck(inst, int(m), tau, j), g * self.rg.uniform(.93, 1.07), float(np.clip(x, -1, 1)), wet, 3 * g, tag, keep)); tag == "стук" and self.on.append(t)
+
+    def pop(self, t, name, g=1.0, x=0.0, semis=0.0, tag="хлопок"):
+        """Шарик лопнул: сухой хлопок впереди микса. Голоса набора чередуются и не повторяются подряд."""
+        a = POPS[name]; r = self.rg; j = int(r.integers(len(a))); j = (j + 1) % len(a) if j == self.lastv.get("п" + name) else j; self.lastv["п" + name] = j; o = np.zeros(int(.30 * SR)); sm = semis + r.uniform(-.3, .3)
+        for src, d, ms in a[j]:
+            if isinstance(src, tuple): f0, up, ln, *c = src; s = blip(f0 * 2 ** (sm / 12), up, ln, c[0] if c else .3, int(r.integers(99)))
+            else: k, _, v = src.partition(":"); s = trim(pitch(self.pick(k), float(v) + sm))
+            i = int(ms * 1e-3 * SR); s = unit(s)[: len(o) - i] * db(d); o[i:i + len(s)] += s
+        n = np.where(np.abs(o) > 1e-4)[0]; o = o[: int(n[-1]) + 1] if len(n) else o; self.ev.append((t, unit(lowpass(o, 12000)), g * r.uniform(.94, 1.06), float(np.clip(x, -1, 1)), .05, 4 * g, tag, True)); self.popt.append(t)
 
     def breath(self, tb, d=.14): self.breaths.append((tb, d))
 
     def swarm(self, t, rate, bed="beads", g=.12, semis=0.0, x=None):
-        """Гранулярное «пересыпание»: t — сетка времени, rate — ударов в секунду. Зёрна 40–110 мс, мягкие, без щелчков."""
+        """«Пересыпание» бусин — только короткие лавины (взрыв, люк). Под игру не кладём: это и есть фоновый шум."""
         r = self.rg; b = foley()["bed_" + bed]; N = int((self.sec + 1) * SR); o = np.zeros((N, 2)); tt = float(t[0]); n = 0
         while tt < t[-1]:
             q = float(np.interp(tt, t, rate)); dens = min(70.0, q * .35)
@@ -184,16 +268,7 @@ class Track:
             i = int(tt * SR)
             if i + len(s) >= N: break
             px = r.uniform(-.7, .7) if x is None else np.clip(x + r.normal(0, .25), -.7, .7); a = g * min(1.0, (q / 60) ** .5) * r.uniform(.5, 1.1); o[i:i + len(s), 0] += s * a * math.sqrt((1 - px) / 2); o[i:i + len(s), 1] += s * a * math.sqrt((1 + px) / 2); n += 1
-        self.bus.append(o); self.count["зёрна"] = self.count.get("зёрна", 0) + n
-
-    CRISP = .016                                                               # доля энергии выше 4.5 кГц: в одобренных «золотом дереве» и «саду тени» 0.4–3.6 %
-
-    def _crisp(self, d, mix, cut):
-        """Прибавка верха живым ударам (хруст, щелчок, капля вблизи — от них и мурашки), сколько нужно до CRISP, но не больше +11 дБ."""
-        h = np.c_[d[:, 0] - lowpass(d[:, 0], 4800), d[:, 1] - lowpass(d[:, 1], 4800)]; F = lambda x: np.abs(np.fft.rfft(x[cut].mean(1))) ** 2; f = np.fft.rfftfreq(len(mix[cut]), 1 / SR); hi = f > 4500; tot = F(mix).sum() + 1e-12
-        for g in (0, .4, .8, 1.2, 1.7, 2.3, 3.0):
-            if F(mix + h * g)[hi].sum() / tot >= self.CRISP: break
-        self.crisp = g; return h * g
+        e = np.convolve((o ** 2).sum(1), np.ones(19200) / 19200, "same").max(); self.bus.append(o * (g / .20) * db(-13) * .1 / math.sqrt(e + 1e-12)); self.count["зёрна"] = self.count.get("зёрна", 0) + n
 
     # --- сведение ---
     def _voices(self):
@@ -207,35 +282,50 @@ class Track:
                 if weak[2] > pr and not keep: continue
                 out[weak[0]][8] = t; act.pop(j)
             out.append([t, s, g, x, w, pr, tag, keep, None]); act.append((len(out) - 1, t + life, pr, life))
-        self.maxv = max((sum(1 for o in out[max(0, i - 60):i + 1] if o[0] + .02 > out[i][0] - 1e-9) for i in range(0, len(out), 7)), default=0); return out
+        return out
 
-    AIM = {"живые": -6.5, "тело": -6.0, "аккорды": -8.0, "зёрна": -12.0, "реверб": -9.0}      # громкость слоёв относительно мелодии, дБ
+    AIM = {"стуки": 0.0, "призвуки": 0.0, "хлопки": 0.0, "события": -3.0, "тело": 0.0, "ноты": -1.0, "реверб": -18.0}      # дБ к «обычной громкости»; реверб — к сумме
 
     def render(self, aim=None, span=None):
-        """Сводит слои к целевому балансу (замер на участке span — обычно от старта игры до взрыва), потом «вдох» и мастер."""
-        N = int((self.sec + 1.2) * SR); G = {}; A = dict(self.AIM, **(aim or {})); cut = slice(int(span[0] * SR), int(span[1] * SR)) if span else slice(0, N)
+        """Сводит слои, приседает хвосты нот под хлопки, мерит слышимость каждого хлопка и стука, потом «вдох» и мастер."""
+        N = int((self.sec + 1.2) * SR); G = {}; A = dict(self.AIM, **(aim or {})); cut = slice(int(span[0] * SR), int(span[1] * SR)) if span else slice(0, N); own = []
+        kt = np.sort(np.array([v[0] for v in self.ev if v[6] == "стук"] or [1e9]))
         for t, s, g, x, w, pr, tag, keep, stop in self._voices():
-            i = int(round((t - LEAD) * SR))
+            if tag == "стук":                                                   # стенку ударили снова — прошлый звон глушится, новый удар чистый
+                q = int(np.searchsorted(kt, t + .035))
+                if q < len(kt) and int((kt[q] - t) * SR) < len(s): c = int((kt[q] - t) * SR); s = s.copy(); s[c:] *= .16 + .84 * np.exp(-np.arange(len(s) - c) / (.012 * SR))
+            i = int(round((t - LEAD) * SR)); grp = TONAL.get(tag, "события"); g = g * db(A.get(grp, 0.0))
             if i < 0: s = s[-i:]; i = 0
             if stop is not None:
                 n = int((stop - t) * SR) + 480
                 if n < len(s): s = s[:n].copy(); s[-min(n, 480):] *= np.linspace(1, 0, min(n, 480))
             s = s[:N - i - 40]
             if len(s) < 8: continue
-            self.count[tag] = self.count.get(tag, 0) + 1; grp = TONAL.get(tag, "живые"); dry, wet = G.setdefault(grp, (np.zeros((N, 2)), np.zeros((N, 2))))
+            self.count[tag] = self.count.get(tag, 0) + 1; dry, wet = G.setdefault(grp, (np.zeros((N, 2)), np.zeros((N, 2))))
+            if grp in ("хлопки", "стуки"): own.append((t, i, grp, float((kw(np.r_[s[:N60], np.zeros(max(0, N60 - len(s)))]) ** 2).sum()) * g * g))
             px = .7 * x; near, far = math.sqrt((1 + abs(px)) / 2), math.sqrt((1 - abs(px)) / 2); dl = int((.35 + .30 * abs(x)) * abs(x) ** .25 * 1e-3 * SR) if abs(x) > .02 else 0
             fs = s if abs(x) < .05 else s * (1 - .75 * abs(x)) + lowpass(s, 4000) * .75 * abs(x)                                              # тень головы: дальнее ухо глуше выше 4 кГц
             a, b = (0, 1) if x < 0 else (1, 0); dry[i:i + len(s), a] += s * g * near; dry[i + dl:i + dl + len(s), b] += fs * g * far
             if w > 0: ww = w * self.wetk; wet[i:i + len(s), a] += s * g * ww * near; wet[i:i + len(s), b] += s * g * ww * far
-        if self.bus: o = sum(q[:N] if len(q) >= N else np.r_[q, np.zeros((N - len(q), 2))] for q in self.bus); G["зёрна"] = (o, o * .35 * self.wetk)
-        ref = loudness(G["мелодия"][0][cut]) if "мелодия" in G else -20.0; dry = np.zeros((N, 2)); wet = np.zeros((N, 2)); self.lv = {}
-        for k, (d, w) in G.items():
-            lv = loudness(d[cut]) if k != "мелодия" else ref; q = 1.0 if k == "мелодия" or lv < -69 else 10 ** ((ref + A.get(k, -8.0) - lv) / 20); q = min(q, 8.0); dry += d * q; wet += w * q; self.lv[k] = (round(lv - ref, 1), round(20 * math.log10(q), 1))
-        self.groups = G
-        if "живые" in G: dry += self._crisp(G["живые"][0] * 10 ** (self.lv["живые"][1] / 20), dry, cut)
+        if self.bus: o = sum(q[:N] if len(q) >= N else np.r_[q, np.zeros((N - len(q), 2))] for q in self.bus); G["зёрна"] = (o, o * .2 * self.wetk)
+        duck = np.zeros(N)                                                      # под хлопок хвосты нот приседают на 7 дБ и мягко возвращаются
+        for t in self.popt:
+            i = max(0, int((t - LEAD - .004) * SR)); m = np.arange(int(.17 * SR)) / SR; e = np.where(m < .055, np.minimum(1, m / .003), np.maximum(0, 1 - (m - .055) / .115)); j = min(N, i + len(e)); duck[i:j] = np.maximum(duck[i:j], e[: j - i])
+        duck = db(-7.0 * duck)[:, None]; dry = np.zeros((N, 2)); wet = np.zeros((N, 2))
+        for k, (d, w) in G.items(): q = duck if k in ("стуки", "призвуки", "ноты", "зёрна") else 1.0; dry += d * q; wet += w * q
+        self.groups = G; self.duck = duck
         r = np.random.default_rng(5); L = int(self.room * 1.25 * SR); t = np.arange(L) / SR; ir = r.normal(0, 1, (L, 2)) * (np.exp(-t / (self.room * .20)) * np.clip(t / .012, 0, 1))[:, None]
         sos = butter(2, [260, 5200 * self.air], "band", fs=SR, output="sos"); ir = np.c_[sosfilt(sos, ir[:, 0]), sosfilt(sos, ir[:, 1])]
-        wv = np.c_[fftconvolve(wet[:, 0], ir[:, 0])[:N], fftconvolve(wet[:, 1], ir[:, 1])[:N]]; lv = loudness(wv[cut]); wv *= 10 ** ((ref + A["реверб"] - lv) / 20)
+        wv = np.c_[fftconvolve(wet[:, 0], ir[:, 0])[:N], fftconvolve(wet[:, 1], ir[:, 1])[:N]]; wv *= db(loudness(dry[cut]) + A["реверб"] - loudness(wv[cut])); wv = wv * duck
+        en = lambda v: np.r_[0, np.cumsum((kw(v) ** 2).sum(1))]; Z = np.zeros((N, 2)); st = lambda q: G[q][0] if q in G else Z; W_ = lambda P, i: P[min(N, i + N60)] - P[i]                     # слышен ли каждый звук: его первые 60 мс против ВСЕГО остального
+        Pp = en(st("хлопки")); Po = en(dry + wv - st("хлопки") - st("тело")); Pk = en(dry + wv - st("тело")); K_ = [(i, e * float(duck[min(N - 1, i + 480), 0]) ** 2) for t, i, g_, e in own if g_ == "стуки"]; ki, ke = np.array([q[0] for q in K_] or [0]), np.array([q[1] for q in K_] or [0.0]); self.events = []; self.clear = {}
+        for t, i, g_, e in own:                                                 # хлопок — против стуков, нот, реверба и прочего; стук — против хлопков и хвостов прошлых нот («тело» — часть самого удара)
+            if g_ == "хлопки": c = W_(Pp, i) / max(W_(Po, i), 1e-9)
+            else: me = ke[np.abs(ki - i) < .06 * SR].sum(); c = me / max(W_(Pk, i) - me, 1e-9)
+            self.events.append((t, g_, 10 * math.log10(max(c, 1e-9))))
+        for g_ in ("хлопки", "стуки"):
+            v = np.array([c for t, q, c in self.events if q == g_ and (span is None or span[0] <= t <= span[1])])
+            if len(v): self.clear[g_] = dict(n=len(v), med=round(float(np.median(v)), 1), ok=round(float(np.mean(v >= 3)), 2))
         for tb, d in self.breaths:                                          # «вдох»: реверб и верха гаснут, потом удар
             i0, i1 = int((tb - LEAD - d) * SR), int((tb - LEAD) * SR)
             if i0 < 0 or i1 >= N: continue

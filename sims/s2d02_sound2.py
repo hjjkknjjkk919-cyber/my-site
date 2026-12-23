@@ -1,9 +1,12 @@
-"""Звук №11–17: те же правила, что у №1–10 (sound_kit, s2d02_sound), но события готовые — №11, 12, 14, 16 отдали их сами
-(s2d02_events.harvest), №13, 15, 17 — из эскизов (sketches.py). Запуск: python3 s2d02_sound2.py [номера] → out/s2d02/snd/<номер>.wav + замер."""
-import json, math, sys, time
+"""Звук сцен «SHADOW GARDEN» (12), «GOLDEN TREE» (14), «SUN HOURGLASS» (16): тот же движок и то же правило, что у №1–10 —
+каждая нота выбита касанием (шар лёг на лист, осколок стукнул о пол, шарик упал на песок), хлопки — отдельно, фоновой музыки нет.
+События отдали сами сцены (s2d02_events.harvest). Запуск: python3 s2d02_sound2.py [номера] → out/s2d02/snd/<номер>.wav + .json.
+№11 (вода), 13, 15, 17 — темы для других файлов и запаса; прежний звук №11 — в истории git, на новый движок переведём вместе с самой механикой."""
+import os; [os.environ.setdefault(q, "1") for q in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS")]      # четыре механики сразу: иначе потоки душат друг друга
+import math, sys, time
 import numpy as np
-from s2d02_sound import EV, OUT, boom, score, thin
-from sound_kit import Track, harmony, report, save, tune
+from s2d02_sound import EV, OUT, boom, bubbles, finish, groove, music, off
+from sound_kit import Track, harmony, tune
 
 ROW = "C4:1.5 C4:1.5 | C4 D4:.5 E4:1.5 | E4 D4:.5 E4 F4:.5 | G4:3 | C5:.5 C5:.5 C5:.5 G4:.5 G4:.5 G4:.5 | E4:.5 E4:.5 E4:.5 C4:.5 C4:.5 C4:.5 | G4 F4:.5 E4 D4:.5 | C4:3"
 GREEN = "A4 | C5:2 D5 | E5:1.5 F5:.5 E5 | D5:2 B4 | G4:1.5 A4:.5 B4 | C5:2 A4 | A4:1.5 G#4:.5 A4 | B4:2 G#4 | E4:2 A4 | C5:2 D5 | E5:1.5 F5:.5 E5 | D5:2 B4 | G4:1.5 A4:.5 B4 | C5:1.5 B4:.5 A4 | G#4:1.5 F#4:.5 G#4 | A4:3 | A4:2"
@@ -14,13 +17,13 @@ STAR = "C4 C4 G4 G4 | A4 A4 G4:2 | F4 F4 E4 E4 | D4 D4 C4:2 | G4 G4 F4 F4 | E4 E
 BACH = " | ".join(" ".join((p + " " + " ".join(p.split()[2:])) for _ in (0, 1)) for p in ("C4 E4 G4 C5 E5", "C4 D4 A4 D5 F5", "B3 D4 G4 D5 F5", "C4 E4 G4 C5 E5", "C4 E4 A4 E5 A5", "C4 D4 F#4 A4 D5", "B3 D4 G4 D5 G5", "B3 C4 E4 G4 C5"))
 
 TH = {
-    11: dict(name="DOUBLE DROP", inst="waterglass", tune=tune(ROW, up=12), key=0, minor=False, bar=3, bpm=(118, 176), room=1.5, bed="beads", cap="вода в стакане · «Row, Row, Row Your Boat» · бульки и стекло"),
-    12: dict(name="SHADOW GARDEN", inst="softglass", tune=tune(GREEN), key=9, minor=True, bar=3, pickup=1, bpm=(108, 150), room=2.4, bed="sugar", cap="стеклянная челеста · «Зелёные рукава» · цветок раскрылся — «поп»"),
-    13: dict(name="FIRE VS WATER", inst="ember", tune=tune(TOREADOR), key=5, minor=False, bar=4, bpm=(104, 144), room=1.5, bed="stick", cap="угольки против капель · «Тореадор» · в конце тёплый «пшш»"),
-    14: dict(name="GOLDEN TREE", inst="porcelain", tune=tune(JOY, up=12), key=0, minor=False, bar=4, bpm=(120, 160), room=2.2, bed="beads", cap="фарфор · «Ода к радости» · золото клеит трещины"),
-    15: dict(name="CRACKING ICE", inst="icebell", tune=tune(BELLS, up=5), key=0, minor=True, bar=3, bpm=(126, 184), room=2.4, bed="stick", cap="ледяные колокольчики · «Щедрик» · хруст льда и коньки"),
-    16: dict(name="SUN HOURGLASS", inst="vibes", tune=tune(BACH, .25, up=12), key=0, minor=False, bar=4, bpm=(62, 84), room=2.0, bed="sand", dur=.6, cap="вибрафон · прелюдия Баха · пересыпание шариков"),
-    17: dict(name="JELLY", inst="jelly", tune=tune(STAR, up=12), key=0, minor=False, bar=4, bpm=(108, 160), room=2.2, bed="sugar", cap="желе · «Ты мигай, звезда ночная» · «хлюп» и звёздочки"),
+    11: dict(name="DOUBLE DROP", inst="waterglass", tune=tune(ROW, up=12), key=0, minor=False, bar=3, bpm=(118, 176), room=1.5, bed="beads", pop="брызги", tau=(.12, .40), cap="вода в стакане · «Row, Row, Row Your Boat» · бульки и стекло"),
+    12: dict(name="SHADOW GARDEN", inst="softglass", tune=tune(GREEN), key=9, minor=True, bar=3, pickup=1, bpm=(126, 172), room=2.4, bed="sugar", pop="бутон", tau=(.16, .70), cap="шар лёг на лист — стеклянная челеста · «Зелёные рукава» · раскрылся цветок — «поп»"),
+    13: dict(name="FIRE VS WATER", inst="ember", tune=tune(TOREADOR), key=5, minor=False, bar=4, bpm=(104, 144), room=1.5, bed="stick", pop="чмок", tau=(.10, .30), cap="угольки против капель · «Тореадор» · в конце тёплый «пшш»"),
+    14: dict(name="GOLDEN TREE", inst="porcelain", tune=tune(JOY, up=12), key=0, minor=False, bar=4, bpm=(120, 160), room=2.2, bed="beads", pop="черепок", tau=(.12, .45), cap="осколок стукнул — фарфор на ноте · «Ода к радости» · кусочек встал на место — «щёлк-поп»"),
+    15: dict(name="CRACKING ICE", inst="icebell", tune=tune(BELLS, up=5), key=0, minor=True, bar=3, bpm=(126, 184), room=2.4, bed="stick", pop="наледь", tau=(.15, .60), cap="ледяные колокольчики по краю озера · «Щедрик» · хруст и хлопок льда"),
+    16: dict(name="SUN HOURGLASS", inst="vibes", tune=tune(BACH, .25, up=12), key=0, minor=False, bar=4, bpm=(62, 84), room=2.0, bed="sand", pop="зерно", tau=(.14, .50), cap="шарик лёг на горку — вибрафон · прелюдия Баха · стеклянная крупинка"),
+    17: dict(name="JELLY", inst="jelly", tune=tune(STAR, up=12), key=0, minor=False, bar=4, bpm=(108, 160), room=2.2, bed="sugar", pop="рот", tau=(.12, .40), cap="желе · «Ты мигай, звезда ночная» · «хлюп» и звёздочки"),
 }
 
 
@@ -47,88 +50,88 @@ def lad(e, th, now, t, n=12, up=26):
 def heart(T, t, g=.5): T.low(t, 43, g, 0, 90); T.low(t + .19, 41, g * .68, 0, 80)
 
 
-# ---------------- готовые механики ----------------
-def s11(T, e, th):
-    tch, bed, bb = e.of("касание"), e.of("дно", "шарики"), e.of("капля"); plop = e.t[e.of("моти")]; now = score(T, e, th, np.sort(np.r_[tch, bed, bb, e.of("моти", "стенка")]), until=e.kiss - .3, t0=.7, gain=.56); rg = T.rg
-    for j, t in enumerate((plop.min(), plop[plop > plop.min() + 1].min())):                                  # пара плюхается: тяжёлый «бульк» и горсть капель
-        T.fol(t, "slime", .30, .2 * (-1) ** j, -2, keep=True); T.low(t, 45 + 5 * j, .75, 0, 170); T.fol(t + .05, "drop", .50, .2 * (-1) ** j, -9 + 3 * j, keep=True)
-        for a in range(8): T.fol(t + .16 + .055 * a + rg.uniform(0, .03), "drop", .20 * (1 - .08 * a), rg.uniform(-.6, .6), rg.uniform(-3, 8))
-    for i in thin(e, tch, 11): t, x, q = e.t[i], e.x[i], e.prog(e.t[i]); T.fol(t, "marble", .05, x, 6, bright=.6); T.fol(t + .045, "drop", .30, x, -6 + 9 * q, spread=4); T.low(t, now(t)[1], .20, x)          # шарик вошёл в воду: касание — и бульк
-    for i in thin(e, bed, 8): T.fol(e.t[i], "marble", .15, e.x[i], -7 + 5 * e.prog(e.t[i]), bright=.30)                                                                                # под водой глухо
-    for i in thin(e, e.of("стенка"), 6): T.fol(e.t[i], "cup", .11, e.x[i], 3, bright=.6, wet=.4)
-    for i in thin(e, bb, 7): T.fol(e.t[i], "drop", .12, e.x[i], rg.uniform(3, 10))
-    for i in e.of("пол"): T.fol(e.t[i], "wood", .30, e.x[i], 0); T.fol(e.t[i] + .01, "marble", .16, e.x[i], 0)
-    for i in thin(e, e.of("о моти"), 4): T.fol(e.t[i], "bounce", .10, e.x[i], 4)
-    T.swarm(*e.rate(np.r_[tch, bed]), th["bed"], .22, -4); T.breath(e.kiss); T.fol(e.kiss, "kiss", .34, 0, keep=True); T.low(e.kiss, 48, .5, 0, 120)
-    for a, v in enumerate(lad(e, th, now, e.kiss, 9)): T.note(e.kiss + .06 + .075 * a, "waterglass", v, .34, .5 * math.sin(a * 1.3), wet=.6, tag="перелив"); T.fol(e.kiss + .06 + .075 * a, "drop", .10, -.5 * math.sin(a * 1.3), 2 + a)
-    heart(T, e.kiss + .75)
+def far(ts, t, d=.25):
+    """Какие из моментов t дальше d секунд от ts."""
+    ts = np.sort(np.asarray(ts, float))
+    if not len(ts): return np.ones(len(t), bool)
+    i = np.clip(np.searchsorted(ts, t), 1, max(1, len(ts) - 1)); return np.minimum(np.abs(t - ts[i - 1]), np.abs(t - ts[np.minimum(i, len(ts) - 1)])) > d
 
 
+# ---------------- сцены ----------------
 def s12(T, e, th):
-    ball, fl, night = e.of("шар"), e.of("цветок"), 17.6; now = score(T, e, th, np.sort(np.r_[ball, fl]), until=e.kiss - .4, gain=.50); rg = T.rg
-    for i in thin(e, ball, 9): t, q = e.t[i], e.prog(e.t[i]); T.fol(t, "drop", .22 + .1 * e.p[i], e.x[i], -5 + 6 * q); T.fol(t + .006, "stone", .06, e.x[i], 0, bright=.5); T.low(t, now(t)[1], .24, e.x[i])     # шар лёг на лист кувшинки
-    for i in thin(e, e.of("деление"), 8): T.fol(e.t[i], "marble", .15, e.x[i], 4); T.fol(e.t[i] + .045, "marble", .11, -e.x[i], 7)
-    for i in thin(e, fl, 9): T.fol(e.t[i] + .02, "pop", .10 + .12 * e.p[i], e.x[i], 8 - 9 * min(1, e.p[i]), bright=.75)                                                                                          # бутон раскрылся: дальний — выше и тише
-    for i in thin(e, e.of("шаг"), 5): T.fol(e.t[i], "wood", .06, e.x[i], 2, bright=.6)
-    T.breath(night + 1.15); T.low(night + 1.15, now(night)[2] + 36, .9, 0, 260); T.fol(night + 1.15, "drop", .35, 0, -12, wet=.6, keep=True)                                                                     # солнце коснулось воды
-    for a, v in enumerate(reversed(lad(e, th, now, night, 9))): T.note(night + .12 + .115 * a, "softglass", v, .32, -.6 + .15 * a, wet=.6, tag="перелив")
-    g, r = e.rate(fl); T.swarm(g, r * 6 * np.clip((g - night) / .6, 0, 1), th["bed"], .20, 4)                                                                                                                 # волна ночи: тысячи цветов
-    ns = [m for m, _ in th["tune"] if m]; ns = ns[1:4] + ns[4:7] + ns[-6:]                                                                                                                                       # сердца вокруг пары: удар и три ноты песни
+    """Сад тени: шар лёг на лист — нота «Зелёных рукавов»; в тени раскрылся цветок — мягкий «поп»; шар разделился — «плип». Ночью цветы хлопают волной вверх, сердца пары допевают."""
+    ball, fl, dv, night = e.of("шар"), e.of("цветок"), e.of("деление"), 17.6; end = float(e.t[ball].max()); sun = night + 1.15
+    now = music(T, e, th, e.t[ball], e.x[ball], np.minimum(1, e.p[ball]), until=end); a = bubbles(T, e, th, now, dv, "росток", until=end, sem=(1, 7), burst=2, echo=False); i = fl[far(a, e.t[fl], .16)]; bubbles(T, e, th, now, i, "бутон", until=end, sem=(-4, 5), burst=1)
+    T.breath(sun); T.low(sun, now(night)[2] + 36, .9, 0, 260); T.fol(sun, "drop", .30, 0, -12, wet=.6, keep=True)                                                                              # солнце коснулось воды
+    n = 0; u = night + .42; w = e.t[fl]                                         # волна ночи: раскрываются тысячи цветов — хлопки бегут всё выше и чаще, фразами по пять
+    while u < 21.2:
+        q = (u - night) / 3.6; j = int(np.argmin(np.abs(w - u)))
+        if abs(u - sun) > .12 and n % 6 != 5: T.pop(float(w[j]) if abs(w[j] - u) < .03 else u, "бутон", .72 + .22 * q, .85 * math.sin(n * 1.9), -7 + 2.4 * (n % 6) + 6 * q)
+        u += .150 - .050 * q; n += 1
+    ns = [m for m, _ in th["tune"] if m]; ns = ns[1:4] + ns[4:7] + ns[-6:]                                                                                                                       # сердца вокруг пары: каждое вспыхнуло — нота песни и «поп»
     for j, b in enumerate(e.steps):
-        heart(T, b, .55)
-        for d in range(2): T.note(b + .28 + .42 * d, "softglass", ns[(2 * j + d) % len(ns)], .42, .4 * (-1) ** (j + d), wet=.6)
-    for i in thin(e, e.of("звезда"), 7): T.note(e.t[i], "softglass", 84 + (0, 3, 7, 12)[int(rg.integers(4))] + 9 - 12, .07, e.x[i], wet=.7, tag="аккорд", dur=.5)
+        heart(T, b, .55); T.pop(b + .09, "бутон", .70, .3 * (-1) ** j, 2 + j)
+        for d in range(2): T.knock(b + .28 + .42 * d, "softglass", ns[(2 * j + d) % len(ns)], .80, .4 * (-1) ** (j + d), .8, wet=.5)
 
 
 def s14(T, e, th):
-    sh, cl, gold, hit, bloom = e.of("осколок"), e.of("щелчок"), e.of("золото", "стекло"), e.of("удар"), e.of("цветок"); rg = T.rg; clang = e.peak; now = score(T, e, th, np.sort(np.r_[sh, cl, gold, hit, bloom, e.of("капля")]), until=clang - 1.6, t0=.5, gain=.50)
-    ht = np.unique(np.round(e.t[hit], 2)); ht = ht[np.r_[True, np.diff(ht) > .5]]
-    for j, t in enumerate(ht):                                                  # тарелка упала: «вдох», живой треск и тёплый удар снизу
-        T.breath(t); T.fol(t, "plate", .40, 0, -4 + .4 * j, wet=.45, keep=True); T.low(t, 40, .85, 0, 170)
-        for a in range(5 + j): T.fol(t + .03 + .28 * rg.random() ** .7, "ice", .13, rg.uniform(-.6, .6), rg.uniform(0, 6))
-    for i in thin(e, sh, 10): T.fol(e.t[i], "cup", .10 + .06 * e.p[i], e.x[i], rg.uniform(1, 8), bright=.8); rg.random() < .3 and T.fol(e.t[i] + .02, "marble", .08, -e.x[i], 6)                                 # осколки
-    for i in thin(e, cl, 10): T.fol(e.t[i], "tick", .20, e.x[i], -5 + 8 * e.prog(e.t[i]), bright=.8)                                                                                                         # кусочек встал на место
-    for i in thin(e, e.of("золото"), 9): T.fol(e.t[i], "drop", .15, e.x[i], -4 + rg.uniform(0, 8)); T.low(e.t[i], now(e.t[i])[1], .10, 0, 50)                                                              # золото капает в трещину
-    for t in np.unique(np.round(e.t[e.of("готово")], 2)):                       # склеено: аккорд
-        _, m, root = now(t); T.low(t, root + 36, .5, 0, 160); [T.note(t + .05 * a, "porcelain", root + 60 + v, .26, .4 * (-1) ** a, wet=.6, tag="аккорд") for a, v in enumerate((0, 4, 7))]
-    for i in e.of("моти"): T.fol(e.t[i], "bounce", .16 * e.p[i], e.x[i], 4)
-    for i in thin(e, bloom, 9): T.fol(e.t[i], "pop", .20, e.x[i], 2 + rg.uniform(0, 7))
-    for i in thin(e, e.of("капля"), 5): T.fol(e.t[i], "drop", .07, e.x[i], rg.uniform(4, 10))
-    T.swarm(*e.rate(sh), th["bed"], .12, 6)
-    for t in e.t[e.of("сердце")][::2]: heart(T, t, .55)
-    T.breath(clang, .2); T.low(clang, 36, 1.0, 0, 320); T.fol(clang, "cup", .5, 0, -7, wet=.7, keep=True); T.fol(clang + .02, "chime", .22, 0, 0, wet=.6, keep=True)                                            # не разбилась: долгий чистый звон
-    for a, (m, g) in enumerate(((48, .5), (60, .5), (67, .34), (72, .3), (76, .24))): T.note(clang + .012 * a, "bowl", m, g, .3 * (-1) ** a, wet=.6)
-    ns = [m for m, _ in th["tune"] if m][-15:]                                  # лепестки летят, мотив допевает
-    for a, m in enumerate(ns[:11]): T.note(clang + .55 + .31 * a, "porcelain", m, .44, .5 * math.sin(a), wet=.6)
-    g = np.arange(clang, clang + 3.5, .05); T.swarm(g, 200 * np.exp(-(g - clang - .2) / .9) * (g > clang), "sugar", .16, 5)
-    for i in thin(e, e.of("лепесток"), 8): T.fol(e.t[i], "pop", .10, e.x[i], 7, bright=.8)
+    """Золотое дерево: осколки стучат об пол и друг о друга — «Ода к радости» на фарфоре; кусочки встают на место — «щёлк-поп»; золото каплет; дерево зацвело — почки хлопают."""
+    sh, cl, gold, glass, bloom = (e.of(q) for q in ("осколок", "щелчок", "золото", "стекло", "цветок")); rg = T.rg; clang = e.peak; ht = np.unique(np.round(e.t[e.of("удар")], 2)); ht = ht[np.r_[True, np.diff(ht) > .5]]
+    pair = e.of("моти"); land = pair[e.p[pair] > .9]; hit = np.sort(np.r_[sh, cl, glass, land]); hush = [(t - .16, t + .34) for t in ht]; end = float(e.t[e.of("готово")].max()) - .1; now = music(T, e, th, e.t[hit], e.x[hit], np.minimum(1, e.p[hit]), until=end, t0=.5, skip=hush)
+    i = np.sort(np.r_[sh, cl, gold]); bubbles(T, e, th, now, i, "черепок", until=end, sem=(-4, 4), burst=1, t0=.5, skip=hush)
+    for j, t in enumerate(ht):                                                  # тарелка упала: «вдох», живой треск, тёплый удар снизу и осколки врассыпную
+        T.breath(t); T.fol(t, "plate", .34, 0, -4 + .4 * j, wet=.4, keep=True); T.low(t, 40, .85, 0, 170); [T.pop(t + .085 + .055 * a, "черепок", .85 - .09 * a, .7 * math.sin(a * 2.3 + j), 5 - 1.6 * a + .5 * j) for a in range(4)]
+    for t in np.unique(np.round(e.t[gold], 1)):                                 # золото капает в трещину — тихо, между нотами
+        if off(T, t, .07) and min((abs(v - t) for v in T.popt), default=9) > .07: T.fol(t, "drop", .09, rg.uniform(-.4, .4), -4 + rg.uniform(0, 8))
+    for t in np.unique(np.round(e.t[e.of("готово")], 2)):                       # склеено: пальцем по краю — короткое трезвучие
+        _, m, root = now(t); T.low(t, root + 36, .5, 0, 160); [T.knock(t + .055 * a, "porcelain", root + 60 + v, .62, .4 * (-1) ** a, .4) for a, v in enumerate((0, 4, 7))]
+    for i in pair: off(T, e.t[i]) and T.fol(e.t[i], "bounce", .16 * e.p[i], e.x[i], 4)
+    for a in np.unique(np.round(e.t[land], 2)):                                 # пара приземлилась на воду: капли падают обратно — «плип-плип» вверх, и снова тишина перед ударом
+        d = np.sort(e.t[e.of("капля")]); d = d[(d > a + .06) & (d < a + .62)]; last = -9.0; n = 0
+        for v in d:
+            if v - last >= .115 and off(T, v): last = v; T.pop(v, "брызги", .74 - .05 * n, .6 * math.sin(n * 2.1 + a), -3 + 3 * n); n += 1
+    b = np.sort(e.t[bloom]); u = float(b[0]); n = 0; ns = [m for m, _ in th["tune"] if m]                                                                                                       # дерево цветёт: почки — хлопки вверх, на каждую четвёртую ветка звенит нотой «Оды»
+    while u < b[-1] + .05:
+        q = (u - b[0]) / max(.1, b[-1] - b[0]); j = int(np.argmin(np.abs(b - u))); t = float(b[j]) if abs(b[j] - u) < .04 else u
+        if n % 4 == 0: T.knock(t, "porcelain", ns[(n // 4) % len(ns)], .85, .6 * math.sin(n * .9), .5, wet=.45); T.low(t, ns[(n // 4) % len(ns)], .25, 0, 80)
+        elif n % 8 != 7: T.pop(t, "бутон", .80, .8 * math.sin(n * 1.7), -5 + 2.5 * (n % 4) + 6 * q)
+        u += .165 - .035 * q; n += 1
+    for t in e.t[e.of("сердце")][::2]: heart(T, t, .55); T.pop(t + .10, "бутон", .7, 0, 3)
+    T.breath(clang, .2); T.low(clang, 36, 1.0, 0, 320); T.fol(clang, "cup", .42, 0, -7, wet=.6, keep=True); T.fol(clang + .02, "chime", .16, 0, 0, wet=.6, keep=True)                          # не разбилась: чистый звон, а потом лепестки допевают мотив
+    for a, m in enumerate((48, 60, 67, 72, 76)): T.knock(clang + .012 * a, "porcelain", m + 12, .8 - .1 * a, .3 * (-1) ** a, 1.0, wet=.6)
+    ps = np.sort(e.t[e.of("лепесток", "капля")]); ps = ps[ps > clang + .5]
+    for a, m in enumerate(ns[-15:][:10]):
+        t = clang + .60 + .31 * a; j = int(np.argmin(np.abs(ps - t))) if len(ps) else -1; t = float(ps[j]) if j >= 0 and abs(ps[j] - t) < .06 else t; T.knock(t, "porcelain", m, .80, .5 * math.sin(a), .6, wet=.5)
+        if a % 3 != 2: T.pop(t + .155, "бутон", .62, -.6 * math.sin(a * 1.4), 2 + a % 4)
+    T.on.sort(); T.popt.sort(); T.span = (max(e.T0, .6), end)
 
 
 def s16(T, e, th):
-    ball, flip = e.of("шар"), e.of("переворот"); lead = np.sort(np.r_[ball, e.of("мелодия")]); now = score(T, e, th, lead, until=e.peak - .1, t0=.4, gain=.50, low=.36); rg = T.rg; st = np.r_[e.steps, 1e9]
-    for i in thin(e, ball, 10): t = e.t[i]; k = int(np.searchsorted(st, t)); T.fol(t, "marble", .17 - .02 * k, e.x[i], (-7, -3, 1, 5, 8)[k] + rg.uniform(-1, 1), bright=(.55, .65, .75, .85, .9)[k]); k < 2 and T.low(t, now(t)[1], .22, e.x[i], 60)                 # шарики мельчают — звук тоньше
-    f = e.t[flip]
-    for t in e.steps:                                                           # мир переворачивается, каждый шар делится на 4
-        a = f[(f > t - 2) & (f < t + .5)]; a0 = a.min() if len(a) else t - 1.2; T.low(a0, 41, .55, 0, 220); T.fol(a0 + .02, "wood", .16, 0, -7); T.breath(t)
-        for j in range(8): T.fol(t + .028 * j, "pop", .26 * (1 - .07 * j), rg.uniform(-.7, .7), -3 + 1.6 * j)
-        T.low(t, 46, .6, 0, 150)
-    T.swarm(*e.rate(ball), th["bed"], .26, 0); k = e.peak; T.breath(k); T.fol(k, "kiss", .34, 0, keep=True); T.low(k + .01, 36, .9, 0, 280); T.fol(k + .03, "chime", .24, 0, 0, wet=.6, keep=True); T.fol(k + .02, "cup", .34, 0, 2, wet=.6, keep=True)     # поцелуй — и колба разлетается звёздами
-    for a, v in enumerate(lad(e, th, now, k, 13, 30)): T.note(k + .05 + .062 * a, "vibes", v, .36, .7 * math.sin(a * 1.1), wet=.6, tag="перелив")
-    g = np.arange(k, k + 3.4, .05); T.swarm(g, 260 * np.exp(-(g - k) / 1.1), "sand", .24, 6)                                                             # песок улетает вверх
-    pat = [m for m, _ in th["tune"]][-16:] + [60, 72, 76, 79, 84, 88, 91, 96]
-    for a, m in enumerate(pat[:22]): T.note(k + 1.0 + .24 * a, "vibes", m, .34 * (1 - a / 60), .5 * math.sin(a * .9), wet=.6)
-    for i in thin(e, e.of("звезда", "созвездие"), 7): T.fol(e.t[i], "marble", .08, e.x[i], 9, wet=.5)
+    """Солнечные часы: шарик лёг на горку — нота прелюдии Баха; между нотами — стеклянные крупинки; мир перевернулся — каждый шар «поп-поп-поп» на четыре."""
+    ball = e.of("шар"); f = np.sort(e.t[e.of("переворот")]); hush = []; k = e.peak
+    for t in e.steps: a = f[(f > t - 2) & (f < t + .5)]; hush.append((float(a.min() if len(a) else t - 1.2) - .02, t + .52))
+    now = music(T, e, th, e.t[ball], e.x[ball], np.minimum(1, e.p[ball]), until=k - .5, t0=.02, skip=[(t - .16, t + .52) for t in e.steps], low=.30); bubbles(T, e, th, now, ball, "зерно", until=k - .5, t0=.02, skip=[(t - .16, t + .52) for t in e.steps], sem=(-6, 6), burst=1)
+    for (a0, _), t in zip(hush, e.steps):                                       # переворот: глубокий «вжух» и волна деления вверх
+        T.low(a0, 41, .55, 0, 220); T.fol(a0 + .02, "wood", .12, 0, -7); T.breath(t); T.low(t, 46, .7, 0, 170)
+        for j in range(8): T.pop(t + .056 * j, "росток" if j % 2 else "рот", .95 - .05 * j, .8 * math.sin(j * 1.9 + a0), -5 + 1.7 * j)
+    F = dict(th, pop="росток"); boom(T, e, F, now, k, (("kiss", .30, 0), ("cup", .26, 2), ("chime", .12, 0)))                                                                               # поцелуй — и колба разлетается звёздами
+    st = np.unique(np.round(np.sort(e.t[e.of("люди", "звезда", "созвездие", "песок вверх")]), 3)); st = st[st > k + 1.05]; ns = [m for m, _ in th["tune"]][-16:] + [60, 72, 76, 79, 84, 88, 91, 96]; u = k + 1.10       # песок взлетел, зажигаются звёзды: каждая — нота Баха, между ними «поп» искры
+    for a, m in enumerate(ns):
+        if u > e.end - .6: break
+        j = int(np.argmin(np.abs(st - u))) if len(st) else -1; t = float(st[j]) if j >= 0 and abs(st[j] - u) < .05 else u; T.knock(t, "vibes", m, .90 * (1 - a / 60), .6 * math.sin(a * .9), .6, wet=.5); a % 4 == 0 and T.low(t, m, .25, 0, 90)
+        if a % 2: T.pop(t + .125, "зерно", .60 * (1 - a / 60), -.7 * math.sin(a * 1.3), 2 + a % 5)
+        u += .25
+    T.on.sort(); T.popt.sort(); T.span = (e.T0, k - .5)
 
 
-FN = {11: s11, 12: s12, 14: s14, 16: s16}
+FN = {12: s12, 14: s14, 16: s16}
 
 
 def make(k):
-    import sketch_sound as SS
-    e, th = EvH(k), TH[k]; T = Track(e.end, seed=100 + k, room=th["room"]); (FN.get(k) or SS.FN[k])(T, e, th); return T.render(th.get("aim"), (e.T0, e.peak)), T, e
+    e, th = EvH(k), TH[k]; T = Track(e.end, seed=100 + k, room=th["room"]); FN[k](T, e, th); T.span = getattr(T, "span", (e.T0, float(e.t[e.of("шар")].max()) if k == 12 else e.peak)); return T.render(th.get("aim"), T.span), T, e
 
 
 if __name__ == "__main__":
-    OUT.mkdir(parents=True, exist_ok=True)
-    for k in [int(a) for a in sys.argv[1:]] or TH:
-        a = time.time(); o, T, e = make(k); save(OUT / f"{k}.wav", o); r = report(o, f"№{k}"); print(json.dumps(r, ensure_ascii=False), f"нот мелодии {getattr(T, 'notes', 0)}, {time.time() - a:.0f} с\n    слой: (как вышло, дБ к мелодии; поправка)", T.lv, "верх ×", T.crisp, flush=True)
+    OUT.mkdir(parents=True, exist_ok=True); ok = True
+    for k in [int(a) for a in sys.argv[1:] if a != "force"] or FN: a = time.time(); o, T, e = make(k); ok &= finish(k, o, T, e, T.span, time.time() - a)
+    sys.exit(0 if ok else 1)

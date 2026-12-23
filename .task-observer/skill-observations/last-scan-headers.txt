@@ -145,3 +145,45 @@ next_actor: review
 use_evidence:
 escalated:
 ---
+# 0012-order-labels-baked-into-parts.md
+id: 12
+title: "Scene numbers and the next-scene card were baked into every rendered part, so inserting one scene touched all of them"
+status: open
+type: open-source
+skill: []
+proposes_skill: [multi-scene-render-pipeline]
+target_file: []
+siblings_checked: "none — no skill family registered in this workspace"
+area: "labels that depend on scene order"
+date: 2026-12-22
+session_context: "one scene was inserted second and another removed from a finished fifteen scene video"
+parked_until:
+resolved:
+resolution:
+reference:
+commands_verified: none
+next_actor: review
+use_evidence:
+escalated:
+---
+# 0013-question-read-as-order.md
+id: 13
+title: "A how-to question was answered by also producing more of the thing asked about"
+status: open
+type: internal
+skill: []
+proposes_skill: []
+target_file: [CLAUDE.md]
+siblings_checked: "none — no skill family registered in this workspace"
+area: "reading a question as an order"
+date: 2026-12-22
+session_context: "the user asked how to upload several covers and when that is available, while waiting for a video"
+parked_until:
+resolved:
+resolution:
+reference:
+commands_verified: none
+next_actor: review
+use_evidence:
+escalated:
+---

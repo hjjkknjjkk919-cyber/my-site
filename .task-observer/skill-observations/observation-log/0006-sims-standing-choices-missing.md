@@ -9,7 +9,7 @@ target_file: ["CLAUDE.md"]
 siblings_checked: "none — no skill family registered in this workspace"
 area: "CLAUDE.md, section on the simulation videos (Sims)"
 date: 2026-12-22
-session_context: "adding a standing person and a sunset background to a physics simulation video, then correcting its sound; user asked for more ideas and narrowed autonomy to propose-first; user asked how to make real 3D water in Blender; user asked to fit the water mechanic into the episode theme and capped it at 20 seconds"
+session_context: "adding a standing person and a sunset background to a physics simulation video, then correcting its sound; user asked for more ideas and narrowed autonomy to propose-first; user asked how to make real 3D water in Blender; user asked to fit the water mechanic into the episode theme and capped it at 20 seconds; user repeated for the third time that knocks and pops drown in the music and asked that the balls knock out the music themselves"
 parked_until:
 resolved:
 resolution:
@@ -35,3 +35,7 @@ escalated:
 **New instance (2026-12-22, evening):** The water mechanic was built as a stand-alone picture: neutral room, plain number on the wall, no characters. Only after a trial frame did the user write that it has to be worked into the theme of the running episode and must not last longer than 20 seconds. The look had to be redone. The earlier wish "no background, just a room and a glass box" was read as "no episode style either", which it was not.
 
 **Addition to the improvement:** In the same Sims block state the default for a new mechanic: it belongs to the running episode unless the user says otherwise, so it takes the episode's left column (tag, name, counter, total), the mochi couple and the season's colours from the first sketch on. Name its place in the episode and its length in the first proposal; the water mechanic is capped at 20 seconds.
+
+**New instance (2026-12-22, late evening):** The user corrected the sound a third time: the pops of splitting balls and the knocks on the ring wall must not merge with background music, must be pleasant and varied, and the music itself must be knocked out by the balls hitting the wall. The line proposed above, "sound is events only, no pad, wind or wave bed", was followed and still did not cover this: the melody was a separate layer started by events, which the user hears as background music.
+
+**Addition to the improvement:** In the same Sims block replace the sound line with: no background music at all; every note is one ball hitting the wall, at the moment and on the side of the hit, in the material of that wall; a pop is a separate dry sound between the notes, with its own set of voices per mechanic; the build refuses a track where knocks or pops are not clearly louder than the rest (gate in `s2d02_sound.py`, checked again by `build_s2d02.py`).
