@@ -9,7 +9,7 @@ target_file: []
 siblings_checked: "none — no skill family registered in this workspace"
 area: "audio mix of event-driven videos, delivery check"
 date: 2026-12-22
-session_context: "re-mixing the sound of a long physics simulation video after the user repeated that pops and wall hits drown in the music; user ordered that every single split ball sounds, no thinning; third version of the first scene, clean pops"
+session_context: "re-mixing the sound of a long physics simulation video after the user repeated that pops and wall hits drown in the music; user ordered that every single split ball sounds, no thinning; third version of the first scene, clean pops; fifth version of the first scene, brighter pops and pops at the snap"
 parked_until:
 resolved:
 resolution:
@@ -33,3 +33,7 @@ escalated:
 **New instance (2026-12-23, new long video, scene 1):** The user said a further time that the pops are not clean, although the measured gate had passed. The gate only asked whether pops are louder than everything else; thousands of them inside 0.15 s, plus a crackle layer and ringing knocks, passed it and still sounded like noise. A spectrogram of the winning reference beside ours showed the cause at once: there every pop is one separate rising tone with silence around it, and the overall sound is about twice as bright.
 
 **Addition to the improvement:** The sound gate also needs a separation rule: a minimum gap between foreground pops, and each pop at least 6 dB above everything else in its own 30 ms. Before the first delivery of a new sound, put its spectrogram beside the reference the user named.
+
+**New instance (2026-12-23, scene 1, fourth version):** The user called the pops dull and noticed that nothing pops when the jaws snap shut. The first was measurable beforehand: the attack took 3.7 ms against 1.6 ms in the reference and the 2-10 kHz bands were 6-10 dB lower. The second was hidden by the event data: balls were removed at the start of the closing move, 0.15 s before the snap, so there was no moment to attach a pop to.
+
+**Addition to the improvement:** Check a new sound against the reference in three numbers before sending: attack time, level per octave band, and whether every visible contact has a sound within one frame of it.

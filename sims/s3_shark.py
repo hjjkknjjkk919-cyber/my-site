@@ -86,7 +86,8 @@ def sim(seed=12, out=SIM, end=23.0):
                 tag[i] = True; mem = {}; r_goal = rad(n + len(i))
             if ph == 1:
                 k = (t - tb) / TC; a = OP * (1 - min(1, k) ** 1.8); X, Y = np.abs(P[:n, 0] - OX), OY - P[:n, 1]; v = -X * math.cos(a) + Y * math.sin(a)
-                for i in np.where(tag[:n] & on[:n] & ((v < r + 16) | (k >= 1)))[0]: on[i] = False; mem[int(i)] = (math.hypot(P[i, 0] - OX, OY - P[i, 1]), math.atan2(P[i, 0] - OX, OY - P[i, 1])); eats.append((t, P[i, 0], P[i, 1], len(bites)))
+                rho_ = np.hypot(X, Y); crush = (rho_ * math.sin(a) < r * 1.25) if n <= 260 else (v < r + 16) & (k > .22)       # мало шаров — челюсти сгребают их и давят, когда сомкнулись; много — съедает по мере хода
+                for i in np.where(tag[:n] & on[:n] & (crush | (k >= 1)))[0]: on[i] = False; mem[int(i)] = (math.hypot(P[i, 0] - OX, OY - P[i, 1]), math.atan2(P[i, 0] - OX, OY - P[i, 1])); eats.append((t, P[i, 0], P[i, 1], len(bites)))
                 if k >= 1: ph = 2; m = len(mem); q = sorted(mem); r_from = r
             if ph == 2:
                 a = math.radians(4.5) * math.sin(math.pi * min(1, (t - tb - TC) / TH)) ** 2; r = r_from + (r_goal - r_from) * min(1, (t - tb - TC) / TH)
@@ -138,7 +139,7 @@ class Scene:
         for b in s.z["bites"]:
             u = t - b - TC
             if 0 <= u < .5:
-                g = np.random.default_rng(int(b * 1000)); vx, vy = g.uniform(-190, 190, 12), g.uniform(-330, -60, 12); B.splat(f, OX + g.uniform(-16, 16, 12) + vx * u, OY - 215 + g.uniform(-60, 60, 12) + vy * u + 450 * u * u, g.uniform(2.4, 4.4, 12) * (1 - u / .5) + .3, np.tile(np.array([[255., 226., 120.]]), (12, 1)))
+                g = np.random.default_rng(int(b * 1000)); vx, vy = g.uniform(-190, 190, 12), g.uniform(-330, -60, 12); B.splat(f, OX + g.uniform(-16, 16, 12) + vx * u, OY - 215 + g.uniform(-60, 60, 12) + vy * u + 450 * u * u, g.uniform(3.2, 6.0, 12) * (1 - u / .5) + .3, B.hue_rgb(g.choice(B.HUES, 12)).astype(float))
         s.hud.count(f, int(s.show[i]), s.bump[i]); return f
 
 
