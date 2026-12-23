@@ -256,7 +256,7 @@ def hexa(a):
     p = np.array([[CX + RH * math.cos(a + k * math.pi / 3), CY + RH * math.sin(a + k * math.pi / 3)] for k in range(7)]); S = [(*p[k], *p[k + 1], 5.0) for k in range(1, 5)]; g = GAPW / 2; S += [(*(p[0] + (p[1] - p[0]) * g), *p[1], 5.0), (*p[5], *(p[0] + (p[5] - p[0]) * g), 5.0)]; return np.array(S)
 
 
-def sim10(seed=1, w=2.5, goal=1200):
+def sim10(seed=16, w=2.5, goal=1000):
     rg = np.random.default_rng(int(seed)); M = 9000; P, V = np.zeros((M, 2)), np.zeros((M, 2)); on = np.zeros(M, bool); inn = np.zeros(M, bool); st = np.zeros(M, np.int64); hue = np.zeros(M); n = 1; on[0] = inn[0] = True; P[0] = CX, CY - 60; V[0] = 260, -260; hue[0] = .9; hits = np.zeros((600000, 6)); nh = 0; F, m, C, A, ev = [], [], [], [], []; done = 0; fi = 0; h = 1 / 240; esc = 0; queue = []; ap = RH * math.cos(math.pi / 6)
     while not done or fi / FPS < done + 1.9:
         for sb in range(4):
