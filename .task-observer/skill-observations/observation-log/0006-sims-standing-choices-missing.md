@@ -9,7 +9,7 @@ target_file: ["CLAUDE.md"]
 siblings_checked: "none — no skill family registered in this workspace"
 area: "CLAUDE.md, section on the simulation videos (Sims)"
 date: 2026-12-22
-session_context: "adding a standing person and a sunset background to a physics simulation video, then correcting its sound; user asked for more ideas and narrowed autonomy to propose-first; user asked how to make real 3D water in Blender; user asked to fit the water mechanic into the episode theme and capped it at 20 seconds; user repeated for the third time that knocks and pops drown in the music and asked that the balls knock out the music themselves; user ordered that every ball sounds and that every delivered video is compressed without visible loss; correction of the first scene of the black-background simulation video; user stated the physics rule for all simulation scenes"
+session_context: "adding a standing person and a sunset background to a physics simulation video, then correcting its sound; user asked for more ideas and narrowed autonomy to propose-first; user asked how to make real 3D water in Blender; user asked to fit the water mechanic into the episode theme and capped it at 20 seconds; user repeated for the third time that knocks and pops drown in the music and asked that the balls knock out the music themselves; user ordered that every ball sounds and that every delivered video is compressed without visible loss; correction of the first scene of the black-background simulation video; user stated the physics rule for all simulation scenes; user set the pace for the next long video and froze the delivered one"
 parked_until:
 resolved:
 resolution:
@@ -49,3 +49,7 @@ escalated:
 **Addition to the improvement:** In the same Sims block write for videos in the plain black style: ordinary balls only, no characters; no melody at all, a wall hit is a short knock whose height follows the size of the ball. A known tune is not to be used as the source of the notes.
 
 **Another standing choice (2026-12-23).** For the simulation scenes the user wants true marble physics: full gravity for every ball, whatever is not caught pours down, moving parts are solid; gravity may differ between mechanics where it helps. Sound choice for the first scene: the glass-marble variant. Both belong in the instruction file with the other standing choices.
+
+**Another standing choice (2026-12-23, after the whole long video was delivered).** The user refused the finished video as a repeat of the two reference videos and set the pace for the next one: no title pauses between scenes, instant joins, the most spectacular simulation first; the delivered version is not to be touched until its retention graph is there. Written in `sims/PUBLISH.md` (section on the next long video); the instruction file still says nothing about it.
+
+**Addition to the improvement:** In the same Sims block add: own rules and own wording in every scene, instant joins, strongest scene first, and a pointer to `sims/PUBLISH.md`.

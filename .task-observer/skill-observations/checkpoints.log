@@ -234,3 +234,6 @@
 2026-12-23 17:18 [sims] session-start scan: files=14 parsed=14 principles=0
 2026-12-23 17:31 checkpoint: s2d03 scenes 2-18 built; no new entries; incident: start protocol again one batch late after compaction = repeat of 0005 (same entry, extended below), no user corrections
 2026-12-23 19:07 checkpoint: s2d03_full_v1 delivered (8:15, 154 MB); listing 0005-0018 (14 open), none logged; user corrections: none; incidents: steam in scene 17 too bright and a 1.8 s sound gap found by own checks and fixed before delivery - task context, not a rule
+2026-12-23 20:51 loaded task-observer — 1 open observations
+2026-12-23 20:51 [my-site] session-start scan: files=14 parsed=14 principles=0
+2026-12-23 21:17 checkpoint: next-video pace rules written, own retention curves read; listing 0005-0021 (17 open), logged this turn: 0019 exact copy applied to every layer, 0020 dead time at joins not measured, 0021 own results not read before planning; extended 0006 (standing choices: instant joins, strongest first, delivered version frozen); user corrections: finished video refused as a repeat (0019), re-skinned ideas refused (0019); incidents: none

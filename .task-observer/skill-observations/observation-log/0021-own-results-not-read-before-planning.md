@@ -1,0 +1,27 @@
+---
+id: 21
+title: "The user's own audience data was readable through a connected tool, but videos were planned from competitors only"
+status: open
+type: open-source
+skill: []
+proposes_skill: []
+target_file: ["CLAUDE.md"]
+siblings_checked: "none — no skill family registered in this workspace"
+area: "CLAUDE.md, rule for a new idea: first step, what is wrong with our own videos"
+date: 2026-12-23
+session_context: "user asked to wait for the retention graph of a published video"
+parked_until:
+resolved:
+resolution:
+reference: "/home/user/my-site/sims/PUBLISH.md"
+commands_verified: none
+next_actor: review
+use_evidence:
+escalated:
+---
+
+**Issue:** The pace and the order of several videos were planned from frame counts of competitors' videos, and the agent was about to ask the user for a screenshot of the retention graph. The user's channel had been connected through an analytics tool all along. Two reads returned the full curves of three earlier videos: half of the viewers leave within the first minute, later the loss is several times slower. This was the most useful number for the plan and it had been available before the last two videos were built.
+
+**Suggested improvement:** In the rule for new ideas, make the first step a read of the user's own results (retention curve, average view time of the last three videos) through the connected account, mapped to the scenes with `sims/retention.py`; competitors come second. Ask the user for a screenshot only when no connected source has the data.
+
+**Principle:** Before planning from other people's work or asking the user for numbers, check whether the user's own results can be read directly. What is connected is part of the material at hand.
