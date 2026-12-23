@@ -230,3 +230,6 @@
 2026-12-23 16:45 loaded task-observer — 1 open observations
 2026-12-23 16:45 [my-site] session-start scan: files=14 parsed=14 principles=0
 2026-12-23 16:52 [sims] checkpoint: scene 1 v12 — no new entries; extended 0005 (fourth late start protocol) and 0018 (all-frame review found hand-moved objects); user request 'look at all frames' is covered by 0018
+2026-12-23 17:18 loaded task-observer — 1 open observations
+2026-12-23 17:18 [sims] session-start scan: files=14 parsed=14 principles=0
+2026-12-23 17:31 checkpoint: s2d03 scenes 2-18 built; no new entries; incident: start protocol again one batch late after compaction = repeat of 0005 (same entry, extended below), no user corrections

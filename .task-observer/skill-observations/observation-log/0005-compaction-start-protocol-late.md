@@ -9,7 +9,7 @@ target_file: []
 siblings_checked: "none — no skill family registered in this workspace"
 area: "Session Start Protocol, turn after a compaction"
 date: 2026-12-22
-session_context: "resuming a long build task right after a context compaction; answering a bare reference link right after a compaction; finishing a video scene right after a compaction; reviewing frames of a scene right after a compaction"
+session_context: "resuming a long build task right after a context compaction; answering a bare reference link right after a compaction; finishing a video scene right after a compaction; reviewing frames of a scene right after a compaction; s2d03 whole video build"
 parked_until:
 resolved:
 resolution:
@@ -31,3 +31,5 @@ escalated:
 **Third occurrence (2026-12-23, another turn after a compaction).** The first call was a finishing step of the running task (a measurement and a compression); the protocol ran one batch later, although the hand-over summary named it as the first step. Three occurrences with the rule loaded each time: only the pre-tool-use barrier proposed above remains as a fix.
 
 **Fourth occurrence (2026-12-23, turn after a compaction).** The first batch was fifteen image reads of the running task; the protocol ran one batch later. The hand-over summary named it as step one again. The barrier is still not built.
+
+Fifth occurrence on 2026-12-23: after a compaction the first batch was again the interrupted work command; the scan ran one batch later.
