@@ -190,3 +190,4 @@
 2026-12-23 00:30 [sims] session-start scan: files=10 parsed=10 principles=0
 2026-12-23 00:47 loaded task-observer — 1 open observations
 2026-12-23 00:47 [my-site] session-start scan: files=10 parsed=10 principles=0
+2026-12-23 01:02 [sims] checkpoint after task «три Shorts из первых трёх анимаций» (items 54, 55, 56 done): listing 0005–0015; logged in this task: 0015 "Delivered video description stated a wrong rule for one scene because the text was never compared with the scene data". User corrections: none. Incidents: scan option placed after the root (re-run correctly, usage slip, not a method finding); no denied writes.
