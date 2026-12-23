@@ -17,7 +17,7 @@ from renumber import SRC
 HERE = Path(__file__).parent; OUT = HERE / "out" / "s2d02"; V3 = OUT / "v3"; SND = OUT / "snd"; FIN = OUT / "final"; FPS = 30
 #        файл видео, звук, имя для глав, строка описания
 PARTS = [("m00_teaser", "teaser", None, None),
-         ("m01_trap", "1", "LOVE TRAP", "The trap snaps shut and every ball becomes 3. Can ONE ball make 8,000?"),
+         ("m01_trap", "1", "LOVE TRAP", "The trap snaps shut and every ball it bites becomes 2. Can ONE ball make 8,000?"),
          ("m02_katana", "katana", "KATANA", "Every ball the blade touches is cut into 2. How many slices fill the screen?"),
          ("m03_press", "2", "HYDRAULIC PRESS", "Every CRUSHED ball splits into 3. How many until the screen is full?"),
          ("m04_blender", "3", "BLENDER", "Every blade hit makes 3. How big can the whirl get?"),
