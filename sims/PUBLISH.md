@@ -11,6 +11,14 @@
   > New long compilation every week + daily Shorts. 🎧 Headphones recommended.
 - **Ключевые слова канала:** satisfying simulation, bouncing ball, physics simulation, satisfying balls, asmr simulation, ball escape, every bounce
 
+## Перед отправкой любого ролика — всегда (приказы пользователя 23.12.2026)
+1. **Каждый шарик звучит.** Любой разрезанный, раздавленный, съеденный или разделившийся шарик — свой хлопок, без прореживания, даже если выходит звуковая каша.
+   Рождения пишет `s2d02_events.py` (`bt, bx, by`), звук кладёт `each()` в `s2d02_sound.py`; барьер не пропустит дорожку, где хлопков меньше, чем рождений.
+2. **Картинка не подлагивает.** 60 к/с, шары рисуются в дробных точках (`subpx.blit`), толпа — без дрожи (`subpx.calm`), вспышек на весь экран нет (`subpx.flash` — только у места удара).
+   Проверка движения всего файла: `python3 motion_check.py ролик.mp4` — вспышек в кадр-два и замерших кадров должно быть 0. Стоп-кадры такое не ловят.
+3. **Нормальный размер без потери качества.** `shrink.py` сжимает и сам сверяет с исходником (VMAF ≥ 95); для Shorts это делает `shorts.py mux`.
+4. Как и раньше: `python3 scripts/viral_learner.py selfcheck <mp4>` из корня репозитория, посмотреть лист кадров.
+
 ## Лонг №1 — `out/sims/ep01/ep01_long.mp4` (8:32, 25 механик по 20 с)
 **Название:** `1 Ball Became 2,400… Then the Circle EXPLODED (25 Satisfying Simulations)`
 Запасные (A/B «Проверить обложку»):

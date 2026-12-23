@@ -23,13 +23,16 @@ def part(q):
         if i < len(z) - 2:
             s = np.minimum(d1[i - 1], d1[i + 1]) - 1.6 * d3[i - 1] - .5 * d1[i] - lead(i, 2)
             if s.max() > 8: fl.append((o + i, 2, float(s.max()), int((s > 8).sum())))
-    return [q for q in fl if a <= q[0] < a + n], [(o + i + 1, float(v), float(d3[i - 1].max()) if 0 < i <= len(d3) else 0.0) for i, v in enumerate(st) if a <= o + i + 1 < a + n]
+    def turn(i):                                                                # 1 — движение шло дальше (кадр застыл), 0 — повернуло назад: кадры через стоянку похожи
+        if not 0 < i <= len(d3) or i + 1 >= len(d1): return 0.0
+        m = np.maximum(d1[i - 1], d1[i + 1]); k = m > .5 * m.max(); return float(np.median(d3[i - 1][k] / np.maximum(1e-3, m[k])))
+    return [q for q in fl if a <= q[0] < a + n], [(o + i + 1, float(v), turn(i)) for i, v in enumerate(st) if a <= o + i + 1 < a + n]
 
 
 def check(f, procs=4):
     W, H, fps, n = probe(f); w, h, B = (270, 480, 30) if H > W else (480, 270, 30); m = -(-n // (procs * 2)); q = [(f, a, min(m, n - a), fps, w, h, B) for a in range(0, n, m)]
     with ThreadPoolExecutor(procs) as p: r = list(p.map(part, q))
-    fl = sorted(x for a, _ in r for x in a); st, far = np.array([v[1:] for v in sorted(x for _, b in r for x in b)]).T; med = np.array([np.median(st[max(0, i - 6): i + 7]) for i in range(len(st))]); fr = np.where((st < .12 * med) & (med > 1.5) & (far > 1.2 * med))[0] + 1
+    fl = sorted(x for a, _ in r for x in a); st, go = np.array([v[1:] for v in sorted(x for _, b in r for x in b)]).T; med = np.array([np.median(st[max(0, i - 6): i + 7]) for i in range(len(st))]); fr = np.where((st < .12 * med) & (med > 1.5) & (go > .75))[0] + 1
     return dict(file=str(f), fps=fps, frames=n, flashes=[(round(a / fps, 2), a, k, round(s, 1), c) for a, k, s, c in fl], freezes=[(round(float(i) / fps, 2), int(i)) for i in fr], steps=st)
 
 

@@ -1,0 +1,27 @@
+---
+id: 16
+title: "One-frame flash and trembling crowd were delivered because the checks looked at sparse stills, never at the motion between frames"
+status: open
+type: open-source
+skill: []
+proposes_skill: [multi-scene-render-pipeline]
+target_file: []
+siblings_checked: "none — no skill family registered in this workspace"
+area: "delivery check of rendered simulation videos"
+date: 2026-12-23
+session_context: "fixing three short physics videos after the user reported a lump of balls flashing at one second and a stutter in all videos"
+parked_until:
+resolved:
+resolution:
+reference: "sims/motion_check.py, sims/subpx.py (calm)"
+commands_verified: "`python3 motion_check.py <old video>` — finds the reported flash at 21.23 s and one more at 20.5 s; on the new render — none"
+next_actor: review
+use_evidence:
+escalated:
+---
+
+**Issue:** Three rendered videos passed every check (sizes, loudness, black frames, a sheet of stills every few seconds) and were delivered. The user then saw a lump of balls that appears for a single frame and a stutter in all three. Neither can show up on stills sampled a second apart. The stutter had several causes at once: whole-pixel drawing, 30 frames per second, full-screen flashes, and a crowd in which every ball jumped about a pixel back and forth on every physics step. The last and largest cause was found only after the first fixes were already rendered, because nobody had measured the motion of single objects. The first filter against the tremble was then accepted on one number and made balls overlap during fast moves; a side-by-side crop with the unfiltered picture showed it, and a finished render had to be thrown away.
+
+**Suggested improvement:** Before a simulation video is delivered, compare neighbouring frames over the whole file: a frame that differs from both neighbours while they match each other is a flash, a repeated frame inside motion is a freeze. For crowds, record the position of every object and measure how alike its consecutive steps are. Judge any smoothing filter against the unfiltered data at the worst moment, by number and by one crop next to the original, before the long render starts.
+
+**Principle:** Stills prove how frames look, not how they move. Faults that live between frames need a check that compares neighbouring frames, and a fix needs a comparison with the unfixed baseline at its worst moment, not an average that looks fine.

@@ -9,7 +9,7 @@ target_file: []
 siblings_checked: "none — no skill family registered in this workspace"
 area: "audio mix of event-driven videos, delivery check"
 date: 2026-12-22
-session_context: "re-mixing the sound of a long physics simulation video after the user repeated that pops and wall hits drown in the music"
+session_context: "re-mixing the sound of a long physics simulation video after the user repeated that pops and wall hits drown in the music; user ordered that every single split ball sounds, no thinning"
 parked_until:
 resolved:
 resolution:
@@ -25,3 +25,7 @@ escalated:
 **Suggested improvement:** Second violation of the same rule, so a barrier and not a reminder. For every sound the user names as important, the render step measures its level against the sum of everything else in the first 60 ms and refuses to write the file below a set margin (here 6 dB in the median and 3 dB for at least 85 percent of events); the assembly step refuses a track without a passed measurement or with a changed checksum. This barrier is now in the project scripts. For other projects: put the same check into the render pipeline skill as a required step wherever audio is mixed by an agent that cannot listen.
 
 **Principle:** A quality the agent cannot perceive must be turned into a number before the first delivery. If the user has to repeat a correction, the earlier "done" was a guess; replace it with a gate that fails the build.
+
+**New instance (2026-12-23):** The gate from this entry was in place and passed, and the user still had to correct the sound: many balls split in silence. The agent had capped the number of pops per moment to keep the mix clean, wrote that down as a design choice in the code, and never told the user that most splits had no sound. The gate measured only the pops that were placed, so a missing pop could not fail it. The order now is: every single ball that is cut, crushed or split has its own sound, even if it turns into mush.
+
+**Addition to the improvement:** The gate also compares counts: the number of events in the simulation against the number of sounds placed, and refuses the track when they differ (done here: `T.made == T.born` in `s2d02_sound.py`). A limit that drops part of what the user asked for is named in the delivery message, with the number dropped.

@@ -9,7 +9,7 @@ target_file: ["CLAUDE.md"]
 siblings_checked: "none — no skill family registered in this workspace"
 area: "CLAUDE.md, section on the simulation videos (Sims)"
 date: 2026-12-22
-session_context: "adding a standing person and a sunset background to a physics simulation video, then correcting its sound; user asked for more ideas and narrowed autonomy to propose-first; user asked how to make real 3D water in Blender; user asked to fit the water mechanic into the episode theme and capped it at 20 seconds; user repeated for the third time that knocks and pops drown in the music and asked that the balls knock out the music themselves"
+session_context: "adding a standing person and a sunset background to a physics simulation video, then correcting its sound; user asked for more ideas and narrowed autonomy to propose-first; user asked how to make real 3D water in Blender; user asked to fit the water mechanic into the episode theme and capped it at 20 seconds; user repeated for the third time that knocks and pops drown in the music and asked that the balls knock out the music themselves; user ordered that every ball sounds and that every delivered video is compressed without visible loss"
 parked_until:
 resolved:
 resolution:
@@ -39,3 +39,7 @@ escalated:
 **New instance (2026-12-22, late evening):** The user corrected the sound a third time: the pops of splitting balls and the knocks on the ring wall must not merge with background music, must be pleasant and varied, and the music itself must be knocked out by the balls hitting the wall. The line proposed above, "sound is events only, no pad, wind or wave bed", was followed and still did not cover this: the melody was a separate layer started by events, which the user hears as background music.
 
 **Addition to the improvement:** In the same Sims block replace the sound line with: no background music at all; every note is one ball hitting the wall, at the moment and on the side of the hit, in the material of that wall; a pop is a separate dry sound between the notes, with its own set of voices per mechanic; the build refuses a track where knocks or pops are not clearly louder than the rest (gate in `s2d02_sound.py`, checked again by `build_s2d02.py`).
+
+**New instance (2026-12-23):** Two more standing orders exist only in the conversation: every ball that is cut, crushed or split sounds, with nothing thinned out; and every delivered video is compressed to a normal size without visible quality loss. Both were given as "always". They are now enforced by the scripts (`s2d02_sound.py` counts the pops, `shorts.py` runs `shrink.py` with a quality meter) and written in `sims/PUBLISH.md`, but the instruction file still says nothing about them.
+
+**Addition to the improvement:** In the same Sims block add one line for each: "every split has its own sound" and "always run `shrink.py` before sending". Point to `sims/PUBLISH.md` for the full pre-send list.

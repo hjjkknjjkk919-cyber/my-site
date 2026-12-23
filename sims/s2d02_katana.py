@@ -319,7 +319,7 @@ def run(out, fps=autocam.VFPS, probe=False, t_from=0.0, rec=None):
         if lp: gk = smooth((u - 0.40) / 0.45)                              # круг возвращается
         if gk > 0:
             glass.refract(im)
-            jit = 0.0 if sim.phase == "screen" else max(0.0, sim.fill() / FULL_CIRCLE - 0.72) / 0.28 * (2.5 if sim.phase == "circle" else 5.0)
+            jit = 0.0 if lp or sim.phase == "screen" else max(0.0, sim.fill() / FULL_CIRCLE - 0.72) / 0.28 * (2.5 if sim.phase == "circle" else 5.0)
             rl = ring if gk >= 1 else Image.blend(Image.new("RGBA", (W, H), (0, 0, 0, 0)), ring, gk)
             im.alpha_composite(rl, ring_shake(jit, vt) if SUBPX else (int(np.random.uniform(-jit, jit)), int(np.random.uniform(-jit, jit))) if jit > 0.3 else (0, 0))
         if on: draw_balls(im, sim, drop if PORTRAIT else None, Q); draw_cut_fx(im, sim, fps)
