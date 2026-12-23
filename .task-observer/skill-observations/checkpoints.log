@@ -223,3 +223,4 @@
 2026-12-23 15:50 [sims] session-start scan: files=13 parsed=13 principles=0
 2026-12-23 15:51 [sims] checkpoint after scene 1 v8: extended 0005 (protocol late after compaction, 3rd time) and 0016 (scene rule never asserted by checks); user correction 'look for errors' carried by 0016
 2026-12-23 16:02 [sims] checkpoint after scene 1 v9: extended 0016 (flash marks dismissed without viewing frames; per-object check added to s3_shark.py check); user correction 'balls vanish at once, micro bugs' carried by 0016
+2026-12-23 16:16 [sims] checkpoint after scene 1 v10: extended 0016 (tremble, overlap, invisible edge, sagging end found by per-frame table); user correction 'still small bugs' carried by 0016; sound B chosen

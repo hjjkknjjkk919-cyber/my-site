@@ -68,7 +68,7 @@ class Mix:
 def shark(M, z):
     c = z["cnt"].astype(float); prog = lambda t: math.log(c[min(len(c) - 1, int(t * 60))]) / math.log(8192); own = []; B = z["births"]; E = z["eats"]; busy = []; eaten = 0; BITE = (74, 78, 81, 86, 90, 93, 98, 102, 105)         # на укусе хлопки взбегают вверх ступеньками, которые сочетаются
     for k, t0 in enumerate(z["bites"], 1):
-        g = prog(t0); M.add("пасть", t0 + .16 - .09, hrum(g), .62); busy.append((t0 + .16, .13, .27)); e = E[E[:, 3] == k]; e = e[np.argsort(e[:, 0], kind="stable")]; n = len(e); m = min(n, 6); last = 0.0
+        g = prog(t0); M.add("пасть", t0 + .16 - .09, hrum(g), .62); busy.append((t0 + .16, .13, .27)); e = E[E[:, 3] == k]; e = e[np.argsort(e[:, 0], kind="stable")]; n = len(e); m = min(n, 6); last = t0 + .16 - .07
         for a, w in enumerate(np.unique(np.linspace(0, n - 1, m).round().astype(int))):       # зубы сомкнулись: лопается каждый съеденный (до шести — все до одного, дальше шесть чётких подряд)
             t = max(e[w, 0], last + .040 + rg.uniform(0, .006)); last = t; M.add("укус", t, ball(BITE[min(a + k % 3, 8)], .95, True), 1.0 - .02 * a, (e[w, 1] - CX) / R * 1.5 + .35 * (-1) ** a); eaten += 1
         i = np.where(B[:, 3] == k)[0][0]; t = B[i, 0] + .02; M.add("хлопки", t, bubble(hz(66 + 3 * g), .60, .090, .055, .003, .4), .95); busy.append((t, .05, .10)); own.append(t)      # облако вылетело: один «блоп»

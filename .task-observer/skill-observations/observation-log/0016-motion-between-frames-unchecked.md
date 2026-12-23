@@ -9,7 +9,7 @@ target_file: []
 siblings_checked: "none — no skill family registered in this workspace"
 area: "delivery check of rendered simulation videos"
 date: 2026-12-23
-session_context: "fixing three short physics videos after the user reported a lump of balls flashing at one second and a stutter in all videos; reviewing a simulation scene for faults on the user's request; fixing micro bugs in a simulation scene after a user complaint"
+session_context: "fixing three short physics videos after the user reported a lump of balls flashing at one second and a stutter in all videos; reviewing a simulation scene for faults on the user's request; fixing micro bugs in a simulation scene after a user complaint; second round of small faults in the same simulation scene"
 parked_until:
 resolved:
 resolution:
@@ -29,3 +29,5 @@ escalated:
 **New instance (2026-12-23).** Seven versions of one scene were delivered with visible logic faults: objects slipping through a closed part, a group appearing beside its source instead of out of it, a frozen ending of almost two seconds, and a displayed doubling count that stopped being a doubling. All automatic checks passed. The faults were found only when the user asked to look for errors, by counting objects in forbidden places and reading the count sequence. The delivery check should also assert the scene's own rule: no object where none may be, the displayed sequence matches the stated rule, and the ending does not stand still.
 
 **New instance, sharper (2026-12-23).** The neighbouring-frame check did mark a one-frame flash (a whole group drawn full size over a closed part, then gone, then growing again), but the marks were dismissed as fast legitimate motion because their times matched the action and the reference video had similar marks. The user then reported it as micro bugs. A second fault, hundreds of objects erased together in open space, had no check at all. What worked: consecutive frames of every action window, and a per-object test (no jump, no disappearance in the open, no birth away from the source). A mark may be dismissed only after its frames have been looked at one by one.
+
+**Same session, one version later (2026-12-23).** A per-object test for jumps and disappearances passed, and the user still saw small faults. Measuring more properties per frame found them: share of objects reversing direction every frame (tremble), overlapping pairs, changes of speed above a limit, a straight invisible edge, an ending that filled, sagged and filled again. Large crops of the busiest moments showed the rest. The per-frame table of all these properties should be the standard check, run before the first delivery rather than after each complaint.
