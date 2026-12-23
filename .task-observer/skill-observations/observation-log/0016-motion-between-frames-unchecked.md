@@ -9,7 +9,7 @@ target_file: []
 siblings_checked: "none — no skill family registered in this workspace"
 area: "delivery check of rendered simulation videos"
 date: 2026-12-23
-session_context: "fixing three short physics videos after the user reported a lump of balls flashing at one second and a stutter in all videos"
+session_context: "fixing three short physics videos after the user reported a lump of balls flashing at one second and a stutter in all videos; reviewing a simulation scene for faults on the user's request"
 parked_until:
 resolved:
 resolution:
@@ -25,3 +25,5 @@ escalated:
 **Suggested improvement:** Before a simulation video is delivered, compare neighbouring frames over the whole file: a frame that differs from both neighbours while they match each other is a flash, a repeated frame inside motion is a freeze. For crowds, record the position of every object and measure how alike its consecutive steps are. Judge any smoothing filter against the unfiltered data at the worst moment, by number and by one crop next to the original, before the long render starts.
 
 **Principle:** Stills prove how frames look, not how they move. Faults that live between frames need a check that compares neighbouring frames, and a fix needs a comparison with the unfixed baseline at its worst moment, not an average that looks fine.
+
+**New instance (2026-12-23).** Seven versions of one scene were delivered with visible logic faults: objects slipping through a closed part, a group appearing beside its source instead of out of it, a frozen ending of almost two seconds, and a displayed doubling count that stopped being a doubling. All automatic checks passed. The faults were found only when the user asked to look for errors, by counting objects in forbidden places and reading the count sequence. The delivery check should also assert the scene's own rule: no object where none may be, the displayed sequence matches the stated rule, and the ending does not stand still.

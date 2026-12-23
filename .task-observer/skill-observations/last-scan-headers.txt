@@ -30,7 +30,7 @@ target_file: ["CLAUDE.md"]
 siblings_checked: "none — no skill family registered in this workspace"
 area: "CLAUDE.md, section on the simulation videos (Sims)"
 date: 2026-12-22
-session_context: "adding a standing person and a sunset background to a physics simulation video, then correcting its sound; user asked for more ideas and narrowed autonomy to propose-first; user asked how to make real 3D water in Blender; user asked to fit the water mechanic into the episode theme and capped it at 20 seconds; user repeated for the third time that knocks and pops drown in the music and asked that the balls knock out the music themselves; user ordered that every ball sounds and that every delivered video is compressed without visible loss"
+session_context: "adding a standing person and a sunset background to a physics simulation video, then correcting its sound; user asked for more ideas and narrowed autonomy to propose-first; user asked how to make real 3D water in Blender; user asked to fit the water mechanic into the episode theme and capped it at 20 seconds; user repeated for the third time that knocks and pops drown in the music and asked that the balls knock out the music themselves; user ordered that every ball sounds and that every delivered video is compressed without visible loss; correction of the first scene of the black-background simulation video"
 parked_until:
 resolved:
 resolution:
@@ -135,7 +135,7 @@ target_file: []
 siblings_checked: "none — no skill family registered in this workspace"
 area: "thumbnail design for a niche with visible winners"
 date: 2026-12-22
-session_context: "designing the cover of a simulation video"
+session_context: "designing the cover of a simulation video; fourth version of the first scene, appearance and sound taken from the reference"
 parked_until:
 resolved:
 resolution:
@@ -198,7 +198,7 @@ target_file: []
 siblings_checked: "none — no skill family registered in this workspace"
 area: "audio mix of event-driven videos, delivery check"
 date: 2026-12-22
-session_context: "re-mixing the sound of a long physics simulation video after the user repeated that pops and wall hits drown in the music; user ordered that every single split ball sounds, no thinning"
+session_context: "re-mixing the sound of a long physics simulation video after the user repeated that pops and wall hits drown in the music; user ordered that every single split ball sounds, no thinning; third version of the first scene, clean pops; fifth version of the first scene, brighter pops and pops at the snap"
 parked_until:
 resolved:
 resolution:

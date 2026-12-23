@@ -219,3 +219,6 @@
 2026-12-23 15:21 [sims] checkpoint after scene 1 v5 (brighter pops, pops at the snap): 0014 extended (user corrections: dull sound; no pop at the snap); open records: 0005 0006 0007 0008 0009 0010 0011 0012 0013 0014 0015 0016 0017 
 2026-12-23 15:21 [sims] checkpoint after scene 1 v6: none logged; incident: v5 went out with bite pops spaced too tightly (clean share 44%) because the gate let that kind through; gate now covers it, same finding as 0014
 2026-12-23 15:43 [sims] checkpoint after scene 1 v7: none logged; user correction 'better, lacks pleasantness' - a taste step on the same sound, already carried by 0014 (measure, send two labelled variants per 0011)
+2026-12-23 15:50 loaded task-observer — 1 open observations
+2026-12-23 15:50 [sims] session-start scan: files=13 parsed=13 principles=0
+2026-12-23 15:51 [sims] checkpoint after scene 1 v8: extended 0005 (protocol late after compaction, 3rd time) and 0016 (scene rule never asserted by checks); user correction 'look for errors' carried by 0016

@@ -75,7 +75,7 @@ def shark(M, z):
     h = z["hits"]; h = h[(h[:, 0] > .03) & (h[:, 0] < float(z["done"]) + 1.0)]; last = []; keep = []
     for q in np.lexsort((h[:, 0], -np.minimum(h[:, 3] / 300, 1).round(1))):        # сначала сильные удары; слишком близкие друг к другу молчат — иначе снова треск
         t, x, y, v, kd, i = h[q]; g = prog(t)
-        if v < 110 or any(-a < t - u < b for u, a, b in busy): continue
+        if v < (60 if g < .4 else 110) or any(-a < t - u < b for u, a, b in busy): continue
         k = np.searchsorted(last, t); d = GAP + .020 * ((int(i) * 7) % 5) / 4
         if (k and t - last[k - 1] < d) or (k < len(last) and last[k] - t < d): continue
         last.insert(k, t); keep.append((t, NOTES[(int(i) * 5 + 1) % (4 + int(round(4 * min(1, g * 2.6))))], min(1, v / 750), (x - CX) / R)); own.append(t)
