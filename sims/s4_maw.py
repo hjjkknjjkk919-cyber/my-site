@@ -66,7 +66,7 @@ def sim(seed=5):
 
 class Scene(Film):
     def __init__(s):
-        super().__init__(SIM); z = s.z; s.hud = B.Hud("01", [[("EVERY BITE", B.WHITE)], [("DOUBLES", B.RED), ("THEM.", B.WHITE)], [("WHEN WILL", B.WHITE)], [("IT", B.WHITE), ("BURST?", B.RED)]], size=86); s.throat = MA.throat(W, H, *C, Z); s.show, s.bump = counter(z["cnt"]); s.done, s.burst = float(z["done"]), float(z["burst"])
+        super().__init__(SIM); z = s.z; s.hud = B.Hud("01", [[("EVERY BITE", B.WHITE)], [("DOUBLES", B.RED), ("THEM.", B.WHITE)], [("WHEN WILL", B.WHITE)], [("IT", B.WHITE), ("BURST?", B.RED)]], size=86, dig=B.MID); s.throat = MA.throat(W, H, *C, Z); s.show, s.bump = counter(z["cnt"]); s.done, s.burst = float(z["done"]), float(z["burst"])
         g = np.clip((np.log2(z["cnt"]) - 8.6) / 2.4, 0, 1); k = np.exp(-np.arange(40) / 9); s.mix = np.convolve(g, k / k.sum())[: s.n]; T = np.arange(s.n) / FPS
         v = np.c_[z["lx"] - C[0], z["ly"] - C[1]] / 300; v /= np.maximum(1, np.hypot(*v.T))[:, None]; s.look = np.stack([np.convolve(np.pad(v[:, j], 5, "edge"), np.ones(11) / 11, "valid") for j in (0, 1)], 1)
         lg = np.log2(np.maximum(1, z["cnt"])); base = np.interp(lg, [0, 7, 10, 12, 12.5], [.34, .30, .18, .06, 0]); chew = np.zeros(s.n)
@@ -100,14 +100,17 @@ class Scene(Film):
         for sd in (-1, 1): x, y = C[0] + sd * math.sin(MA.EA) * MA.ER * Z + sd * 330 * u, C[1] - math.cos(MA.EA) * MA.ER * Z - 620 * u + 700 * u * u; MA.eye(L, 2, x, y, (MA.EYE + 5) * Z, (sd * .5 * math.cos(9 * u), .5 * math.sin(9 * u)), 0, 0, sd, Z)
         return L
 
-    def frame(s, i):
-        z = s.z; p, r, j = s.at(i); f = np.zeros((H, W, 3), np.float32); ph = int(z["ph"][i])
+    def frame(s, i, base=None):
+        """base — кадр следующей сцены: обломки и шары летят поверх него, своей надписи уже нет (стык)."""
+        z = s.z; p, r, j = s.at(i); f = np.zeros((H, W, 3), np.float32) if base is None else base; ph = int(z["ph"][i])
         if ph < 5:
             f += s.throat; B.splat(f, p[:, 0], p[:, 1], r, s.colors(i, p, j)); x0, y0, x1, y1 = 640, 0, 1830, 1080; im = Image.new("RGBA", ((x1 - x0) * 2, (y1 - y0) * 2), (0, 0, 0, 0)); c = (C[0] - x0, C[1] - y0); gone = [int(q[4]) for q in z["pops"] if q[0] <= i / FPS]
             MA.body(im, 2, c, Z, float(z["rho"][i]), gone, float(z["bul"][i])); s.loose(ImageDraw.Draw(im), 2, (x0, y0), i); MA.eyes(im, 2, c, Z, tuple(s.look[i]), float(np.clip(s.lid[i], 0, 1)), float(s.pup[i]), float(s.fat[i]), float(z["bul"][i])); B.over(f, B.premul(im, (x1 - x0, y1 - y0)), x0, y0); f += s.hud.bg
         else:
             if not hasattr(s, "y0"): q, _, a = s.at(int(np.argmax(z["ph"] == 5)) - 1); s.y0 = np.zeros(N); s.y0[a] = q[:, 1]
-            L = s.pieces(i); s.loose(ImageDraw.Draw(L), 2, (0, 0), i); B.splat(f, p[:, 0], p[:, 1], r, s.colors(i, p, j)); B.over(f, B.premul(L, (W, H)), 0, 0); a = s.hud.bg.max(2, keepdims=True) / 255; f = f * (1 - a) + s.hud.bg
+            L = s.pieces(i); s.loose(ImageDraw.Draw(L), 2, (0, 0), i); B.splat(f, p[:, 0], p[:, 1], r, s.colors(i, p, j)); B.over(f, B.premul(L, (W, H)), 0, 0)
+            if base is not None: return f
+            a = s.hud.bg.max(2, keepdims=True) / 255; f = f * (1 - a) + s.hud.bg
         s.hud.count(f, int(s.show[i]), s.bump[i]); return f
 
 

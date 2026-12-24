@@ -198,7 +198,7 @@ target_file: []
 siblings_checked: "none — no skill family registered in this workspace"
 area: "audio mix of event-driven videos, delivery check"
 date: 2026-12-22
-session_context: "re-mixing the sound of a long physics simulation video after the user repeated that pops and wall hits drown in the music; user ordered that every single split ball sounds, no thinning; third version of the first scene, clean pops; fifth version of the first scene, brighter pops and pops at the snap"
+session_context: "re-mixing the sound of a long physics simulation video after the user repeated that pops and wall hits drown in the music; user ordered that every single split ball sounds, no thinning; third version of the first scene, clean pops; fifth version of the first scene, brighter pops and pops at the snap; first scenes of two new videos, the user repeats the rule about varied sound"
 parked_until:
 resolved:
 resolution:
@@ -248,6 +248,7 @@ reference: "sims/motion_check.py, sims/subpx.py (calm)"
 commands_verified: "`python3 motion_check.py <old video>` — finds the reported flash at 21.23 s and one more at 20.5 s; on the new render — none"
 next_actor: review
 use_evidence:
+  - 2026-12-24 used — the motion check ran before delivery and caught a one-frame picture error in a new scene (whole balls shown for one frame at each cut) and a frozen picture while the jaws were shut; both fixed before the user saw them
 escalated:
 ---
 # 0017-outdated-version-published.md

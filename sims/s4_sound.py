@@ -1,8 +1,10 @@
-"""Звук первых сцен «Зубастый» и «Ножницы»: только события из кадра, без музыки и фона; у каждой сцены свой материал.
-Пасть — фарфоровый стук зубов, мягкий хруст, деревянные зубы вылетают лесенкой вверх. Ножницы — тихий металлический «чик», стеклянные хлопки бегут от винта к остриям.
-python3 s4_sound.py maw | shears → out/s2d04|s2d05/s01.wav"""
+"""Звук роликов «Зубастый» и «Ножницы»: только события из кадра, без музыки и фона; у каждой сцены свои голоса (s4_voice.py).
+Формат — по замеру лучших роликов ниши: сухо, между звуками тишина, тело низкое, к концу громче. Ножницы пока на старом движке (Mix).
+python3 s4_sound.py maw | eat → out/s2d04/s01.wav, s02.wav | shears → out/s2d05/s01.wav | twins — не похожи ли сцены друг на друга"""
 import math, sys
 import numpy as np
+from numba import njit
+import s4_voice as Q
 from s3_base import CX, CY, HERE, R
 from s3_sound import SR, Mix, ball, bubble, hz, lp, rg, sweet
 from s3_voice import celesta, cork, drop, glass, mix, puff, thump, tick, tone, wood
@@ -17,14 +19,6 @@ def live(kind, j, semi=0.0, dur=.12, hi=9500, lo=180):
 
 
 def late(a, sec): return np.r_[np.zeros(int(sec * SR)), a]
-
-
-def clack(big):
-    """Челюсть захлопнулась: зубы встречаются почти разом — три лёгких фарфоровых касания, потом общий «клац» с мягким низом; большая куча добавляет хруст."""
-    f = [late(live("plate", j, s, .07, 8500, 600) * g, d) for j, s, g, d in ((6, 5, .16, 0), (6, 8, .20, .014), (2, 3, .16, .027))]
-    n = int(.20 * SR); t = np.arange(n) / SR; low = np.sin(2 * np.pi * (118 * t + 1.6 * (1 - np.exp(-t / .014)))) * np.exp(-t / .040) * np.clip(t / .0015, 0, 1); low[-480:] *= np.linspace(1, 0, 480)
-    x = rg.normal(0, 1, n); x = lp(x, 4200) - lp(x, 500); x = x / x.std() * np.exp(-t / .028) * np.clip(t / .003, 0, 1)
-    return mix(*f, late(mix(.42 * live("plate", 6, 0, .10, 8000, 400), .34 * wood(76, .9), .62 * low, (.035 + .10 * big) * x), .040))
 
 
 def shkk(q=1.0, back=False):
@@ -55,22 +49,77 @@ def pops(M, t0, items, scale, voice, gain, gap=.041):
     return o
 
 
-def maw(M, z):
-    S = [74, 76, 78, 81, 83, 86, 88, 90, 93, 95]; UP = [74, 78, 81, 83, 86, 88, 90, 93, 95, 98, 100, 102, 105]; b = z["births"]; C = (1235.0, 556.0); own = []; busy = []; heard = 0
-    for k, (t0, tc) in enumerate(zip(z["bites"], z["closed"])):
-        n = 2 ** k; g = k / 12; M.add("пасть", tc - .040, clack(g), .80); q = b[(b[:, 0] >= tc) & (b[:, 0] < tc + .5)]; q = q[np.argsort(q[:, 0], kind="stable")]; m = min(n, 8)
-        it = [(t, (x - C[0]) / 440 + .3 * (-1) ** i, min(1, (k * .35 + i * min(1, 8 / len(q)) * 1.1) / 12)) for i, (t, x, *_) in enumerate(q)]; o = pops(M, tc + .022, it, UP, lambda p, v: ball(p, v, True), .92); own += o; heard += len(o)
-        r = max(o[-1] + .055, tc + .16); M.add("хлопки", r, bubble(hz(64 + 4 * g), .60, .090, .055, .003, .4), .85); own.append(r); busy.append((tc - .05, r + .11))
-    h = z["hits"]; h = h[(h[:, 0] > .03) & (h[:, 0] < float(z["done"]) + .55)]; e = quiet(np.c_[h[:, 0], np.minimum(h[:, 3] / 420, 1), (h[:, 1] - C[0]) / 440, (h[:, 2] - C[1]) / 440, h[:, 4], h[:, 5]], busy); e = e[e[:, 1] > np.interp(e[:, 0], [0, 8, 14], [.12, .22, .30])]; keep = chosen(e, GAP, own); prev, tp = None, -1
-    for q in keep:                                                                 # о зуб — деревянный «тук», о десну — мягкая капля
-        t, v, x, y, kd, i = e[q]; g = min(1, t / 15); m = S[(int(i) * 5 + 1) % (5 + int(round(5 * g)))]; m = sweet(m, prev if t - tp < .16 else None, S); prev, tp = m, t; own.append(t)
-        M.add("хлопки", t, mix(.80 * wood(m, v), .55 * ball(m, v)) if kd == 2 else ball(m - 5, v), (.42 + .5 * v) * (.88 if m > 90 else 1), x)
-    P = z["pops"]; L = [57 + 12 * (i // 7) + (0, 2, 4, 5, 7, 9, 11)[i % 7] for i in range(28)]                # зубы вылетают: лесенка вверх, каждый — пробка и дерево
-    for i, (t, x, y, a, _) in enumerate(P): m = L[5 + i]; M.add("укус", t, mix(.62 * wood(m + 12, .9), .75 * cork(m, .9)), .78 + .012 * i, (x - C[0]) / 440); own.append(t)
-    d = float(z["done"]); n = np.linspace(d + .36, float(P[0, 0]) - .05, 3); [M.add("хлопки", t, bubble(hz(55 + 3 * i), .18, .05, .030, .008, .3), .42) for i, t in enumerate(n)]
-    B = float(z["burst"]); n = int(.5 * SR); t = np.arange(n) / SR; boom = np.sin(2 * np.pi * (62 * t + 3.4 * (1 - np.exp(-t / .030)))) * np.exp(-t / .11) * np.clip(t / .002, 0, 1); boom[-2400:] *= np.linspace(1, 0, 2400); M.add("пасть", B, mix(.95 * boom, .6 * late(cork(62, 1), .004), .30 * puff(500, 5200, .040)), 1.0); t = B + .15
-    for i in range(22): M.add("хлопки", t, (glass if i % 3 else drop)(sweet(S[::-1][min(9, i // 2)] + (5 if i % 2 else 0), None, S + [98, 100, 102]), .8 * (1 - i / 30)), .80 * (1 - i / 30), .8 * math.sin(i * 2.4)); own.append(t); t += .052 + .0052 * i + rg.uniform(0, .012)
-    return heard, len(b), len(keep), len(e), own
+class Track:
+    """Сухая дорожка: ни комнаты, ни фона — между звуками настоящая тишина, как у лучших роликов."""
+    def __init__(s, sec, air=(0, 0)): s.sec = sec; s.air = air; s.n = int((sec + 2) * SR); s.bus = {}; s.ev = []
+
+    def add(s, bus, t, a, g=1.0, x=0.0):
+        i = int(round(t * SR)); a = np.asarray(a, float)[: s.n - i]; q = float(np.clip(x, -1, 1)) * .5; o = s.bus.setdefault(bus, np.zeros((s.n, 2))); o[i:i + len(a), 0] += a * g * math.sqrt(1 - q); o[i:i + len(a), 1] += a * g * math.sqrt(1 + q); s.ev.append((t, bus, g))
+
+    def swarm(s, bus, T, K, G, X, bank):
+        """Тысячи событий, каждое со своим звуком: K — какой голос из bank."""
+        m = max(map(len, bank)); L = np.array([len(q) for q in bank]); A = np.zeros((len(bank), m)); [A.__setitem__((i, slice(0, len(q))), q) for i, q in enumerate(bank)]; _swarm(s.bus.setdefault(bus, np.zeros((s.n, 2))), (np.asarray(T) * SR).astype(np.int64), np.asarray(K, np.int64), np.asarray(G, float), np.clip(X, -1, 1) * .5, A, L); s.ev += [(float(t), bus, float(g)) for t, g in zip(T, G)]
+
+    def out(s, lufs=-16.0):
+        """air — на сколько ярче верх (от 1,3 и от 5 кГц): касания слышны ясно, тело остаётся низким."""
+        o = sum(s.bus.values())[: int(s.sec * SR)]; a, b = s.air; o = np.stack([c + a * (c - lp(c, 1300)) + b * (c - lp(c, 5000)) for c in o.T], 1); o = o * 10 ** ((lufs - loudness(o)) / 20); w = int(.003 * SR); lim = .86; pk = np.abs(o).max(1); env = np.maximum.reduceat(np.r_[pk, np.zeros(w - len(pk) % w)], np.arange(0, len(pk), w)); need = np.minimum(1, lim / np.maximum(env, 1e-9)); need = np.minimum(np.minimum(need, np.r_[need[1:], 1]), np.r_[1, need[:-1]])
+        for i in range(1, len(need)): need[i] = min(need[i], need[i - 1] + (1 - need[i - 1]) * .06)
+        s.red = 20 * math.log10(need.min()); s.act = float((need < .98).mean()); return np.clip(o * np.interp(np.arange(len(o)), (np.arange(len(need)) + .5) * w, need)[:, None], -.89, .89)
+
+
+@njit(cache=True)
+def _swarm(o, T, K, G, X, A, L):
+    for e in range(len(T)):
+        i, k = T[e], K[e]; l, r = G[e] * math.sqrt(1 - X[e]), G[e] * math.sqrt(1 + X[e])
+        for j in range(min(L[k], len(o) - i)): v = A[k, j]; o[i + j, 0] += v * l; o[i + j, 1] += v * r
+
+
+def impacts(z, g, thr=70.0):
+    """Все столкновения из записи: шар за кадр сменил скорость не от тяжести, а от удара. Время внутри кадра — случайное. → t, x, сила, радиус, номер."""
+    off = np.r_[0, np.cumsum(z["m"].astype(int))]; F, N = len(z["m"]), len(z["hue"]); X = np.full((F, N, 2), np.nan, np.float32); Q = np.zeros((F, N), np.float32)
+    for f in range(F): i = z["I"][off[f]:off[f + 1]]; X[f, i] = z["P"][off[f]:off[f + 1]]; Q[f, i] = z["R"][off[f]:off[f + 1]]
+    V = np.diff(X, axis=0) * 60; D = np.diff(V, axis=0); D[..., 1] -= g / 60; d = np.hypot(D[..., 0], D[..., 1]); f, i = np.where(np.nan_to_num(d) > thr); return np.c_[(f + 1 + rg.random(len(f))) / 60, X[f + 1, i, 0], d[f, i], Q[f + 1, i], i]
+
+
+def maw(z):
+    """Крепкая деревянная пасть. Стук всех шаров друг о друга и о дёсны (каждое столкновение из физики), «клом» челюстей, треск скорлупы — свой у каждого разрезанного шара,
+    скрип от натуги, зубы-пробки, мягкий взрыв и осыпь."""
+    M = Track(len(z["cnt"]) / 60, (.9, 1.6)); C = 1235.0; done, burst = float(z["done"]), float(z["burst"]); pan = lambda x: (np.asarray(x) - C) / 520; b = z["births"]; e = impacts(z, 1500.0); shut = z["closed"]
+    ph = z["ph"]; op = np.where((ph[1:] == 3) & (ph[:-1] == 2))[0] + 1; quiet = np.isin(ph, (1, 2)); [quiet.__setitem__(slice(i - 1, i + 4), True) for i in op]; e = e[~quiet[np.minimum((e[:, 0] * 60).astype(int), len(ph) - 1)]]      # пока челюсть давит и в миг, когда раскрывается, слышны челюсть и треск
+    e = e[e[:, 0] < burst - .04]; r = e[:, 3]; v = np.minimum(e[:, 2] / 900, 1.2); cls = np.clip(np.round(4.2 * np.log2(44 / np.maximum(r, 4.4)) / math.log2(10)).astype(int), 0, 4); bank = [Q.knock(152 * 1.11 ** k, u) for k in range(5) for u in (.4, 1.0) for _ in range(30)]; K = cls * 60 + (v > .40) * 30 + rg.integers(0, 30, len(e)); far = np.interp(e[:, 0], [0, done, done + .5], [1, 1, .45]); G = 1.0 * v ** 1.25 * (r / 44) ** .95 * far; fr = (e[:, 0] * 60).astype(int); E = np.bincount(fr, G ** 2, minlength=len(ph)); top = np.interp(np.arange(len(ph)) / 60, [0, 5, 10, 15, done, done + .6], [.5, .22, .10, .12, .14, .07]); G *= np.sqrt(np.minimum(1, top / np.maximum(E, 1e-9)))[fr]      # разом ударившая тысяча не громче, чем положено толпе
+    M.swarm("стук", e[:, 0], K, G, pan(e[:, 1]), bank)
+    cracks = [Q.nut(320 * 1.14 ** k, .9) for k in range(6) for _ in range(20)]
+    for k, t in enumerate(shut):
+        g = k / 12; q = b[(b[:, 0] >= t) & (b[:, 0] < t + .5)]; q = q[np.argsort(q[:, 0], kind="stable")]; n = len(q); M.add("челюсть", t - .010, Q.jaw(g), .62 + .22 * g); w = t + .018 + (q[:, 0] - t) * (1 + 1.9 * g); w = np.maximum(w, w[0] + np.arange(n) * .021) if n < 9 else w + rg.uniform(0, .02, n); M.swarm("треск", w, min(4, int(round(4 * g))) * 20 + rg.integers(0, 40, n), np.full(n, 2.1 * n ** -.40) * rg.uniform(.7, 1, n), pan(q[:, 1]) + rg.uniform(-.2, .2, n), cracks)
+    P = z["pops"]; a = done + .42; c = Q.creak(float(P[-1, 0]) - a); M.add("скрип", a, c, .85)
+    for i, (t, x, *_) in enumerate(P): M.add("зубы", t, Q.tooth(i), .80 + .012 * i, float(pan(x)))
+    M.add("взрыв", burst, Q.boom(), 1.15); n = 230; u = np.sort(rg.random(n) ** 1.9) * 1.55 + .05; M.swarm("осыпь", burst + u, 60 * rg.integers(2, 5, n) + 30 * (u < .7) + rg.integers(0, 30, n), .24 * (1 - u / 1.7) ** 1.3 * rg.uniform(.4, 1, n), rg.uniform(-1, 1, n), bank)
+    return M, dict(столкновений=len(e), разрезано=len(b))
+
+
+def eat(z):
+    """Маленький Зубастый: мячики (каждый удар — натянутая кожа, крупный ниже), глоток на каждого съеденного, мягкая колотушка отмечает новое число, «готов» на 1 000,
+    большой барабан — удары о босса, пир, втянутый круг-лапша и волна, когда рот накрывает экран."""
+    import s4_eat as W2
+    S = W2.Scene(); ev, num = z["ev"], z["num"]; R = W2.size(num); M = Track(S.n / 60, (.9, 1.8)); C = 1235.0; pan = lambda x: (x - C) / 520; B = len(num) - 1; end = S.grab; hero = lambda c: float(W2.size(max(2, c))); own = np.sort(ev[ev[:, 1] == 0][:, 0]); last = {}; heard = 0; body = lambda c: (hero(c) / 190) ** .55; tl = -9.0
+    for i, u in enumerate(S.pop[1:], 1): M.add("появились", float(u) + .05, Q.tom(R[i], .7), .04 + .10 * (R[i] / 190) ** .8, float(pan(z["rec"][0, i, 0])))
+    h = ev[(ev[:, 1] == 1) | (ev[:, 1] == 2)]; h = h[(h[:, 6] > 160) & (h[:, 0] < end)]; mine = set(h[chosen(h[:, [0, 6]], .125, own), 0])      # свои удары героя: два ближе 0,13 с сливаются в один, у самого укуса слышен укус
+    for t, k, i, j, x, y, v, c in ev:
+        k, i, j = int(k), int(i), int(j)
+        if t > end or k == 0 or (k < 3 and t not in mine): continue
+        if k in (1, 2):                                                        # сам Зубастый: о того, кто больше, и о круг
+            g = min(1, v / 1100); M.add("мячик", t, Q.tom(max(R[j], hero(c)), g) if k == 1 else Q.hoop(hero(c), g), (.05 + .75 * g ** 1.6) * body(c) * (1.5 if j == B and k == 1 else 1), float(pan(x))); heard += 1
+        else:                                                                  # остальных слышно, когда их сильно толкнули
+            r = R[i] if k == 4 else min(R[i], R[j]); g = min(1, v / 700)
+            if g < .50 or t - tl < .22: continue                                 # тихая возня молчит: между ударами должна быть тишина
+            tl = t; M.add("соседи", t, Q.tom(r, g * .8) if k == 3 else Q.hoop(r, g * .8), .26 * g * body(c), float(pan(x))); heard += 1
+    for t, j, F, d, r, c in S.fly:
+        x = float(pan(S.hp[min(S.n - 1, int(t * 60)), 0]))
+        if num[j] == W2.BOSS: M.add("глоток", t + .02, Q.feast(), 1.15, x * .4); [M.add("глоток", t + F + q, Q.munch(a), .80, x * .4) for a, q in enumerate((.03, .33, .58))]; M.add("число", t + F + .10, Q.mark(1000), .75); continue
+        near = own[(own > t)]; tight = len(near) and near[0] - t < .10; M.add("глоток", t + .015, Q.gulp(r, 0), (.54 + .34 * min(1, r / 110)) * (.45 + .55 * body(c)), x)
+        if c >= 1000: M.add("число", t + F + .06, Q.ready(), .95)
+        elif not tight: M.add("число", t + F + .05, Q.mark(c), .36 + .34 * body(c), x)
+    M.add("глоток", S.grab - .01, Q.munch(3), .7); M.add("лапша", S.grab + .02, Q.slurp(S.pull), .95); M.add("экран", S.leap - .02, Q.swallow_all(S.t_end - S.leap + .02), 1.0); return M, dict(съедено=len(S.fly), ударов_слышно=heard, из=int((ev[:, 1] > 0).sum()))
 
 
 def shears(M, z):
@@ -97,7 +146,33 @@ def shears(M, z):
     M.add("хлопки", l + .82, mix(.75 * celesta(100, .8), .35 * late(celesta(107, .7), .09)), .70); own.append(l + .82); return heard, len(b), len(K) + len(keep), len(e) + len(ev), own
 
 
+def look(o, M, k):
+    """Замер по формату лучших роликов: тишина между звуками, где сила звука, размах громкости, звуков в секунду."""
+    from scipy import signal
+    m = o.mean(1); f, t, Z = signal.stft(m, SR, nperseg=2048, noverlap=2048 - 480, boundary=None, padded=False); P = np.abs(Z) ** 2; e = 10 * np.log10(P.sum(0) + 1e-12); ref = np.percentile(e, 99); T = np.arange(len(e)) / 100; p = P.mean(1); p = p / p.sum(); cen = (P * f[:, None]).sum(0) / (P.sum(0) + 1e-12); q = np.array([10 * np.log10((m[int(a * SR):int(a * SR + 3 * SR)] ** 2).mean() + 1e-12) for a in np.arange(0, len(m) / SR - 3, 1)]); on = np.sort([x[0] for x in M.ev if x[2] > .12]); first = T < T[-1] * .33
+    d = dict(тише40=round(float((e[first] < ref - 40).mean()), 2), центр=int(np.median(cen[e > ref - 30])), ниже700=round(float(p[f < 700].sum()), 2), выше3к=round(float(p[f > 3000].sum()), 3), размах=round(float(np.percentile(q, 95) - np.percentile(q, 10)), 1), ограничитель=round(M.red, 1), сжат=round(M.act, 2), LUFS=round(float(loudness(o)), 1)); bad = [n for n, ok in (("в начале нет тишины", d["тише40"] > .12), ("звонко", d["центр"] < 900), ("мало низа", d["ниже700"] > .45), ("громкость ровная", d["размах"] > 6), ("ограничитель давит", d["ограничитель"] > -6)) if not ok]; print(k, d, "| барьер:", bad or "пройден"); return bad
+
+
+def twins():
+    """Правило №1: звук каждой сцены свой. Голоса не повторяются (проверка по коду), а состав звука отличается не меньше, чем у ближайших сцен лучших роликов (5,4 дБ; у слабых 2,3)."""
+    import inspect, re
+    from scipy import signal
+    from scipy.io import wavfile
+    S = dict(s01=maw, s02=eat); use = {k: set(re.findall(r"\bQ\.(\w+)", inspect.getsource(f))) for k, f in S.items()}; ed = np.geomspace(60, 14000, 25); mel = {}; bad = []
+    for k in S:
+        r, a = wavfile.read(HERE / "out" / "s2d04" / f"{k}.wav"); a = a.astype(float) / (32768 if a.dtype == np.int16 else 1); f, _, Z = signal.stft(a.mean(1), r, nperseg=1536, noverlap=1296, boundary=None, padded=False); p = (np.abs(Z) ** 2).mean(1); v = np.array([p[(f >= u) & (f < w)].sum() for u, w in zip(ed, ed[1:])]); mel[k] = 10 * np.log10(v / v.sum() + 1e-6)
+    K = list(S)
+    for i, a in enumerate(K):
+        for b in K[:i]:
+            d = float(np.sqrt(((mel[a] - mel[b]) ** 2).mean())); same = use[a] & use[b]; print(f"{b}–{a}: разница {d:.1f} дБ, общие голоса: {sorted(same) or 'нет'}"); (d < 5.4 or same) and bad.append((b, a))
+    print("барьер «звук не повторяется»:", bad or "пройден"); return bad
+
+
 if __name__ == "__main__":
-    k = sys.argv[1]; D = HERE / "out" / dict(maw="s2d04", shears="s2d05")[k]; z = np.load(D / "s01.npz"); z = {q: z[q] for q in z.files}; M = Mix(len(z["cnt"]) / 60); a, b, c, d, own = globals()[k](M, z); own = np.sort(own); o = M.out(); lu = loudness(o); s = o.mean(1); F = np.abs(np.fft.rfft(s)) ** 2; f = np.fft.rfftfreq(len(s), 1 / SR); per = max(np.searchsorted(own, t + 1) - np.searchsorted(own, t) for t in own)
+    k = sys.argv[1]
+    if k == "twins": sys.exit(bool(twins()))
+    if k in ("maw", "eat"):
+        D = HERE / "out" / "s2d04"; f = {"maw": "s01", "eat": "s02"}[k]; z = np.load(D / f"{f}.npz"); z = {q: z[q] for q in z.files}; M, info = globals()[k](z); o = M.out(); print(info); bad = look(o, M, k); save(D / f"{f}.wav", o); sys.exit(bool(bad))
+    D = HERE / "out" / "s2d05"; z = np.load(D / "s01.npz"); z = {q: z[q] for q in z.files}; M = Mix(len(z["cnt"]) / 60); a, b, c, d, own = shears(M, z); own = np.sort(own); o = M.out(); lu = loudness(o); s = o.mean(1); F = np.abs(np.fft.rfft(s)) ** 2; f = np.fft.rfftfreq(len(s), 1 / SR); per = max(np.searchsorted(own, t + 1) - np.searchsorted(own, t) for t in own)
     bad = [q for q, v in M.clean.items() if v["ok"] < .75] + (["ограничитель давит"] if M.red < -5 else []); print(f"{k}: чистота {M.clean} | делений слышно {a} из {b}, ударов {c} из {d}, в секунду до {per}, пауза до {np.diff(np.r_[0, own]).max():.2f} с | {lu:.1f} LUFS, ограничитель {M.red:.1f} дБ, центр {(F * f).sum() / F.sum():.0f} Гц, низ {F[f < 200].sum() / F.sum():.2f}, выше 5 кГц {F[f > 5000].sum() / F.sum():.3f}\nбарьер:", bad or "пройден")
     save(D / "s01.wav", o); sys.exit(bool(bad))

@@ -11,7 +11,7 @@ from PIL import Image, ImageDraw, ImageFont
 W, H, FPS = 1920, 1080, 60
 CX, CY, R = 1235.0, 540.0, 506.0                                             # круг: справа, почти во всю высоту
 HERE = Path(__file__).parent; OUT = HERE / "out" / "s2d03"; F1, F2 = HERE / "fonts" / "LuckiestGuy-Regular.ttf", HERE / "fonts" / "Anton-Regular.ttf"
-RED, WHITE, YELLOW = (255, 66, 72), (255, 255, 255), (255, 219, 74)
+RED, WHITE, YELLOW = (255, 66, 72), (255, 255, 255), (255, 219, 74); MID = 80            # MID — средний счётчик (приказ 24.12.2026): цифры 72 точки; у «крокодила» 117, у «лазерного меча» 24
 font = lru_cache(64)(lambda f, s: ImageFont.truetype(str(f), s))
 HUES = np.array([.0, .055, .13, .30, .43, .52, .60, .72, .82, .92])            # свои цвета шаров
 
@@ -79,11 +79,11 @@ def text(s, f, size, col, stroke=0):
 class Hud:
     """Номер, правило (строки из кусков (текст, цвет)), подпись и счётчик."""
 
-    def __init__(s, no, rule, label="BALLS", size=62, x=66):
-        s.x = x; s.bg = np.zeros((H, W, 3), np.float32); s.rows(no, rule, label, size)
+    def __init__(s, no, rule, label="BALLS", size=62, x=66, dig=196):
+        s.x = x; s.dig = dig; s.bg = np.zeros((H, W, 3), np.float32); s.rows(no, rule, label, size)
 
     def rows(s, no, rule, label, size):
-        y = 540 - (len(rule) * int(size * 1.18) + 400) // 2; a = text(no, F2, 60, RED); over(s.bg, a, s.x, y); s.bg[y + 28:y + 36, s.x + a.shape[1] + 12:s.x + a.shape[1] + 70] = RED; y += 94
+        y = 540 - (len(rule) * int(size * 1.18) + 204 + s.dig) // 2; a = text(no, F2, 60, RED); over(s.bg, a, s.x, y); s.bg[y + 28:y + 36, s.x + a.shape[1] + 12:s.x + a.shape[1] + 70] = RED; y += 94
         for row in rule:
             x = s.x; ft = font(F1, size * 3); cap = ft.getbbox("H")[1]
             for t, col in row:
@@ -96,7 +96,7 @@ class Hud:
     def num(v, size): return text(f"{v:,}", F2, size, YELLOW)
 
     def count(s, dst, v, bump=0.0):
-        a = s.num(v, int(196 + 2 * round(12 * bump))); over(dst, a, s.x, int(s.cy + (s.num(v, 196).shape[0] - a.shape[0]) * .5))
+        a = s.num(v, int(s.dig + 2 * round(s.dig * .061 * bump))); over(dst, a, s.x, int(s.cy + (s.num(v, s.dig).shape[0] - a.shape[0]) * .5))
 
 
 def ring(dst, w=5.0, col=(255, 255, 255)):
