@@ -24,6 +24,14 @@ def draw(im, k, p, th, Z=1.0, sides=(-1, 1), screw=True):
     if screw: q = 26; dot = lambda R, col: d.ellipse((px - R * K, py + (q - R) * K, px + R * K, py + (q + R) * K), fill=col); dot(34, INK); dot(28, (176, 186, 204)); dot(20, (222, 228, 240)); a = .72 - th; c, s = 18 * math.cos(a) * K, 18 * math.sin(a) * K; d.line([(px - c, py + q * K + s), (px + c, py + q * K - s)], fill=(60, 66, 82), width=w(7))
 
 
+def swoosh(im, k, p, th, old, Z=1.0, a=105, n=8):
+    """След взмаха: прозрачный веер от прежнего положения кромки к новому — быстрый щелчок читается одним движением, а не скачками."""
+    if abs(th - old) < .02: return
+    d = ImageDraw.Draw(im); X = lambda s, r, t: ((p[0] + s * r * Z * math.sin(t)) * k, (p[1] - r * Z * math.cos(t)) * k); A = old + (th - old) * np.linspace(0, 1, n + 1); g = min(1.0, abs(th - old) / .20)
+    for s in (-1, 1):
+        for q in range(n): d.polygon([X(s, .20 * SL, A[q]), X(s, .60 * SL, A[q]), X(s, .985 * SL, A[q]), X(s, .985 * SL, A[q + 1]), X(s, .60 * SL, A[q + 1]), X(s, .20 * SL, A[q + 1])], fill=(182, 204, 244, int(a * g * ((q + 1) / n) ** 1.6)))
+
+
 @njit(cache=True)
 def _c(d): return 0.0 if d <= -.5 else 1.0 if d >= .5 else d + .5
 

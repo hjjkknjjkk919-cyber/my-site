@@ -8,7 +8,7 @@ import s3_base as B
 from s3_base import FPS, H, HERE, W
 from s4_kit import Crowd, Film, counter, ease, sheet, smooth_motion
 
-OUT = HERE / "out" / "s2d04"; SIM = OUT / "s01.npz"; N = 8192; Z = 486 / MA.MR; C = (1235.0, 556.0); R0 = MA.RHO * Z; SHUT = MA.L1 * Z + 4; SUB = 4; G = 1500.0; NT = MA.NT
+OUT = HERE / "out" / "s2d04"; SIM = OUT / "s01.npz"; N = 8192; Z = 486 / MA.MR; C = (1235.0, 556.0); R0 = MA.RHO * Z; SHUT = MA.L1 * Z + 4; SUB = 4; G = 1500.0; R1 = 44.0; NT = MA.NT
 TC, TH, TO = .17, .12, .34                                                     # сомкнуть, раскусить, открыть
 GAP = [1.46, 1.40, 1.34, 1.28, 1.22, 1.17, 1.12, 1.08, 1.05, 1.03, 1.04, 1.10]  # от укуса до укуса
 wall = lambda rho: (*C, rho, MA.L1 * Z, MA.width(rho / Z)[0] * Z, MA.L2 * Z, MA.width(rho / Z)[1] * Z, MA.PHI)
@@ -24,7 +24,7 @@ def room(rho, L1=True):
 
 
 def sim(seed=5):
-    RH = np.linspace(SHUT, R0, 40); AR = np.maximum.accumulate([room(q) for q in RH]); rf = math.sqrt(AR[-1] * .885 / (math.pi * N)); pw = math.log(31 / rf) / math.log(N); rad = lambda n: 31 * n ** -pw; fit = lambda n, k: float(np.interp(n * math.pi * rad(n) ** 2 / k, AR, RH)); print("радиус в конце", round(rf, 2), "место", round(AR[-1]))
+    RH = np.linspace(SHUT, R0, 40); AR = np.maximum.accumulate([room(q) for q in RH]); rf = math.sqrt(AR[-1] * .885 / (math.pi * N)); pw = math.log(R1 / rf) / math.log(N); rad = lambda n: R1 * n ** -pw; fit = lambda n, k: float(np.interp(n * math.pi * rad(n) ** 2 / k, AR, RH)); print("радиус в конце", round(rf, 2), "место", round(AR[-1]))
     X = Crowd(N, rad, seed); X.P[0] = (C[0] - 46, C[1] - 170); X.V[0] = (150, 120); alive = np.ones(NT, np.bool_); h = 1 / FPS / SUB; ph = 0; k = 0; tn = .78; tb = 0.0; rho = R0; todo = None; done = burst = 0.0; bites = []; pops = []; closed = []; lid = .36; order = [(i * 7) % NT for i in range(NT)]; order = list(range(NT))
     for fi in range(int(32 * FPS)):
         for sb in range(SUB):
@@ -38,7 +38,7 @@ def sim(seed=5):
                 if q >= 1:
                     ph, t2 = 2, t; closed.append(t); d = np.hypot(*(X.P[:n] - C).T); todo = t + .012 + .080 * (1 - d / max(d.max(), 1)) + X.rg.uniform(0, .014, n) * (n > 2); left = np.arange(n); ax = X.rg.uniform(0, math.pi, n); ax[:1] = .25 if n == 1 else ax[:1]; M = 2 * n
             if ph == 2:
-                q = min(1, (t - t2) / TH); rho = rm - (8 if big else 0) * math.sin(math.pi * q)
+                q = min(1, (t - t2) / TH); rho = rm - 8 * math.sin(math.pi * q) if big else rm + 9 * math.sin(2 * math.pi * q) ** 2      # сомкнутые зубы не замирают: дожёвывают
                 g = left[todo[left] <= t]
                 if len(g): X.split(g, t, ax[g], rad(M), sep=60 if not big else 30, keep=.15, free=0 if big else 1, gap=.92 if big else 1.02); left = left[todo[left] > t]
                 if q >= 1 and not len(left):

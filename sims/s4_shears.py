@@ -9,7 +9,7 @@ import shears_art as SA
 from s3_base import CX, CY, FPS, H, HERE, R, W
 from s4_kit import Crowd, Film, counter, ease, sheet, smooth_motion
 
-OUT = HERE / "out" / "s2d05"; SIM = OUT / "s01.npz"; N = 16384; Z = R / 464.0; PX, PY = CX, CY + 279 * Z; L = SA.SL * Z; TH0 = SA.OPEN; SUB = 4; G = 1500.0
+OUT = HERE / "out" / "s2d05"; SIM = OUT / "s01.npz"; N = 16384; Z = R / 464.0; PX, PY = CX, CY + 279 * Z; L = SA.SL * Z; TH0 = SA.OPEN; SUB = 4; G = 1500.0; R1 = 44.0
 TC, TW, TO = .16, .10, .28                                                     # сомкнуть, разрез бежит от винта к остриям, открыть
 GAP = [1.16, 1.14, 1.12, 1.10, 1.08, 1.06, 1.05, 1.04, 1.03, 1.02, 1.02, 1.05, 1.12]
 wall = lambda th, ring=1.0, scoop=12.0: (CX, CY, R, PX, PY, math.sin(th), math.cos(th), L, ring, scoop, math.sin(TH0), math.cos(TH0))
@@ -21,7 +21,7 @@ def area():
 
 
 def sim(seed=3):
-    A = area(); rf = math.sqrt(A * .885 / (math.pi * N)); pw = math.log(31 / rf) / math.log(N); rad = lambda n: 31 * n ** -pw; print("радиус в конце", round(rf, 2), "место", round(A))
+    A = area(); rf = math.sqrt(A * .885 / (math.pi * N)); pw = math.log(R1 / rf) / math.log(N); rad = lambda n: R1 * n ** -pw; print("радиус в конце", round(rf, 2), "место", round(A))
     X = Crowd(N, rad, seed, tg=.30); X.P[0] = (CX - 150, CY - 330); X.V[0] = (215, 40); alive = np.ones(1, np.bool_); h = 1 / FPS / SUB; ph = 0; k = 0; tn = .62; th = TH0; done = cut = last = 0.0; snips = []; shut = []; cuts = []; stray = 0
     def tm(n):                                                                 # до какого угла сомкнутся: пока шаров мало — до конца, дальше — сколько пустит куча
         a = n * math.pi * rad(n) ** 2 / .84; return max(math.radians(2.0), min(math.atan(a / (.72 * L) ** 2), TH0 - math.radians(np.interp(math.log2(n), [10, 11, 13], [22, 14, 9]))))
@@ -77,7 +77,7 @@ def sim(seed=3):
 class Scene(Film):
     def __init__(s):
         super().__init__(SIM); z = s.z; s.hud = KT.hud(1, [[("EVERY SNIP", B.WHITE)], [("CUTS THEM", B.WHITE)], [("IN HALF.", B.RED)], [("WILL THEY", B.WHITE), ("FIT?", B.RED)]], "BALLS"); s.ringbg = np.zeros((H, W, 3), np.float32); B.ring(s.ringbg); s.show, s.bump = counter(z["cnt"]); s.cut, s.last = float(z["cut"]), float(z["last"])
-        g = np.clip((np.log2(z["cnt"]) - 8.6) / 2.4, 0, 1); k = np.exp(-np.arange(40) / 9); s.mix = np.convolve(g, k / k.sum())[: s.n]; b = z["births"]; s.b = b; s.par = np.arange(N); s.par[b[:, 4].astype(int)] = b[:, 3].astype(int)
+        g = np.clip((np.log2(z["cnt"]) - 8.6) / 2.4, 0, 1); k = np.exp(-np.arange(40) / 9); s.mix = np.convolve(g, k / k.sum())[: s.n]; b = z["births"]; s.b = b; s.par = np.arange(N); s.par[b[:, 4].astype(int)] = b[:, 3].astype(int); s.many = 2.0 ** np.arange(len(z["snips"]))      # чем больше шаров режется разом, тем скромнее вспышка каждого
 
     def tint(s, i, y, hue): t = np.interp(y, CY + np.array([-446, -386, -276, -160, 0, 100, 180, 280]), [.0, .055, .145, .34, .50, .63, .77, .86]); d = (t - hue + .5) % 1 - .5; return B.hue_rgb((hue + d * s.mix[i]) % 1)
 
@@ -96,7 +96,7 @@ class Scene(Film):
         KT.line(f, np.c_[x[:-1], y[:-1], x[1:], y[1:]], np.full(199, 5.0), np.full((199, 3), 255.0), np.full(199, 1 - ease((u - .30) / .22)))
 
     def frame(s, i):
-        z = s.z; p, r, j = s.at(i); t = i / FPS; ph = int(z["ph"][i]); th = float(z["th"][i]); f = np.zeros((H, W, 3), np.float32) if ph >= 5 else s.ringbg.copy(); hue = z["hue"][j]
+        z = s.z; p, r, j = s.at(i); t = (i + 1 - .9 / SUB) / FPS; ph = int(z["ph"][i]); th = float(z["th"][i]); f = np.zeros((H, W, 3), np.float32) if ph >= 5 else s.ringbg.copy(); hue = z["hue"][j]
         if ph >= 5 and t >= s.cut: s.rim(f, t - s.cut)
         y = p[:, 1]
         if ph >= 5:                                                            # цвет остаётся тем, каким был в полном круге
@@ -104,7 +104,7 @@ class Scene(Film):
             y = s.y0[j]
         C = s.tint(i, y, hue); yo = s.young(t) if z["cnt"][i] <= 2 * SMALL else {}; m = np.array([q in yo for q in j], bool) if yo else np.zeros(len(j), bool); few = z["cnt"][i] <= SMALL
         if not few: B.splat(f, p[~m, 0], p[~m, 1], r[~m], C[~m])
-        x0, y0, x1, y1 = 640, 0, 1830, 1080; im = Image.new("RGBA", ((x1 - x0) * 2, (y1 - y0) * 2), (0, 0, 0, 0)); SA.draw(im, 2, (PX - x0, PY - y0), th, Z); B.over(f, B.premul(im, (x1 - x0, y1 - y0)), x0, y0)
+        x0, y0, x1, y1 = 640, 0, 1830, 1080; im = Image.new("RGBA", ((x1 - x0) * 2, (y1 - y0) * 2), (0, 0, 0, 0)); SA.swoosh(im, 2, (PX - x0, PY - y0), th, float(z["th"][max(0, i - 2)]), Z); SA.draw(im, 2, (PX - x0, PY - y0), th, Z); B.over(f, B.premul(im, (x1 - x0, y1 - y0)), x0, y0)
         if few: B.splat(f, p[~m, 0], p[~m, 1], r[~m], C[~m])                    # пока шаров мало, они перед лезвиями: разрез видно
         if m.any():
             q = [yo[a] for a in j[m]]; age, sd, rp, pa = (np.array([v[c] for v in q], float) for c in range(4)); g = np.clip((age - .10) / .28, 0, 1); g = g * g * (3 - 2 * g); a = sd * 2.6 * age; nx, ny = sd * np.cos(a), sd * np.sin(a) * 1.0; off = .673 * rp * (1 - g); rr = rp * (1 - g) + r[m] * g; k = np.clip((age - .10) / .28, 0, 1)[:, None]; c = s.tint(i, y[m], z["hue"][pa.astype(int)]) * (1 - k) + C[m] * k
@@ -118,7 +118,7 @@ class Scene(Film):
         """Блеск: вспышка-черта на каждом разрезе, искра бежит по кромкам, когда режется куча, и две искры там, где перекушен круг."""
         for q in s.z["cuts"]:
             u = t - q[0]
-            if 0 <= u < .12: k = 1 - u / .12; l = q[3] * (1.5 + 5 * u / .12); KT.seg1(f, q[1], q[2] - l, q[1], q[2] + l, 7 * k + .5, (255, 255, 255), k); KT.glow1(f, q[1], q[2] - l * .6, q[1], q[2] + l * .6, 60, (150, 190, 255), .55 * k)
+            if 0 <= u < .12: w = min(1, (5 / s.many[np.searchsorted(s.z["snips"], q[0] + 1e-6) - 1]) ** .6); k = (1 - u / .12) * w; l = q[3] * (1.5 + 5 * u / .12); KT.seg1(f, q[1], q[2] - l, q[1], q[2] + l, 7 * k + .5, (255, 255, 255), k); KT.glow1(f, q[1], q[2] - l * .6, q[1], q[2] + l * .6, 60, (150, 190, 255), .55 * k)
         for a, c in zip(s.z["snips"], s.z["shut"]):
             u = (t - c) / TW
             if 0 <= u < 1.25 and s.z["cnt"][min(s.n - 1, int(a * FPS))] > SMALL:
