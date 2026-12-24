@@ -17,6 +17,7 @@ reference: "sims/motion_check.py, sims/subpx.py (calm)"
 commands_verified: "`python3 motion_check.py <old video>` — finds the reported flash at 21.23 s and one more at 20.5 s; on the new render — none"
 next_actor: review
 use_evidence:
+  - 2026-12-24 used — the motion check ran before delivery and caught a one-frame picture error in a new scene (whole balls shown for one frame at each cut) and a frozen picture while the jaws were shut; both fixed before the user saw them
 escalated:
 ---
 
