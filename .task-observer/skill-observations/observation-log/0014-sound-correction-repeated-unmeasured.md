@@ -17,6 +17,7 @@ reference:
 commands_verified: "NOT RUN — the body quotes measured values from the session, no command"
 next_actor: review
 use_evidence:
+  - 2026-12-24 used — the sound of two scenes was measured against ten strong videos before delivery
 escalated:
 ---
 

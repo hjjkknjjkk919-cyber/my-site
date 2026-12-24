@@ -232,7 +232,7 @@ class Scene:
             if boss:
                 for d in (.30, .55): s.bite = np.maximum(s.bite, np.interp(T, (t + F + d, t + F + d + .07, t + F + d + .10, t + F + d + .20), (0, .9, .9, 0)))
         g = s.grab
-        for d in np.arange(0, s.pull - .05, .125): s.bite = np.maximum(s.bite, np.interp(T, (g + d, g + d + .05, g + d + .07, g + d + .125), (.30, .72, .72, .30)))
+        for d in np.arange(0, s.pull - .05, .125): s.bite = np.maximum(s.bite, np.interp(T, (g - .04, g + d, g + d + .05, g + d + .07, g + d + .125, g + s.pull + .03), (0, .30, .72, .72, .30, 0)))
         s.bite = np.where(T > s.leap - .03, s.bite * np.clip(1 - (T - s.leap + .03) / .10, 0, 1), s.bite); v = np.zeros((n, 2)); s.lid = np.full(n, .20); alive = s.rec[:, :, 2] > 0; cur = START
         for i in range(n):                                                     # смотрит на ближайшего, кого можно съесть; набрал тысячу — на босса
             k = min(i, s.nrec - 1); cur = max(START, s.shown[i]); ok = alive[k] & (s.num < cur); ok[0] = False
@@ -261,7 +261,7 @@ class Scene:
             for a, b, c, j in L: ball(dst, int(s.num[j]), a, b, c, s.col[j])
         if g + s.pull - .03 < t <= s.leap + .02: r *= 1 - .085 * math.sin(math.pi * min(1, (t - g - s.pull + .03) / .15))      # присел перед прыжком
         if t > s.leap: p = min(1, (t - s.leap) / .42); r *= 1 + 10.5 * p ** 2.6; y += (540 - y) * p; x += (CX - 160 - x) * p
-        n = int(s.show[i]); inside = lambda dst: (put(dst, n, x, y + r * .03, r * (1 + .16 * s.bump[i]), 1.0 if t < s.leap else max(0.0, 1 - (t - s.leap) / .25), (.94 if n > 999 else .92 if n > 99 else .86) * (1 + .35 * min(1, max(0, t - s.leap) / .3)), .56), gulp(dst, low)); s.draw(f, x, y, r, i, inside, t); gulp(f, top); s.aim(f, t, k, x, y, r)
+        n = int(s.show[i]); inside = lambda dst: (put(dst, n, x, y + r * .03, r * (1 + .16 * s.bump[i]), 1.0 if t < s.leap else max(0.0, 1 - (t - s.leap) / .25), (1.02 if n > 999 else 1.0 if n > 99 else .88) * (1 + .35 * min(1, max(0, t - s.leap) / .3)), .60), gulp(dst, low)); s.draw(f, x, y, r, i, inside, t); gulp(f, top); s.aim(f, t, k, x, y, r)
         return f
 
     def draw(s, f, x, y, r, i, inside, t):

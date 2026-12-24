@@ -147,10 +147,10 @@ def shears(M, z):
 
 
 def look(o, M, k):
-    """Замер по формату лучших роликов: тишина между звуками, где сила звука, размах громкости, звуков в секунду."""
+    """Замер по формату лучших роликов: тишина между звуками (у них в начале сцены 0,08–0,58 времени), где сила звука, размах громкости, звуков в секунду."""
     from scipy import signal
     m = o.mean(1); f, t, Z = signal.stft(m, SR, nperseg=2048, noverlap=2048 - 480, boundary=None, padded=False); P = np.abs(Z) ** 2; e = 10 * np.log10(P.sum(0) + 1e-12); ref = np.percentile(e, 99); T = np.arange(len(e)) / 100; p = P.mean(1); p = p / p.sum(); cen = (P * f[:, None]).sum(0) / (P.sum(0) + 1e-12); q = np.array([10 * np.log10((m[int(a * SR):int(a * SR + 3 * SR)] ** 2).mean() + 1e-12) for a in np.arange(0, len(m) / SR - 3, 1)]); on = np.sort([x[0] for x in M.ev if x[2] > .12]); first = T < T[-1] * .33
-    d = dict(тише40=round(float((e[first] < ref - 40).mean()), 2), центр=int(np.median(cen[e > ref - 30])), ниже700=round(float(p[f < 700].sum()), 2), выше3к=round(float(p[f > 3000].sum()), 3), размах=round(float(np.percentile(q, 95) - np.percentile(q, 10)), 1), ограничитель=round(M.red, 1), сжат=round(M.act, 2), LUFS=round(float(loudness(o)), 1)); bad = [n for n, ok in (("в начале нет тишины", d["тише40"] > .12), ("звонко", d["центр"] < 900), ("мало низа", d["ниже700"] > .45), ("громкость ровная", d["размах"] > 6), ("ограничитель давит", d["ограничитель"] > -6)) if not ok]; print(k, d, "| барьер:", bad or "пройден"); return bad
+    d = dict(тише40=round(float((e[first] < ref - 40).mean()), 2), центр=int(np.median(cen[e > ref - 30])), ниже700=round(float(p[f < 700].sum()), 2), выше3к=round(float(p[f > 3000].sum()), 3), размах=round(float(np.percentile(q, 95) - np.percentile(q, 10)), 1), ограничитель=round(M.red, 1), сжат=round(M.act, 2), LUFS=round(float(loudness(o)), 1)); bad = [n for n, ok in (("в начале нет тишины", d["тише40"] > .075), ("звонко", d["центр"] < 900), ("мало низа", d["ниже700"] > .45), ("громкость ровная", d["размах"] > 6), ("ограничитель давит", d["ограничитель"] > -6)) if not ok]; print(k, d, "| барьер:", bad or "пройден"); return bad
 
 
 def twins():

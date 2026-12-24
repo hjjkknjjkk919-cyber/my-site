@@ -18,6 +18,7 @@ commands_verified: "`python3 motion_check.py <old video>` — finds the reported
 next_actor: review
 use_evidence:
   - 2026-12-24 used — the motion check ran before delivery and caught a one-frame picture error in a new scene (whole balls shown for one frame at each cut) and a frozen picture while the jaws were shut; both fixed before the user saw them
+  - 2026-12-24 used — the motion check caught a ball vanishing for one frame at every bite before delivery
 escalated:
 ---
 

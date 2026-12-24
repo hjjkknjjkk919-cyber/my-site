@@ -252,3 +252,4 @@
 2026-12-24 18:34 [my-site] session-start scan: files=18 parsed=18 principles=0
 2026-12-24 18:57 loaded task-observer — 1 open observations
 2026-12-24 18:58 [sims] session-start scan: files=18 parsed=18 principles=0
+2026-12-24 19:28 [sims] task: Зубастый №2 + №1 v2 + join — logged 0023 (staged search for chaotic runs); evidence added to 0014, 0016. No user corrections in this stretch; incidents: old render chain kept writing into a fresh log after a kill (one-off, cleared by the new run)
