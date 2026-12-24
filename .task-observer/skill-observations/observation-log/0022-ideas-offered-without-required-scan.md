@@ -9,7 +9,7 @@ target_file: ["CLAUDE.md"]
 siblings_checked: "none — no skill family registered in this workspace"
 area: "CLAUDE.md, rule for a new idea or plot: steps 1 to 4"
 date: 2026-12-23
-session_context: "choosing the opening scene of the next simulation video after the first idea lists were refused"
+session_context: "choosing the opening scene of the next simulation video after the first idea lists were refused; three more ideas refused, taste asked for with a numbered picture"
 parked_until:
 resolved:
 resolution:
@@ -25,3 +25,7 @@ escalated:
 **Suggested improvement:** Turn the rule into a form that cannot be skipped: every idea offered to the user carries one line "evidence:" with a link and a number (a complaint with its likes, a replay peak, views in days). No evidence line, no proposal. Add "read the most liked complaints under the top video" to the scan step, next to views and likes.
 
 **Principle:** An idea without evidence is a guess that costs the user a round of refusal. Look first at what the audience complains about in the current leader; an unmet wish is a stronger start than a fresh thought.
+
+**After the scan (2026-12-24):** the next three ideas did carry evidence, and they were refused in two words as well. Evidence was not the only thing missing: nobody had written down the user's own taste. Everything the user had asked for or kept in this project was plain and geometric on a black ground (a circle that fills up, blades, a press, jaws, cubes); the three new ideas were small comic stories with animals and household objects.
+
+**Addition to the improvement:** Before offering ideas, list what the user asked for, kept and refused so far and name the common trait in one line; an idea that breaks the trait is marked as such. After two refusals in a row stop describing ideas in words: show one numbered picture with real examples of different kinds and let the user answer with numbers.

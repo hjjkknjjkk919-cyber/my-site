@@ -238,3 +238,6 @@
 2026-12-23 20:51 [my-site] session-start scan: files=14 parsed=14 principles=0
 2026-12-23 21:17 checkpoint: next-video pace rules written, own retention curves read; listing 0005-0021 (17 open), logged this turn: 0019 exact copy applied to every layer, 0020 dead time at joins not measured, 0021 own results not read before planning; extended 0006 (standing choices: instant joins, strongest first, delivered version frozen); user corrections: finished video refused as a repeat (0019), re-skinned ideas refused (0019); incidents: none
 2026-12-23 21:28 checkpoint: niche scan for the opening scene; listing 0005-0022 (18 open), logged: 0022 ideas offered without the required scan; user corrections: opening scene idea refused (0022); incidents: none
+2026-12-24 12:18 loaded task-observer — 1 open observations
+2026-12-24 12:18 [my-site] session-start scan: files=18 parsed=18 principles=0
+2026-12-24 12:21 checkpoint: taste sheet of 12 scenes made, join finding written to PUBLISH.md; listing 0005-0022 (18 open), none new, 0022 extended; user corrections: three ideas refused (0022); incidents: small copies of three videos could not be downloaded, preview sheets used instead - task context

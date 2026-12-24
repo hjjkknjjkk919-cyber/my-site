@@ -30,7 +30,7 @@ target_file: ["CLAUDE.md"]
 siblings_checked: "none — no skill family registered in this workspace"
 area: "CLAUDE.md, section on the simulation videos (Sims)"
 date: 2026-12-22
-session_context: "adding a standing person and a sunset background to a physics simulation video, then correcting its sound; user asked for more ideas and narrowed autonomy to propose-first; user asked how to make real 3D water in Blender; user asked to fit the water mechanic into the episode theme and capped it at 20 seconds; user repeated for the third time that knocks and pops drown in the music and asked that the balls knock out the music themselves; user ordered that every ball sounds and that every delivered video is compressed without visible loss; correction of the first scene of the black-background simulation video; user stated the physics rule for all simulation scenes"
+session_context: "adding a standing person and a sunset background to a physics simulation video, then correcting its sound; user asked for more ideas and narrowed autonomy to propose-first; user asked how to make real 3D water in Blender; user asked to fit the water mechanic into the episode theme and capped it at 20 seconds; user repeated for the third time that knocks and pops drown in the music and asked that the balls knock out the music themselves; user ordered that every ball sounds and that every delivered video is compressed without visible loss; correction of the first scene of the black-background simulation video; user stated the physics rule for all simulation scenes; user set the pace for the next long video and froze the delivered one"
 parked_until:
 resolved:
 resolution:
@@ -288,6 +288,90 @@ resolved:
 resolution:
 reference: "sims/s3_shark.py"
 commands_verified: "`python3 s3_shark.py check` — per-object jumps 3, disappearances 0 after the rewrite"
+next_actor: review
+use_evidence:
+escalated:
+---
+# 0019-exact-copy-applied-to-every-layer.md
+id: 19
+title: "An order to repeat the mechanics exactly was applied to every layer of the work, and the user rejected the finished video as a copy"
+status: open
+type: open-source
+skill: []
+proposes_skill: [multi-scene-render-pipeline]
+target_file: []
+siblings_checked: "none — no skill family registered in this workspace"
+area: "start of a build from a reference; closeness check"
+date: 2026-12-23
+session_context: "eighteen-scene simulation video built after two reference videos"
+parked_until:
+resolved:
+resolution:
+reference:
+commands_verified: none
+next_actor: review
+use_evidence:
+escalated:
+---
+# 0020-dead-time-at-joins-not-measured.md
+id: 20
+title: "Pauses at scene joins added up to a tenth of the video because pace was judged only inside single scenes"
+status: open
+type: open-source
+skill: []
+proposes_skill: [multi-scene-render-pipeline]
+target_file: []
+siblings_checked: "none — no skill family registered in this workspace"
+area: "assembly of the parts; checks before delivery"
+date: 2026-12-23
+session_context: "eighteen-scene simulation video; user ordered instant joins and the strongest scene first for the next one"
+parked_until:
+resolved:
+resolution:
+reference: "/home/user/my-site/sims/PUBLISH.md"
+commands_verified: none
+next_actor: review
+use_evidence:
+escalated:
+---
+# 0021-own-results-not-read-before-planning.md
+id: 21
+title: "The user's own audience data was readable through a connected tool, but videos were planned from competitors only"
+status: open
+type: open-source
+skill: []
+proposes_skill: []
+target_file: ["CLAUDE.md"]
+siblings_checked: "none — no skill family registered in this workspace"
+area: "CLAUDE.md, rule for a new idea: first step, what is wrong with our own videos"
+date: 2026-12-23
+session_context: "user asked to wait for the retention graph of a published video"
+parked_until:
+resolved:
+resolution:
+reference: "/home/user/my-site/sims/PUBLISH.md"
+commands_verified: none
+next_actor: review
+use_evidence:
+escalated:
+---
+# 0022-ideas-offered-without-required-scan.md
+id: 22
+title: "Ideas were offered from imagination although the project rule asks for a fresh scan first; three rounds were refused"
+status: open
+type: open-source
+skill: []
+proposes_skill: []
+target_file: ["CLAUDE.md"]
+siblings_checked: "none — no skill family registered in this workspace"
+area: "CLAUDE.md, rule for a new idea or plot: steps 1 to 4"
+date: 2026-12-23
+session_context: "choosing the opening scene of the next simulation video after the first idea lists were refused"
+parked_until:
+resolved:
+resolution:
+reference: "/home/user/my-site/sims/PUBLISH.md"
+commands_verified: none
 next_actor: review
 use_evidence:
 escalated:
