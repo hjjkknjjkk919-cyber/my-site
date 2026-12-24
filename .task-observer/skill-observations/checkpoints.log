@@ -253,3 +253,9 @@
 2026-12-24 18:57 loaded task-observer — 1 open observations
 2026-12-24 18:58 [sims] session-start scan: files=18 parsed=18 principles=0
 2026-12-24 19:28 [sims] task: Зубастый №2 + №1 v2 + join — logged 0023 (staged search for chaotic runs); evidence added to 0014, 0016. No user corrections in this stretch; incidents: old render chain kept writing into a fresh log after a kill (one-off, cleared by the new run)
+2026-12-24 19:55 loaded task-observer — 1 open observations
+2026-12-24 19:55 [my-site] session-start scan: files=19 parsed=19 principles=0
+2026-12-24 19:57 loaded task-observer — 1 open observations
+2026-12-24 20:05 loaded task-observer — 1 open observations
+2026-12-24 20:05 [my-site] session-start scan: files=19 parsed=19 principles=0
+2026-12-24 20:17 [sims] journal for prompt engineering (PROMPT_JOURNAL.md rewritten): none logged this turn. User corrections: none. Incidents: (1) three details carried over from the hand-over summary were wrong (scene names, guide takeaway, one quote) and were caught by checking the chat history, the scene code and the screenshots before delivery - a check that worked, not a friction; (2) the start protocol ran in the first batch after the compaction, so observation 0005 gets no new occurrence. Listing of this session: 0006-0023 written earlier, 19 open in total.

@@ -206,6 +206,7 @@ reference:
 commands_verified: "NOT RUN — the body quotes measured values from the session, no command"
 next_actor: review
 use_evidence:
+  - 2026-12-24 used — the sound of two scenes was measured against ten strong videos before delivery
 escalated:
 ---
 # 0015-description-text-not-checked-against-scene-data.md
@@ -249,6 +250,7 @@ commands_verified: "`python3 motion_check.py <old video>` — finds the reported
 next_actor: review
 use_evidence:
   - 2026-12-24 used — the motion check ran before delivery and caught a one-frame picture error in a new scene (whole balls shown for one frame at each cut) and a frozen picture while the jaws were shut; both fixed before the user saw them
+  - 2026-12-24 used — the motion check caught a ball vanishing for one frame at every bite before delivery
 escalated:
 ---
 # 0017-outdated-version-published.md
@@ -373,6 +375,27 @@ resolved:
 resolution:
 reference: "/home/user/my-site/sims/PUBLISH.md"
 commands_verified: none
+next_actor: review
+use_evidence:
+escalated:
+---
+# 0023-staged-search-for-chaotic-runs.md
+id: 23
+title: "Whole random runs of a chaotic simulation were sampled for a quality that builds up step by step; a staged branch search found a better run in about a minute"
+status: open
+type: open-source
+skill: []
+proposes_skill: [multi-scene-render-pipeline]
+target_file: []
+siblings_checked: "none — no skill family registered in this workspace"
+area: "choosing the run of a physics scene that is shown to the viewer"
+date: 2026-12-24
+session_context: "a scene where a hero grows by eating smaller numbers; the shown run needed steady growth, no pauses and a finale at a set time"
+parked_until:
+resolved:
+resolution:
+reference:
+commands_verified: "timings read from the search logs of this session: 16,000 whole runs in 301 s, 8,000 in 76 s, staged search in 77 s"
 next_actor: review
 use_evidence:
 escalated:
