@@ -9,7 +9,7 @@ target_file: []
 siblings_checked: "none — no skill family registered in this workspace"
 area: "audio mix of event-driven videos, delivery check"
 date: 2026-12-22
-session_context: "re-mixing the sound of a long physics simulation video after the user repeated that pops and wall hits drown in the music; user ordered that every single split ball sounds, no thinning; third version of the first scene, clean pops; fifth version of the first scene, brighter pops and pops at the snap"
+session_context: "re-mixing the sound of a long physics simulation video after the user repeated that pops and wall hits drown in the music; user ordered that every single split ball sounds, no thinning; third version of the first scene, clean pops; fifth version of the first scene, brighter pops and pops at the snap; first scenes of two new videos, the user repeats the rule about varied sound"
 parked_until:
 resolved:
 resolution:
@@ -37,3 +37,7 @@ escalated:
 **New instance (2026-12-23, scene 1, fourth version):** The user called the pops dull and noticed that nothing pops when the jaws snap shut. The first was measurable beforehand: the attack took 3.7 ms against 1.6 ms in the reference and the 2-10 kHz bands were 6-10 dB lower. The second was hidden by the event data: balls were removed at the start of the closing move, 0.15 s before the snap, so there was no moment to attach a pop to.
 
 **Addition to the improvement:** Check a new sound against the reference in three numbers before sending: attack time, level per octave band, and whether every visible contact has a sound within one frame of it.
+
+**New instance (2026-12-24, first scenes of two new videos):** After the two scenes were delivered, the user set the first rule of the session: the most varied sound possible in every mechanic, and varied mechanics. The same wish had been given two days before (change the sound radically in every mechanic). Both new soundtracks passed the gate, because the gate measures how clean and how loud each event is and never compares one scene with another. In the code both scenes build the splitting pop, the most frequent sound, on the same base voice; the difference was assumed from the different names of the added layers.
+
+**Addition to the improvement:** The gate needs a variety rule beside the cleanliness rule: each scene writes the list of voices it used, the assembly refuses two scenes that share a voice, and a scene with fewer than a set number of distinct voices fails. A measured distance between the spectra of the most frequent events of two scenes backs the list, since two names can hide one sound.
