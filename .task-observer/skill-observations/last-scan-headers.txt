@@ -306,7 +306,7 @@ target_file: []
 siblings_checked: "none — no skill family registered in this workspace"
 area: "start of a build from a reference; closeness check"
 date: 2026-12-23
-session_context: "eighteen-scene simulation video built after two reference videos"
+session_context: "eighteen-scene simulation video built after two reference videos; third scene of a long video ordered as a clean mechanic after an invented story twist was refused"
 parked_until:
 resolved:
 resolution:
