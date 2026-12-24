@@ -38,7 +38,7 @@ def sim(seed=5):
                 if q >= 1:
                     ph, t2 = 2, t; closed.append(t); d = np.hypot(*(X.P[:n] - C).T); todo = t + .012 + .080 * (1 - d / max(d.max(), 1)) + X.rg.uniform(0, .014, n) * (n > 2); left = np.arange(n); ax = X.rg.uniform(0, math.pi, n); ax[:1] = .25 if n == 1 else ax[:1]; M = 2 * n
             if ph == 2:
-                q = min(1, (t - t2) / TH); rho = rm - 8 * math.sin(math.pi * q) if big else rm + 9 * math.sin(2 * math.pi * q) ** 2      # сомкнутые зубы не замирают: дожёвывают
+                q = min(1, (t - t2) / TH); rho = rm - 8 * math.sin(math.pi * q)      # сомкнутые зубы не замирают: дожимают
                 g = left[todo[left] <= t]
                 if len(g): X.split(g, t, ax[g], rad(M), sep=60 if not big else 30, keep=.15, free=0 if big else 1, gap=.92 if big else 1.02); left = left[todo[left] > t]
                 if q >= 1 and not len(left):
