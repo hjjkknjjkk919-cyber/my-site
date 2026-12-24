@@ -9,7 +9,7 @@ target_file: ["CLAUDE.md"]
 siblings_checked: "none — no skill family registered in this workspace"
 area: "CLAUDE.md, rule for a new idea or plot: steps 1 to 4"
 date: 2026-12-23
-session_context: "choosing the opening scene of the next simulation video after the first idea lists were refused; three more ideas refused, taste asked for with a numbered picture"
+session_context: "choosing the opening scene of the next simulation video after the first idea lists were refused; three more ideas refused, taste asked for with a numbered picture; user ordered cover first, then the opening scene from it"
 parked_until:
 resolved:
 resolution:
@@ -29,3 +29,7 @@ escalated:
 **After the scan (2026-12-24):** the next three ideas did carry evidence, and they were refused in two words as well. Evidence was not the only thing missing: nobody had written down the user's own taste. Everything the user had asked for or kept in this project was plain and geometric on a black ground (a circle that fills up, blades, a press, jaws, cubes); the three new ideas were small comic stories with animals and household objects.
 
 **Addition to the improvement:** Before offering ideas, list what the user asked for, kept and refused so far and name the common trait in one line; an idea that breaks the trait is marked as such. After two refusals in a row stop describing ideas in words: show one numbered picture with real examples of different kinds and let the user answer with numbers.
+
+**Then the user named the order (2026-12-24):** take the covers that win in the niche and make the first scene from the cover. That way of working took minutes: the covers ranked by views per day gave one clear pattern, the drafts were drawn straight from it, and a look at feed size next to the winners showed which draft reads. A targeted search made before calling a draft new also paid off: one of two drafts believed to be new already existed on a tiny channel.
+
+**Addition to the improvement:** For work that depends on the click, start from the packaging: rank the winning covers by views per day, draw own covers on the same pattern, let the user pick a number, and only then design the scene behind the chosen cover. Never say that nobody has it without a targeted search made the same day.
