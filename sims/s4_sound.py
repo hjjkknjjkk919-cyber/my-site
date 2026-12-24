@@ -1,6 +1,6 @@
 """Звук роликов «Зубастый» и «Ножницы»: только события из кадра, без музыки и фона; у каждой сцены свои голоса (s4_voice.py).
 Формат — по замеру лучших роликов ниши: сухо, между звуками тишина, тело низкое, к концу громче. Ножницы пока на старом движке (Mix).
-python3 s4_sound.py maw | eat | wedge → out/s2d04/s01.wav, s02.wav, s03.wav | shears → out/s2d05/s01.wav | twins — не похожи ли сцены друг на друга"""
+python3 s4_sound.py maw | eat | wedge | blades → out/s2d04/s01.wav … s04.wav | shears → out/s2d05/s01.wav | twins — не похожи ли сцены друг на друга"""
 import math, sys
 import numpy as np
 from numba import njit
@@ -144,6 +144,33 @@ def wedge(z):
     M.add("взмах", S[-3][0] - .24, Q.sweep3(.30, -1), .55, -.3); M.add("взмах", S[-2][0] - .20, Q.sweep3(.30, 1), .50, .3); return M, dict(ударов=len(h), слышно=hits, раздавлено=heard)
 
 
+def blades(z):
+    """№4 «Лопасти»: мягкая клавиатура. Кончики сошлись — рычаг «ка-чк» и низкий толчок; раздавленный шар — тяжёлый пробел и три клавиши вверх, толпой — дробь по клавишам, у каждого своя, от края к оси всё выше;
+    между смыканиями шары тихо печатают: у каждого места круга своя клавиша. Конец: храповик всё реже — и «дум», встали."""
+    from s4_blades import FPS, RI, T0
+    n = len(z["cnt"]); M = Track(n / FPS, (.9, 1.1)); C = np.array([1235.0, 540.0]); pan = lambda x: (np.asarray(x) - C[0]) / 520; stop = float(z["stop"]); b = z["born"]; b = b[np.argsort(b[:, 0], kind="stable")]; h = z["hits"]; L = [t for t, e, c in z["shut"] if e == 0]
+    up = lambda t: float(np.interp(t, [0, 3, 6, 10, 15, stop, stop + 1], [.62, .64, .70, .84, 1.05, 1.25, 1.1])); M.add("пружина", .03, Q.spring(), .70)
+    for i, t in enumerate(L): M.add("рычаг", t, Q.latch(min(1, i / 6)), .95 * up(t))
+    heard = hits = 0; busy = []
+    for k, q in enumerate(np.split(b, np.where(np.diff(b[:, 0]) > .30)[0] + 1)):  # раздавленные идут волнами: пауза больше 0,3 с — новая волна
+        m = len(q); t0 = float(q[0, 0]); sx = pan(q[:, 1]) * .8; r = np.hypot(q[:, 1] - C[0], q[:, 2] - C[1]) / RI
+        if m <= 9:                                                              # по одному: пробел и лесенка
+            w = -9.0
+            for a, v in enumerate(q): w = max(float(v[0]), w + min(.105, .42 / m)); M.add("пробел", w, Q.trio(228 * 1.075 ** (a + k % 2), .95), (1.12 - .050 * m) * up(t0), float(sx[a]))
+            busy.append((t0, w + .20))
+        else:                                                                   # дробь: каждый — своя клавиша, раз в 0,08 с под ней пробел
+            w = t0 + (q[:, 0] - t0) * 1.35 + np.arange(m) * .0012 + rg.uniform(0, .008, m); F = 168 * 2 ** (np.clip(1.05 - r, 0, 1) * 1.1); bank = [Q.keycap(150 * 2 ** (1.15 * i / 9), .9, j % 2 == 0) for i in range(10) for j in range(6)]; K = np.clip(np.round(9 * np.log2(F / 150) / 1.15), 0, 9).astype(int) * 6 + rg.integers(0, 6, m); A = 2.1 * m ** -.36 * up(t0); M.swarm("дробь", w, K, A * rg.uniform(.75, 1, m), sx, bank); last = -1.0
+            for i in np.argsort(w):
+                if w[i] - last > .078: last = w[i]; M.add("пробел", w[i], Q.spacebar(1.0, float(rg.choice((104, 112, 121)))), .60 * up(t0), float(sx[i]) * .6)
+            busy.append((t0, float(w.max()) + .05))
+        heard += m
+    own = np.sort(np.r_[L, [w for q in busy for w in q]]); e = np.c_[h[:, 0], np.minimum(h[:, 3] / 1500, 1.2) * np.array([.62, 1.0, .85, .7])[h[:, 4].astype(int)], h[:, 1], h[:, 4], h[:, 2]]; e = e[(e[:, 0] > T0 + .05) & (e[:, 0] < stop + .75)]; e = quiet(e, [(a - .015, z1 + .02) for a, z1 in busy] + [(t - .02, t + .09) for t in L]); e = e[e[:, 1] > np.interp(e[:, 0], [0, 6, 9, 12], [.10, .22, .45, .55])]
+    for q in chosen(e, .078, own): t, v, x, kd, y = e[q]; a = math.atan2(y - C[1], x - C[0]); f = 196 * 2 ** (((round((a + math.pi) / (2 * math.pi) * 14) * 5) % 14) / 14 * .62); M.add("клавиши", t, Q.keycap(f if kd == 1 else f * .86, min(1, v), kd == 1), 1.0 * min(1, v) ** .9 * (.60 + .40 * up(t)) * float(np.interp(t, [0, 6, 11], [1, .95, .82])), float(pan(x))); hits += 1
+    w = stop - .02; g = .030
+    for i in range(9): M.add("храповик", w, Q.ratchet(1 - i / 9), (.62 - .045 * i) * up(stop), .1 * (-1) ** i); w -= g + .012 * (8 - i) ** 1.15
+    M.add("замок", stop, Q.lock(), 1.0 * up(stop)); return M, dict(ударов=len(h), слышно=hits, раздавлено=heard)
+
+
 def shears(M, z):
     S = [76, 79, 81, 83, 86, 88, 91, 93, 95, 98]; UP = [71, 74, 76, 79, 81, 83, 86, 88, 91, 93, 95, 98, 100, 103]; b = z["births"]; own = []; busy = []; heard = 0; L = 640.0; py = CY + 279 * R / 464
     for k, (t0, tc) in enumerate(zip(z["snips"], z["shut"])):
@@ -180,7 +207,7 @@ def twins():
     import inspect, re
     from scipy import signal
     from scipy.io import wavfile
-    S = dict(s01=maw, s02=eat, s03=wedge); use = {k: set(re.findall(r"\bQ\.(\w+)", inspect.getsource(f))) for k, f in S.items()}; ed = np.geomspace(60, 14000, 25); mel = {}; bad = []
+    S = dict(s01=maw, s02=eat, s03=wedge, s04=blades); use = {k: set(re.findall(r"\bQ\.(\w+)", inspect.getsource(f))) for k, f in S.items()}; ed = np.geomspace(60, 14000, 25); mel = {}; bad = []
     for k in S:
         r, a = wavfile.read(HERE / "out" / "s2d04" / f"{k}.wav"); a = a.astype(float) / (32768 if a.dtype == np.int16 else 1); f, _, Z = signal.stft(a.mean(1), r, nperseg=1536, noverlap=1296, boundary=None, padded=False); p = (np.abs(Z) ** 2).mean(1); v = np.array([p[(f >= u) & (f < w)].sum() for u, w in zip(ed, ed[1:])]); mel[k] = 10 * np.log10(v / v.sum() + 1e-6)
     K = list(S)
@@ -193,8 +220,8 @@ def twins():
 if __name__ == "__main__":
     k = sys.argv[1]
     if k == "twins": sys.exit(bool(twins()))
-    if k in ("maw", "eat", "wedge"):
-        D = HERE / "out" / "s2d04"; f = {"maw": "s01", "eat": "s02", "wedge": "s03"}[k]; z = np.load(D / f"{f}.npz"); z = {q: z[q] for q in z.files}; M, info = globals()[k](z); o = M.out(); print(info); bad = look(o, M, k); save(D / f"{f}.wav", o); sys.exit(bool(bad))
+    if k in ("maw", "eat", "wedge", "blades"):
+        D = HERE / "out" / "s2d04"; f = {"maw": "s01", "eat": "s02", "wedge": "s03", "blades": "s04"}[k]; z = np.load(D / f"{f}.npz"); z = {q: z[q] for q in z.files}; M, info = globals()[k](z); o = M.out(); print(info); bad = look(o, M, k); save(D / f"{f}.wav", o); sys.exit(bool(bad))
     D = HERE / "out" / "s2d05"; z = np.load(D / "s01.npz"); z = {q: z[q] for q in z.files}; M = Mix(len(z["cnt"]) / 60); a, b, c, d, own = shears(M, z); own = np.sort(own); o = M.out(); lu = loudness(o); s = o.mean(1); F = np.abs(np.fft.rfft(s)) ** 2; f = np.fft.rfftfreq(len(s), 1 / SR); per = max(np.searchsorted(own, t + 1) - np.searchsorted(own, t) for t in own)
     bad = [q for q, v in M.clean.items() if v["ok"] < .75] + (["ограничитель давит"] if M.red < -5 else []); print(f"{k}: чистота {M.clean} | делений слышно {a} из {b}, ударов {c} из {d}, в секунду до {per}, пауза до {np.diff(np.r_[0, own]).max():.2f} с | {lu:.1f} LUFS, ограничитель {M.red:.1f} дБ, центр {(F * f).sum() / F.sum():.0f} Гц, низ {F[f < 200].sum() / F.sum():.2f}, выше 5 кГц {F[f > 5000].sum() / F.sum():.3f}\nбарьер:", bad or "пройден")
     save(D / "s01.wav", o); sys.exit(bool(bad))
