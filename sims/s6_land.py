@@ -116,6 +116,8 @@ class Scene(Fast):
     def setup(s):
         s.at_ = atlas(); w = int(s.z["win"]); s.last(TIME + .06, f"{NAME[w]} WINS!"); e = s.z["ev"]; O = s.z["own"].astype(int); s.prev = np.full(NH, -1); s.P0 = np.full(O.shape, -1, np.int8); last = O[0].copy(); pv = np.full(NH, -1)
         for i in range(1, s.n): k = O[i] != O[i - 1]; pv = np.where(k, O[i - 1], pv); s.P0[i] = pv
+        q = 100.0 * s.z["num"][:, 1:] / s.z["num"].sum(1, keepdims=True); now = np.round(q[0]); s.pc = np.zeros(q.shape, int)      # цифра в таблице меняется, только когда доля ушла от неё заметно: без этого 26/27/26 мигало по кадру
+        for i in range(s.n): now = np.where((np.abs(q[i] - now) > .8) | (i / 60 > TIME), np.round(q[i]), now); s.pc[i] = now
 
     def panel(s, f, i, t):
         f = super().panel(f, i, t); k = min(1.0, max(0.0, (t - .10) / .14)); n = s.z["num"][i, 1:]; w = 560.0; x = s.hud.x; y = s.hud.cy + B.MID + 122; tot = float(s.z["num"][i].sum())
@@ -123,7 +125,7 @@ class Scene(Fast):
             box(f, x + w / 2, y, w / 2, 15, 6.0, (38, 40, 52), a=k)
             for c in range(4): v = w * n[c] / tot; box(f, x + v / 2, y, max(1.0, v / 2), 15, 3.0, COL[c + 1], a=k); x += v
             x = s.hud.x
-            for c in range(4): a = digits(f"{100 * n[c] / tot:.0f}%", 40, tuple(int(q) for q in COL[c + 1])); over(f, a * np.float32(k), int(s.hud.x + 146 * c), int(y + 30))
+            for c in range(4): a = digits(f"{s.pc[i, c]}%", 40, tuple(int(q) for q in COL[c + 1])); over(f, a * np.float32(k), int(s.hud.x + 146 * c), int(y + 30))
         return f
 
     def draw(s, f, i, t):

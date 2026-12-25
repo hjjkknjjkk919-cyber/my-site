@@ -6,6 +6,7 @@ import math, sys
 import numpy as np
 from numba import njit
 from PIL import Image, ImageDraw
+from scipy.ndimage import median_filter
 from s6_kit import *            # noqa: F401,F403
 from s6_kit import B, FPS, RED, WHITE, YELLOW, GREY, Fast, Rec, main, near, push, settle, dot, shape, text, stamp, plate, lay
 
@@ -107,7 +108,7 @@ class Scene(Fast):
     def setup(s):
         s.fl = flags(); s.who = s.z["who"].astype(int); s.ord = s.z["order"].astype(int); s.code = [text(c, B.F2, 38, WHITE) for c in CODE]; s.last(float(s.z["fin"][0]) + .10, f"{NAME[s.who[s.ord[0]]]} WINS!"); g = s.z["prog"].copy(); f = np.full(NB, 9e9); f[s.ord] = s.z["fin"]
         for i in s.ord: j = int(f[i] * FPS); g[j:, i] = 1e6 - 1e3 * np.where(s.ord == i)[0][0]
-        g[1:] = np.maximum.accumulate(g, 0)[1:]; rk = (-g).argsort(1, kind="stable").argsort(1).astype(float); s.y = rk.copy()
+        g[1:] = np.maximum.accumulate(g, 0)[1:]; rk = (-g).argsort(1, kind="stable").argsort(1).astype(float); rk = median_filter(rk, size=(17, 1), mode="nearest"); s.y = rk.copy()      # обгон короче 0,15 с таблица не замечает, иначе строка дёргается на один кадр
         for q in range(1, s.n): s.y[q] = s.y[q - 1] + np.clip(rk[q] - s.y[q - 1], -.09, .09)                              # строки таблицы меняются местами плавно
         def rail(d, p, k):
             c = (255, 255, 255, 255)

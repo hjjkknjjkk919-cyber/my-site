@@ -327,7 +327,7 @@ target_file: []
 siblings_checked: "none — no skill family registered in this workspace"
 area: "assembly of the parts; checks before delivery"
 date: 2026-12-23
-session_context: "eighteen-scene simulation video; user ordered instant joins and the strongest scene first for the next one"
+session_context: "eighteen-scene simulation video; user ordered instant joins and the strongest scene first for the next one; 25-scene video with instant joins: silence and frozen pictures added up across joins"
 parked_until:
 resolved:
 resolution:
