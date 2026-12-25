@@ -16,8 +16,8 @@ def width(d, L, W):
 
 class Dragon:
     """c, RI — круг; phi — угол шеи (градусы, 90 — низ; ползёт туда, где угол меньше); L — длина тела, W — полуширина, z — размер головы; j — пасть 0..1; bul(d) — на сколько раздуто тело."""
-    def __init__(s, c, RI, phi, L, W=37.0, z=2.0, j=1.0, lid=.36, pup=1.0, look=(0, 0), big=0.0, bul=None, walk=0.0, gone=0.0, shut=0.0):
-        s.c, s.RI, s.phi, s.L, s.W, s.z, s.j, s.lid, s.pup, s.look, s.big, s.bul, s.walk, s.gone = np.array(c, float), RI, math.radians(phi), L, W, z, j, lid, pup, look, big, bul or (lambda d: 0 * np.asarray(d, float)), walk, gone
+    def __init__(s, c, RI, phi, L, W=37.0, z=2.0, j=1.0, lid=.36, pup=1.0, look=(0, 0), big=0.0, bul=None, walk=0.0, gone=0.0, lift=0.0):
+        s.lift = lift; s.c, s.RI, s.phi, s.L, s.W, s.z, s.j, s.lid, s.pup, s.look, s.big, s.bul, s.walk, s.gone = np.array(c, float), RI, math.radians(phi), L, W, z, j, lid, pup, look, big, bul or (lambda d: 0 * np.asarray(d, float)), walk, gone
         s.lead = LH * z * .92; A, B = s.M(0, 0), s.M(-s.lead, 0); s.f = (B - A) / np.hypot(*(B - A)); s.dn = np.array([-s.f[1], s.f[0]]); s.o = A - s.dn * 33 * z                                                # низ нижней челюсти едет по кругу
     def M(s, d, h):
         """Тело — по пройденному пути: круг до самого носа, дальше прямая по касательной; gone — сколько голова уже прошла после рывка."""
@@ -26,10 +26,13 @@ class Dragon:
     def up(s, a, b):
         """Верхняя челюсть поворачивается вокруг сустава: пасть раскрывается вверх, нижняя едет по кругу."""
         t = .50 * s.j; x, y = a + 4, b - 14; return s.at(-4 + x * math.cos(t) + y * math.sin(t), 14 - x * math.sin(t) + y * math.cos(t))
+    def up_(s, d):
+        """Кончик хвоста приподнят над кругом (lift), чтобы попасть в пасть, а не под челюсть."""
+        u = np.clip((np.asarray(d, float) - s.L + 260) / 200, 0, 1); return s.lift * u * u * (3 - 2 * u)
     def top(s, d):
         """Высота спины над кругом: хвост, тело, подъём шеи к голове."""
-        d = np.asarray(d, float); w = width(d, s.L, s.W); k = np.clip(1 - d / (92 * s.z), 0, 1); k = k * k * (3 - 2 * k); return 2 * w + s.bul(d) + k * (58 * s.z - 2 * w)
-    def low(s, d): d = np.asarray(d, float); k = np.clip(1 - d / (74 * s.z), 0, 1); return k * k * (3 - 2 * k) * 12 * s.z
+        d = np.asarray(d, float); w = width(d, s.L, s.W); k = np.clip(1 - d / (92 * s.z), 0, 1); k = k * k * (3 - 2 * k); return 2 * w + s.bul(d) + k * (58 * s.z - 2 * w) + s.up_(d)
+    def low(s, d): d = np.asarray(d, float); k = np.clip(1 - d / (74 * s.z), 0, 1); return k * k * (3 - 2 * k) * 12 * s.z + s.up_(d)
 
     def draw(s, im, k, over=True):
         D = ImageDraw.Draw(im); xy = lambda q: [(x * k, y * k) for x, y in q]; w = lambda v: max(1, int(round(v * k)))
@@ -57,14 +60,17 @@ class Dragon:
         for x, ph in ((96 * s.z * .62, 0.0), (s.L * .56, 1.7)):                       # лапы
             if s.L < 700 and ph: continue
             a = .55 * math.sin(s.walk + ph); h = float(s.top(x)); p, m, f = s.M(x, h * .46), s.M(x - 15 * math.sin(a) + 9, h * .26), s.M(x - 34 * math.sin(a), 7); line([p, m, f], INK, 35); line([f, f + (s.M(x - 20, 0) - s.M(x, 0)) * 1.0], INK, 25); line([p, m, f], G, 24); line([f, f + (s.M(x - 20, 0) - s.M(x, 0)) * 1.0], GH, 15); dot(*p, 15, G)
-        s.head(poly, line, dot, D, xy, k, w)
+        def tail():                                                               # кусок хвоста, что уже в пасти: поверх зева, под зубами
+            e = np.linspace(s.L - 150, s.L, 24); a, b = s.top(e), s.low(e); c = lambda q: xy([tuple(p) for p in s.M(e, a + q)] + [tuple(p) for p in s.M(e[::-1], b[::-1] - q)]); D.polygon(c(6), fill=INK); D.polygon(c(0), fill=G); D.polygon(xy([tuple(p) for p in s.M(e, b + (a - b) * .40)] + [tuple(p) for p in s.M(e[::-1], b[::-1])]), fill=BL)
+        s.head(poly, line, dot, D, xy, k, w, tail if s.lift > 1 and s.L > 2 * math.pi * s.RI - s.lead * 1.02 else None)
 
-    def head(s, poly, line, dot, D, xy, k, w):
+    def head(s, poly, line, dot, D, xy, k, w, tail=None):
         j = 7.0; q = lambda *L: [s.at(a, b) for a, b in L]; v_ = lambda *L: [s.up(a, b) for a, b in L]; e = 6.0
         for L in (((-26, -6), (-66, -34), (-18, -26)), ((-26, 8), (-70, -4), (-24, -10)), ((-16, -20), (-46, -56), (-4, -31))): poly(v_(*L), OR, OD, (-4, -4), e)                 # грива
         poly(v_((6, -25), (-28, -66), (22, -33)), BONE, BOD, (-5, 0), e)                                                                 # рог
         poly(q((-24, 4), (8, 10), (42, 8 + j * .46), (80, 8 + j * .80), (80, 20 + j * .92), (40, 30 + j * .62), (-4, 32), (-28, 24)), G, GD, (-7, -7), e)                          # нижняя челюсть
         D.polygon(xy(v_((-6, 2), (46, 2), (86, 0)) + q((80, 8 + j * .80), (42, 9 + j * .46), (-4, 12))), fill=(150, 16, 50)); (poly(q((12, 10), (40, 6 - 6 * s.j), (74, 9 - 9 * s.j), (60, 15), (22, 17)), (255, 96, 124), None, e=4) if s.j > .25 else None)
+        if tail: tail()
         for a in (30, 44, 58, 72): b = 8 + j * .80 * (a - 6) / 74; poly(q((a - 5, b + 2), (a + 1, b - 5 - 10 * min(1, s.j + .2)), (a + 6, b + 2)), TOOTH, None, e=3)
         poly(v_((-28, -20), (0, -35), (32, -31), (56, -20), (84, -22), (98, -10), (91, 5), (54, 7), (8, 9), (-28, 9)), G, GD, (-9, -9), e)                                    # верх головы
         D.line(xy(v_((2, -30), (30, -26), (54, -15), (80, -17))), fill=GH, width=w(4), joint="curve")

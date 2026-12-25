@@ -50,13 +50,13 @@ def run(P, V, R, on, st, n, h, G, its, mx, damp, rest, far, cap, cx, cy, RI, phi
 def size(g): return .74 + .32 * g, 27.0 + 11.5 * g                                 # голова и полуширина тела: дракон растёт от еды
 
 
-def sim(seed=4, lap0=1.45, lap1=2.0, start=270.0, mouth=70.0, r1=3.86):
+def sim(seed=4, lap0=1.45, lap1=2.0, start=236.0, mouth=70.0, r1=3.96, fly=1.0, save=1):
     rg = np.random.default_rng(int(seed)); pw = math.log(R1 / r1) / math.log(N); rad = lambda c: R1 * c ** -pw
     P, V = np.zeros((N, 2)), np.zeros((N, 2)); R, tb = np.zeros(N), np.full(N, -9.0); on = np.zeros(N, np.bool_); st = np.zeros(N, np.int64); hue = B.HUES[rg.integers(0, len(B.HUES), N)] + rg.normal(0, .008, N); hue[0] = .055; hits = np.zeros((900000, 6)); nh = 0; eat = np.zeros(N, np.int64)
-    on[0] = True; P[0] = (C[0] + 30, C[1] - 60); V[0] = (-40, 60); n = 1; cnt = 1; eaten = 0; Q = []; rec = Rec(); bul = []; eats, births = [], []; phi = math.radians(start); cs = 1.0; Ls = 1.0; done = bite = rel = 0.0; gone = 0.0; walk = 0.0; g = 0.0; h = 1 / FPS / SUB; Lf = 0.0; jaw = .6; quota = (N - 1) // 2; hunger = 0.0
+    on[0] = True; P[0] = (C[0] + 14, C[1] + 196); V[0] = (0, 0); n = 1; cnt = 1; eaten = 0; Q = []; rec = Rec(); bul = []; eats, births = [], []; phi = math.radians(start); cs = 1.0; Ls = 1.0; done = bite = rel = 0.0; gone = 0.0; walk = 0.0; g = 0.0; h = 1 / FPS / SUB; Lf = 0.0; jaw = .6; quota = (N - 1) // 2; hunger = 0.0
     for fi in range(int(30 * FPS)):
         t = fi / FPS; cs += (math.log(cnt) - math.log(cs)) * 0 + (cnt - cs) * min(1, 9 / FPS); g += (math.log(max(1, cnt)) / math.log(N) - g) * min(1, 5 / FPS); zz, W_ = size(g); z = 2.05 * zz * 1.06; lead = DA.LH * z * .92
-        full = TAU * RI; Lmax = full - lead * .80; Lg = 900 + (Lmax - 190 - 900) * g ** 1.5; L = Lg; lap = lap0 + (lap1 - lap0) * g ** 2                                  # чем больше съел, тем тяжелее бежит
+        full = TAU * RI; Lmax = full - lead * .56; Lg = 900 + (Lmax - 190 - 900) * g ** 1.5; L = Lg; lap = lap0 + (lap1 - lap0) * g ** 2                                  # чем больше съел, тем тяжелее бежит
         if done:                                                                # последний круг: хвост всё ближе, укус — внизу, где морда видна лучше всего
             if not Lf: a = (phi - math.radians(107)) % TAU; a += TAU if a < 1.6 else 0; Lf = done + a / (TAU / lap); L0 = Lg
             L = L0 + (Lmax - L0) * ease((t - done) / (Lf - done))
@@ -65,14 +65,14 @@ def sim(seed=4, lap0=1.45, lap1=2.0, start=270.0, mouth=70.0, r1=3.86):
         w = TAU / lap if not bite else TAU / lap * max(0, 1 - (t - bite) / .10)
         if bite and not rel and t > bite + .62: rel = t; V[:n] += rg.normal(0, 60, (n, 2)); d = P[:n] - np.array(C); V[:n] += d / RI * 330
         if rel: gone = 1500 * (t - rel) + 5200 * (t - rel) ** 2
-        D = DA.Dragon(C, RI, math.degrees(phi), L, W_, z); H0 = np.histogram([U * (t - a) for a, b, i in Q], bins=NB, range=(0, NB * BIN))[0] * math.pi * rad(cs) ** 2
+        lf = 60 * float(ease((430 - (full - lead - L)) / 380)) if done else 0.0; D = DA.Dragon(C, RI, math.degrees(phi), L, W_, z, lift=lf); H0 = np.histogram([U * (t - a) for a, b, i in Q], bins=NB, range=(0, NB * BIN))[0] * math.pi * rad(cs) ** 2
         k = np.exp(-.5 * (np.arange(-4, 5) / 1.7) ** 2); b = np.convolve(H0, k / k.sum(), "same"); b = 34 * (1 - np.exp(-b / 900)); D.bul = lambda d, b=b: np.interp(np.asarray(d, float), (np.arange(NB) + .5) * BIN, b) * np.clip((L - np.asarray(d, float)) / 120, 0, 1); bul.append(b.astype(np.float32)); X = np.arange(0, L + 8, 4.0); Hp = np.maximum(D.top(X), 0); Hm = (84 + (mouth - 84) * min(1, g * 1.3)) * z
         few = n < 600
         for sb in range(SUB):
             ts = t + sb * h; walk += w * RI * h / 46
             while Q and Q[0][1] <= ts and not rel:                              # из хвоста: один превратился в три
                 a, _, i = Q.pop(0); m = min(2, N - cnt); ids = [i] + list(range(n, n + m)); n += m; cnt += m; p = D.M(L - 6, 4); th = math.atan2(p[1] - C[1], p[0] - C[0]); T, I_ = np.array([-math.sin(th), math.cos(th)]), -np.array([math.cos(th), math.sin(th)])
-                for q, j in enumerate(ids): u = rg.uniform(.15, 1) if cnt > 30 else (q + .6) / 3; P[j] = p + T * rg.uniform(0, 16) + I_ * (rad(cs) * .5 + rg.uniform(2, 14)); V[j] = T * (260 + 470 * u) + I_ * rg.uniform(120, 460) * (1.25 - u * .5); on[j] = True; tb[j] = ts; st[j] = 8
+                for q, j in enumerate(ids): u = rg.uniform(.15, 1) if cnt > 30 else (q + .6) / 3; P[j] = p + T * rg.uniform(0, 16) + I_ * (rad(cs) * .5 + rg.uniform(2, 14)); V[j] = (T * (260 + 470 * u) + I_ * rg.uniform(120, 460) * (1.25 - u * .5)) * (fly if n < 400 else 1); on[j] = True; tb[j] = ts; st[j] = 8
                 births.append((ts, *p, i, len(ids)))
             if not bite: phi -= w * h
             else: phi -= w * h
@@ -83,11 +83,13 @@ def sim(seed=4, lap0=1.45, lap1=2.0, start=270.0, mouth=70.0, r1=3.86):
                 eaten += 1; Q.append((ts, ts + (L - 10) / U, int(i))); eats.append((ts, P[i, 0], P[i, 1], i)); hunger = ts
         if cnt >= N and not done and not Q: done = t; print("все", N, "на", round(t, 2), "с")
         ah = 0.0                                                                # пасть: открыта, пока впереди еда; в толпе чавкает
-        if n: dd = (np.arctan2(P[:n, 1] - C[1], P[:n, 0] - C[0]) - phi) % TAU * RI - full; hh = RI - np.hypot(*(P[:n] - np.array(C)).T); near_ = on[:n] & (dd > -lead - 260) & (dd < -lead * .5) & (hh < Hm); ah = float(near_.any())
+        if n: dd = (np.arctan2(P[:n, 1] - C[1], P[:n, 0] - C[0]) - phi) % TAU * RI - full; hh = RI - np.hypot(*(P[:n] - np.array(C)).T); near_ = on[:n] & (dd > -lead - (260 if n > 12 else 420)) & (dd < -lead * .5) & (hh < Hm * (1 if n > 12 else 2.4)); ah = float(near_.any())
         chew = .5 + .5 * math.sin(2 * math.pi * 6.2 * t); tj = (.45 + .55 * chew if t - hunger < .12 and cnt > 40 else 1.0) if ah else .22; tj = 1.0 if done and not bite else .30 if bite else tj; jaw += (tj - jaw) * .34
-        rec.shot(P[:n], R[:n], on[:n], cnt=cnt, phi=math.degrees(phi), L=L, W=W_, z=z, j=jaw, gone=gone, walk=walk, g=g)
-        if fi % 60 == 0: print(f"{t:5.1f} с  шаров {cnt:5d}  съел {eaten:5d}  внутри {len(Q):4d}  длина {L / full * 360:4.0f}°  r {rad(cs):.1f}", flush=True)
+        rec.shot(P[:n], R[:n], on[:n], cnt=cnt, phi=math.degrees(phi), L=L, W=W_, z=z, j=jaw, gone=gone, walk=walk, g=g, lift=lf)
+        if fi % 30 == 0: print(f"{t:5.1f} с  шаров {cnt:5d}  съел {eaten:5d}  внутри {len(Q):4d}  длина {L / full * 360:4.0f}°  r {rad(cs):.1f}", flush=True)
         if rel and (t > rel + 1.75 or not (on[:n] & (P[:n, 1] < 1100)).any()): break
+    print(f"съедено первое на {eats[0][0]:.2f} с, все вышли {done:.2f}, укус {bite:.2f}, рывок {rel:.2f}, конец {t:.2f}")
+    if not save: return
     rec.save(1, hue=hue, hits=hits[:nh], births=np.array(births), eats=np.array(eats), bulge=np.array(bul), done=done, bite=bite, rel=rel)
 
 
@@ -105,13 +107,13 @@ class Scene(Fast):
 
     def dragon(s, i, look=None):
         z = s.z; b = z["bulge"][i]; L = float(z["L"][i]); t = i / FPS; f = lambda d: np.interp(np.asarray(d, float), (np.arange(NB) + .5) * BIN, b) * np.clip((L - np.asarray(d, float)) / 120, 0, 1); sk = 5 * math.sin(2 * math.pi * 11 * t) * np.exp(-3 * (t - s.bite)) if s.bite and t > s.bite and not (s.rel and t > s.rel) else 0
-        return DA.Dragon((C[0], C[1]), RI, float(z["phi"][i]) + sk * .12, L, float(z["W"][i]), float(z["z"][i]), float(z["j"][i]), float(s.lid[i]), float(s.pup[i]), look or ((.9, .1) if s.lid[i] > .05 else (0, 0)), float(s.big[i]), f, float(z["walk"][i]), float(z["gone"][i]))
+        return DA.Dragon((C[0], C[1]), RI, float(z["phi"][i]) + sk * .12, L, float(z["W"][i]), float(z["z"][i]), float(z["j"][i]), float(s.lid[i]), float(s.pup[i]), look or ((.9, .1) if s.lid[i] > .05 else (0, 0)), float(s.big[i]), f, float(z["walk"][i]), float(z["gone"][i]), float(z["lift"][i]))
 
     def draw(s, f, i, t):
         p, r, j = s.at(i)
         if not s.rel or t < s.rel: circle(f, *C, RI, 8.0, np.array(WHITE, float), 1.0)
         else: broken(f, t - s.rel, seed=3, r=RI)
-        B.splat(f, p[:, 0], p[:, 1], r, s.colors(i, p, j)); x0, y0, w, h = 700, 0, 1220, 1080; im = Image.new("RGBA", (w * 2, h * 2), (0, 0, 0, 0)); D = s.dragon(i); D.c = D.c - (x0, y0); D = DA.Dragon(D.c, RI, math.degrees(D.phi), D.L, D.W, D.z, D.j, D.lid, D.pup, D.look, D.big, D.bul, D.walk, D.gone); D.draw(im, 2); B.over(f, B.premul(im, (w, h)), x0, y0)
+        B.splat(f, p[:, 0], p[:, 1], r, s.colors(i, p, j)); x0, y0, w, h = 700, 0, 1220, 1080; im = Image.new("RGBA", (w * 2, h * 2), (0, 0, 0, 0)); D = s.dragon(i); D.c = D.c - (x0, y0); D = DA.Dragon(D.c, RI, math.degrees(D.phi), D.L, D.W, D.z, D.j, D.lid, D.pup, D.look, D.big, D.bul, D.walk, D.gone, D.lift); D.draw(im, 2); B.over(f, B.premul(im, (w, h)), x0, y0)
 
 
 PAIRS = [(1, .6), (6, 3.2), (11, 7.5), (16, 11.5), (20, 15.5), (23, 18.0)]
