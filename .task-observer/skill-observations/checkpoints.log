@@ -306,3 +306,6 @@
 2026-12-25 10:53 loaded task-observer — 1 open observations
 2026-12-25 10:53 [sims] session-start scan: files=22 parsed=22 principles=0
 2026-12-25 11:01 [my-site] #94 #95 #88: listing 23 open; logged this session: 0027 "Live numbers taken straight from a noisy simulation flickered between two values for single frames"; extended: 0020 "Pauses at scene joins added up to a tenth of the video because pace was judged only inside single scenes" (second occurrence: silence and still endings at joins, barrier built into the assembly tools). User corrections since the last line: none. Incidents: assembly stopped once by me and restarted in parts (own choice, harmless); one encoding step met a master file that was still being written and failed, the next run rebuilt it (known order of steps, no new rule). Session-start protocol after the compaction ran in the first batch.
+2026-12-25 11:49 loaded task-observer — 1 open observations
+2026-12-25 11:49 [my-site] session-start scan: files=23 parsed=23 principles=0
+2026-12-25 11:51 [my-site] message about a dislike on the published monster video: listing 23 open (0005-0027); no observations — answer built from the connected channel data, 0021 marked used. User corrections: none. Workarounds: none (one mistyped file name in the evidence helper, refused by it and repeated with the right name).

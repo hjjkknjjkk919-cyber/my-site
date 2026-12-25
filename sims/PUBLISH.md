@@ -195,6 +195,7 @@ Everything here is an original physics simulation, coded from scratch.
 ```
 
 ## Лонг s2d04 — `out/s2d04/s2d04_full_v2.mp4` (8:04, 24 сцены, без музыки; v2 = v1 без метаданных, картинка и звук те же)
+**Выложен 25.12.2026 в 10:15 UTC:** https://youtu.be/gDzGNryKCQE (название пользователя: «24 Satisfying simulations will EAT your brain»). Файл уже не заменить, менять можно только обложку и текст. Старт: 220 просмотров за полтора часа; у прошлых длинных в первый день было 96, 185, 282 и 332. График удержания появится через 2–3 дня: разобрать по сценам (`retention.py`).
 Собран 25.12.2026 по приказу «делай полное вилео клодик». Откуда какая сцена — `S2D04_PLAN.md`. Старые куски (`s2d04_01-04_v4.mp4`, `s2d04_01-03_v3.mp4`, `zubastyj_*.mp4`) не выкладывать.
 
 **Название:** `24 Satisfying Simulations That Will EAT Your Brain`

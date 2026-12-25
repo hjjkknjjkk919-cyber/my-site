@@ -463,3 +463,24 @@ next_actor: review
 use_evidence:
 escalated:
 ---
+# 0027-live-numbers-flicker-at-rounding.md
+id: 27
+title: "Live numbers taken straight from a noisy simulation flickered between two values for single frames"
+status: open
+type: open-source
+skill: []
+proposes_skill: [multi-scene-render-pipeline]
+target_file: []
+siblings_checked: "none — no skill family registered in this workspace"
+area: "on-screen percentages and ranking tables of rendered scenes"
+date: 2026-12-25
+session_context: "final checks of a 25-scene simulation video"
+parked_until:
+resolved:
+resolution:
+reference:
+commands_verified: none
+next_actor:
+use_evidence:
+escalated:
+---

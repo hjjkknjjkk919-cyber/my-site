@@ -17,6 +17,7 @@ reference: "/home/user/my-site/sims/PUBLISH.md"
 commands_verified: none
 next_actor: review
 use_evidence:
+  - 2026-12-25 used — channel numbers read through the connected account before answering about a dislike
 escalated:
 ---
 
