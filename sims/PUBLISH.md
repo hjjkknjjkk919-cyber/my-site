@@ -148,7 +148,7 @@
 **Название:** `24 Satisfying Simulations That Will EAT Your Brain`
 Запасные: `This Monster Turns 1 Ball Into 8,192 (24 Satisfying Simulations)` · `Every Bite Doubles the Balls… Until It BURSTS (24 Satisfying Simulations)`
 
-**Обложка:** `out/s2d04/cover_v1.jpg` (собрана из кадров сцены №1: 1 шарик и ровно 8 192). **Конечная заставка:** 7:45–8:04, справа крутится последняя сцена.
+**Обложка:** `out/s2d04/s2d04_cover_v1.jpg` (собрана из кадров сцены №1: 1 шарик и ровно 8 192). **Конечная заставка:** 7:45–8:04, справа крутится последняя сцена.
 
 **Описание:**
 ```

@@ -241,7 +241,7 @@ target_file: []
 siblings_checked: "none — no skill family registered in this workspace"
 area: "delivery check of rendered simulation videos"
 date: 2026-12-23
-session_context: "fixing three short physics videos after the user reported a lump of balls flashing at one second and a stutter in all videos; reviewing a simulation scene for faults on the user's request; fixing micro bugs in a simulation scene after a user complaint; second round of small faults in the same simulation scene"
+session_context: "fixing three short physics videos after the user reported a lump of balls flashing at one second and a stutter in all videos; reviewing a simulation scene for faults on the user's request; fixing micro bugs in a simulation scene after a user complaint; second round of small faults in the same simulation scene; assembling 24 finished scenes into one video"
 parked_until:
 resolved:
 resolution:
@@ -306,7 +306,7 @@ target_file: []
 siblings_checked: "none — no skill family registered in this workspace"
 area: "start of a build from a reference; closeness check"
 date: 2026-12-23
-session_context: "eighteen-scene simulation video built after two reference videos; third scene of a long video ordered as a clean mechanic after an invented story twist was refused"
+session_context: "eighteen-scene simulation video built after two reference videos; third scene of a long video ordered as a clean mechanic after an invented story twist was refused; captions for the remaining scenes of a 24-scene video"
 parked_until:
 resolved:
 resolution:
@@ -411,12 +411,54 @@ target_file: []
 siblings_checked: "none — no skill family registered in this workspace"
 area: "score of an automatic search over simulation runs"
 date: 2026-12-24
-session_context: "a scene where every crushed ball becomes three; the run to be shown was picked by a staged search that maximised the number of balls"
+session_context: "a scene where every crushed ball becomes three; the run to be shown was picked by a staged search that maximised the number of balls; a second scene of the same kind in the same video, one day later"
 parked_until:
 resolved:
 resolution:
 reference:
 commands_verified: "counts and overlaps read from the search log and from a per-frame overlap printout of this session: 467 to 1,509 balls in one crossing, mean overlap about one radius"
+next_actor: review
+use_evidence:
+escalated:
+---
+# 0025-same-name-function-replaced-older-one.md
+id: 25
+title: "A function added to a growing library silently replaced an older one of the same name that a finished scene still used"
+status: open
+type: open-source
+skill: []
+proposes_skill: [multi-scene-render-pipeline]
+target_file: []
+siblings_checked: "none — no skill family registered in this workspace"
+area: "shared library of small named functions that grows with every scene"
+date: 2026-12-25
+session_context: "a video of 24 scenes, each with its own sound material; the library of voices grew by appending functions for every new scene"
+parked_until:
+resolved:
+resolution:
+reference:
+commands_verified: "none"
+next_actor: review
+use_evidence:
+escalated:
+---
+# 0026-search-on-coarser-model-did-not-reproduce.md
+id: 26
+title: "A search ran on a coarser grid than the final simulation, and its winner did not reproduce"
+status: open
+type: open-source
+skill: []
+proposes_skill: [multi-scene-render-pipeline]
+target_file: []
+siblings_checked: "none — no skill family registered in this workspace"
+area: "parameter search before a long simulation"
+date: 2026-12-25
+session_context: "a video of 24 simulated scenes; the starting values of each scene were picked by an automatic search"
+parked_until:
+resolved:
+resolution:
+reference:
+commands_verified: "none"
 next_actor: review
 use_evidence:
 escalated:
