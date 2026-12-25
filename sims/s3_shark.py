@@ -1,4 +1,4 @@
-"""s2d03, сцена 1: акула. Каждый съеденный шар выходит двумя: 1 → 8 192. Конец = картинка обложки.
+"""s2d03, сцена 1: акула. Каждый съеденный шар выходит двумя: 1 → 6 800 (приказ 25.12.2026: в ролике ровно столько, сколько на обложке; до v2 было 8 192). Конец = картинка обложки.
 python3 s3_shark.py sim | sheet [сек…] | render | sound"""
 import math, sys, time
 import numpy as np
@@ -8,7 +8,7 @@ import shark_art as SA
 import s3_base as B
 from s3_base import CX, CY, FPS, H, OUT, R, W
 
-N, Z = 8192, R / 464.0; OX, OY = CX, CY + 363 * Z; LJ, HR = SA.L * Z, SA.HR * Z; SUB = 4; G = 1500.0; OP = math.radians(SA.OPEN)
+N, Z = 6800, R / 464.0; LAST = round(3400 * N / 8192); TAIL = 1800; LEN = 1226; OX, OY = CX, CY + 363 * Z; LJ, HR = SA.L * Z, SA.HR * Z; SUB = 4; G = 1500.0; OP = math.radians(SA.OPEN)
 TC, TH, TO = .16, .25, .20                                                     # закрыть, жевать, открыть
 BK = (np.maximum(SA.THICK, np.where(np.abs(SA.T_ * SA.L - 238) < 52, 42 + np.sqrt(np.maximum(0, 52.0 ** 2 - (SA.T_ * SA.L - 238) ** 2)), 0)) + 7) * Z     # толщина челюсти вдоль носа (спина, глаз)
 SIM = OUT / "s01.npz"
@@ -82,7 +82,7 @@ def pocket():
     y, x = np.mgrid[0:H, 0:W]; X, Y = np.abs(x - OX), OY - y; v = -X * math.cos(OP) + Y * math.sin(OP); u = X * math.sin(OP) + Y * math.cos(OP); return int(((np.hypot(x - CX, y - CY) < R) & (v < -np.interp(np.clip(u / LJ, 0, 1), SA.T_, BK)) & (np.hypot(X, Y) > HR + 6)).sum())
 
 
-DL = float(sys.argv[3]) if len(sys.argv) > 3 and sys.argv[1] == 'sim' else .20      # сколько насыпается в пасть перед предпоследним укусом
+DL = float(sys.argv[3]) if len(sys.argv) > 3 and sys.argv[1] == 'sim' else .02      # сколько насыпается в пасть перед предпоследним укусом
 GP = .70                                                                       # в толпе у кончика носа есть проход вдоль стенки: шары перетекают из-под челюсти наверх
 
 
@@ -96,12 +96,13 @@ def sim(seed=6, out=SIM, end=23.0):
             t = fi / FPS + sb * h; a = OP
             if ph == 0 and t >= next_ and n < N:
                 d = np.hypot(P[:n, 0] - OX, OY - P[:n, 1]); th = np.abs(np.arctan2(P[:n, 0] - OX, OY - P[:n, 1])); i = np.where((d < (LJ + r if n <= 1100 else LJ * .975)) & (th < OP + .02) & on[:n])[0]; i = np.where((d < LJ * 1.25 + 3.2 * r) & (th < OP + .16) & on[:n])[0] if n <= 1100 else i; wait = n <= 2600 and len(i) < (n if n <= 1100 else .97 * n) and t < next_ + (.95 if n <= 1100 else .25)
-                if N - n < 3400: wait = len(i) < N - n + 90 and t < next_ + .9             # последний укус ждёт, пока в пасть насыплется ровно столько, сколько не хватает до 8 192       # пока шаров мало, пасть ждёт, чтобы попались все: 1, 2, 4, 8…
+                if N - n < LAST: wait = len(i) < N - n + 90 and t < next_ + .9             # последний укус ждёт, пока в пасть насыплется ровно столько, сколько не хватает до N       # пока шаров мало, пасть ждёт, чтобы попались все: 1, 2, 4, 8…
             else: wait = True
             if not wait:
                 ph = 1; tb = t; bites.append(t); tag[:] = False; miss.append(n - len(i))
-                if n + len(i) > N: i = i[np.argsort(d[i])[:N - n]]
-                tag[i] = True; mem = {}; e_ = 0.0; tr = np.hypot(P[:n, 0] - OX, OY - P[:n, 1]); R0 = tr.copy(); tr = tr * min(1.0, LJ * .86 / tr[i].max()); quota = N - n - len(i)
+                top = N - n if N - n < LAST or n < 3000 else N - n - TAIL              # предпоследний укус оставляет последнему не меньше TAIL шаров: финал не слабеет
+                if len(i) > top: i = i[np.argsort(d[i])[:top]]
+                tag[i] = True; mem = {}; e_ = 0.0; tr = np.hypot(P[:n, 0] - OX, OY - P[:n, 1]); R0 = tr.copy(); tr = tr * min(1.0, LJ * .86 / tr[i].max()); quota = top - len(i)
             if ph == 1:
                 k = (t - tb) / TC; a = OP * (1 - min(1, k) ** 1.8); e = min(1, k); e = e * e * (3 - 2 * e); R_, T_ = np.hypot(P[:n, 0] - OX, OY - P[:n, 1]), np.arctan2(P[:n, 0] - OX, OY - P[:n, 1])
                 w = np.where(on[:n] & ~tag[:n] & (R_ < LJ - r) & (np.abs(T_) < a) & (k > (.72 if n <= 1100 else .45)))[0][:quota]; tag[w] = True; quota -= len(w); tr[w] = R0[w] = R_[w]
@@ -128,7 +129,7 @@ def sim(seed=6, out=SIM, end=23.0):
                         if dc > lim: px, py = CX + (px - CX) / dc * lim, CY + (py - CY) / dc * lim
                         nz = np.interp(M, [60, 1000], [14, 3]); w_ = np.interp(M, [2, 8, 200, 3000], [260, 400, 480, 260]); q0[j] = (px, py); v0[j] = (ex[a_] / rmax * w_ + rg.normal(0, nz), -np.interp(M, [2, 200, 3000], [430, 350, 270]) + ey[a_] / rmax * w_ * np.interp(M, [60, 600], [.6, .95]) + rg.normal(0, nz)); on[j] = True; st[j] = 8; kin[j] = True; tk = t; births.append((t, px, py, len(bites), j))
                 if k >= 1 and not q:
-                    ph = 0; next_ = t + DL if 3000 < n < N - 3400 else max(t + .05, tb + gap(len(bites)) + (.42 if rest else 0))        # 3 800: кусает на лету, лишние ссыпаются мимо
+                    ph = 0; next_ = t + DL if 3000 < n < N - LAST else max(t + .05, tb + gap(len(bites)) + (.42 if rest else 0))        # 3 800: кусает на лету, лишние ссыпаются мимо
                     if n == N: done = t
             Rr = np.full(N, r)
             late = done and t > done
@@ -141,7 +142,7 @@ def sim(seed=6, out=SIM, end=23.0):
             act = on & ~tag if ph == 1 and n <= 1100 else on
             nh = step(P, V, Rr, act, st, tag, n, r, a, (a - a_) / h, h, t, .60 if n < 60 else .35 if n < 600 else .15, (.975 if late else .9985) if n > 600 else .9995, hits, nh, ones * g_, BK, fresh if ph in (0, 3) else none, LJ if n < 3000 else LJ * GP, kin, (16 if kin.any() else 10) if n == N else 4); a_ = a
         F.append((P[:n].astype(np.float32).copy(), on[:n].copy(), r, ph)); cnt.append(int(n)); angs.append(math.degrees(a))
-        if done and t > done + 1.6: break
+        if done and t > done + 1.5 and fi + 1 >= LEN: break                    # длина сцены прежняя: время глав в описании не сдвигается
     m = [len(f[0]) for f in F]; np.savez(out, P=np.concatenate([f[0] for f in F]), on=np.concatenate([f[1] for f in F]), m=m, r=[f[2] for f in F], ph=[f[3] for f in F], cnt=cnt, ang=angs, hue=hue, hits=hits[:nh], eats=np.array(eats), births=np.array(births), bites=bites, done=done)
     print("зерно", seed, "готово", round(done, 2), "кадров", len(F), "укусов", len(bites), np.round(bites, 2), "мимо", miss, [cnt[min(len(cnt) - 1, int((b + .55) * FPS))] for b in bites], "готово", round(done, 2), "ударов", nh)
 

@@ -242,10 +242,10 @@ Everything here is an original physics simulation, coded from scratch.
 #satisfying #simulation #asmr
 ```
 
-## Лонг s2d03 «Акула» — `out/s2d03/s2d03_full_v2.mp4` (8:15, 18 сцен, без музыки; v2 = замороженная v1 без метаданных, картинка и звук те же)
+## Лонг s2d03 «Акула» — `out/s2d03/s2d03_full_v3.mp4` (8:15, 18 сцен, без музыки, без метаданных; v3 = v2, но первая сцена заканчивается на 6,800, как на обложке; сцены 2–18 не пересжимались)
 **Название** (отдано пользователю 25.12.2026): `I Fed 1 Ball to a SHARK… 18 Satisfying Simulations`
 Запасные: `This SHARK Doubles Every Ball It Eats 🦈 18 Satisfying Simulations` · `1 Ball vs SHARK… 18 Oddly Satisfying Simulations`
-Числа в названии нет нарочно: на обложке по приказу 6,800, а счётчик в первой сцене доходит до 8,192. Предложено переделать сцену 1 под 6,800, если ролик ещё не выложен; ответа нет.
+Приказ «сделай» 25.12.2026: счётчик первой сцены теперь останавливается ровно на 6,800 (было 8,192). Файлы v1 и v2 устарели. На канал 25.12 загружена закрытой старая версия: её заменить на v3 до публикации, обложка и описание те же.
 
 **Обложка:** `out/s2d03/cover_shark_v3.jpg` (6,800, ровно столько шаров и нарисовано). **Конечная заставка:** 8:00–8:15, рамки под два видео и подписку.
 **Теги:** `satisfying simulation, satisfying, oddly satisfying, physics simulation, ball simulation, shark, satisfying video, simulation, bouncing balls, marble simulation, asmr, relaxing, no music, lightsaber, 2d simulation, satisfying compilation`
@@ -282,7 +282,7 @@ Everything here is an original physics simulation, coded from scratch.
 
 #satisfying #simulation #asmr
 ```
-**Сборка:** `s3_a/b/c/d.py <k> sim|render` → `s3_voice.py all` → `s3_join.py` → `shrink.py`.
+**Сборка:** `s3_a/b/c/d.py <k> sim|render` → `s3_voice.py all` → `s3_join.py` → `shrink.py`. Замена только первой сцены: `s3_shark.py sim`, `render` → `s3_sound.py 1 glass` → `s3_join.py` → `s3_swap.py s2d03_full_v2.mp4 s2d03_full_v3.mp4` (данные версии с 8,192 — `out/s2d03/v2_8192/`).
 
 ## Лонг №1 — `out/sims/ep01/ep01_long.mp4` (8:32, 25 механик по 20 с)
 **Название:** `1 Ball Became 2,400… Then the Circle EXPLODED (25 Satisfying Simulations)`
