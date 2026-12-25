@@ -316,3 +316,8 @@
 2026-12-25 19:20 [my-site] checkpoint: «посмотри че там» (live counters re-read, notes updated) — latest record 0027; none logged for this task. User corrections: none. Incidents: none.
 2026-12-25 19:20 [my-site] checkpoint: Studio screenshots of the published video recorded — latest record 0027; none logged. User corrections: none. Incidents: none.
 2026-12-25 19:28 [my-site] checkpoint: cover numbers analysis — logged 0028 (pattern taken from winners only). User corrections: none. Incidents: storyboards of 5 videos refused by the site's bot check, 4 taken from earlier downloads, not worked around further.
+2026-12-25 23:40 loaded task-observer — 1 open observations
+2026-12-25 23:40 [my-site] session-start scan: files=24 parsed=24 principles=0
+2026-12-25 23:48 loaded task-observer — 1 open observations
+2026-12-25 23:48 [my-site] session-start scan: files=24 parsed=24 principles=0
+2026-12-25 23:53 [my-site] checkpoint: channel audit for sameness — listed records 0005–0029; logged 0029 (accepted peers are better evidence than rule text; a detector needs known positives). User corrections: none. Incidents: help pages and two news sites blocked by the environment's network (wording taken from the search tool, environment-specific); storyboards of some videos refused by the site's bot check (cover frames used instead, not worked around further).

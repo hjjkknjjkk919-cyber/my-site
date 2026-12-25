@@ -485,3 +485,24 @@ next_actor:
 use_evidence:
 escalated:
 ---
+# 0028-pattern-taken-from-winners-only.md
+id: 28
+title: "A success pattern was written down from winning examples only, and the losers turned out to show it almost as often"
+status: open
+type: open-source
+skill: []
+proposes_skill: [video-thumbnail-from-references]
+target_file: []
+siblings_checked: "none — no skill family registered in this workspace"
+area: "research step before designing a thumbnail or title"
+date: 2026-12-25
+session_context: "user asked why covers with odd numbers take off; the claim was tested against weak videos of the same channels"
+parked_until:
+resolved:
+resolution:
+reference: "/home/user/my-site/sims/PUBLISH.md"
+commands_verified: none
+next_actor: review
+use_evidence:
+escalated:
+---
