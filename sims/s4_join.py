@@ -1,8 +1,9 @@
 """Склейка ролика s2d04: сцены встык, без пауз и чёрных экранов. На стыке хвост уходящей сцены летит поверх уже начавшейся следующей.
 python3 s4_join.py sheet 4 5 …            → out/s2d04/join_sheet.jpg
-python3 s4_join.py make s2d04_full_v1.mp4 → сжатый ролик целиком: на каждую сцену свой кусок, поэтому правка одной сцены не пересобирает остальные"""
+python3 s4_join.py make s2d04_full_vN.mp4 → сжатый ролик целиком, уже без метаданных: на каждую сцену свой кусок, поэтому правка одной сцены не пересобирает остальные"""
 import importlib, subprocess, sys, time
 import numpy as np
+import clean_meta
 import s3_base as B
 from s3_base import FPS, HERE
 from s3_sound import SR
@@ -59,7 +60,7 @@ def make(name):
         if not fresh(o, p): t = o.with_suffix(".tmp.mp4"); shrink.shrink(p, t, extra=STITCH); t.rename(o)
         return o
     with ThreadPoolExecutor(2) as x: F = list(x.map(part, jobs))
-    l = D / "parts.txt"; l.write_text("".join(f"file '{q.name}'\n" for q in F)); subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(l), "-i", str(D / "reel.wav"), "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "256k", "-movflags", "+faststart", "-video_track_timescale", "15360", str(D / name)], check=True)
+    l = D / "parts.txt"; l.write_text("".join(f"file '{q.name}'\n" for q in F)); subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(l), "-i", str(D / "reel.wav"), "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "256k", *clean_meta.NO_META, "-movflags", "+faststart", "-video_track_timescale", "15360", str(D / name)], check=True); clean_meta.check(D / name)
     q = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "packet=pts", "-of", "csv=p=0", str(D / name)], capture_output=True, text=True, check=True).stdout.replace(",", " ").split(); q = np.sort(np.array(q, int)); print(name, "кадров", len(q), "из", n, "шаг", set(np.diff(q).tolist()), f"{(D / name).stat().st_size / 2 ** 20:.0f} МБ")
 
 

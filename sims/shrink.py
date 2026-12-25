@@ -9,6 +9,7 @@ python3 shrink.py исходник.mp4 готовый.mp4 [звук.wav] [--crf 
 нормы — жмём мягче и меряем снова, поэтому ролик с испорченной картинкой наружу не выходит. VMAF есть в ffmpeg из pip install imageio-ffmpeg (в системном нет); без него мерка попроще — SSIM."""
 import functools, json, os, re, subprocess, sys, tempfile
 from pathlib import Path
+from clean_meta import NO_META, check, hush
 
 NORM = dict(VMAF=(95.0, 86.0), SSIM=(.950, .860))                          # в среднем и у худшей секунды
 VIDEO = ["-c:v", "libx264", "-preset", "slow", "-profile:v", "high", "-pix_fmt", "yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv", "-video_track_timescale", "15360"]
@@ -38,10 +39,10 @@ def compare(a, b, every=3):
 
 def shrink(src, dst, wav=None, crf=25.0, peak=28, extra=()):
     while True:
-        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(src), *(["-i", str(wav)] if wav else []), "-map", "0:v", "-map", "1:a" if wav else "0:a?", *VIDEO, *extra, "-crf", f"{crf:g}", "-maxrate", f"{peak}M", "-bufsize", f"{peak * 3 // 2}M", "-c:a", *(["aac", "-b:a", "256k"] if wav else ["copy"]), "-movflags", "+faststart", str(dst)], check=True)
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(src), *(["-i", str(wav)] if wav else []), "-map", "0:v", "-map", "1:a" if wav else "0:a?", *VIDEO, *extra, "-crf", f"{crf:g}", "-maxrate", f"{peak}M", "-bufsize", f"{peak * 3 // 2}M", "-c:a", *(["aac", "-b:a", "256k"] if wav else ["copy"]), *NO_META, "-movflags", "+faststart", str(dst)], check=True)
         k, m, w, n = compare(dst, src); mb = Path(dst).stat().st_size / 2 ** 20; sec = float(probe(dst)["streams"][0]["duration"])
         print(f"{Path(dst).name}: {Path(src).stat().st_size / 2 ** 20:.0f} → {mb:.0f} МБ ({mb * 8.389 / sec:.1f} Мбит/с), {k} {m:.4g}, худшая секунда {w:.4g} (crf {crf:g}, пик {peak} Мбит/с)", flush=True)
-        if m >= NORM[k][0] and w >= NORM[k][1]: return dict(mb=round(mb, 1), meter=k, mean=round(m, 4), worst=round(w, 4), crf=crf, peak=peak)
+        if m >= NORM[k][0] and w >= NORM[k][1]: hush(dst); check(dst); return dict(mb=round(mb, 1), meter=k, mean=round(m, 4), worst=round(w, 4), crf=crf, peak=peak)
         if crf <= 18 and peak >= 48: raise SystemExit("не ужимается без видимой потери — смотри исходник")
         crf, peak = (max(18, crf - 1), min(48, peak + 4)) if m < NORM[k][0] else (crf, peak + 6) if peak < 48 else (max(18, crf - 1), peak)
 
