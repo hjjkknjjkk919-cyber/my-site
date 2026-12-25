@@ -1,5 +1,7 @@
 """Каркас ролика s2d06 («Дракон»): всё из s4_fast, но файлы лежат в out/s2d06. Плюс неподвижные рисунки (plate, lay) и разноцветные счётчики (tally)."""
+import math
 import numpy as np
+from numba import njit
 from PIL import Image, ImageDraw
 import s4_fast
 from s4_fast import *            # noqa: F401,F403
@@ -20,3 +22,19 @@ def tally(f, x, y, parts, size=64, gap=18):
     """Счёт из кусков разного цвета в одну строку: [(строка, цвет)]."""
     for s, c in parts: a = digits(s, size, tuple(c)); over(f, a, int(x), int(y)); x += a.shape[1] + gap
     return x
+
+
+@njit(cache=True)
+def stamp(dst, src, cx, cy, z=1.0, a=1.0, rot=0.0):
+    """Картинка RGBA (premultiplied) с дробным местом, размером и поворотом: не прыгает по целым пикселям."""
+    h, w = src.shape[:2]; c, s = math.cos(rot), math.sin(rot); e = math.hypot(w, h) * z / 2
+    for y in range(max(0, int(cy - e - 1)), min(dst.shape[0], int(cy + e + 2))):
+        for x in range(max(0, int(cx - e - 1)), min(dst.shape[1], int(cx + e + 2))):
+            dx, dy = x + .5 - cx, y + .5 - cy; u, v = (dx * c + dy * s) / z + w / 2 - .5, (-dx * s + dy * c) / z + h / 2 - .5; i, j = int(math.floor(u)), int(math.floor(v))
+            if i < -1 or j < -1 or i >= w or j >= h: continue
+            fu, fv = u - i, v - j; q0 = q1 = q2 = q3 = 0.0
+            for jj in range(2):
+                for ii in range(2):
+                    X, Y = i + ii, j + jj
+                    if 0 <= X < w and 0 <= Y < h: k = (fu if ii else 1 - fu) * (fv if jj else 1 - fv) * a; q0 += src[Y, X, 0] * k; q1 += src[Y, X, 1] * k; q2 += src[Y, X, 2] * k; q3 += src[Y, X, 3] * k
+            if q3 > 0: dst[y, x, 0] = dst[y, x, 0] * (1 - q3) + q0 * 255; dst[y, x, 1] = dst[y, x, 1] * (1 - q3) + q1 * 255; dst[y, x, 2] = dst[y, x, 2] * (1 - q3) + q2 * 255

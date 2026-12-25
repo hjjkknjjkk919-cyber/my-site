@@ -237,8 +237,75 @@ def flail(z):
     M.add("стон", end - .16, V.groan(), 1.0); return M, dict(ударов=len(q), слышно=len(k), упало=len(e))
 
 
+def escape(z):
+    """№19: бильярд: шары стукаются — «клок», борт — «туп», железный край щели — «дзинь»; каждый сбежавший гремит по желобу в лузу, чем позже, тем выше; последнему закрыли дверцу."""
+    n = len(z["cnt"]); M = Track(n / FPS, (.1, 0)); h, o, end = z["hits"], z["order"], float(z["end"]); up = lambda t: float(np.interp(t, [0, 5, 10, end], [.18, .27, .66, 1.0])); C = {}
+    for kind, name, V_, top, g, gap in ((1, "клок", V.ivory, 900, .88, .040), (2, "борт", V.cushion, 1100, .60, .060), (3, "край", V.lip_, 900, .90, .10)):
+        q = h[(h[:, 4] == kind) & (h[:, 3] > np.interp(h[:, 0], [0, 6, 9], [420, 300, 90])) & (h[:, 0] < end)]; q = q[chosen(np.c_[q[:, 0], q[:, 3]], gap)] if len(q) else q; C[name] = len(q)
+        for t, x, y, v, *_ in q: M.add(name, t, V_(), g * up(t) * min(1, .30 + v / top) * rg.uniform(.85, 1), float(pan(x + 1205)))
+    for k, (t, i) in enumerate(o): M.add("луза", t + .03, V.pocket(k), .74 * up(t), .55)
+    q = h[(h[:, 0] >= end) & (h[:, 4] == 2) & (h[:, 3] > 60)]; [M.add("борт", t, V.cushion(), .5 * min(1, .3 + v / 1100), float(pan(x + 1205))) for t, x, y, v, *_ in q]
+    M.add("дверца", end + .10, V.shutter(), .84); return M, C
+
+
+def three(z):
+    """№20: надувные шарики: удар — «бомп», второй удар натягивает резину до скрипа, третий — «пых»; у каждого из 1 365 хлопков свой звук; последний шарик остаётся один, и слышно каждый его удар."""
+    n = len(z["cnt"]); M = Track(n / FPS, (.2, .1)); T = np.arange(n) / FPS; h, e, end = z["hits"], z["ev"], float(z["end"]); F = np.array([120, 158, 208, 272, 355, 455.0]); up = lambda t: np.interp(t, [0, 4, 8, 11, end], [.50, .56, .72, .92, .80]); H = h[h[:, 5] > 0]; big = H[H[:, 4] < 3]; sm = H[H[:, 4] >= 3]; last = -9.0
+    for t, x, y, v, g, k in big:
+        if t - last < .022: continue
+        last = t; M.add("бомп", t, V.bomp(F[int(g)]), .92 * float(up(t)) * min(1, .45 + v / 1200), float(pan(x + CX))); k == 1 and g < 2 and M.add("скрип", t + .035, V.squeal(760 * (1 + .35 * g)), .26 * float(up(t)), float(pan(x + CX)))
+    bank = [V.bomp(F[g]) for g in (3, 4, 5) for _ in range(24)]; g = sm[:, 4].astype(int); w = .34 * np.minimum(1, .4 + sm[:, 3] / 500) * (F[g] / 400) ** -.4; M.swarm("бомп", sm[:, 0], (g - 3) * 24 + rg.integers(0, 24, len(sm)), crowd(sm[:, 0], w, np.interp(T, [0, 6, 9, 11, 14, end], [.30, .32, .34, .36, .30, .34]), n), pan(sm[:, 1] + CX), bank)
+    g = e[:, 4].astype(int); few = g < 3
+    for t, x, y, r, k in e[few]: M.add("пых", t, V.poof(F[int(k)] * 1.25), 1.0 * float(up(t)), float(pan(x + CX)))
+    lot = e[~few][:-1]; g = lot[:, 4].astype(int); bank = [V.poof(F[k] * 1.15) for k in (3, 4, 5) for _ in range(32)]; M.swarm("пых", lot[:, 0], (g - 3) * 32 + rg.integers(0, 32, len(lot)), crowd(lot[:, 0], (.62, .58, .60)[2] * rg.uniform(.75, 1, len(lot)), np.interp(T, [0, 7, 9, 11, 13, 16, end], [.5, .5, .56, .66, .62, .50, .5]), n), pan(lot[:, 1] + CX), bank)
+    M.add("пых", end - 1 / 60, V.sigh(), 1.0, float(pan(e[-1, 1] + CX))); return M, dict(ударов=len(H), хлопков=len(e))
+
+
+def chaos(z):
+    """№21: каждый маятник, проходя середину, стукает своей бамбуковой трубочкой. Пока все вместе — один чистый «ток», потом стук расслаивается в трещотку и в дождь: расхождение слышно. В конце отпустили — и сто бусин сыплются в кучку."""
+    n = len(z["cnt"]); M = Track(n / FPS, (.15, .1)); A = z["A"].astype(float); m = len(A); cut = float(z["cut"]); x = np.sin(A[..., 0]) + np.sin(A[..., 1]); y = np.cos(A[..., 0]) + np.cos(A[..., 1]); T = np.arange(n) / FPS; w = np.interp(T[:m], T, np.abs(x - x[:, :1]).mean(1)[np.arange(n).clip(0, m - 1)]); E = []
+    for j in range(x.shape[1]):
+        i = np.where(np.sign(x[1:, j]) != np.sign(x[:-1, j]))[0]; q = x[i, j] / (x[i, j] - x[i + 1, j] + 1e-12); E += [(float((a + b) / FPS), j, float(np.hypot(x[a + 1, j] - x[a, j], y[a + 1, j] - y[a, j]) * FPS)) for a, b in zip(i, q)]
+    E = np.array(sorted(E)); t, j, v = E.T; k = np.clip(np.interp(t, T[:m], w) / .35, 0, 1); up = lambda q: np.interp(q, [0, 6, 9, 13, cut], [.50, .60, .85, 1.0, .95]); c = np.round(12 + 12 * k * (2 * j / 99 - 1)).astype(int); bank = [V.bamboo(685 * 2 ** ((a - 12) / 13)) for a in range(25) for _ in range(4)]
+    g = np.clip(v / 6, .25, 1); same = np.array([np.sum(np.abs(t - q) < .010) for q in t]); g = g / np.maximum(1, same) ** .62; M.swarm("ток", t, c * 4 + rg.integers(0, 4, len(t)), .72 * g * up(t), np.clip((2 * j / 99 - 1) * k, -1, 1) * .8, bank)
+    last = -9.0
+    for q, i, s in E[t < 8.5]:
+        if q - last > .30: last = q; M.add("воздух", max(0, q - .085), V.swing(), .20 * min(1, s / 9), 0)
+    M.add("отпустили", cut, V.unhook(), .90); h = z["hits"]; h = h[h[:, 3] > 110]; M.swarm("бусины", h[:, 0], rg.integers(0, 60, len(h)), crowd(h[:, 0], .62 * np.minimum(1, h[:, 3] / 900), np.full(n, .62), n), pan(h[:, 1] + CX), [V.bead_() for _ in range(60)])
+    return M, dict(стуков=len(t), бусин=len(h))
+
+
+def race(z):
+    """№22: слышно, кто как едет: доски жёлоба отстукивают каждый стык, упал — «ток», столкнулись — стеклянное «дзик»; первый жмёт на звонок, каждый следующий встаёт в очередь с «тунк»."""
+    n = len(z["cnt"]); M = Track(n / FPS, (.1, .1)); P = z["P"].reshape(n, 10, 2).astype(float); fin = z["fin"]; win = float(fin[0]); up = lambda t: np.interp(t, [0, 5, 10, win, win + .5], [.34, .46, .74, 1.0, .85]); d = np.diff(P, axis=0); E = []
+    for i in range(10):                                                              # стыки через каждые 86 px, только пока катится по доске
+        x, vx, vy = P[:, i, 0], d[:, i, 0], d[:, i, 1]; k = np.where(np.floor(x[1:] / 86) != np.floor(x[:-1] / 86))[0]; E += [((a + .5) / FPS, x[a], abs(vx[a])) for a in k if abs(vy[a]) < .5 * abs(vx[a]) and abs(vx[a]) > 1.2]
+    E = np.array(E); M.swarm("стык", E[:, 0], rg.integers(0, 40, len(E)), .42 * np.minimum(1, E[:, 2] / 9) * up(E[:, 0]) * rg.uniform(.7, 1, len(E)), pan(E[:, 1]), [V.seam() for _ in range(40)])
+    h = z["hits"]; q = h[(h[:, 3] > 105)]; q = q[chosen(np.c_[q[:, 0], q[:, 3]], .036)]; [M.add("ток", t, V.plank(), .92 * float(up(t)) * min(1, .30 + v / 620), float(pan(x))) for t, x, y, v, *_ in q]; c = 0; last = -9.0; G = []
+    for a in range(10):
+        for b in range(a): r = np.hypot(*(P[:, a] - P[:, b]).T); k = np.where((r[1:] < 60) & (r[:-1] >= 60))[0]; G += [((j + 1) / FPS, (P[j, a, 0] + P[j, b, 0]) / 2, (r[j] - r[j + 1]) * FPS) for j in k if (r[j] - r[j + 1]) * FPS > 45]
+    for t, x, v in sorted(G):
+        if t - last < .045: continue
+        last = t; c += 1; M.add("дзик", t, V.glassy(), .90 * float(up(t)) * min(1, .35 + v / 420), float(pan(x)))
+    M.add("звонок", win, V.desk_bell(), .92, -.2); [M.add("тунк", float(t) + .30, V.gate_in(k), .90, .5) for k, t in enumerate(fin) if t + .5 < n / FPS]
+    return M, dict(стыков=len(E), падений=len(q), встреч=c)
+
+
+def land(z):
+    """№23: каждая плитка переворачивается, как карта; ударился о чужую землю — «фр-рт», сразу несколько; война всё гуще; последние пять секунд тикает метроном, на нуле разворачивается флаг победителя."""
+    n = len(z["cnt"]); M = Track(n / FPS, (.05, 0)); e = z["ev"]; T = np.arange(n) / FPS; up = lambda t: np.interp(t, [0, 3, 8, 14, 20], [.20, .30, .48, .88, 1.0]); key = np.round(e[:, 0], 5) * 10 + e[:, 4]; first = np.r_[True, np.abs(np.diff(key)) > 1e-6]; war = e[first & (e[:, 3] > 0)]; own = e[e[:, 3] == 0]
+    def thin(q, gap):
+        o = []; last = -9.0
+        for r in q:
+            if r[0] - last > float(np.interp(r[0], [0, 4, 9, 14, 20], gap)) * rg.uniform(.7, 1.3): last = r[0]; o.append(r)
+        return np.array(o)
+    A, B_ = thin(own, [.17, .13, .09, .09, .09]), thin(war, [.20, .15, .095, .055, .045]); [M.add("карта", r[0], V.card(), .86 * float(up(r[0])) * rg.uniform(.7, 1), float(pan(r[1] + CX))) for r in A]; [M.add("фр-рт", r[0], V.riffle(3 + int(r[0] > 9)), .80 * float(up(r[0])) * rg.uniform(.75, 1), float(pan(r[1] + CX))) for r in B_]
+    r = war[war[:, 0] > 9]; M.swarm("фр-рт", r[:, 0] + .010, rg.integers(0, 24, len(r)), crowd(r[:, 0], .34 * up(r[:, 0]), np.interp(T, [0, 9, 14, 20], [0, .05, .30, .40]), n), pan(r[:, 1] + CX), [V.riffle(3) for _ in range(24)])
+    [M.add("метроном", 20 - k, V.metro(1.0, 1 + .04 * (5 - k)), .74 + .05 * (5 - k)) for k in range(5, 0, -1)]; M.add("флаг", 19.98, V.banner(), 1.0); return M, dict(карт=len(A), отскоков=len(B_))
+
+
 C_ = (CX, CY)
-NAMES = dict(dragon=1, penguin=2, glass=3, neck=4, holes=5, gems=6, clock=7, gate=8, portal=9, hoop=10, pause=11, jars=12, unmix=13, tail=14, cells=15, pi=16, angle=17, flail=18)
+NAMES = dict(dragon=1, penguin=2, glass=3, neck=4, holes=5, gems=6, clock=7, gate=8, portal=9, hoop=10, pause=11, jars=12, unmix=13, tail=14, cells=15, pi=16, angle=17, flail=18, escape=19, three=20, chaos=21, race=22, land=23)
 
 
 def twins(near=5.4, far=3.4):

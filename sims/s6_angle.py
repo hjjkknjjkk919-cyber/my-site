@@ -59,11 +59,14 @@ class Scene(Fast):
     def setup(s): s.end = None; s.o = np.random.default_rng(4).uniform(-.03, .03, 200)
 
     def draw(s, f, i, t):
-        a, g, end = float(s.z["a"][i]), float(s.z["g"][i]), float(s.z["end"]); n = int(math.ceil(g)); k = np.arange(n); born = np.clip(g - k, 0, 1); u = np.sqrt((g - k) / g); sp = RS / math.sqrt(g); r = RS * u * .985; th = np.radians(a) * k - math.pi / 2; e = t - end
+        a, g, end = float(s.z["a"][i]), float(s.z["g"][i]), float(s.z["end"]); n = int(math.ceil(g)); k = np.arange(n); born = np.clip(g - k, 0, 1); u = np.sqrt((g - k) / g); sp = RS / math.sqrt(g); r = RS * u * .985; e = t - end
         if e > -.05:
             for m, (off, L, wd, d, late) in enumerate(((.5, 122.0, 27.0, .72, .0), (0, 104.0, 26.0, 1.0, .16))): p = np.arange(NP) / NP; q = np.clip((e - late - .55 * p) / .30, 0, 1); K = 1 + 2.3 * (q - 1) ** 3 + 1.3 * (q - 1) ** 2; petals(f, NP, RS + 8, L, wd, -math.pi / 2 + off * 2 * math.pi / NP, np.where(q > 0, K, 0.0), d)
         w = float(ease(np.clip(e / .5, 0, 1))); z = np.minimum(1.0, .30 + r / RS); inn = np.array([(104, 196, 74)], float); mid = np.array([(214, 128, 44)], float); out = np.array([(116, 62, 40)], float); q = np.clip(r / RS, 0, 1)[:, None]; C = np.where(q < .5, inn + (mid - inn) * q * 2, mid + (out - mid) * (q - .5) * 2); C = C * (1 + .10 * np.cos(k * 2.4))[:, None]
-        L = np.minimum(24.0, sp * .92) * born ** .5 * z ** .25; x, y = C0[0] + r * np.cos(th), C0[1] + r * np.sin(th); seeds(f, x[::-1], y[::-1], L[::-1], (L * .62)[::-1], (th + math.pi)[::-1], np.minimum(255, C * (1.0 + .18 * w))[::-1], np.clip((q[::-1, 0] - .30) / .3, 0, 1)); circle(f, C0[0], C0[1], RI, 8.0, np.array(WHITE, float), 1.0)
+        L = np.minimum(24.0, sp * .92) * born ** .5 * z ** .25; da = float(s.z["a"][min(i + 1, s.n - 1)] - a); v = abs(da) * n * math.pi / 180 * RS; K = int(np.clip(math.ceil(v * .6 / 5), 1, 6)); F = [f] if K == 1 else [np.zeros_like(f) for _ in range(K)]      # быстрые рукава смазаны, как на плёнке: иначе семечки мигают
+        for j, o in enumerate(F): th = np.radians(a + da * .6 * (j / K)) * k - math.pi / 2; seeds(o, (C0[0] + r * np.cos(th))[::-1], (C0[1] + r * np.sin(th))[::-1], L[::-1], (L * .62)[::-1], (th + math.pi)[::-1], np.minimum(255, C * (1.0 + .18 * w))[::-1], np.clip((q[::-1, 0] - .30) / .3, 0, 1))
+        if K > 1: f += sum(F) / K
+        circle(f, C0[0], C0[1], RI, 8.0, np.array(WHITE, float), 1.0)
 
 
 PAIRS = [(378, .5), (383, 5.0), (388, 9.8), (393, 13.0), (397, 16.0), (400, 18.8)]

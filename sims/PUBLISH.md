@@ -150,7 +150,7 @@
 **Название:** `24 Satisfying Simulations That Will EAT Your Brain`
 Запасные: `This Monster Turns 1 Ball Into 8,192 (24 Satisfying Simulations)` · `Every Bite Doubles the Balls… Until It BURSTS (24 Satisfying Simulations)`
 
-**Обложка:** `out/s2d04/s2d04_cover_v1.jpg` (собрана из кадров сцены №1: 1 шарик и ровно 8 192). **Конечная заставка:** 7:45–8:04, справа крутится последняя сцена.
+**Обложка:** `out/s2d04/s2d04_cover_v2.jpg` (7,370 по приказу 25.12.2026, ровно столько шаров и нарисовано; в сцене №1 счётчик доходит до 8 192). **Конечная заставка:** 7:45–8:04, справа крутится последняя сцена.
 
 **Описание:**
 ```
@@ -192,16 +192,19 @@ Everything here is an original physics simulation, coded from scratch.
 ```
 
 ## Лонг s2d03 «Акула» — `out/s2d03/s2d03_full_v2.mp4` (8:15, 18 сцен, без музыки; v2 = замороженная v1 без метаданных, картинка и звук те же)
-**Название:** `I Fed 1 Ball to a SHARK… It Became 8,192 (18 Satisfying Simulations)`
-Запасные: `1 Ball vs SHARK = 8,192 Balls (18 Satisfying Simulations)` · `Every Bite Doubles the Balls… 18 Oddly Satisfying Simulations`
+**Название** (отдано пользователю 25.12.2026): `I Fed 1 Ball to a SHARK… 18 Satisfying Simulations`
+Запасные: `This SHARK Doubles Every Ball It Eats 🦈 18 Satisfying Simulations` · `1 Ball vs SHARK… 18 Oddly Satisfying Simulations`
+Числа в названии нет нарочно: на обложке по приказу 6,800, а счётчик в первой сцене доходит до 8,192. Предложено переделать сцену 1 под 6,800, если ролик ещё не выложен; ответа нет.
 
-**Обложка:** `out/s2d03/cover_shark_v2.jpg` (число 8,192 в сцене набирается честно). **Конечная заставка:** 8:00–8:15, рамки под два видео и подписку.
+**Обложка:** `out/s2d03/cover_shark_v3.jpg` (6,800, ровно столько шаров и нарисовано). **Конечная заставка:** 8:00–8:15, рамки под два видео и подписку.
+**Теги:** `satisfying simulation, satisfying, oddly satisfying, physics simulation, ball simulation, shark, satisfying video, simulation, bouncing balls, marble simulation, asmr, relaxing, no music, lightsaber, 2d simulation, satisfying compilation`
+**Закреплённый комментарий:** `7:27 👀 What did the balls make? Write your guess before the end!` · категория «Развлечения», язык английский, «не для детей».
 
 **Описание:**
 ```
 18 satisfying simulations, and each one follows a single rule you can read on the screen.
-Every bite of the shark doubles the balls: 1, 2, 4… 8,192. Lightsabers cut every ball in two. A 1,500° ball melts its way through ice, chocolate, wax, wood and aluminium.
-And at the end 8,192 balls build a picture. What did they make? Tell me in the comments!
+Every ball the shark eats comes out as 2. Lightsabers cut every ball in half. A 1,500° ball melts its way through ice, chocolate, wax, wood and aluminium.
+And at the end thousands of balls build a picture. What did they make? Tell me in the comments!
 
 No background music, only the sounds of the balls. 🎧 Headphones recommended.
 
@@ -211,7 +214,7 @@ No background music, only the sounds of the balls. 🎧 Headphones recommended.
 1:03 A Full Square Splits Into 4
 1:28 Will They Line Up Again?
 2:03 Every Cell Divides
-2:26 Red Eats Green, Who Wins?
+2:26 Red vs Green vs Blue: Who Wins?
 2:56 1,024 Balls Become One
 3:30 Where Will 1,650 Balls Land?
 3:55 One Escapes, Three Come Back
@@ -222,7 +225,7 @@ No background music, only the sounds of the balls. 🎧 Headphones recommended.
 6:03 Every Key Steals a Corner
 6:28 Fluffy Ball vs Tiny Holes
 6:55 1,500° Ball vs 6 Layers
-7:27 What Are 8,192 Balls Making?
+7:27 What Are the Balls Making?
 
 Everything here is an original physics simulation, coded from scratch.
 
