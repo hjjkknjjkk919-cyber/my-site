@@ -274,3 +274,6 @@
 2026-12-25 04:38 [my-site] session-start scan: files=20 parsed=20 principles=0
 2026-12-25 05:00 loaded task-observer — 1 open observations
 2026-12-25 05:00 [my-site] session-start scan: files=20 parsed=20 principles=0
+2026-12-25 05:26 loaded task-observer — 1 open observations
+2026-12-25 05:26 [my-site] session-start scan: files=20 parsed=20 principles=0
+2026-12-25 05:27 [my-site] checkpoint (task #83 and #84 completed: s2d04 scenes 5-14; 15 and 16 rendered). Listing: 20 records, 0005-0024, all open. Nothing new logged yet. User corrections since the last line: none (only the order to make the whole video). Incidents: a refgate refusal after an edit (rule worked as built, not a fault); a coarse-grid search picked a run the fine grid did not reproduce (candidate, related to 0023 and 0024, to be written with the reel task).

@@ -94,6 +94,52 @@ def dot(f, x, y, r, col, a=1.0, r0=0.0): disc(f, np.array([float(x)]), np.array(
 def ball(f, x, y, r, col): splat(f, np.array([float(x)]), np.array([float(y)]), np.array([float(r)]), np.asarray(col, np.float32).reshape(1, 3))
 
 
+def broken(f, u, seed=1, n=26, col=WHITE, push=620.0, up=240.0, g=1900.0, r=RI, w=8.0, a=1.0):
+    """Круг лопнул: дуги разлетаются, крутятся и падают; u — сколько секунд прошло."""
+    q = np.random.default_rng(seed); c = np.sort((np.arange(n) + q.uniform(-.32, .32, n)) * 2 * np.pi / n); e = np.r_[c[1:], c[0] + 2 * np.pi]
+    for k in range(n):
+        b = np.linspace(c[k] + .006, e[k] - .006, 9); m = (c[k] + e[k]) / 2; v = push * q.uniform(.55, 1.35); x, y = CX + r * math.cos(m) + v * math.cos(m) * u, CY + r * math.sin(m) + v * math.sin(m) * u - up * q.uniform(.4, 1.6) * u + g * u * u / 2; t = q.uniform(-7, 7) * u
+        L = np.r_[np.c_[(r + w) * np.cos(b), (r + w) * np.sin(b)], np.c_[r * np.cos(b[::-1]), r * np.sin(b[::-1])]] - (r * math.cos(m), r * math.sin(m)); shape(f, np.c_[x + L[:, 0] * math.cos(t) - L[:, 1] * math.sin(t), y + L[:, 0] * math.sin(t) + L[:, 1] * math.cos(t)], col, a=a)
+
+
+@njit(cache=True)
+def rbox(dst, cx, cy, hw, hh, rad, c0, c1, a=1.0, edge=0.0, ce=None, soft=.5):
+    """Прямоугольник со скруглёнными углами: цвет от c0 сверху к c1 снизу, рамка edge внутрь цветом ce."""
+    for y in range(max(0, int(cy - hh - 1)), min(dst.shape[0], int(cy + hh + 2))):
+        k = cl((y + .5 - cy + hh) / (2 * hh)); r, g, b = c0[0] + (c1[0] - c0[0]) * k, c0[1] + (c1[1] - c0[1]) * k, c0[2] + (c1[2] - c0[2]) * k
+        for x in range(max(0, int(cx - hw - 1)), min(dst.shape[1], int(cx + hw + 2))):
+            qx, qy = abs(x + .5 - cx) - hw + rad, abs(y + .5 - cy) - hh + rad; d = math.hypot(max(qx, 0.0), max(qy, 0.0)) + min(max(qx, qy), 0.0) - rad; v = cl(.5 - d) if soft == .5 else cl(.5 - d / (2 * soft))
+            if v <= 0: continue
+            if edge > 0: e = cl(d + edge + .5); mixp(dst, y, x, r + (ce[0] - r) * e, g + (ce[1] - g) * e, b + (ce[2] - b) * e, v * a)
+            else: mixp(dst, y, x, r, g, b, v * a)
+
+
+def box(f, cx, cy, hw, hh, rad, col, col2=None, a=1.0, edge=0.0, ce=WHITE): rbox(f, float(cx), float(cy), float(hw), float(hh), float(rad), np.array(col, float), np.array(col2 if col2 is not None else col, float), float(a), float(edge), np.array(ce, float))
+
+
+@njit(cache=True)
+def chip(dst, X, Y, A, S, C, K):
+    """Осколки — треугольники с гладким краем."""
+    for i in range(len(X)):
+        px = np.array([X[i] + S[i] * math.cos(A[i]), X[i] + S[i] * .62 * math.cos(A[i] + 2.3), X[i] + S[i] * .5 * math.cos(A[i] - 2.0)]); py = np.array([Y[i] + S[i] * math.sin(A[i]), Y[i] + S[i] * .62 * math.sin(A[i] + 2.3), Y[i] + S[i] * .5 * math.sin(A[i] - 2.0)])
+        for y in range(max(0, int(py.min()) - 1), min(dst.shape[0], int(py.max()) + 2)):
+            for x in range(max(0, int(px.min()) - 1), min(dst.shape[1], int(px.max()) + 2)):
+                m = 9.0
+                for q in range(3):
+                    w = (q + 1) % 3; ex, ey = px[w] - px[q], py[w] - py[q]; m = min(m, ((x + .5 - px[q]) * -ey + (y + .5 - py[q]) * ex) / (math.hypot(ex, ey) + 1e-9))
+                a = cl(m + .5) * K[i]
+                if a > 0: mixp(dst, y, x, C[i, 0], C[i, 1], C[i, 2], a)
+
+
+@njit(cache=True)
+def aura(dst, cx, cy, hw, hh, rad, a, gw):
+    """Слабое белое свечение снаружи скруглённой рамки."""
+    for y in range(max(0, int(cy - hh - gw - 1)), min(dst.shape[0], int(cy + hh + gw + 2))):
+        for x in range(max(0, int(cx - hw - gw - 1)), min(dst.shape[1], int(cx + hw + gw + 2))):
+            qx, qy = abs(x + .5 - cx) - hw + rad, abs(y + .5 - cy) - hh + rad; d = math.hypot(max(qx, 0.0), max(qy, 0.0)) + min(max(qx, qy), 0.0) - rad
+            if -.5 < d < gw: mixp(dst, y, x, 255, 255, 255, a * (1 - max(0.0, d) / gw) ** 2)
+
+
 @njit(cache=True)
 def near(P, R, on, n, mg=.30):
     """Пары шаров, которые могут столкнуться за подшаг."""
@@ -211,7 +257,7 @@ def compare(S, src, pairs, tag, dur=None):
 def smooth(S, lim=100.0):
     """Ни один шар не прыгает между кадрами."""
     if S.off is None: return
-    N = int(S.z["I"].max()) + 1; old = np.full((N, 2), np.nan); bad, top = [], 0.0
+    N = int(S.z["I"].max()) + 1 if "I" in S.z else 4096; old = np.full((N, 2), np.nan); bad, top = [], 0.0
     for i in range(S.n):
         p, _, j = S.at(i); X = np.full((N, 2), np.nan); X[j] = p; d = np.hypot(*(X - old).T); ok = np.isfinite(d)
         if ok.any(): m = float(d[ok].max()); top = max(top, m); (m > lim) and bad.append((round(i / FPS, 2), int((d[ok] > lim).sum()), round(m)))
