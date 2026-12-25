@@ -326,9 +326,9 @@ def birds(z):
         if j < ND - 1: M.add("скрип", t + .07, V.creaky(1.0, 390 - 130 * f + 14 * (k % 3), .17 + .16 * f, 1.16 + .10 * (k % 2)), .10 + .52 * f, .55)
     for t, d in z["crack"]: M.add("треск", t, V.splint(float(d)), .72 + .35 * d, .6); M.add("скрип", t + .10, V.creaky(1.0, 236, .34, .80), .52, .6); M.add("листья", t + .05, V.rustle(1.4), .8)
     for t, g in ((15.55, .34), (16.30, .26), (17.05, .20)): M.add("скрип", t, V.creaky(1.0, 250 - 22 * (t - 15.5), .40, .86), g, .6)
-    M.add("пи", float(L[-1, 0]) + .20, V.peep(), .30, -.55); M.add("скрип", 18.36, V.creaky(1.0, 262, .32, 1.7), .56, .6); M.add("излом", tb, V.timber(), .86, .45); M.add("листья", tb + .05, V.rustle(1.6), .9)
+    M.add("пи", float(L[-1, 0]) + .20, V.peep(), .30, -.55); M.add("скрип", 18.36, V.creaky(1.0, 262, .32, 1.7), .56, .6); M.add("излом", tb, V.timber(), .78, .45); M.add("листья", tb + .05, V.rustle(1.6), .9)
     for j in range(ND): M.add("раскрылись", tb + float(z["opn"][j]), V.flutter(1.25 if j < ND - 1 else .8, 1.3), .50, float(pan(st[int((tb + .4) * FPS), j, 0])))
-    a, b = np.where(beat); a = a + 1; k = T[a] > tb + .55; a, b = a[k], b[k]; g = crowd(T[a], .30 * np.interp(T[a], [tb, tb + .9, tout, tout + .3, tout + .9], [1, .62, .62, 1.0, .5]), np.full(n, .42), n); M.swarm("крылья", T[a] + rg.uniform(0, 1 / FPS, len(a)), rg.integers(0, 40, len(a)), g, pan(st[a, b, 0]), [V.flutter(rg.uniform(.85, 1.1)) for _ in range(40)]); M.add("пи", 20.15, V.peep(1.06), .20, -.6); return M, dict(взмахов=m + len(a), сели=len(L))
+    a, b = np.where(beat); a = a + 1; k = T[a] > tb + .55; a, b = a[k], b[k]; g = crowd(T[a], .30 * np.interp(T[a], [tb, tb + .9, tout, tout + .3, tout + .9], [1, .62, .62, 1.0, .5]), np.full(n, .42), n); M.swarm("крылья", T[a] + rg.uniform(0, 1 / FPS, len(a)), rg.integers(0, 40, len(a)), g, pan(st[a, b, 0]), [V.flutter(rg.uniform(.85, 1.1)) for _ in range(40)]); M.add("пи", 20.15, V.peep(1.06), .20, -.6); b = float(z["back"]); M.add("лапки", b, V.paws(.62), .50, .9); M.add("листья", b + .03, V.rustle(.8), .30, .9); M.add("пи", b + .22, V.peep(1.12), .26, .9); return M, dict(взмахов=m + len(a), сели=len(L))
 
 
 C_ = (CX, CY)

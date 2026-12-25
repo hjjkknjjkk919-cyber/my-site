@@ -74,7 +74,7 @@ def sim(seed=1, save=1, mk=.00012, pk=.00003, slow=.5, lean=.20):
         nh, nb = run(P, V, R, on, st, n, t, 1 / FPS / 6, 6, 4, ALL, JAR, ok, dmg, hits, nh, brk, nb, mk, pk, lean)
         for j in brk[m:nb, 1].astype(int): q = own == j; on[q] = True; e = brk[brk[:, 1] == j][0] if j else brk[0]; a = rg.uniform(0, 2 * np.pi, q.sum()); s = rg.uniform(20, 150 if j < NJ - 1 else 330, q.sum()); V[q] = np.c_[np.cos(a) * s, np.sin(a) * s] + (.30 * V[0] if j < NJ - 1 else 0); V[0] *= slow
         if not ok.any() and not end: end = t
-        if end and t > end + 1.9: break
+        if end and t > end + 2.6: break
     b = brk[:nb]; print(int(seed), "шариков", n - 1, "банки на", [round(float(x), 1) for x in b[:, 0]], "какие", b[:, 1].astype(int).tolist(), "кем (0 — сталь)", (b[:, 4] > 0).astype(int).tolist(), "большая перед ударом", round(float(D[int((b[-1, 0] - .05) * FPS)][-1]), 2), "кадров", len(D))
     if save: rec.save(12, own=own, D=np.array(D), A=np.array(A), hits=hits[:nh], brk=b, end=end)
 

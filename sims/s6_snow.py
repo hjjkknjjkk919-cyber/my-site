@@ -79,7 +79,7 @@ def drift(P, W_, on, R, T, GX, GY, cell, s, h, v, cap, nc, t, seed):
     return nc
 
 
-def sim(end=20.0, tail=1.75, many=640, v=64.0):
+def sim(end=20.7, tail=1.9, many=640, v=64.0):
     from scipy.ndimage import distance_transform_edt as edt, gaussian_filter1d
     G = np.array([q[1] for q in SKY]); U = np.array([float(q[0]) for q in SKY]); tf, tip = grow(N, 1.0, .27, G, U, TIP, 16000); L = len(tip) - 1; F = field(soft(tf, L), N, WF, PX, L); f = np.sort(tf[tf < 1 << 30]); cells = np.searchsorted(f, np.arange(L + 1), side="right"); print("шагов", L, "замёрзло", len(f))
     m = np.maximum.accumulate(gaussian_filter1d(.75 * tip / tip[-1] + .25 * np.sqrt(cells / cells[-1]), 70.0, mode="nearest")); m = (m - m[0]) / (m[-1] - m[0]); turn = [int(np.argmax(tip >= u)) for u in U[:-1]]; T = np.arange(0, end + tail, 1 / FPS); mt = [m[t] for t in turn]

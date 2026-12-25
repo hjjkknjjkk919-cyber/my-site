@@ -6,7 +6,7 @@ import numpy as np
 from numba import njit
 import baby_art as A
 from s6_kit import *            # noqa: F401,F403
-from s6_kit import B, FPS, RED, WHITE, YELLOW, Fast, Rec, main, dot, shape, chip, plate, lay, cl
+from s6_kit import B, FPS, RED, WHITE, YELLOW, Fast, Rec, main, dot, shape, chip, plate, lay, cl, ease
 
 SPEC = dict(tag="s6_birds", ref="2D Physics sHwyyvWlyI, «How many birds land before the branch snaps?», 7:30–7:52")
 NL, DS, B0, IB, G = 44, 23.4, np.array([1834.0, 420.0]), 3, 1500.0; ROW1, ROW2 = 14, 10; ND = ROW1 + ROW2 + 1
@@ -25,8 +25,8 @@ def on_branch(X, psi, s): k = min(NL - 1, int(s / DS)); u = s / DS - k; p = X[k]
 def sim(k0=.0037, seed=5, f0=2.3, zeta=.12, kick=5.5):
     rg = np.random.default_rng(int(seed)); R_ = lambda k: ROW1 + k; order = [6, 3, 9, 5, 7, 4, R_(4), 8, 2, R_(6), 10, R_(2), 1, R_(8), 11, R_(5), 0, R_(7), R_(3), 12, R_(1), R_(9), R_(0), 13, ND - 1]; slot = np.array([104 + 66.5 * k for k in range(ROW1)] + [0.0] * ROW2 + [LEN - 12]); z = rg.uniform(.86, 1.02, ND); z[-1] = .60; W_ = z ** 2 / .9; W_[-1] = .40
     gap = np.linspace(.74, .52, 23); gap *= (15.0 - .36) / gap.sum(); T = np.zeros(ND); T[order[:-1]] = .36 + np.r_[0, np.cumsum(gap)]; T[-1] = 18.05; D = np.full(ND, 1.15); D[-1] = 2.0; tb = 18.72; tout = 21.35; crack = [(float(T[order[k]]) + .20, d) for k, d in ((10, .24), (16, .46), (21, .68))]      # трещина растёт после 11-го, 17-го и 22-го
-    col = np.array([k % 6 for k in range(ROW1)] + [(k + 3) % 6 for k in range(ROW2)] + [0]); al, va = np.zeros(NL), np.zeros(NL); ex = 0.0; start = np.stack([rg.uniform(800, 1760, ND), rg.uniform(-150, -110, ND)], 1); start[-1] = (770, -90); P, V = start.copy(), np.zeros((ND, 2)); rot = np.zeros(ND); sq, vq = np.zeros(ND), np.zeros(ND); q = np.ones(ND); ph = rg.uniform(0, 6.28, ND); look = np.zeros((ND, 2)); pup = np.full(ND, 6.4); lid = np.zeros(ND, int); sat = np.zeros(ND, bool); bl = rg.uniform(.4, 3.0, ND); opn = rg.uniform(.30, .50, ND); goal = None; out = rg.uniform(0, .30, ND); prev = P.copy(); rec = Rec(); O = {k: [] for k in ("X", "st", "dep")}; land = []; dep = 0.0; h = 1 / FPS / 4
-    for i in range(int(22.4 * FPS)):
+    col = np.array([k % 6 for k in range(ROW1)] + [(k + 3) % 6 for k in range(ROW2)] + [0]); al, va = np.zeros(NL), np.zeros(NL); ex = 0.0; start = np.stack([rg.uniform(800, 1760, ND), rg.uniform(-150, -110, ND)], 1); start[-1] = (770, -90); P, V = start.copy(), np.zeros((ND, 2)); rot = np.zeros(ND); sq, vq = np.zeros(ND), np.zeros(ND); q = np.ones(ND); ph = rg.uniform(0, 6.28, ND); look = np.zeros((ND, 2)); pup = np.full(ND, 6.4); lid = np.zeros(ND, int); sat = np.zeros(ND, bool); bl = rg.uniform(.4, 3.0, ND); opn = rg.uniform(.30, .50, ND); goal = None; out = rg.uniform(0, .30, ND); prev = P.copy(); rec = Rec(); O = {k: [] for k in ("X", "st", "dep")}; land = []; back = []; dep = 0.0; h = 1 / FPS / 4
+    for i in range(int(23.0 * FPS)):
         t = i / FPS; n = int(sat.sum()); want = next((d for u, d in crack[::-1] if t >= u), 0.0) + (.10 * cl((t - 18.2) / .5) if t > 18.2 else 0); dep += (want - dep) * .35
         for _ in range(4):                                                      # цепочка: каждый сустав тянется к углу «плечо × вес / жёсткость» и качается
             X, psi = chain(al); M = np.zeros(NL)
@@ -58,25 +58,34 @@ def sim(k0=.0037, seed=5, f0=2.3, zeta=.12, kick=5.5):
                     for _ in range(900):
                         for a1 in range(ND):
                             d = goal[a1] - goal; r = np.hypot(*d.T); r[a1] = 1e9; k = r < 172; goal[a1] += (d[k] / r[k, None] * ((172 - r[k]) * .25)[:, None]).sum(0); goal[a1] = np.clip(goal[a1], (820, 170), (1755, 1010))
-                for _ in range(4):
+                    goal[-1] = (850, 760)
+                if j == ND - 1 and t > 19.3:                                    # малыш облетает всех, остаётся один и садится на пенёк
+                    e = ease((t - 19.3) / 2.35); goal[-1] = (850 + 800 * e, 760 - 455 * e - 90 * math.sin(math.pi * e)); home = np.array([1776.0, 398.0])
+                    if t > 21.75: goal[-1] += (home - goal[-1]) * ease((t - 21.75) / .55)
+                    if t > 22.36 or back:
+                        if not back: back.append(t); vq[j] = -5.2
+                        P[j] += (home - P[j]) * .5; V[j] = 0; rot[j] *= .7; continue_ = True
+                    else: continue_ = False
+                else: continue_ = False
+                for _ in range(0 if continue_ else 4):
                     if u < opn[j]: V[j, 1] += G * h
-                    elif t < tout + out[j]: g = goal[j] + (9 * math.sin(4.4 * t + j), 11 * math.sin(5.7 * t + 2 * j)); V[j] += (34 * (g - P[j]) - 9.6 * V[j]) * h
+                    elif t < tout + out[j] or j == ND - 1: g = goal[j] + (9 * math.sin(4.4 * t + j), 11 * math.sin(5.7 * t + 2 * j)); V[j] += (34 * (g - P[j]) - 9.6 * V[j]) * h
                     else: V[j] += np.array([(goal[j, 0] - 1300) * .9, -2900.0]) * h
                     P[j] += V[j] * h
                 rot[j] += (np.clip(V[j, 0] * .0011, -.35, .35) - rot[j]) * .16
-            q[j] += ((0.0 if sat[j] and t < tb or t >= tb and t - tb < opn[j] else 1.0) - q[j]) * .30
+            q[j] += ((0.0 if sat[j] and t < tb or t >= tb and t - tb < opn[j] or j == ND - 1 and back else 1.0) - q[j]) * .30
             for _ in range(4): vq[j] += (-520 * sq[j] - 17 * vq[j]) * h; sq[j] += vq[j] * h
             sq[j] = np.clip(sq[j], -.34, .24)
             if t < tb:                                                          # куда смотрят: на трещину, на того, кто летит, на малыша
                 aim_ = X[IB] if cr and sat[j] else (perch if not sat[j] else P[nxt[0]] if nxt else P[-1] if sat[-1] and j != ND - 1 else P[j] + (120 * math.sin(.9 * t + j), 40)); scared = bool(cr) or T[-1] < t and j != ND - 1 and t > 18.35
-            else: aim_ = P[j] + ((0, 200) if u < opn[j] + .1 else (140 * math.sin(2 * t + j), -60)); scared = u < opn[j] + .22
+            else: aim_ = P[j] + ((0, 200) if u < opn[j] + .1 else (0, -52) if j == ND - 1 and back else (140 * math.sin(2 * t + j), -60)); scared = u < opn[j] + .22
             v = aim_ - (P[j] + (0, -70 * z[j])); v = v / (np.hypot(*v) + 60); look[j] += (v - look[j]) * .24; pup[j] += ((3.9 if scared else 6.6) - pup[j]) * .30; blink = (t - bl[j]) % (2.6 + .13 * j) < .10
-            lid[j] = 0 if scared else 3 if t >= tb or j == ND - 1 and sat[j] and t > T[j] + .18 else 2 if blink else 1 if sat[j] and (j + int(t / 2.3)) % 3 == 0 and not nxt else 0
+            lid[j] = 0 if scared or j == ND - 1 and back and t < back[0] + .20 else 3 if t >= tb or j == ND - 1 and sat[j] and t > T[j] + .18 else 2 if blink else 1 if sat[j] and (j + int(t / 2.3)) % 3 == 0 and not nxt else 0
         if t < tb: V = (P - prev) * FPS * .8
         fly = 2 * math.pi * 5.0 * t + ph; wing = -14 + 48 * np.cos(fly); vis = np.array([t > T[j] - D[j] for j in range(ND)])
         C = P + np.stack([np.sin(rot), -np.cos(rot)], 1) * (50 * z)[:, None]; rec.shot(C, 40 * z, vis, cnt=int(sat.sum()), dep=dep); O["X"].append(X.astype(np.float32)); O["st"].append(np.c_[P, rot, sq, wing, q, lid, look, pup, vis].astype(np.float32))
     print("сели", len(land), "кончик ветки y", [round(float(O["X"][int(a * 60)][-1, 1])) for a in (0, 3, 6, 9, 12, 15.5, 17.9, 18.6)], "сломалась", tb, "угол кончика", round(math.degrees(float(REST[-1] - al.sum()))), "трещины", [round(c[0], 1) for c in crack])
-    rec.save(25, X=np.array(O["X"]), st=np.array(O["st"]), land=np.array(land), z=z, col=col, crack=np.array(crack), tb=tb, tout=tout, opn=opn)
+    rec.save(25, X=np.array(O["X"]), st=np.array(O["st"]), land=np.array(land), z=z, col=col, crack=np.array(crack), tb=tb, tout=tout, opn=opn, back=back[0])
 
 
 @njit(cache=True)

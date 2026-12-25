@@ -11,7 +11,7 @@ from s4_kit import ease
 import s4_seams as X
 from sound_kit import save
 
-D = HERE / "out" / "s2d04"
+D = HERE / "out" / "s2d04"; SEAMS = HERE / "s4_seams.py"                       # другой ролик на том же каркасе подставляет свои D, SEAMS, SC, X (s6_join.py)
 SC = [("s01", "s4_maw", lambda S: S.burst + .72, "над"), ("s02", "s4_eat", lambda S: S.n / FPS - .20, "под"), ("s03", "s4_wedge", lambda S: S.n / FPS - .36, "вместо")]      # файл, модуль, с какого мига уже идёт следующая сцена, уходящая над ней или под ней
 end = lambda c: (lambda S: S.n / FPS - c)
 SC += [("s04", "s4_blades", end(.10), (X.blades, 20)), ("s05", "s4_gear", end(.12), (X.whirl, 22)), ("s06", "s4_snake", end(0), None), ("s07", "s4_clear", end(.12), (X.hoop, 20)), ("s08", "s4_nest", end(.10), (X.flip, 22)), ("s09", "s4_wake", end(.42), (X.over, 25)), ("s10", "s4_spiral", end(.42), (X.over, 25)),
@@ -48,7 +48,7 @@ def make(name):
     print("сцены с", " ".join(f"{v / FPS:.2f}" for v in at[:-1]), "всего", round(n / FPS, 2), "с", flush=True)
     for k, (f, *_) in enumerate(SC):
         over = J[k - 1].n if k and J[k - 1] else 0; j, m = D / f"j{k:02d}.mp4", D / f"{f}_master.mp4"      # столько первых кадров сцены показано в нахлёсте
-        if over and not fresh(j, m, D / f"{SC[k - 1][0]}_master.mp4", HERE / "s4_seams.py"): B.render(J[k - 1], j, over)
+        if over and not fresh(j, m, D / f"{SC[k - 1][0]}_master.mp4", SEAMS): B.render(J[k - 1], j, over)
         jobs.append((k, f, over, cut[k], j, m)); r, a = wavfile.read(D / f"{f}.wav"); assert r == SR; a = a.astype(float) / (32768 if a.dtype == np.int16 else 1); i = int(at[k] / FPS * SR); e = int(cut[k] / FPS * SR); g = np.ones(len(a)); t = np.arange(len(a) - e); g[e:] = np.clip(1 - t / (.9 * SR), 0, 1) ** 1.5 if len(t) else g[e:]; a = (a * g[:, None])[: len(L) - i]; L[i:i + len(a)] += a
     assert np.abs(L).max() < .99, "звук упёрся в потолок"; save(D / "reel.wav", L[: int(n / FPS * SR)])
 
@@ -64,7 +64,7 @@ def make(name):
     q = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "packet=pts", "-of", "csv=p=0", str(D / name)], capture_output=True, text=True, check=True).stdout.replace(",", " ").split(); q = np.sort(np.array(q, int)); print(name, "кадров", len(q), "из", n, "шаг", set(np.diff(q).tolist()), f"{(D / name).stat().st_size / 2 ** 20:.0f} МБ")
 
 
-if __name__ == "__main__":
+def run():
     t0 = time.time()
     if sys.argv[1] == "sheet":                                                  # sheet 4 7 … — по шесть кадров каждого стыка №k → №k+1
         from PIL import Image
@@ -73,3 +73,6 @@ if __name__ == "__main__":
         im = Image.fromarray(np.vstack(r)); im.resize((1200, round(1200 * im.height / im.width)), Image.LANCZOS).save(D / "join_sheet.jpg", quality=80); print(D / "join_sheet.jpg", im.size)
     if sys.argv[1] == "make": make(sys.argv[2])
     print(sys.argv[1], round(time.time() - t0, 1), "с")
+
+
+if __name__ == "__main__": run()
