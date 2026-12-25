@@ -469,3 +469,7 @@ def popper():
     for k in range(90): u = k / 90; o.append(late((.52 * (1 - u) ** 1.2 + .05) * pong(.8, rg.uniform(-.5, 1.2)), t)); t += (.0040 + .022 * u ** 1.5) * rg.uniform(.5, 1.6)
     for k in range(60): o.append(late(rg.uniform(.02, .07) * hiss(900, 4200, .0030, .0008), rg.uniform(.05, 1.0)))
     return mix(*o)
+
+
+import ast as _a                                                                  # два голоса с одним именем: второй молча заменил бы первый в уже готовой сцене
+_n = [q.name for q in _a.parse(open(__file__, encoding="utf-8").read()).body if isinstance(q, _a.FunctionDef)]; assert len(set(_n)) == len(_n), ("два голоса с одним именем", sorted({q for q in _n if _n.count(q) > 1}))

@@ -9,7 +9,7 @@ target_file: []
 siblings_checked: "none — no skill family registered in this workspace"
 area: "delivery check of rendered simulation videos"
 date: 2026-12-23
-session_context: "fixing three short physics videos after the user reported a lump of balls flashing at one second and a stutter in all videos; reviewing a simulation scene for faults on the user's request; fixing micro bugs in a simulation scene after a user complaint; second round of small faults in the same simulation scene"
+session_context: "fixing three short physics videos after the user reported a lump of balls flashing at one second and a stutter in all videos; reviewing a simulation scene for faults on the user's request; fixing micro bugs in a simulation scene after a user complaint; second round of small faults in the same simulation scene; assembling 24 finished scenes into one video"
 parked_until:
 resolved:
 resolution:
@@ -33,3 +33,7 @@ escalated:
 **New instance, sharper (2026-12-23).** The neighbouring-frame check did mark a one-frame flash (a whole group drawn full size over a closed part, then gone, then growing again), but the marks were dismissed as fast legitimate motion because their times matched the action and the reference video had similar marks. The user then reported it as micro bugs. A second fault, hundreds of objects erased together in open space, had no check at all. What worked: consecutive frames of every action window, and a per-object test (no jump, no disappearance in the open, no birth away from the source). A mark may be dismissed only after its frames have been looked at one by one.
 
 **Same session, one version later (2026-12-23).** A per-object test for jumps and disappearances passed, and the user still saw small faults. Measuring more properties per frame found them: share of objects reversing direction every frame (tremble), overlapping pairs, changes of speed above a limit, a straight invisible edge, an ending that filled, sagged and filled again. Large crops of the busiest moments showed the rest. The per-frame table of all these properties should be the standard check, run before the first delivery rather than after each complaint.
+
+**Caught before delivery, but late (2026-12-25).** A video of 24 scenes was assembled, and the neighbouring-frame check marked 152 places. The strongest marks of every scene were opened as strips of six consecutive frames. One was a real fault: a container drawn full became empty for a single frame at the end of a scene, because an event stored a few milliseconds before the final moment reset it. The per-scene check had followed only the positions of the balls. The repair cost a new render of the scene, its two joins and a second encode of the whole file.
+
+**Addition to the improvement:** Run the neighbouring-frame check on every scene right after its own render, not once on the assembled file, and open the strips of its strongest marks there. Build the assembly from one compressed part per scene, so that a late fault costs one part.
