@@ -202,20 +202,20 @@ def look(o, M, k):
     d = dict(тише40=round(float((e[first] < ref - 40).mean()), 2), центр=int(np.median(cen[e > ref - 30])), ниже700=round(float(p[f < 700].sum()), 2), выше3к=round(float(p[f > 3000].sum()), 3), размах=round(float(np.percentile(q, 95) - np.percentile(q, 10)), 1), ограничитель=round(M.red, 1), сжат=round(M.act, 2), LUFS=round(float(loudness(o)), 1)); bad = [n for n, ok in (("в начале нет тишины", d["тише40"] > .075), ("звонко", d["центр"] < 900), ("мало низа", d["ниже700"] > .45), ("громкость ровная", d["размах"] > 6), ("ограничитель давит", d["ограничитель"] > -6)) if not ok]; print(k, d, "| барьер:", bad or "пройден"); return bad
 
 
-def twins():
-    """Правило №1: звук каждой сцены свой. Голоса не повторяются (проверка по коду), а состав звука отличается не меньше, чем у ближайших сцен лучших роликов (5,4 дБ; у слабых 2,3)."""
+def twins(near=5.4, far=3.5, ok=(('s01', 's02'),)):
+    """Правило №1: звук каждой сцены свой. Голоса не повторяются (проверка по коду), а состав звука отличается: у соседних сцен не меньше, чем у ближайших сцен лучших роликов (5,4 дБ; у слабых 2,3), у любых двух — не меньше 3,5. ok — пары, которые пользователь велел не трогать."""
     import inspect, re
     from scipy import signal
     from scipy.io import wavfile
-    S = dict(s01=maw, s02=eat, s03=wedge, s04=blades); use = {k: set(re.findall(r"\bQ\.(\w+)", inspect.getsource(f))) for k, f in S.items()}; ed = np.geomspace(60, 14000, 25); mel = {}; bad = []
+    import s4_sound2 as T
+    tool = {"mix", "late", "modes", "hiss", "sub", "fade", "glide", "env", "live", "lp"}; S = dict(s01=maw, s02=eat, s03=wedge, s04=blades, **{f"s{n:02d}": getattr(T, k) for k, n in T.NAMES.items() if hasattr(T, k)}); use = {k: set(q for q in re.findall(r"\b([QV]\.\w+)", inspect.getsource(f)) if q[2:] not in tool) for k, f in S.items()}; ed = np.geomspace(60, 14000, 25); mel = {}; bad = []; cen = {}
     for k in S:
-        r, a = wavfile.read(HERE / "out" / "s2d04" / f"{k}.wav"); a = a.astype(float) / (32768 if a.dtype == np.int16 else 1); f, _, Z = signal.stft(a.mean(1), r, nperseg=1536, noverlap=1296, boundary=None, padded=False); p = (np.abs(Z) ** 2).mean(1); v = np.array([p[(f >= u) & (f < w)].sum() for u, w in zip(ed, ed[1:])]); mel[k] = 10 * np.log10(v / v.sum() + 1e-6)
-    K = list(S)
+        r, a = wavfile.read(HERE / "out" / "s2d04" / f"{k}.wav"); a = a.astype(float) / (32768 if a.dtype == np.int16 else 1); f, _, Z = signal.stft(a.mean(1), r, nperseg=1536, noverlap=1296, boundary=None, padded=False); p = (np.abs(Z) ** 2).mean(1); v = np.array([p[(f >= u) & (f < w)].sum() for u, w in zip(ed, ed[1:])]); mel[k] = 10 * np.log10(v / v.sum() + 1e-6); cen[k] = int((p * f).sum() / p.sum())
+    K = list(S); R = []
     for i, a in enumerate(K):
         for b in K[:i]:
-            d = float(np.sqrt(((mel[a] - mel[b]) ** 2).mean())); same = use[a] & use[b]; print(f"{b}–{a}: разница {d:.1f} дБ, общие голоса: {sorted(same) or 'нет'}"); (d < 5.4 or same) and bad.append((b, a))
-    print("барьер «звук не повторяется»:", bad or "пройден"); return bad
-
+            d = float(np.sqrt(((mel[a] - mel[b]) ** 2).mean())); same = use[a] & use[b]; R.append((round(d, 1), b, a, i - K.index(b) == 1, sorted(same))); (d < (near if R[-1][3] else far) or same) and (b, a) not in ok and bad.append((b, a, round(d, 1), sorted(same)))
+    print("центр, Гц:", cen); print("соседи:", " ".join(f"{b[1:]}–{a[1:]} {d}" for d, b, a, n, _ in R if n)); print("самые похожие:", " ".join(f"{b[1:]}–{a[1:]} {d}" for d, b, a, *_ in sorted(R, key=lambda q: q[0])[:14])); print("барьер «звук не повторяется»:", bad or "пройден"); return bad
 
 if __name__ == "__main__":
     k = sys.argv[1]
