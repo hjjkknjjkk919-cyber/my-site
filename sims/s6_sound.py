@@ -67,6 +67,7 @@ def glass(z):
     for k, t in enumerate(tg): M.add("стекло", t, V.pane(f[k], 1.0, big[k]), (.62 + .40 * big[k]) * float(up(t)) * rg.uniform(.88, 1), mid[k, 0] / 482)
     u = tt + .32; M.add("свет", u - .02, V.sun(), .62)
     for k in np.argsort(np.hypot(*mid.T)): M.add("звон", u + np.hypot(*mid[k]) / 482 * .75 + rg.uniform(.02, .16), V.ting(f[k] * 1.25), .20 + .16 * big[k], mid[k, 0] / 482)
+    for k in range(len(tg)): M.add("второй свет", u + 1.12 + .78 * (float(mid[k] @ (.83, .56)) / 482 + .95) / 1.9 - .03, V.ting(f[k] * 1.25), .11 + .08 * big[k], mid[k, 0] / 482)      # как в s6_glass.sweep
     return M, dict(ударов=own, стёкол=len(tg))
 
 
@@ -172,12 +173,12 @@ def jars(z):
 
 
 def unmix(z):
-    """№13: всё задом наперёд: каждый удар набухает и обрывается — «вуп, вуп»; чем ближе к началу, тем реже и ровнее; в нуле все шары встают на места одним «так», и тишина."""
+    """№13: всё задом наперёд: каждый удар набухает и обрывается — «вуп, вуп»; чем ближе к началу, тем реже и ровнее; в нуле все шары встают на места одним «так», тишина — и глаз скосился на зрителя."""
     n = len(z["cnt"]); M = Track(n / FPS, (.1, 0)); back, h = z["back"], z["hits"]; T = np.arange(n) / FPS; i0 = int(np.argmax(back <= 0)); at = lambda s: np.interp(-s, -back[:i0 + 1], T[:i0 + 1]); t = at(h[:, 0]); o = np.argsort(t); t, h = t[o], h[o]; end = i0 / FPS; up = lambda q: np.interp(q, [0, 5, 11, end], [.30, .42, .80, 1.0]); L = .105
     k = [i for j, g in ((0, .17), (6, .125), (11.5, .10)) for i in np.where((t >= j) & (t < {0: 6, 6: 11.5, 11.5: 99}[j]))[0][chosen(np.c_[t, h[:, 3]][(t >= j) & (t < {0: 6, 6: 11.5, 11.5: 99}[j])], g)]]; q = [i for i in k if L + .02 < t[i] < end - .75]; f = lambda y: 300 * 2 ** (-(y / 486) * .8)
     for i in q: M.add("вуп", t[i] - L, V.unpop(float(f(h[i, 2])), min(1, h[i, 3] / 700)), .62 * float(up(t[i])) * rg.uniform(.75, 1), float(pan(h[i, 1] + CX)))
     m = (t > 5.5) & (t < end - .5) & (h[:, 3] > 190); u, g = t[m], np.minimum(h[m, 3] / 700, 1); s = rg.random(len(u)) < np.interp(u, [0, 9, end], [.20, .34, .6]); u, g, x = u[s], g[s], h[m, 1][s]; bank = [V.unpop(v, 1.0) for v in (520, 640, 800, 990) for _ in range(16)]; M.swarm("рой", np.maximum(0, u - L), rg.integers(0, 64, len(u)), crowd(u, .30 * g, np.interp(T, [0, 9, end], [.04, .10, .24]), n), pan(x + CX), bank)
-    M.add("так", end - .62, V.seat(), 1.0); return M, dict(вупов=len(q), рой=len(u), конец=round(end, 2))
+    M.add("так", end - .62, V.seat(), 1.0); M.add("зрачок", end + .11, V.squint(), .55); M.add("взгляд", end + .38, V.glance(), .62, -.35); M.add("взгляд", end + .79, V.glance(1.14), .52, .1); return M, dict(вупов=len(q), рой=len(u), конец=round(end, 2))
 
 
 def tail(z):
@@ -217,12 +218,13 @@ def pi(z):
 
 def angle(z):
     """№17: ищем угол, как код сейфа: каждое деление — щелчок диска, у 137° деления мельче и щелчки реже; новые семечки шуршат шелухой; код подошёл — ригель, и лепестки раскрываются веером."""
-    n = len(z["cnt"]); M = Track(n / FPS, (0, 0)); a, g, end = z["a"], z["g"], float(z["end"]); T = np.arange(n) / FPS; up = lambda t: float(np.interp(t, [0, 5, 10, end], [.28, .40, .74, 1.0])); c = 0; last = -9.0
+    n = len(z["cnt"]); M = Track(n / FPS, (0, 0)); a, g, end = z["a"], z["g"], float(z["end"]); T = np.arange(n) / FPS; up = lambda t: float(np.interp(t, [0, 5, 10, end], [.24, .34, .72, 1.0])); c = 0; last = -9.0
     for d in np.r_[np.arange(90.5, 134.9, .5), np.arange(135.0, 137.5, .1)]:
         t = float(np.interp(d, a, T)) if d > a[0] else 0
         if t - last < .046 or t > end - .12: continue
         last = t; c += 1; M.add("диск", t, V.dial(1.0, float(d > 135)), .84 * up(t) * rg.uniform(.82, 1), .12 * (-1) ** c)
-    k = np.arange(int(g[0]) + 1, int(g.max())); t = np.interp(k, g, T); m = t < end - .2; k, t = k[m], t[m]; r = np.gradient(t); M.swarm("шелуха", t + rg.uniform(0, .012, len(t)), rg.integers(0, 40, len(t)), .30 * np.minimum(1, np.sqrt(r / .02)) * rg.uniform(.5, 1, len(t)) * np.array([up(q) for q in t]), rg.uniform(-.7, .7, len(t)), [V.husk() for _ in range(40)])
+    for k in range(2, 19): M.add("диск", float(np.interp(k, g, T)), V.dial(1.0, 0.0), .24 + .010 * k, .5 * math.cos(k * math.pi / 2 - math.pi / 2)); c += 1      # крест: каждое семечко — щелчок
+    k = np.arange(int(g[0]) + 1, int(g.max())); t = np.interp(k, g, T); m = (t < end - .2) | (t > end + .7); k, t = k[m], t[m]; r = np.gradient(t) * np.interp(t, [end, end + .7, end + 1.2, end + 2.4], [1, .006, .045, .024]); M.swarm("шелуха", t + rg.uniform(0, .012, len(t)), rg.integers(0, 40, len(t)), .30 * np.minimum(1, np.sqrt(r / .02)) * rg.uniform(.5, 1, len(t)) * np.array([up(q) for q in t]), rg.uniform(-.7, .7, len(t)), [V.husk() for _ in range(40)])
     M.add("ригель", end - .04, V.unlock(), .62); [M.add("лепесток", end + .02 + .58 * p / 34 + .16 * h + .07, V.petal(rg.uniform(.85, 1.2)), (.58 + .10 * h) * rg.uniform(.7, 1), float(np.cos(-math.pi / 2 + 2 * math.pi * p / 34)) * .8) for h in (0, 1) for p in range(0, 34, 2)]
     return M, dict(щелчков=c, семечек=len(t))
 
@@ -268,7 +270,7 @@ def chaos(z):
         i = np.where(np.sign(x[1:, j]) != np.sign(x[:-1, j]))[0]; q = x[i, j] / (x[i, j] - x[i + 1, j] + 1e-12); E += [(float((a + b) / FPS), j, float(np.hypot(x[a + 1, j] - x[a, j], y[a + 1, j] - y[a, j]) * FPS)) for a, b in zip(i, q)]
     E = np.array(sorted(E)); t, j, v = E.T; k = np.clip(np.interp(t, T[:m], w) / .35, 0, 1); up = lambda q: np.interp(q, [0, 6, 9, 13, cut], [.50, .60, .85, 1.0, .95]); c = np.round(12 + 12 * k * (2 * j / 99 - 1)).astype(int); bank = [V.bamboo(685 * 2 ** ((a - 12) / 13)) for a in range(25) for _ in range(4)]
     g = np.clip(v / 6, .25, 1); same = np.array([np.sum(np.abs(t - q) < .010) for q in t]); g = g / np.maximum(1, same) ** .62; M.swarm("ток", t, c * 4 + rg.integers(0, 4, len(t)), .72 * g * up(t), np.clip((2 * j / 99 - 1) * k, -1, 1) * .8, bank)
-    last = -9.0
+    M.add("отпустили", .02, V.unhook(), .36); last = -9.0
     for q, i, s in E[t < 8.5]:
         if q - last > .30: last = q; M.add("воздух", max(0, q - .085), V.swing(), .20 * min(1, s / 9), 0)
     M.add("отпустили", cut, V.unhook(), .90); h = z["hits"]; h = h[h[:, 3] > 110]; M.swarm("бусины", h[:, 0], rg.integers(0, 60, len(h)), crowd(h[:, 0], .62 * np.minimum(1, h[:, 3] / 900), np.full(n, .62), n), pan(h[:, 1] + CX), [V.bead_() for _ in range(60)])

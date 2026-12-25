@@ -79,6 +79,9 @@ def sim(d=44.2):
     m = max(len(g[1]) for g in G); Q = np.full((len(G), m, 2), np.nan); [Q.__setitem__((i, slice(0, len(g[1]))), g[1]) for i, g in enumerate(G)]; rec.save(3, tg=tg, Q=Q, ab=np.array([(*g[2], *g[3]) for g in G]), hits=np.array(Ht), tt=tt, last=q, cen=en); print("заперт на", round(tt, 2), "с, стёкол", len(G), "осталось", round(f[-1] * 100, 2), "%")
 
 
+def sweep(c): return 1.12 + .78 * (float(np.dot(c, (.83, .56))) / RI + .95) / 1.9      # когда до стекла дойдёт второй свет: солнце проходит окно слева сверху направо вниз
+
+
 K = 2; S0 = 1010                                                                  # полотно стекла: S0×S0 вокруг круга, вдвое крупнее
 
 
@@ -88,7 +91,7 @@ class Scene(Fast):
     def setup(s):
         z = s.z; s.tt = float(z["tt"]); s.G = [q[~np.isnan(q[:, 0])] for q in z["Q"]] + [z["last"]]; s.tg = np.r_[z["tg"], s.tt + .30]; q = np.random.default_rng(8); s.o = C - S0 / 2; n = S0 * K; s.tex = np.zeros((n, n), np.float32)
         for c, a in ((9, .62), (26, .30), (90, .08)): g = Image.fromarray((q.random((c, c)) * 255).astype(np.uint8)).resize((n, n), Image.BICUBIC); s.tex += np.asarray(g, np.float32) / 255 * a
-        s.tex = (s.tex - s.tex.min()) / np.ptp(s.tex); J = [.985, .055, .115, .30, .43, .52, .60, .70, .80, .90]; s.col = [np.array(B.hue_rgb(np.array([J[(k * 3) % len(J)] + q.normal(0, .010)]) % 1)[0], np.float32) for k in range(len(s.G))]; s.dist = [float(np.hypot(*g.mean(0))) / RI for g in s.G]; s.A = []
+        s.tex = (s.tex - s.tex.min()) / np.ptp(s.tex); J = [.985, .055, .115, .30, .43, .52, .60, .70, .80, .90]; s.col = [np.array(B.hue_rgb(np.array([J[(k * 3) % len(J)] + q.normal(0, .010)]) % 1)[0], np.float32) for k in range(len(s.G))]; s.dist = [float(np.hypot(*g.mean(0))) / RI for g in s.G]; s.go = [sweep(g.mean(0)) for g in s.G]; s.A = []
         for k, g in enumerate(s.G):                                              # каждое стекло: рамка, маска со свинцовым кантом, цвет с прожилками
             P = (g + S0 / 2) * K; x0, y0 = np.floor(P.min(0)).astype(int) - 2; x1, y1 = np.ceil(P.max(0)).astype(int) + 3; x0, y0 = (x0 // K) * K, (y0 // K) * K; x1, y1 = x0 + -(-(x1 - x0) // K) * K, y0 + -(-(y1 - y0) // K) * K; m = Image.new("L", (x1 - x0, y1 - y0), 0); d = ImageDraw.Draw(m); L = [tuple(v) for v in P - (x0, y0)]; d.polygon(L, fill=255); d.line(L + L[:2], fill=0, width=5 * K); w = q.uniform(0, math.pi); yy, xx = np.mgrid[y0:y1, x0:x1]; st = .5 + .5 * np.sin((xx * math.cos(w) + yy * math.sin(w)) / (26.0 * K) + 7 * s.pad(s.tex, x0, y0, x1, y1)); v = .58 + .30 * s.pad(s.tex, x0, y0, x1, y1) + .07 * st
             e = np.asarray(m.filter(ImageFilter.GaussianBlur(7 * K)), np.float32) / 255; v = v * (.72 + .36 * np.clip((e - .45) / .5, 0, 1)); a = np.asarray(m, np.float32) / 255; f = lambda u: u.reshape((y1 - y0) // K, K, (x1 - x0) // K, K).mean((1, 3)); s.A.append((x0 // K, y0 // K, f(a), f(a * v), f(a * np.clip(v * 2.6 - 1.75, 0, 1) ** 2)))
@@ -97,7 +100,7 @@ class Scene(Fast):
     def draw(s, f, i, t):
         u = t - s.tt - .32
         for k in np.where(s.tg <= t)[0]:
-            x, y, a, v, w = s.A[k]; x += int(s.o[0]); y += int(s.o[1]); e = t - s.tg[k]; g = min(1.0, .15 + e / .16); fl = max(0.0, 1 - e / .22) * .55; lit = float(np.clip((u - s.dist[k] * .75) / .30, 0, 1)) if u > 0 else 0.0; pk = float(np.exp(-((u - s.dist[k] * .75 - .12) / .13) ** 2)) if u > 0 else 0.0; h, l = v.shape; y0, x0 = max(0, -y), max(0, -x); sl = (slice(y + y0, min(H, y + h)), slice(x + x0, min(W, x + l))); r = (slice(y0, y0 + sl[0].stop - sl[0].start), slice(x0, x0 + sl[1].stop - sl[1].start)); b = .84 + .30 * lit + .30 * pk
+            x, y, a, v, w = s.A[k]; x += int(s.o[0]); y += int(s.o[1]); e = t - s.tg[k]; g = min(1.0, .15 + e / .16); fl = max(0.0, 1 - e / .22) * .55; lit = float(np.clip((u - s.dist[k] * .75) / .30, 0, 1)) if u > 0 else 0.0; pk = float(np.exp(-((u - s.dist[k] * .75 - .12) / .13) ** 2) + .85 * np.exp(-((u - s.go[k]) / .10) ** 2)) if u > 0 else 0.0; h, l = v.shape; y0, x0 = max(0, -y), max(0, -x); sl = (slice(y + y0, min(H, y + h)), slice(x + x0, min(W, x + l))); r = (slice(y0, y0 + sl[0].stop - sl[0].start), slice(x0, x0 + sl[1].stop - sl[1].start)); b = .84 + .30 * lit + .30 * pk
             f[sl] = f[sl] * (1 - a[r][..., None] * g) + g * (v[r][..., None] * s.col[k] * b + (w[r][..., None] * (.22 + .22 * lit + .20 * pk) + a[r][..., None] * (fl + .10 * pk)) * 255)
         circle(f, *C, RI, 8.0, np.array(WHITE, float), 1.0); p, r, _ = s.at(i); x, y = p[0]; h = s.z["hits"]; q = h[h[:, 0] <= t]
         if len(q) and t < s.tt: a = q[-1, 1:3] + C; d = np.array([x, y]) - a; m = np.hypot(*d) + 1e-6; n = np.array([-d[1], d[0]]) / m * 1.6; shape(f, np.array([a + n, (x, y) + n, (x, y) - n, a - n]), WHITE, a=.70)

@@ -1,6 +1,7 @@
 """Проверка движения готового ролика — то, чего не видно на отдельных кадрах:
 вспышка — картинка на один-два кадра подменяется и возвращается (куча шаров на 21-й секунде капкана, 23.12.2026, прошла все проверки стоп-кадрами);
-замирание — кадр повторяет соседний, хотя вокруг всё движется (так видно рывки).
+замирание — кадр повторяет соседний, хотя вокруг всё движется (так видно рывки);
+стоянка — картинка не меняется дольше 0,9 с (25.12.2026: по одной сцене этого не видно, хвост одной и начало другой складываются).
 Точка разворота (челюсть жуёт: дошла до края и пошла назад) — не поломка: движение туда и обратно равномерное, кадры до и после похожи зеркально.
 Запуск: python3 motion_check.py ролик.mp4 […]"""
 import subprocess, sys
@@ -29,12 +30,17 @@ def part(q):
     return [q for q in fl if a <= q[0] < a + n], [(o + i + 1, float(v), turn(i)) for i, v in enumerate(st) if a <= o + i + 1 < a + n]
 
 
+def runs(q, least):
+    """Где условие q держится не меньше least отсчётов подряд: [(начало, сколько)]."""
+    e = np.flatnonzero(np.diff(np.r_[0, np.asarray(q, np.int8), 0])); return [(int(a), int(b - a)) for a, b in zip(e[::2], e[1::2]) if b - a >= least]
+
+
 def check(f, procs=4):
     W, H, fps, n = probe(f); w, h, B = (270, 480, 30) if H > W else (480, 270, 30); m = min(900, -(-n // (procs * 2))); q = [(f, a, min(m, n - a), fps, w, h, B) for a in range(0, n, m)]
     with ThreadPoolExecutor(procs) as p: r = list(p.map(part, q))
     fl = sorted(x for a, _ in r for x in a); st, go = np.array([v[1:] for v in sorted(x for _, b in r for x in b)]).T; med = np.array([np.median(st[max(0, i - 6): i + 7]) for i in range(len(st))]); fr = np.where((st < .12 * med) & (med > 1.5) & (go > .75))[0] + 1
-    return dict(file=str(f), fps=fps, frames=n, flashes=[(round(a / fps, 2), a, k, round(s, 1), c) for a, k, s, c in fl], freezes=[(round(float(i) / fps, 2), int(i)) for i in fr], steps=st)
+    return dict(file=str(f), fps=fps, frames=n, flashes=[(round(a / fps, 2), a, k, round(s, 1), c) for a, k, s, c in fl], freezes=[(round(float(i) / fps, 2), int(i)) for i in fr], still=[(round(a / fps, 1), round(k / fps, 1)) for a, k in runs(st < .06, .9 * fps)], steps=st)
 
 
 if __name__ == "__main__":
-    for f in sys.argv[1:]: r = check(f); print(f"{f}: {r['frames']} кадров, {r['fps']:g} к/с; вспышек {len(r['flashes'])} {r['flashes'][:12]}; замираний {len(r['freezes'])} {r['freezes'][:12]}", flush=True)
+    for f in sys.argv[1:]: r = check(f); print(f"{f}: {r['frames']} кадров, {r['fps']:g} к/с; вспышек {len(r['flashes'])} {r['flashes'][:12]}; замираний {len(r['freezes'])} {r['freezes'][:12]}; картинка стоит дольше 0,9 с: {r['still'] or 'нигде'}", flush=True)

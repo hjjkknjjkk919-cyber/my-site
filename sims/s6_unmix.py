@@ -1,5 +1,5 @@
 """s2d06 №13 «Перемотка»: перемешанный барабан едет назад и сам складывается в картинку. Откуда: tooba 9rIpGvxLe84, 13-я механика, 4:40–5:06.
-С кадров снято: круг, крест лопастей, шары-радуга мешаются 10 секунд, потом «REWINDING −12,3 с → 0,0» и снова ровные столбцы. Своё: показываем только перемотку, картинка неизвестна до последней секунды (глаз дракона), лопасти — три серпа, в конце все шары взлетают и встают каждый на своё место.
+С кадров снято: круг, крест лопастей, шары-радуга мешаются 10 секунд, потом «REWINDING −12,3 с → 0,0» и снова ровные столбцы. Своё: показываем только перемотку, картинка неизвестна до последней секунды (глаз дракона), лопасти — три серпа, в конце все шары взлетают и встают каждый на своё место, а глаз оживает: зрачок сузился, глянул на надпись и обратно на зрителя.
 Физика честная: барабан с тяжестью посчитан вперёд, показан с конца.
 python3 s6_unmix.py sim | sheet [сек…] | ref <раскадровка> | check | render"""
 import math
@@ -9,7 +9,7 @@ from s6_kit import *            # noqa: F401,F403
 from s6_kit import B, FPS, RED, WHITE, YELLOW, Fast, Rec, main, near, push, settle, circle, splat, shape, dot, ease, W, H
 
 SPEC = dict(tag="s6_unmix", ref="tooba 9rIpGvxLe84, «Mix them up. Can they ever UNMIX?», 4:40–5:06")
-C0 = np.array([1235.0, 540.0]); RI = 486.0; RB = 8.7; DUR = 36.0; OM = 1.45; NB, NS = 3, 9; TB = 6.5; SHOWN = 18.2; HOLD = .95
+C0 = np.array([1235.0, 540.0]); RI = 486.0; RB = 8.7; DUR = 36.0; OM = 1.45; NB, NS = 3, 9; TB = 6.5; SHOWN = 18.2; HOLD = 1.45
 
 
 def blade(th):
@@ -50,6 +50,14 @@ def picture():
     lid = np.abs(y) > 332 - .00098 * x * x * 1.05; rim = (r > 300) & ~lid; C[rim] = (206, 240, 226); C[lid] = np.where((np.round(y[lid] / (g * .866)).astype(int) % 2 == 0)[:, None], (46, 196, 98), (26, 146, 84)); s = np.abs(x) < 40 * np.sqrt(np.clip(1 - (y / 262) ** 2, 0, 1)); C[s] = (56, 28, 88); C[np.hypot(x - 96, y + 118) < 46] = (255, 255, 255); return X, C
 
 
+def look(X, C, e):
+    """Глаз через e секунд после сборки: зрачок сузился, глянул влево, вернулся и стал шире. Края мягкие: шар перекрашивается плавно, а не щёлкает."""
+    k = [0, .10, .26, .40, .53, .80, .93, .98, 1.20, 9]; w = float(np.interp(e, k, [40, 40, 17, 17, 17, 17, 17, 17, 50, 50])); dx = -92.0 * float(ease(np.clip((e - .38) / .15, 0, 1)) - ease(np.clip((e - .79) / .15, 0, 1))); m = float(ease(np.clip(e / .12, 0, 1)))
+    if m <= 0: return C
+    x, y = X[:, 0] - dx, X[:, 1]; r = np.hypot(x, y * 1.06); iris = np.array([(255, 236, 92), (255, 170, 40), (255, 98, 30), (214, 40, 36), (214, 40, 36)], float); u = np.clip((r - 60) / 235, 0, .999) * 3; k = u.astype(int); lid = np.abs(y) > 332 - .00098 * X[:, 0] ** 2 * 1.05
+    f = lambda a, c, v: a + (np.asarray(c, float) - a) * np.clip(v, 0, 1)[:, None]; N = f(iris[k] * (1 - (u - k))[:, None] + iris[k + 1] * (u - k)[:, None], (206, 240, 226), (r - 300) / 12 + .5); N = f(N, (56, 28, 88), (w * np.sqrt(np.clip(1 - (y / 262) ** 2, 0, 1)) - np.abs(x)) / 10 + .5); N = f(N, (255, 255, 255), (46 - np.hypot(X[:, 0] - 96 - dx * .35, y + 118)) / 10 + .5); N[lid] = C[lid]; return C + (N - C) * m
+
+
 def sim(seed=1, save=1):
     X, C = picture(); n = len(X); P = X.copy(); V = np.zeros((n, 2)); R = np.full(n, RB); on = np.ones(n, np.bool_); st = np.zeros(n, np.int64); hits = np.zeros((2000000, 6)); nh = 0; F = []; A = []; th = 0.0; N = int(DUR * FPS)
     for fi in range(N + 1):
@@ -57,20 +65,20 @@ def sim(seed=1, save=1):
     F = np.array(F); A = np.array(A); T = np.arange(int((SHOWN + HOLD) * FPS)) / FPS; v = lambda t: np.interp(t, [0, 6, SHOWN - 2.6, SHOWN - 1.2, SHOWN - .25, SHOWN], [2.6, 2.3, 1.35, .95, .60, .30]); q = np.cumsum(v(np.minimum(T, SHOWN))) / FPS; q *= DUR / q[int(SHOWN * FPS) - 1]; back = np.maximum(0, DUR - np.r_[0, q[:-1]]); back[int(SHOWN * FPS):] = 0      # какая секунда прошлого на экране
     rec = Rec(); k = back * FPS; a = np.minimum(k.astype(int), N - 1); u = (k - a)[:, None, None].astype(np.float32); G = F[a] * (1 - u) + F[a + 1] * u; An = np.interp(k, np.arange(N + 1), A)
     for i in range(len(T)): rec.shot(cnt=round(float(back[i]) * 10), th=An[i])
-    print("шаров", n, "кадров", len(T), "скорость показа", round(float(DUR / SHOWN), 2)); m = hits[:nh]; m = m[m[:, 3] > 160]; rec.save(13, G=G.astype(np.float32), C=C, back=back, hits=m)
+    print("шаров", n, "кадров", len(T), "скорость показа", round(float(DUR / SHOWN), 2)); m = hits[:nh]; m = m[m[:, 3] > 160]; rec.save(13, G=G.astype(np.float32), C=C, X=X, back=back, hits=m)
 
 
 class Scene(Fast):
     NO = 13; ROWS = [[("ALL MIXED UP.", WHITE)], [("NOW REWIND.", RED)], [("WHAT WAS IT?", WHITE)]]; LABEL = "SECONDS BACK"; SIZE = 96; EVERY = 1; fmt = staticmethod(lambda v: f"{v / 10:.1f}")
 
-    def setup(s): s.C = s.z["C"].astype(np.float32); s.r = np.full(len(s.C), RB); s.D = (s.C * .52).astype(np.float32); s.L = (s.C * .45 + 140).astype(np.float32)
+    def setup(s): s.C = s.z["C"].astype(np.float32); s.r = np.full(len(s.C), RB); s.last(SHOWN + .12, "IT SEES YOU!")
 
     def draw(s, f, i, t):
-        p = s.z["G"][i] + C0; splat(f, p[:, 0], p[:, 1], s.r, s.D); splat(f, p[:, 0], p[:, 1], s.r - 1.5, s.C); splat(f, p[:, 0] - 2.6, p[:, 1] - 2.8, s.r * .24, s.L); b = blade(float(s.z["th"][i])) + C0
+        p = s.z["G"][i] + C0; q = (s.C if t <= SHOWN else look(s.z["X"], s.C, t - SHOWN)).astype(np.float32); splat(f, p[:, 0], p[:, 1], s.r, q * np.float32(.52)); splat(f, p[:, 0], p[:, 1], s.r - 1.5, q); splat(f, p[:, 0] - 2.6, p[:, 1] - 2.8, s.r * .24, q * np.float32(.45) + np.float32(140)); b = blade(float(s.z["th"][i])) + C0
         for q in b:
             d = np.gradient(q, axis=0); m = np.c_[-d[:, 1], d[:, 0]] / np.hypot(*d.T)[:, None]; w = np.linspace(TB + 2, TB - 2, len(q))[:, None]; shape(f, np.r_[q + m * w, (q - m * w)[::-1]], (236, 240, 250), (150, 158, 180)); dot(f, *q[-1], TB - 2, (196, 202, 218))
         dot(f, *C0, 26, (236, 240, 250)); dot(f, *C0, 12, (96, 104, 124)); circle(f, C0[0], C0[1], RI, 8.0, np.array(WHITE, float), 1.0)
 
 
-PAIRS = [(284, .5), (289, 4.0), (293, 8.0), (297, 12.0), (301, 16.5), (304, 18.6)]
+PAIRS = [(284, .5), (289, 4.0), (293, 8.0), (297, 12.0), (301, 16.5), (304, 18.75)]
 if __name__ == "__main__": main(SPEC, sim, Scene, PAIRS, __file__, 489.0)

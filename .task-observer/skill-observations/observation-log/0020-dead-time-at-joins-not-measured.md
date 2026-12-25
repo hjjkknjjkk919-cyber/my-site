@@ -9,7 +9,7 @@ target_file: []
 siblings_checked: "none — no skill family registered in this workspace"
 area: "assembly of the parts; checks before delivery"
 date: 2026-12-23
-session_context: "eighteen-scene simulation video; user ordered instant joins and the strongest scene first for the next one"
+session_context: "eighteen-scene simulation video; user ordered instant joins and the strongest scene first for the next one; 25-scene video with instant joins: silence and frozen pictures added up across joins"
 parked_until:
 resolved:
 resolution:
@@ -25,3 +25,5 @@ escalated:
 **Suggested improvement:** Add a gate to the assembly step, computed from the scene data before any rendering: tail after the payoff plus the wait for the first event of the next scene, per join and in total, with a limit for each; black frames at joins must be zero. Print the scenes in order with one strength score so that a weak opening is visible.
 
 **Principle:** A pause that is harmless in one part is multiplied by the number of parts. Measure slack on the assembled whole, before the expensive step.
+
+**Second occurrence (2026-12-25, a 25-scene video with instant joins).** The pictures already overlapped at every join, so the joins counted as solved and only their images were checked. Measured on the assembled sound track, the quiet end of one scene and the quiet start of the next added up to 0.6-1.9 s of silence at 11 of 24 joins, and three payoffs stood completely still for 1.0-1.4 s. No single scene showed it: each scene's own silence test passed. Found by the agent before delivery, in the sound of the whole reel, not by the user. This time the limit went into the tools instead of a rule: the assembly prints every silence longer than 0.9 s and the motion check prints every stretch longer than 0.9 s in which the picture does not change.

@@ -4,6 +4,7 @@ python3 s4_join.py make s2d04_full_vN.mp4 → сжатый ролик целик
 import importlib, subprocess, sys, time
 import numpy as np
 import clean_meta
+from motion_check import runs
 import s3_base as B
 from s3_base import FPS, HERE
 from s3_sound import SR
@@ -39,7 +40,10 @@ def fresh(out, *src): return out.exists() and out.stat().st_size > 1000 and all(
 STITCH = ("-x264-params", "stitchable=1")                                         # одинаковые заголовки: куски склеиваются без пересжатия
 
 
-def make(name):
+SOUND = None                                                                      # звук стыка: SOUND(№) → (начало от стыка, с; стерео) или None
+
+
+def make(name, only=()):
     """Кусок на сцену (нахлёст + её кадры): почти без потерь → сжатый с меркой качества (shrink.py) → склейка без пересжатия. Переделывается только то, что изменилось."""
     import shrink
     from concurrent.futures import ThreadPoolExecutor
@@ -50,6 +54,10 @@ def make(name):
         over = J[k - 1].n if k and J[k - 1] else 0; j, m = D / f"j{k:02d}.mp4", D / f"{f}_master.mp4"      # столько первых кадров сцены показано в нахлёсте
         if over and not fresh(j, m, D / f"{SC[k - 1][0]}_master.mp4", SEAMS): B.render(J[k - 1], j, over)
         jobs.append((k, f, over, cut[k], j, m)); r, a = wavfile.read(D / f"{f}.wav"); assert r == SR; a = a.astype(float) / (32768 if a.dtype == np.int16 else 1); i = int(at[k] / FPS * SR); e = int(cut[k] / FPS * SR); g = np.ones(len(a)); t = np.arange(len(a) - e); g[e:] = np.clip(1 - t / (.9 * SR), 0, 1) ** 1.5 if len(t) else g[e:]; a = (a * g[:, None])[: len(L) - i]; L[i:i + len(a)] += a
+    for k in range(1, len(SC)):
+        q = SOUND(k) if SOUND else None
+        if q: i = int((at[k] / FPS + q[0]) * SR); L[i:i + len(q[1])] += q[1]
+    hush = runs(np.sqrt(np.convolve((L[: int(n / FPS * SR)] ** 2).max(1), np.ones(960) / 960, "same")) < .01, .9 * SR); print("тишина дольше 0,9 с:", [(round(a / SR, 1), round(k / SR, 2)) for a, k in hush] or "нигде", flush=True)      # хвост одной сцены и начало другой складываются: по одной сцене этого не видно
     assert np.abs(L).max() < .99, "звук упёрся в потолок"; save(D / "reel.wav", L[: int(n / FPS * SR)])
 
     def part(q):
@@ -59,7 +67,8 @@ def make(name):
         assert int(shrink.probe(p)["streams"][0]["nb_frames"]) == b, (f, "не то число кадров")
         if not fresh(o, p): t = o.with_suffix(".tmp.mp4"); shrink.shrink(p, t, extra=STITCH); t.rename(o)
         return o
-    with ThreadPoolExecutor(2) as x: F = list(x.map(part, jobs))
+    with ThreadPoolExecutor(2) as x: F = list(x.map(part, [q for q in jobs if not only or q[0] + 1 in only]))
+    if only: return print("готовы куски", *only)                                 # остальные ещё в работе: только куски, без склейки
     l = D / "parts.txt"; l.write_text("".join(f"file '{q.name}'\n" for q in F)); subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(l), "-i", str(D / "reel.wav"), "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "256k", *clean_meta.NO_META, "-movflags", "+faststart", "-video_track_timescale", "15360", str(D / name)], check=True); clean_meta.check(D / name)
     q = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "packet=pts", "-of", "csv=p=0", str(D / name)], capture_output=True, text=True, check=True).stdout.replace(",", " ").split(); q = np.sort(np.array(q, int)); print(name, "кадров", len(q), "из", n, "шаг", set(np.diff(q).tolist()), f"{(D / name).stat().st_size / 2 ** 20:.0f} МБ")
 
@@ -71,7 +80,7 @@ def run():
         r = []
         for q in map(int, sys.argv[2:]): S, J = load(q); j = J[q - 1]; r.append(np.hstack([np.asarray(Image.fromarray(np.clip(j.frame(k), 0, 255).astype(np.uint8)[:, 420:1880]).resize((264, 196), Image.LANCZOS)) for k in np.linspace(0, j.n - 1, 6).round().astype(int)]))
         im = Image.fromarray(np.vstack(r)); im.resize((1200, round(1200 * im.height / im.width)), Image.LANCZOS).save(D / "join_sheet.jpg", quality=80); print(D / "join_sheet.jpg", im.size)
-    if sys.argv[1] == "make": make(sys.argv[2])
+    if sys.argv[1] == "make": make(sys.argv[2], tuple(map(int, sys.argv[3:])))
     print(sys.argv[1], round(time.time() - t0, 1), "с")
 
 
