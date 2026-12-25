@@ -212,7 +212,7 @@ def digits(v, size, col=YELLOW): return text(v, B.F2, size, col)
 
 class Fast:
     """NO — номер, ROWS — надпись (строки из кусков), LABEL — подпись счётчика, END — (миг, слова) развязки или None."""
-    NO = 0; ROWS = []; LABEL = "BALLS"; SIZE = 78; EVERY = 4; fmt = staticmethod(lambda v: f"{v:,}")
+    NO = 0; ROWS = []; LABEL = "BALLS"; SIZE = 78; EVERY = 4; gone = 0.0; fmt = staticmethod(lambda v: f"{v:,}")
 
     def __init__(s):
         z = np.load(OUT / f"s{s.NO:02d}.npz"); s.z = {k: z[k] for k in z.files}; c = s.z["cnt"]; s.n = len(c); s.off = np.r_[0, np.cumsum(s.z["m"].astype(int))] if "m" in s.z else None; s.end = None

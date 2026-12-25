@@ -130,8 +130,8 @@ def flip(s, a, z, k, u, edge=(255, 255, 255), rad=498.5):
 
 
 def over(s, a, z, k, u):
-    """Обломки уходящей сцены летят поверх следующей."""
-    s.A.draw(z, min(s.A.n - 1, s.i0 + k), min(s.A.n - 1, s.i0 + k) / FPS); return z
+    """Обломки уходящей сцены летят поверх следующей и тают; большие части (поршень, планки) уезжают сами — A.gone."""
+    i = min(s.A.n - 1, s.i0 + k); s.A.gone = fast(u / .8); o = z.copy(); s.A.draw(o, i, i / FPS); return z + (o - z) * np.float32(1 - io((u - .60) / .38))
 
 
 def focus(s, a, z, k, u):
@@ -165,7 +165,7 @@ def petals(s, a, z, k, u):
 
 def candy(s, a, z, k, u):
     """№17→18: по цветку один за другим проступают семьсот шариков."""
-    p = s.Z.z["pos"][k]; d = (p[:, 0] - CX + RI) / (2 * RI); w = np.random.default_rng(18).uniform(0, .16, len(p)); g = np.clip((u - .72 * d - w * .6) / .20, 0, 1); M, E = mask(); _cells(M, p[:, 0].astype(float), p[:, 1].astype(float), 34.0 * g ** .7); o = mix(a, z, np.maximum(M, np.float32(io((u - .86) / .14))), E); return o
+    p = s.Z.at(k)[0]; d = (p[:, 0] - CX + RI) / (2 * RI); w = np.random.default_rng(18).uniform(0, .16, len(p)); g = np.clip((u - .72 * d - w * .6) / .20, 0, 1); M, E = mask(); _cells(M, p[:, 0].astype(float), p[:, 1].astype(float), 34.0 * g ** .7); o = mix(a, z, np.maximum(M, np.float32(io((u - .86) / .14))), E); return o
 
 
 def clock(s, a, z, k, u):

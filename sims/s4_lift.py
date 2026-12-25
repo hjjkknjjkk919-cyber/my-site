@@ -120,11 +120,11 @@ class Scene(Fast):
         r = np.random.default_rng(13); g = s.z["gen"].astype(int); s.col = hue_rgb((np.array(HUE)[g % len(HUE)] + r.normal(0, .016, len(g))) % 1).astype(np.float32); s.c = s.z["crush"]; s.boom = float(s.z["boom"]) if s.z["boom"] > 0 else 1e9; s.last(s.boom + .06, "BOOM!")
 
     def draw(s, f, i, t):
-        z = s.z; b, yh = float(z["bul"][i]), float(z["yh"][i]); e = s.c[(s.c[:, 0] <= t) & (s.c[:, 0] > t - .14)]; sh = min(5.0, .5 * len(e)) * math.sin(t * 190); burst = t > s.boom; hot = np.clip((z["fill"][i] - .70) / .3, 0, 1); col = tuple(np.array(WHITE) * (1 - .55 * hot * (.5 + .5 * math.sin(t * 34))) + np.array([255, 60, 60]) * .55 * hot * (.5 + .5 * math.sin(t * 34)))
+        z = s.z; b, yh = float(z["bul"][i]), float(z["yh"][i]); yh += s.gone * (YB + 70 - yh); top = YT - 260 * s.gone; e = s.c[(s.c[:, 0] <= t) & (s.c[:, 0] > t - .14)]; sh = min(5.0, .5 * len(e)) * math.sin(t * 190); burst = t > s.boom; hot = np.clip((z["fill"][i] - .70) / .3, 0, 1); col = tuple(np.array(WHITE) * (1 - .55 * hot * (.5 + .5 * math.sin(t * 34))) + np.array([255, 60, 60]) * .55 * hot * (.5 + .5 * math.sin(t * 34)))
         if not burst: o, q = tank(b, 9.0), tank(b, 0.0); shape(f, np.r_[o, q], col, ends=[len(o), len(o) + len(q)])
         tube(f, CX - PW + 12, CX + PW - 12, yh + 20, YB + 9, np.array([150., 166, 204]), 1.0)
         for k in (.30, .62): y = yh + 20 + (YB - yh) * k; (tube(f, CX - PW + 6, CX + PW - 6, y, y + 9, np.array([96., 110, 150]), 1.0) if y + 9 < YB else None)
-        p, r, j = s.at(i); splat(f, p[:, 0], p[:, 1], r, s.col[j]); hazard(f, CX - PW, CX + PW, yh, yh + 26, 0); hazard(f, CX - HB - 26, CX + HB + 26, YT - 34 + sh, YT + sh * .3, 22)
+        p, r, j = s.at(i); splat(f, p[:, 0], p[:, 1], r, s.col[j]); hazard(f, CX - PW, CX + PW, yh, yh + 26, 0); hazard(f, CX - HB - 26, CX + HB + 26, top - 34 + sh, top + sh * .3, 22)
         if len(e): u = (t - e[:, 0]) / .14; disc(f, e[:, 1], e[:, 2], 7 + 24 * u, 7 + 24 * u + 4 * (1 - u) + .5, np.full((len(e), 3), 255.), .9 * (1 - u))
         if burst: u = t - s.boom; pieces(f, u, tank(b, 4.5)); f += 70 * math.exp(-u / .06)
 

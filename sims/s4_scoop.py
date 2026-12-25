@@ -174,7 +174,7 @@ class Scene(Fast):
 
     def bar(s, f, g, y, x, a):
         """Планка с петлёй и створкой; g = 1 — верхняя, −1 — нижняя."""
-        at = lambda px, py: (CX + g * px, CY + g * py); far = 760.0; w = HWB; B = [at(x, y - w), at(far, y - w), at(far, y + w), at(x, y + w)]; cx, cy = -math.cos(a), math.sin(a); nx, ny = -cy, cx; F = [at(x + nx * w, y + ny * w), at(x + cx * LF + nx * w, y + cy * LF + ny * w), at(x + cx * LF - nx * w, y + cy * LF - ny * w), at(x - nx * w, y - ny * w)]
+        at = lambda px, py: (CX + g * px, CY + g * py); far = 760.0 + 1200 * s.gone; x += 1200 * s.gone; w = HWB; B = [at(x, y - w), at(far, y - w), at(far, y + w), at(x, y + w)]; cx, cy = -math.cos(a), math.sin(a); nx, ny = -cy, cx; F = [at(x + nx * w, y + ny * w), at(x + cx * LF + nx * w, y + cy * LF + ny * w), at(x + cx * LF - nx * w, y + cy * LF - ny * w), at(x - nx * w, y - ny * w)]
         for q in (B, F): shape(f, np.array(q) + (7, 10), (0, 0, 0), a=.38)
         wood, dark = np.array([240., 200, 140]), np.array([186., 132, 78])
         for q in (B, F): shape(f, q, (92, 56, 30)); m = np.mean(q, 0); e = np.array(q); e = e + np.sign(m - e) * np.minimum(2.2, np.abs(m - e)); shape(f, e, wood, dark)
@@ -186,7 +186,7 @@ class Scene(Fast):
         if ok: circle(f, CX, CY, RI + 8, 25.0, np.array(wood, float), 1.0, 0.0, 1.0); [dot(f, CX + (RI + 21) * math.cos(q), CY + (RI + 21) * math.sin(q), 3.6, (244, 226, 190)) for q in s.sight]
         a, b = s.off[i], s.off[i + 1]; p, r, j = s.at(i); disc(f, p[:, 0] + 4, p[:, 1] + 5, np.zeros(len(p)), r, np.zeros((len(p), 3)), np.full(len(p), .34 * al)); poolballs(f, p[:, 0], p[:, 1], r, z["rot"][a:b].astype(float), np.r_[s.col[j], np.zeros((10, 3))], s.str[j], np.array([248., 246, 238]))
         e0, e1 = np.searchsorted(s.c[:, 0], [t - .42, t], "right")
-        y, x, g = float(z["py"][i]), float(z["px"][i]), float(z["pa"][i]); s.bar(f, -1, y, x, g); s.bar(f, 1, y, x, g)
+        y, x, g = float(z["py"][i]), float(z["px"][i]), float(z["pa"][i]); lo = f[:, :760].copy(); s.bar(f, -1, y, x, g); s.bar(f, 1, y, x, g); k = np.clip((np.arange(760) + .5 - 690) / 50, 0, 1).astype(np.float32)[None, :, None]; f[:, :760] = lo + (f[:, :760] - lo) * k
         for m in range(e0, e1):
             te, X, Y, k, gg = s.c[m]; v = (t - te) / .42; w = s.p[m]; c = s.col[int(k)]; an = w[:, 0] * 6.28; d = (30 + 170 * w[:, 1]) * (1 - (1 - v) ** 3); chip(f, X + d * np.cos(an), Y + d * np.sin(an) * .8, w[:, 2] * 6 + 7 * v * (w[:, 3] - .5), (5 + 6 * w[:, 3]) * (1 - .5 * v), np.repeat(c[None], 8, 0), np.full(8, 1 - v ** 2))
             if v < .5: q = v * 2; dot(f, X, Y, 12 + 26 * q, (255, 255, 255), .8 * (1 - q), 12 + 26 * q - 4 * (1 - q) - .5)

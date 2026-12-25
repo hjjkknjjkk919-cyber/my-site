@@ -84,7 +84,7 @@ class Scene(Fast):
     NO = 12; LABEL = "MOWED"; fmt = staticmethod(lambda v: f"{v}%"); ROWS = [[("EVERY FULL BAG", WHITE)], [("MAKES IT", WHITE), ("GROW.", RED)], [("CAN IT CUT", WHITE)], [("THE", WHITE), ("LAWN?", RED)]]
 
     def setup(s):
-        z = s.z; s.tall, F = field(); r = np.random.default_rng(3); n = s.tall.shape[0]; s.T = z["T"]; w = z["Wt"]; a = z["An"]; st = np.clip(np.sin(w * 2 * np.pi / 46) * 3.2, -1, 1) * .5 + .5; hd = .5 + .5 * np.cos(a - .8); ns = r.normal(0, 1, (n, n)); ns = (ns + np.roll(ns, 1, 0) + np.roll(ns, 2, 0) + np.roll(ns, -1, 0)) / 2; k = (.80 + .16 * st + .13 * hd + .045 * ns)[..., None]; s.cut = (np.array([112., 200, 66]) * k).astype(np.float32); s.done = float(z["done"]); s.last(s.done + .12, "ALL MOWED")
+        z = s.z; s.tall, F = field(); r = np.random.default_rng(3); n = s.tall.shape[0]; s.T = z["T"]; w = z["Wt"]; a = z["An"]; st = np.clip(np.sin(w * 2 * np.pi / 46) * 3.2, -1, 1) * .5 + .5; hd = .5 + .5 * np.cos(a - .8); ns = r.normal(0, 1, (n, n)); ns = (ns + np.roll(ns, 1, 0) + np.roll(ns, 2, 0) + np.roll(ns, -1, 0)) / 2; k = (.80 + .16 * st + .13 * hd + .045 * ns)[..., None]; s.cut = (np.array([112., 200, 66]) * k).astype(np.float32); s.done = float(z["done"]); z["bags"] = z["bags"][z["bags"] < s.done - .02]; s.last(s.done + .12, "ALL MOWED")
         s.F = [(x, y, c, float(s.T[int(y), int(x)])) for x, y, c in F]; m = 6500; q = r.integers(3, n - 3, (m, 2)); s.c = np.c_[q + .5, s.T[q[:, 1], q[:, 0]], s.z["An"][q[:, 1], q[:, 0]] + np.pi + r.normal(0, .9, m), r.uniform(60, 260, m), r.uniform(5, 11, m), r.uniform(0, 6.3, m), r.uniform(-12, 12, m)]; s.cc = np.array([96., 190, 60]) * r.uniform(.75, 1.25, m)[:, None]; s.off = True
 
     def at(s, i): p = s.z["path"][i]; return np.array([[X0 + p[0], Y0 + p[1]]]), np.array([p[2] / 2]), np.array([0])
@@ -93,7 +93,8 @@ class Scene(Fast):
         n = s.tall.shape[0]; x0, y0 = int(X0), int(Y0); g = f[y0:y0 + n, x0:x0 + n]; age = t - s.T; m = age >= 0; g[:] = np.where(m[..., None], s.cut + (np.clip(1 - age / .16, 0, 1) * m * 46)[..., None], s.tall)
         aura(f, CX, CY, HF + 8, HF + 8, 13.0, .20 + .5 * math.exp(-max(0, t - s.done) / .2) * (t > s.done), 22.0 + 26 * (t > s.done)); rframe(f, CX, CY, HF + 8, HF + 8, 13, 1.0, 9)
         x, y, w, have = s.z["path"][i][:4]; w *= 1.03; e = 0.0
-        if t > s.done: e = ease((t - s.done) / .34); w = w + (SIDE - 10 - w) * e; x, y = x + (HF - x) * e, y + (HF - y) * e; have = 1.0
+        if t > s.done - .02: have = 1.0                                          # последний мешок так и остаётся полным
+        if t > s.done: e = ease((t - s.done) / .34); w = w + (SIDE - 10 - w) * e; x, y = x + (HF - x) * e, y + (HF - y) * e
         b = s.z["bags"]; k = int(np.searchsorted(b, t, "right")); u = t - b[k - 1] if k else 9; pop = 1 + .07 * math.exp(-u / .07) * math.cos(u * 26) if e == 0 else 1.0; X, Y, h = X0 + x, Y0 + y, w / 2 * pop
         q = t - s.c[:, 2]; a = (q > 0) & (q < .5)
         if a.any(): c, q = s.c[a], q[a]; chip(f, X0 + c[:, 0] + c[:, 4] * np.cos(c[:, 3]) * q, Y0 + c[:, 1] + c[:, 4] * np.sin(c[:, 3]) * q + 240 * q * q, c[:, 6] + c[:, 7] * q, c[:, 5], s.cc[a], np.clip((.5 - q) / .2, 0, 1))

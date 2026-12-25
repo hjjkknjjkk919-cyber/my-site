@@ -1,5 +1,6 @@
 """Склейка ролика s2d04: сцены встык, без пауз и чёрных экранов. На стыке хвост уходящей сцены летит поверх уже начавшейся следующей.
-python3 s4_join.py sheet | make   → out/s2d04/reel_master.mp4 + reel.wav (дальше shrink.py)"""
+python3 s4_join.py sheet 4 5 …            → out/s2d04/join_sheet.jpg
+python3 s4_join.py make s2d04_full_v1.mp4 → сжатый ролик целиком: на каждую сцену свой кусок, поэтому правка одной сцены не пересобирает остальные"""
 import importlib, subprocess, sys, time
 import numpy as np
 import s3_base as B
@@ -33,15 +34,33 @@ def load(only=None):
     S = [importlib.import_module(m).Scene() if only is None or i in (only - 1, only) else None for i, (_, m, *_) in enumerate(SC)]; return S, [seam(a, b, c, h) if a and b else None for a, b, (_, _, c, h) in zip(S, S[1:], SC)]
 
 
-def make():
+def fresh(out, *src): return out.exists() and out.stat().st_size > 1000 and all(out.stat().st_mtime > q.stat().st_mtime for q in src)
+STITCH = ("-x264-params", "stitchable=1")                                         # одинаковые заголовки: куски склеиваются без пересжатия
+
+
+def make(name):
+    """Кусок на сцену (нахлёст + её кадры): почти без потерь → сжатый с меркой качества (shrink.py) → склейка без пересжатия. Переделывается только то, что изменилось."""
+    import shrink
+    from concurrent.futures import ThreadPoolExecutor
     from scipy.io import wavfile
-    S, J = load(); cut = [min(a.n, int(round(c(a) * FPS))) for a, (_, _, c, _) in zip(S, SC)]; parts, inp, start = [], [], 0; at = np.r_[0, np.cumsum(cut)]; L = np.zeros((int(at[-1] / FPS * SR) + SR, 2))
+    S, J = load(); cut = [min(a.n, int(round(c(a) * FPS))) for a, (_, _, c, _) in zip(S, SC)]; at = np.r_[0, np.cumsum(cut)]; n = int(at[-1]); L = np.zeros((int(n / FPS * SR) + SR, 2)); jobs = []
+    print("сцены с", " ".join(f"{v / FPS:.2f}" for v in at[:-1]), "всего", round(n / FPS, 2), "с", flush=True)
     for k, (f, *_) in enumerate(SC):
-        over = J[k - 1].n if k and J[k - 1] else 0                              # столько первых кадров уже показано в нахлёсте
-        if over: B.render(J[k - 1], D / f"j{k:02d}.mp4", over); inp += ["-i", str(D / f"j{k:02d}.mp4")]; parts.append((len(inp) // 2 - 1, 0, over))
-        inp += ["-i", str(D / f"{f}_master.mp4")]; parts.append((len(inp) // 2 - 1, over, cut[k])); r, a = wavfile.read(D / f"{f}.wav"); assert r == SR; a = a.astype(float) / (32768 if a.dtype == np.int16 else 1); i = int(at[k] / FPS * SR); m = int(cut[k] / FPS * SR); g = np.ones(len(a)); t = np.arange(len(a) - m); g[m:] = np.clip(1 - t / (.9 * SR), 0, 1) ** 1.5 if len(t) else g[m:]; a = (a * g[:, None])[: len(L) - i]; L[i:i + len(a)] += a
-    n = int(at[-1]); q = ";".join(f"[{i}:v]trim=start_frame={a}:end_frame={b},setpts=PTS-STARTPTS[v{k}]" for k, (i, a, b) in enumerate(parts)); subprocess.run(["ffmpeg", "-y", "-loglevel", "error", *inp, "-filter_complex", q + ";" + "".join(f"[v{k}]" for k in range(len(parts))) + f"concat=n={len(parts)}:v=1[v]", "-map", "[v]", "-r", str(FPS), "-c:v", "libx264", "-preset", "veryfast", "-crf", "11", "-pix_fmt", "yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", str(D / "reel_master.mp4")], check=True)
-    save(D / "reel.wav", np.clip(L[: int(n / FPS * SR)], -.89, .89)); print("сцены с", (at[:-1] / FPS).round(2), "всего", round(n / FPS, 2), "с")
+        over = J[k - 1].n if k and J[k - 1] else 0; j, m = D / f"j{k:02d}.mp4", D / f"{f}_master.mp4"      # столько первых кадров сцены показано в нахлёсте
+        if over and not fresh(j, m, D / f"{SC[k - 1][0]}_master.mp4", HERE / "s4_seams.py"): B.render(J[k - 1], j, over)
+        jobs.append((k, f, over, cut[k], j, m)); r, a = wavfile.read(D / f"{f}.wav"); assert r == SR; a = a.astype(float) / (32768 if a.dtype == np.int16 else 1); i = int(at[k] / FPS * SR); e = int(cut[k] / FPS * SR); g = np.ones(len(a)); t = np.arange(len(a) - e); g[e:] = np.clip(1 - t / (.9 * SR), 0, 1) ** 1.5 if len(t) else g[e:]; a = (a * g[:, None])[: len(L) - i]; L[i:i + len(a)] += a
+    assert np.abs(L).max() < .99, "звук упёрся в потолок"; save(D / "reel.wav", L[: int(n / FPS * SR)])
+
+    def part(q):
+        k, f, over, b, j, m = q; p, o = D / f"p{k + 1:02d}_{over}_{b}.mp4", D / f"f{k + 1:02d}_{over}_{b}.mp4"
+        if not fresh(p, m, *([j] if over else [])):
+            v = f"[0:v]trim=start_frame={over}:end_frame={b},setpts=PTS-STARTPTS" + ("[b];[1:v]setpts=PTS-STARTPTS[a];[a][b]concat=n=2:v=1[v]" if over else "[v]"); subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(m), *(["-i", str(j)] if over else []), "-filter_complex", v, "-map", "[v]", "-r", str(FPS), "-c:v", "libx264", "-preset", "veryfast", "-crf", "11", "-pix_fmt", "yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-video_track_timescale", "15360", *STITCH, str(p)], check=True)
+        assert int(shrink.probe(p)["streams"][0]["nb_frames"]) == b, (f, "не то число кадров")
+        if not fresh(o, p): t = o.with_suffix(".tmp.mp4"); shrink.shrink(p, t, extra=STITCH); t.rename(o)
+        return o
+    with ThreadPoolExecutor(2) as x: F = list(x.map(part, jobs))
+    l = D / "parts.txt"; l.write_text("".join(f"file '{q.name}'\n" for q in F)); subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(l), "-i", str(D / "reel.wav"), "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "256k", "-movflags", "+faststart", "-video_track_timescale", "15360", str(D / name)], check=True)
+    q = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "packet=pts", "-of", "csv=p=0", str(D / name)], capture_output=True, text=True, check=True).stdout.replace(",", " ").split(); q = np.sort(np.array(q, int)); print(name, "кадров", len(q), "из", n, "шаг", set(np.diff(q).tolist()), f"{(D / name).stat().st_size / 2 ** 20:.0f} МБ")
 
 
 if __name__ == "__main__":
@@ -51,5 +70,5 @@ if __name__ == "__main__":
         r = []
         for q in map(int, sys.argv[2:]): S, J = load(q); j = J[q - 1]; r.append(np.hstack([np.asarray(Image.fromarray(np.clip(j.frame(k), 0, 255).astype(np.uint8)[:, 420:1880]).resize((264, 196), Image.LANCZOS)) for k in np.linspace(0, j.n - 1, 6).round().astype(int)]))
         im = Image.fromarray(np.vstack(r)); im.resize((1200, round(1200 * im.height / im.width)), Image.LANCZOS).save(D / "join_sheet.jpg", quality=80); print(D / "join_sheet.jpg", im.size)
-    if sys.argv[1] == "make": make()
+    if sys.argv[1] == "make": make(sys.argv[2])
     print(sys.argv[1], round(time.time() - t0, 1), "с")
