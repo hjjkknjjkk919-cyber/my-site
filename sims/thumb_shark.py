@@ -1,10 +1,11 @@
-"""Обложка s2d03 «акула»: 1 BALL | 8,192 BALLS. python3 thumb_shark.py → out/s2d03/cover_shark.jpg и лист проверки (закрытая пасть, мелкий размер)."""
-import math
+"""Обложка s2d03 «акула»: 1 BALL | N BALLS, шаров нарисовано ровно N (число выбрал пользователь 25.12.2026: 6,800).
+python3 thumb_shark.py [сколько шаров] [имя.jpg] → out/s2d03/имя.jpg и лист проверки (закрытая пасть, мелкий размер)."""
+import math, sys
 import numpy as np
 from PIL import Image, ImageDraw
 import shark_art as SA
 from s3_base import hue_rgb, splat
-from thumbs_jaws import OUT, N
+from thumbs_jaws import OUT
 from thumbs_trap import C0, H, HW, RC, W, beads, fat, heap
 
 K = 3; O = (C0[0], 966.0)
@@ -24,6 +25,6 @@ def half(full, pile, ang=SA.OPEN, prey=True):
 
 
 if __name__ == "__main__":
-    OUT.mkdir(parents=True, exist_ok=True); P, r = heap(N, floor); print("шаров нарисовано:", len(P))
-    im = Image.new("RGB", (W, H), (255, 255, 255)); im.paste(half(0, None), (0, 0)); im.paste(half(1, (P, r)), (W - HW, 0)); fat(im, C0[0], 32, "1 BALL", 150, (255, 255, 255)); fat(im, W - C0[0], 34, f"{N:,} BALLS", 128, (255, 219, 74)); im.save(OUT / "cover_shark.jpg", quality=92)
+    N = int(sys.argv[1]) if len(sys.argv) > 1 else 6800; name = sys.argv[2] if len(sys.argv) > 2 else "cover_shark.jpg"; OUT.mkdir(parents=True, exist_ok=True); P, r = heap(N, floor); assert len(P) == N; print("шаров нарисовано:", len(P))
+    im = Image.new("RGB", (W, H), (255, 255, 255)); im.paste(half(0, None), (0, 0)); im.paste(half(1, (P, r)), (W - HW, 0)); fat(im, C0[0], 32, "1 BALL", 150, (255, 255, 255)); fat(im, W - C0[0], 34, f"{N:,} BALLS", 128, (255, 219, 74)); im.save(OUT / name, quality=92)
     sh = Image.new("RGB", (1200, 1010), (70, 70, 78)); sh.paste(im.resize((1200, 675), Image.LANCZOS), (0, 0)); [sh.paste(half(0, None, a, False).crop((0, 330, HW, H)).resize((400, 314), Image.LANCZOS), (i * 408, 685)) for i, a in enumerate((32, 0))]; sh.paste(im.resize((320, 180), Image.LANCZOS), (830, 690)); sh.paste(im.resize((168, 94), Image.LANCZOS), (830, 885)); sh.save(OUT / "shark_check.jpg", quality=82)
