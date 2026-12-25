@@ -8,7 +8,7 @@ from numba import njit
 from s4_fast import *
 
 SPEC = dict(tag="s4_22", ref="scratchpad/refv/50qIQSMSgnk")
-RB = 19.0; HWB = 13.0; LF = 226.0; SUB = 8; LV = 900.0; NMAX = 2600; YB = 127.0
+RB = 19.0; HWB = 13.0; LF = 226.0; SUB = 8; LV = 1100.0; NMAX = 2600; YB = 127.0; CAP = (166, 166, 66, 66); TIGHT = 4; WAIT = .30
 KEY = np.array([(0, .45, .62, 0), (.13, .62, .30, 0), (.30, .665, -.50, 0), (.455, .26, -.40, 90), (.565, .26, -.036, 90), (.60, .26, -.036, 90), (.725, .26, -.46, 90), (.87, .68, -.50, 0), (1.0, .45, .62, 0)], float)
 
 
@@ -34,7 +34,7 @@ def step(P, V, R, on, n, h, a, b, res, hits, nh, t, wall):
             d = math.sqrt(d2) + 1e-6; ux, uy = dx / d, dy / d; e = min(3.0, (s - d) / 2); P[i, 0] -= ux * e; P[i, 1] -= uy * e; P[j, 0] += ux * e; P[j, 1] += uy * e; res[i] += e; res[j] += e; v = (V[j, 0] - V[i, 0]) * ux + (V[j, 1] - V[i, 1]) * uy
             if v < 0:
                 g = -v * .985; V[i, 0] -= ux * g; V[i, 1] -= uy * g; V[j, 0] += ux * g; V[j, 1] += uy * g
-                if -v > 90 and nh < len(hits): hits[nh, 0], hits[nh, 1], hits[nh, 2], hits[nh, 3], hits[nh, 4] = t, (P[i, 0] + P[j, 0]) / 2, (P[i, 1] + P[j, 1]) / 2, -v, 0; nh += 1
+                if -v > 90 and it == 0 and nh < len(hits): hits[nh, 0], hits[nh, 1], hits[nh, 2], hits[nh, 3], hits[nh, 4] = t, (P[i, 0] + P[j, 0]) / 2, (P[i, 1] + P[j, 1]) / 2, -v, 0; nh += 1
         for i in range(n):
             if not on[i]: continue
             for w in range(2):                                                  # верхняя и нижняя (зеркало через центр)
@@ -65,36 +65,62 @@ def step(P, V, R, on, n, h, a, b, res, hits, nh, t, wall):
     return nh
 
 
-def held(p, jam): y = -p[0]; m = .45 * RI; return np.array([-(y if y < m else m + (y - m) * (1 - jam)), p[1], p[2]])      # тесно — планки упираются в шары и не доходят до края
+@njit(cache=True)
+def lap(P, R, on, n):
+    """Насколько шары налезают друг на друга: средняя и худшая десятая доля, в частях диаметра."""
+    I, J, rm = near(P, R, on, n, .02); w = np.zeros(n); k = 0
+    for m in range(len(I)):
+        i, j = I[m], J[m]; s = R[i] + R[j]; d = math.hypot(P[j, 0] - P[i, 0], P[j, 1] - P[i, 1])
+        if d < s: e = (s - d) / s; w[i] = max(w[i], e); w[j] = max(w[j], e)
+    q = np.sort(w[on[:n]]); return q.mean(), q[int(len(q) * .9)]
+
+
+YS = np.arange(100.0, 420.0); _c = np.minimum(1, (YS + HWB) / RI); ROOM = RI * RI * (np.arccos(_c) - _c * np.sqrt(1 - _c * _c)) * .80 / (math.pi * RB * RB)       # сколько шаров помещается между планкой на высоте YS и дугой
+def limit(P, on, n, y): d = P[:n, 1][on[:n]] - CY; k = max(int((d < -y).sum()), int((d > y).sum())); return float(np.interp(-k, -ROOM, YS))
+def held(p, lim): return np.array([-min(-p[0], max(lim, .26 * RI)), p[1], p[2]])      # тесно — планка упирается в шары и дальше не идёт
 
 
 TT = [2.30, 2.25, 2.2, 2.15, 2.1, 2.05, 2.0, 2.0, 1.95, 1.95, 1.9, 1.9, 1.9]; U0 = .16
 A = np.r_[-U0 * TT[0], np.cumsum(TT) - U0 * TT[0]]
 
 
-def sim(seed=15, full=.68, cap=23):
+def sim(seed=7, cap=23):
     r = np.random.default_rng(int(seed)); P, V, R = np.zeros((NMAX, 2)), np.zeros((NMAX, 2)), np.full(NMAX, RB); on = np.zeros(NMAX, bool); res = np.zeros(NMAX); tb = np.full(NMAX, -9.0); gen = np.zeros(NMAX, int); hits = np.zeros((900000, 5)); nh = 0; n = 1; P[0] = CX + 20, CY - 10; V[0] = 210, 260; on[0] = True
-    rec = Rec(); crush = []; h = 1 / FPS / SUB; boom = None; fi = 0; tops = []; area = math.pi * RI * RI; jam = 0.0
+    rec = Rec(); crush = []; h = 1 / FPS / SUB; boom = None; fi = 0; tops = []; area = math.pi * RI * RI; lim = 400.0; laps = []; tight = 0; stuck = None
     def at(t): k = int(np.searchsorted(A, t, "right")) - 1; return (t - A[k]) / TT[k]
     while fi < cap * FPS:
         t = fi / FPS
         for q in range(SUB):
-            tq = t + q * h; u = at(tq); a, b = held(pose(u, KEY), jam), held(pose(at(tq + h - 1e-9), KEY), jam); R[:n] = RB * (.36 + .64 * np.clip((tq - tb[:n]) / .34, 0, 1)); nh = step(P, V, R, on, n, h, a, b, res, hits, nh, tq, boom is None)
+            tq = t + q * h; u = at(tq); a = held(pose(u, KEY), lim); lim += np.clip(limit(P, on, n, -a[0]) - lim, -3.0, 1.5); b = held(pose(at(tq + h - 1e-9), KEY), lim); R[:n] = RB * (.36 + .64 * np.clip((tq - tb[:n]) / .34, 0, 1)); nh = step(P, V, R, on, n, h, a, b, res, hits, nh, tq, boom is None)
             if .40 < u < .60 and boom is None:                                  # коробка закрыта и сжимается
                 w = -b[1] - HWB; z = np.where(on[:n] & (np.abs(P[:n, 0] - CX) < w + 9) & (np.abs(P[:n, 1] - CY) < YB))[0]; room = max(0, 4 * w * (YB - HWB)) * .84; need = math.pi * RB * RB * len(z)
-                while len(z) and (need > room or 2 * w < 2.05 * RB) and n + 4 < NMAX and b[2] > 1.5:
+                while len(z) and (need > room or 2 * w < 2.05 * RB) and n + 4 < NMAX and b[2] > 1.5 and tight < TIGHT:
                     i = z[np.argmax(res[z] + 2 * r.random(len(z)) + .03 * np.abs(P[z, 0] - CX))]; z = z[z != i]; need -= math.pi * RB * RB; on[i] = False; crush.append((tq, P[i, 0], P[i, 1], i, gen[i]))
-                    for m in range(4): g = -1 if m < 2 else 1; P[n] = P[i, 0] + (m % 2 - .5) * 16 + r.normal(0, 4), CY + g * (YB + HWB + RB * .5 + r.uniform(0, 7)); V[n] = r.normal(0, LV * .4) + (m % 2 - .5) * LV * .5, g * r.uniform(LV * .5, LV * 1.1); on[n] = True; tb[n] = tq; gen[n] = gen[i] + 1; n += 1
+                    dy, dx = P[:n, 1] - CY, P[:n, 0] - CX; o_ = on[:n]; m_ = np.abs(dy) <= YB; got = [int((o_ & (dy < -YB)).sum()), int((o_ & (dy > YB)).sum()), int((o_ & m_ & (dx < -w)).sum()), int((o_ & m_ & (dx > w)).sum())]
+                    for m in range(4):                                          # выскакивают туда, где есть место: за полки, а когда там полно — вбок
+                        k = m // 2
+                        if got[k] >= CAP[k]: k = int(np.argmax(np.array(CAP) - got)); tight += got[k] >= CAP[k]
+                        got[k] += 1; g = -1 if k % 2 == 0 else 1; side = k > 1; o = P[:n][on[:n]]; ro = R[:n][on[:n]]; best = None
+                        for c in range(16):                                     # из нескольких мест — самое свободное
+                            q = np.array([CX + g * (w + 2 * HWB + RB * .6 + r.uniform(0, 8 + 14 * c)), CY + r.uniform(-90, 90)]) if side else np.array([P[i, 0] + (m % 2 - .5) * 16 + r.normal(0, 4 + 5 * c), CY + g * (YB + HWB + RB * .5 + r.uniform(0, 7 + 4 * c))])
+                            z_ = float((np.hypot(*(o - q).T) - ro).min()) if len(o) else 99.0
+                            if best is None or z_ > best[0]: best = (z_, q)
+                            if z_ > .8 * RB: break
+                        P[n] = best[1]; V[n] = (g * r.uniform(LV * .5, LV * 1.1), r.normal(0, LV * .3)) if side else (r.normal(0, LV * .4) + (m % 2 - .5) * LV * .5, g * r.uniform(LV * .5, LV * 1.1))
+                        R[n] = RB * .36
+                        on[n] = True; tb[n] = tq; gen[n] = gen[i] + 1; n += 1
         m = int(on[:n].sum()); fill = math.pi * float((R[:n][on[:n]] ** 2).sum()) / area; u = at(t)
-        if boom is None and fill > full and .33 < u < .5: boom = t; break
-        jam += (min(.86, max(0.0, (fill - .34) / .30)) - jam) * .10; y, x, g = held(pose(u, KEY), jam); rec.shot(P[:n], R[:n], on[:n], cnt=m, py=y, px=x, pa=g, fill=fill); fi += 1
+        if tight >= TIGHT and stuck is None: stuck = t
+        if stuck is not None and t >= stuck + WAIT: boom = t; break                       # новым шарам некуда деться — борт не выдержал
+        y, x, g = held(pose(u, KEY), lim); rec.shot(P[:n], R[:n], on[:n], cnt=m, py=y, px=x, pa=g, fill=fill); fi += 1; laps.append(lap(P, R, on, n))
         if .60 < u < .63: tops.append((round(t, 1), m))
     if boom:                                                                    # борт лопнул — шары раскатились
         i = np.where(on[:n])[0]; d = P[i] - CC; l = np.hypot(*d.T)[:, None] + 1e-9; V[i] = d / l * (240 + 700 * l / RI) * r.uniform(.6, 1.25, (len(i), 1)) + r.normal(0, 70, (len(i), 2)); c = len(i)
         for k in range(int(1.20 * FPS)):
-            for q in range(SUB): tq = boom + (k + q / SUB) / FPS; a, b = held(pose(min(.5999, at(tq)), KEY), jam), held(pose(min(.6, at(tq + h - 1e-9)), KEY), jam); nh = step(P, V, R, on, n, h, a, b, res, hits, nh, tq, False)
-            out = np.abs(P[:n, 0] - 960) > 1500; on[:n] &= ~out; y, x, g = held(pose(min(.6, at(boom + k / FPS)), KEY), jam); rec.shot(P[:n], R[:n], on[:n], cnt=c, py=y, px=x, pa=g, fill=fill)
-    F = len(rec.F); off = np.r_[0, np.cumsum([len(q[0]) for q in rec.F])]; M = np.concatenate([q[2] for q in rec.F]); PP = np.concatenate([q[0] for q in rec.F]).astype(float); rec.save(22, crush=np.array(crush), gen=gen[:n], hits=hits[:nh], boom=boom or -1.0, rot=roll(PP, M.astype(np.int64), off, n, RB).astype(np.float32)); u = sorted({round(a, 0): (a, b) for a, b in tops}.values()); print("после ударов:", u, "лопнул на", boom and round(boom, 2), "раздавлено", len(crush), "ударов", nh)
+            t = boom + k / FPS; a = held(pose(at(t), KEY), lim); y, x, g = a; rec.shot(P[:n], R[:n], on[:n], cnt=c, py=y, px=x, pa=g, fill=fill)
+            for q in range(SUB): tq = t + q * h; R[:n] = RB * (.36 + .64 * np.clip((tq - tb[:n]) / .34, 0, 1)); a = held(pose(at(tq), KEY), lim); lim = min(400.0, lim + 1.0); b = held(pose(at(tq + h - 1e-9), KEY), lim); nh = step(P, V, R, on, n, h, a, b, res, hits, nh, tq, False)
+            on[:n] &= ~(np.abs(P[:n, 0] - 960) > 1500)
+    F = len(rec.F); off = np.r_[0, np.cumsum([len(q[0]) for q in rec.F])]; M = np.concatenate([q[2] for q in rec.F]); PP = np.concatenate([q[0] for q in rec.F]).astype(float); rec.save(22, crush=np.array(crush), gen=gen[:n], hits=hits[:nh], boom=boom or -1.0, rot=roll(PP, M.astype(np.int64), off, n, RB).astype(np.float32)); u = sorted({round(a, 0): (a, b) for a, b in tops}.values()); laps = np.array(laps); q = int(laps[:, 0].argmax()); print("нахлёст средний", round(float(laps[q, 0]), 3), "у худших", round(float(laps[:, 1].max()), 3), "на", round(q / FPS, 2), "после ударов:", u, "лопнул на", boom and round(boom, 2), "раздавлено", len(crush), "ударов", nh)
 
 
 @njit(cache=True)
