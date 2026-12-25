@@ -104,7 +104,7 @@ def tiles(dst, ys, xs, I, rho, J, dy, own, prev, age, C, win, wk):
     for q in range(len(ys)):
         i = I[q]; o = own[i]; u = min(1.0, max(0.0, age[i] / .20)); z = 1 - (1 - u) ** 3; k = (.25 + .75 * z) * .955; r = rho[q]; a = cl((k - r) * 15.2 + .5); y, x = ys[q], xs[q]
         if u < 1 and prev[i] >= 0: p = prev[i]; b = cl((.955 - r) * 15.2 + .5); s = 1 - .16 * (r > .72); mixp(dst, y, x, C[p, 0] * s, C[p, 1] * s, C[p, 2] * s, b)                                       # новая плитка раскрывается поверх старой
-        s = (1.06 - .20 * r - .10 * dy[q]) * (1.0 if o else .92); c0, c1, c2 = C[o, 0] * s, C[o, 1] * s, C[o, 2] * s; f = .75 * (1 - u) ** 1.5
+        s = (1.06 - .20 * r - .10 * dy[q]) * (1.0 if o else .92); c0, c1, c2 = C[o, 0] * s, C[o, 1] * s, C[o, 2] * s; f = .36 * (1 - u) ** 1.5
         if o and own[J[q]] != o and r > .70: g = .55 * cl((r - .70) / .16); c0 += (255 - c0) * g; c1 += (255 - c1) * g; c2 += (255 - c2) * g
         if wk > 0: v = (.45 if o == win else -.62) * wk; c0, c1, c2 = (c0 + (255 - c0) * v * .6, c1 + (255 - c1) * v * .6, c2 + (255 - c2) * v * .6) if v > 0 else (c0 * (1 + v), c1 * (1 + v), c2 * (1 + v))
         mixp(dst, y, x, min(255.0, c0 + (255 - c0) * f), min(255.0, c1 + (255 - c1) * f), min(255.0, c2 + (255 - c2) * f), a)

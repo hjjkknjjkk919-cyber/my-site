@@ -304,8 +304,35 @@ def land(z):
     [M.add("метроном", 20 - k, V.metro(1.0, 1 + .04 * (5 - k)), .74 + .05 * (5 - k)) for k in range(5, 0, -1)]; M.add("флаг", 19.98, V.banner(), 1.0); return M, dict(карт=len(A), отскоков=len(B_))
 
 
+def snow(z):
+    """№24: каждая примёрзшая капля — крупинка инея под ногтем; погода сменилась — шаг по морозному снегу и рывок потрескивания; в конце лучи дошли до круга: снег сорвался с ветки, по инею пробежал блик."""
+    n = len(z["cnt"]); M = Track(n / FPS, (.18, 0)); c, tk, end = z["cap"], z["tk"], float(z["end"]); up = lambda t: np.interp(t, [0, 2, 6, 11, 16, end], [.40, .20, .24, .44, .80, 1.05]); last = -9.0; m = 0; M.add("хруст", .03, V.crunch(1.0, .12, 16), .55)
+    for t, x, y, r in c[c[:, 0] < end]:
+        near_ = min([t - q for q in tk if q <= t] or [9.0]); gap = float(np.interp(t, [0, 3, 8, 14, end], [.16, .15, .105, .080, .058])) * (.42 if near_ < .55 else 1.0)
+        if t - last > gap * rg.uniform(.6, 1.5): last = t; m += 1; M.add("иней", t, V.rime(1.0), float(up(t)) * rg.uniform(.45, 1.0) * (.9 if near_ < .55 else .72), float(pan(x + CX)))
+    for k, t in enumerate(tk): v = .46 + .085 * k; M.add("хруст", t, V.crunch(1.0, .20 + .012 * k, 30 + 3 * k), v); M.add("хруст", t + .27, V.crunch(1.0, .16, 22), v * .52)
+    M.add("снег", end - .01, V.bough(), .78); M.add("хруст", end + .02, V.crunch(1.0, .24, 40), .60); [M.add("блик", end + .10 + t, a, .74, -.8 + 1.6 * t / .86) for t, a in V.hoar()]; return M, dict(инея=m, шагов=len(tk) * 2 + 2)
+
+
+def birds(z):
+    """№25: крылья «фп-фп» — прилетел, лапки «пум», листья вздрогнули, ветка скрипит всё ниже; три трещины; тишина, «пи» — и хруст. Потом у каждого раскрылись крылья."""
+    n = len(z["cnt"]); M = Track(n / FPS, (0, 0)); st, L, tb, tout = z["st"], z["land"], float(z["tb"]), float(z["tout"]); T = np.arange(n) / FPS; Z = z["z"]; ND = len(Z); w = st[:, :, 4]; beat = (w[1:-1] < w[:-2]) & (w[1:-1] <= w[2:]) & (st[1:-1, :, 5] > .5) & (st[1:-1, :, 10] > 0); m = 0
+    for j in range(ND):
+        t_ = L[L[:, 3] == j, 0][0]
+        for i in np.where(beat[:, j])[0] + 1:
+            if T[i] < tb: u = 1 - np.clip((t_ - T[i]) / 1.2, 0, 1); m += 1; M.add("крылья", T[i], V.flutter(max(.62, Z[j]) if j < ND - 1 else .62), (.16 + .20 * u) * float(np.interp(T[i], [0, 10, 16, 18], [.7, 1, 1, 1.2])), float(pan(st[i, j, 0])))
+    for k, (t, x, y, j, wt, c) in enumerate(L):
+        j = int(j); f = float(np.interp(c, [1, 6, 25], [.34, .36, 1.0])); M.add("лапки", t, V.paws(Z[j]), (.34 + .42 * f) * (1 if j < ND - 1 else .62), float(pan(x))); M.add("листья", t + .03, V.rustle(1.0), .20 + .34 * f, float(pan(x - 60)))
+        if j < ND - 1: M.add("скрип", t + .07, V.creaky(1.0, 390 - 130 * f + 14 * (k % 3), .17 + .16 * f, 1.16 + .10 * (k % 2)), .10 + .52 * f, .55)
+    for t, d in z["crack"]: M.add("треск", t, V.splint(float(d)), .72 + .35 * d, .6); M.add("скрип", t + .10, V.creaky(1.0, 236, .34, .80), .52, .6); M.add("листья", t + .05, V.rustle(1.4), .8)
+    for t, g in ((15.55, .34), (16.30, .26), (17.05, .20)): M.add("скрип", t, V.creaky(1.0, 250 - 22 * (t - 15.5), .40, .86), g, .6)
+    M.add("пи", float(L[-1, 0]) + .20, V.peep(), .30, -.55); M.add("скрип", 18.36, V.creaky(1.0, 262, .32, 1.7), .56, .6); M.add("излом", tb, V.timber(), .86, .45); M.add("листья", tb + .05, V.rustle(1.6), .9)
+    for j in range(ND): M.add("раскрылись", tb + float(z["opn"][j]), V.flutter(1.25 if j < ND - 1 else .8, 1.3), .50, float(pan(st[int((tb + .4) * FPS), j, 0])))
+    a, b = np.where(beat); a = a + 1; k = T[a] > tb + .55; a, b = a[k], b[k]; g = crowd(T[a], .30 * np.interp(T[a], [tb, tb + .9, tout, tout + .3, tout + .9], [1, .62, .62, 1.0, .5]), np.full(n, .42), n); M.swarm("крылья", T[a] + rg.uniform(0, 1 / FPS, len(a)), rg.integers(0, 40, len(a)), g, pan(st[a, b, 0]), [V.flutter(rg.uniform(.85, 1.1)) for _ in range(40)]); M.add("пи", 20.15, V.peep(1.06), .20, -.6); return M, dict(взмахов=m + len(a), сели=len(L))
+
+
 C_ = (CX, CY)
-NAMES = dict(dragon=1, penguin=2, glass=3, neck=4, holes=5, gems=6, clock=7, gate=8, portal=9, hoop=10, pause=11, jars=12, unmix=13, tail=14, cells=15, pi=16, angle=17, flail=18, escape=19, three=20, chaos=21, race=22, land=23)
+NAMES = dict(dragon=1, penguin=2, glass=3, neck=4, holes=5, gems=6, clock=7, gate=8, portal=9, hoop=10, pause=11, jars=12, unmix=13, tail=14, cells=15, pi=16, angle=17, flail=18, escape=19, three=20, chaos=21, race=22, land=23, snow=24, birds=25)
 
 
 def twins(near=5.4, far=3.4):
