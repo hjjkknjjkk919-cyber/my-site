@@ -296,3 +296,5 @@
 2026-12-25 09:00 loaded task-observer — 1 open observations
 2026-12-25 09:00 [my-site] session-start scan: files=22 parsed=22 principles=0
 2026-12-25 09:00 checkpoint after #88 covers, #89 hero sheet + scene 1, #90 plan, #91 scenes 2-10: listed 22 open records 0005-0026, no observations — corrections: "разные числа должны быть" (one cover number per video, instance of 0011/0015, already in PUBLISH.md), "но не ножницы" (choice of the hero, one-off taste); incidents: storyboard tile size guessed wrong in s4_fast.py (own code bug, fixed), neighbours sounding alike (caught by the twins check, i.e. the check worked)
+2026-12-25 09:42 loaded task-observer — 1 open observations
+2026-12-25 09:42 [my-site] session-start scan: files=22 parsed=22 principles=0

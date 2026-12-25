@@ -237,6 +237,7 @@ class Fast:
 
 def refimg(src, t, dur=None):
     """Кадр примера: из видео или из сохранённой раскадровки .mhtml (плитки 320×180 или 160×90, раз в ≈5 с)."""
+    if "*" in str(src): import glob; F = sorted(glob.glob(str(src))); return Image.open(F[min(len(F) - 1, int(t))]).convert("RGB")      # от примера остались только кадры: t — номер кадра
     if str(src).endswith(".mhtml"): F = story(str(src)); return F[min(len(F) - 1, max(0, int(round(t / (dur / len(F))))))]
     q = subprocess.run(["ffmpeg", "-v", "error", "-ss", f"{t:.3f}", "-i", str(src), "-frames:v", "1", "-f", "image2pipe", "-c:v", "png", "-"], capture_output=True, check=True).stdout; return Image.open(io.BytesIO(q)).convert("RGB")
 

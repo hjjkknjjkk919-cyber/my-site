@@ -201,8 +201,44 @@ def cells(z):
     M.add("сердце", end + .10, V.heart(), 1.05); M.add("сердце", end + .36, V.heart(.8), .95); return M, dict(попов=own, делений=len(b))
 
 
+def pi(z):
+    """№16: каждый удар слышен: «клак» о блок, «док» о стенку; у миллиона килограммов удары сливаются в дрожь, как у монеты на столе, и расходятся обратно; ответ — печать."""
+    n = len(z["cnt"]); M = Track(n / FPS, (.1, 0)); h = z["hits"]; lock = z["lock"]; up = (.20, .28, .70, 1.05)
+    for k in range(4):
+        q = h[h[:, 1] == k]; t = q[:, 0]; g = np.minimum(np.diff(np.r_[-9, t]), np.diff(np.r_[t, 99])); slow = g > .020; last = -9.0
+        for a, w in q[slow][:, [0, 2]]:
+            if a - last < .028: continue
+            last = a; M.add("удар", a, V.dok() if w else V.klak(k), (.78 if w else .92) * up[k], -.75 if w else -.55)
+        r = t[~slow]
+        if len(r): f = np.interp(r, np.linspace(r[0], r[-1], 7), [2, 3, 5, 7, 5, 3, 2]); d = np.maximum(1e-4, np.gradient(r)); bank = [V.spin(330 * 2 ** (a / 5)) for a in range(8) for _ in range(12)]; M.swarm("дрожь", r + rg.uniform(0, .004, len(r)), np.round(f).astype(int) * 12 + rg.integers(0, 12, len(r)), np.minimum(.42, .42 * np.sqrt(d / .02)) * up[k], np.full(len(r), -.6), bank)
+        M.add("печать", lock[k] + .02, V.stamp(float(k == 3)), .80 + .24 * (k == 3), .35)
+    return M, dict(ударов=len(h))
+
+
+def angle(z):
+    """№17: ищем угол, как код сейфа: каждое деление — щелчок диска, у 137° деления мельче и щелчки реже; новые семечки шуршат шелухой; код подошёл — ригель, и лепестки раскрываются веером."""
+    n = len(z["cnt"]); M = Track(n / FPS, (0, 0)); a, g, end = z["a"], z["g"], float(z["end"]); T = np.arange(n) / FPS; up = lambda t: float(np.interp(t, [0, 5, 10, end], [.28, .40, .74, 1.0])); c = 0; last = -9.0
+    for d in np.r_[np.arange(90.5, 134.9, .5), np.arange(135.0, 137.5, .1)]:
+        t = float(np.interp(d, a, T)) if d > a[0] else 0
+        if t - last < .046 or t > end - .12: continue
+        last = t; c += 1; M.add("диск", t, V.dial(1.0, float(d > 135)), .84 * up(t) * rg.uniform(.82, 1), .12 * (-1) ** c)
+    k = np.arange(int(g[0]) + 1, int(g.max())); t = np.interp(k, g, T); m = t < end - .2; k, t = k[m], t[m]; r = np.gradient(t); M.swarm("шелуха", t + rg.uniform(0, .012, len(t)), rg.integers(0, 40, len(t)), .30 * np.minimum(1, np.sqrt(r / .02)) * rg.uniform(.5, 1, len(t)) * np.array([up(q) for q in t]), rg.uniform(-.7, .7, len(t)), [V.husk() for _ in range(40)])
+    M.add("ригель", end - .04, V.unlock(), .62); [M.add("лепесток", end + .02 + .58 * p / 34 + .16 * h + .07, V.petal(rg.uniform(.85, 1.2)), (.58 + .10 * h) * rg.uniform(.7, 1), float(np.cos(-math.pi / 2 + 2 * math.pi * p / 34)) * .8) for h in (0, 1) for p in range(0, 34, 2)]
+    return M, dict(щелчков=c, семечек=len(t))
+
+
+def flail(z):
+    """№18: каждый удар — тугой «твак» с железом, цепь звенит на ударах, упавшие шары глухо «пуд»; к концу удары вязнут, мотор стонет и цепь опадает."""
+    n = len(z["cnt"]); M = Track(n / FPS, (.2, .1)); h, end = z["hits"], float(z["end"]); up = lambda t: np.interp(t, [0, 4, 9, end], [.34, .42, .78, 1.0]); q = h[h[:, 4] == 9]; k = q[chosen(np.c_[q[:, 0], q[:, 3]], .030)]; last = -9.0
+    for t, x, y, w, *_ in k:
+        M.add("твак", t, V.thwack(min(1, .45 + w / 1500)), .92 * float(up(t)) * rg.uniform(.85, 1), float(pan(x + CX)))
+        if t - last > .30: last = t; M.add("цепь", t + .012, V.rattle(), .62 * float(up(t)), float(pan(x * .5 + CX)))
+    e = h[(h[:, 4] == 1) & (h[:, 5] > 0)]; g = np.minimum(e[:, 3] / 900, 1); M.swarm("пуд", e[:, 0], rg.integers(0, 40, len(e)), crowd(e[:, 0], .40 * g, np.interp(np.arange(n) / FPS, [0, 5, 10, end], [.20, .22, .30, .36]), n), pan(e[:, 1] + CX), [V.pud() for _ in range(40)])
+    M.add("стон", end - .16, V.groan(), 1.0); return M, dict(ударов=len(q), слышно=len(k), упало=len(e))
+
+
 C_ = (CX, CY)
-NAMES = dict(dragon=1, penguin=2, glass=3, neck=4, holes=5, gems=6, clock=7, gate=8, portal=9, hoop=10, pause=11, jars=12, unmix=13, tail=14, cells=15)
+NAMES = dict(dragon=1, penguin=2, glass=3, neck=4, holes=5, gems=6, clock=7, gate=8, portal=9, hoop=10, pause=11, jars=12, unmix=13, tail=14, cells=15, pi=16, angle=17, flail=18)
 
 
 def twins(near=5.4, far=3.4):
