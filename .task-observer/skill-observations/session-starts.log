@@ -130,3 +130,9 @@
 2026-12-24 20:53 [sims] session start 4-5: activation=ok (CLAUDE.md block v3.12.0 present; protocol ran in the first tool batch after a compaction) concurrency=ok (single session)
 2026-12-24 22:04 [sims] session start: 1 storage=ok 2 scan=files 19 parsed 19 3 review=last 2026-12-21, marker completed 6 staged=no manifest, 1 dirs 7 log=19 entries 4 stamp=not compared (no activation file named); 4-5 appended by the session
 2026-12-24 22:04 [sims] session start 4-5: activation=ok (CLAUDE.md block v3.12.0 present; protocol ran in the first tool batch after a compaction) concurrency=ok (single session)
+2026-12-25 04:33 [my-site] session start: 1 storage=ok 2 scan=files 20 parsed 20 3 review=last 2026-12-21, marker completed 6 staged=no manifest, 1 dirs 7 log=20 entries 4 stamp=not compared (no activation file named); 4-5 appended by the session
+2026-12-25 04:33 [my-site] session start 4-5: activation=ok (CLAUDE.md block v3.12.0 present; protocol ran in the first tool batch of the turn) concurrency=ok (single session)
+2026-12-25 04:38 [my-site] session start: 1 storage=ok 2 scan=files 20 parsed 20 3 review=last 2026-12-21, marker completed 6 staged=no manifest, 1 dirs 7 log=20 entries 4 stamp=not compared (no activation file named); 4-5 appended by the session
+2026-12-25 04:38 [my-site] session start 4-5: activation=ok (CLAUDE.md block v3.12.0 present) concurrency=ok (single session)
+2026-12-25 05:00 [my-site] session start: 1 storage=ok 2 scan=files 20 parsed 20 3 review=last 2026-12-21, marker completed 6 staged=no manifest, 1 dirs 7 log=20 entries 4 stamp=not compared (no activation file named); 4-5 appended by the session
+2026-12-25 05:01 [my-site] session start 4-5: activation=ok (CLAUDE.md block v3.12.0 present) concurrency=ok (single session)

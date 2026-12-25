@@ -400,3 +400,24 @@ next_actor: review
 use_evidence:
 escalated:
 ---
+# 0024-search-rewarded-broken-physics.md
+id: 24
+title: "A search that rewarded a growing count chose the runs in which the simulation was broken"
+status: open
+type: open-source
+skill: []
+proposes_skill: [multi-scene-render-pipeline]
+target_file: []
+siblings_checked: "none — no skill family registered in this workspace"
+area: "score of an automatic search over simulation runs"
+date: 2026-12-24
+session_context: "a scene where every crushed ball becomes three; the run to be shown was picked by a staged search that maximised the number of balls"
+parked_until:
+resolved:
+resolution:
+reference:
+commands_verified: "counts and overlaps read from the search log and from a per-frame overlap printout of this session: 467 to 1,509 balls in one crossing, mean overlap about one radius"
+next_actor: review
+use_evidence:
+escalated:
+---
