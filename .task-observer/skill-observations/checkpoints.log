@@ -291,3 +291,5 @@
 2026-12-25 07:50 [my-site] checkpoint (metadata removed from both long videos, covers of both sent). Listing: 22 records, 0005-0026, 22 open. Logged in this task: 0006 extended (a new always-order, finished files carry no metadata, was missing from the instruction file); no new record. User corrections since the last line: none; two new orders («метаданные у всего убирай», «обложки для акулы и монстра»), both carried out. Incidents: the first version of the cleaner was proven on finished files only; the run on the path that encodes new files showed one codec name left in the track description, fixed before the commit and before any new file went out (the planned test caught it, no rule was missing, not logged).
 2026-12-25 08:13 loaded task-observer — 1 open observations
 2026-12-25 08:13 [sims] session-start scan: files=22 parsed=22 principles=0
+2026-12-25 08:34 loaded task-observer — 1 open observations
+2026-12-25 08:34 [sims] session-start scan: files=22 parsed=22 principles=0

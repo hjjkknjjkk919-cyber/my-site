@@ -236,15 +236,15 @@ class Fast:
 
 
 def refimg(src, t, dur=None):
-    """Кадр примера: из видео или из сохранённой раскадровки .mhtml (320×180, раз в ≈5 с)."""
-    if str(src).endswith(".mhtml"): F = story(str(src)); return F[min(len(F) - 1, max(0, int(round(t / (dur / 99)))))]
+    """Кадр примера: из видео или из сохранённой раскадровки .mhtml (плитки 320×180 или 160×90, раз в ≈5 с)."""
+    if str(src).endswith(".mhtml"): F = story(str(src)); return F[min(len(F) - 1, max(0, int(round(t / (dur / len(F))))))]
     q = subprocess.run(["ffmpeg", "-v", "error", "-ss", f"{t:.3f}", "-i", str(src), "-frames:v", "1", "-f", "image2pipe", "-c:v", "png", "-"], capture_output=True, check=True).stdout; return Image.open(io.BytesIO(q)).convert("RGB")
 
 
 @lru_cache(4)
 def story(path):
     import email
-    I = [Image.open(io.BytesIO(q.get_payload(decode=True))).convert("RGB") for q in email.message_from_bytes(open(path, "rb").read()).walk() if q.get_content_type().startswith("image/")]; return [s.crop((x, y, x + 320, y + 180)) for s in I for y in range(0, s.height - 179, 180) for x in range(0, s.width - 319, 320)]
+    I = [Image.open(io.BytesIO(q.get_payload(decode=True))).convert("RGB") for q in email.message_from_bytes(open(path, "rb").read()).walk() if q.get_content_type().startswith("image/")]; a = I[0]; w, h = (320, 180) if a.width % 320 == 0 and a.height % 180 == 0 and 900 <= a.width <= 960 else (160, 90); return [s.crop((x, y, x + w, y + h)) for s in I for y in range(0, s.height - h + 1, h) for x in range(0, s.width - w + 1, w)]
 
 
 def compare(S, src, pairs, tag, dur=None):
