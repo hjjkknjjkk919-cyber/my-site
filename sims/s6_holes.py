@@ -47,14 +47,14 @@ def sim(seed=1, G=300000.0, save=1):
         d = np.hypot(P[:n, None, 0] - X[None, :, 0], P[:n, None, 1] - X[None, :, 1]); k = d.argmin(1); fast = max(0.0, .070 - .0012 * n); RH = RHO(ne)
         if not meet:
             for i in np.argsort(d.min(1)):
-                if not on[i] or d[i, k[i]] > RH[k[i]]: continue
+                if not on[i] or d[i, k[i]] > RH[k[i]] - .62 * R[i]: continue                 # исчезает, только когда целиком за горизонтом
                 if t - busy[k[i]] < fast or (t - tj[i] < .42 and own[i] == k[i]): continue
                 busy[k[i]] = t; ne[k[i]] += 1; on[i] = False; eat.append((t, *P[i], k[i], c[i])); Q.append((t + .10, k[i], i))
         while Q and Q[0][0] <= t:
             _, k_, i = Q.pop(0); ids = [i] + ([n] if n < N else [])
             if len(ids) == 2: n += 1
             b = rg.uniform(0, 2 * math.pi)
-            for q, j in enumerate(ids): e = b + q * math.pi * rg.uniform(.75, 1.25); v = rg.uniform(520, 940); P[j] = X[k_] + np.array([math.cos(e), math.sin(e)]) * (RH[k_] - 4); V[j] = np.array([math.cos(e), math.sin(e)]) * v; on[j] = True; tj[j] = t; own[j] = k_; c[j] = k_; R[j] = R[0]
+            for q, j in enumerate(ids): e = b + q * math.pi * rg.uniform(.75, 1.25); v = rg.uniform(520, 940); P[j] = X[k_] + np.array([math.cos(e), math.sin(e)]) * max(3.0, RH[k_] - 1.05 * R[0]); V[j] = np.array([math.cos(e), math.sin(e)]) * v; on[j] = True; tj[j] = t; own[j] = k_; c[j] = k_; R[j] = R[0]
             out.append((t, *X[k_], k_, len(ids), n))
         if n >= N and not full: full = t
         while meet and Q: _, k_, i = Q.pop(0); on[i] = True; P[i] = (CX, CY) + rg.normal(0, 30, 2); tj[i] = t; c[i] = k_
@@ -100,7 +100,8 @@ class Scene(Fast):
     def panel(s, f, i, t):
         k = ease((t - .10) / .14)
         if k <= 0: return f
-        f[:, :s.hx] = f[:, :s.hx] * (1 - s.hm * k) + s.hb * k; tally(f, s.hud.x, s.hud.cy, [(f"{int(s.z['blue'][i]):,}", BLUE), (":", GREY), (f"{int(s.z['orng'][i]):,}", ORNG)], B.MID); return f
+        f[:, :s.hx] = f[:, :s.hx] * (1 - s.hm * k) + s.hb * k; j = i - i % 5 if i < s.n - 30 else i; u, v = f"{int(s.z['blue'][j]):,}", f"{int(s.z['orng'][j]):,}"; w = digits("8" * len(u), B.MID).shape[1]      # места постоянные, цифры меняются 12 раз в секунду — иначе строка дрожит
+        a = digits(u, B.MID, BLUE); over(f, a, s.hud.x + w - a.shape[1], int(s.hud.cy)); over(f, digits(":", B.MID, GREY), s.hud.x + w + 16, int(s.hud.cy) + 10); over(f, digits(v, B.MID, ORNG), s.hud.x + w + 46, int(s.hud.cy)); return f
 
 
 @njit(cache=True)

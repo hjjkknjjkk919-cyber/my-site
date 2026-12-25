@@ -90,8 +90,119 @@ def holes(z):
     return M, dict(глотков=own, съедено=len(e), выдохов=len(r))
 
 
+def gems(z):
+    """№6: камень на игле — тяжёлое «ток» с хрустом, осколки сыплются кварцевой галькой (чем полнее, тем короче и глуше), полон — крышка «ток» и волна звона снизу вверх."""
+    n = len(z["cnt"]); M = Track(n / FPS, (.1, .1)); T = np.arange(n) / FPS; br, full = z["br"], float(z["full"]); K = len(br); up = lambda q: np.interp(q, [0, 7, K - 1], [.36, .62, 1.0]); bank = [V.shard(f) for f in (900, 1080, 1290, 1540) for _ in range(20)]
+    for t, x, y, k in br:
+        M.add("раскол", t, V.cleave(k / K), 1.0 * float(up(k)), float(pan(x)))
+        m = 170; d = np.interp(k / K, [0, 1], [.68, .20]); u = t + .05 + d * (.12 + .88 * rg.beta(1.6, 2.0, m)) + rg.exponential(.05, m); a = rg.uniform(-1, 1, m); M.swarm("крошка", u, rg.integers(0, 80, m), .27 * up(k) * rg.uniform(.25, 1, m) ** 1.3 * np.interp(u - t, [0, .2, .9], [1, .9, .35]), a, bank)
+    M.add("крышка", full + .20, V.cleave(1.0), .60); q = 240; d = rg.random(q); f = rg.choice([660, 830, 990, 1240], q); ge = [V.gleam(v) for v in (660, 830, 990, 1240) for _ in range(8)]; M.swarm("блеск", full + .10 + d * .55 + rg.uniform(0, .05, q), np.searchsorted([660, 830, 990, 1240], f) * 8 + rg.integers(0, 8, q), .11 * rg.uniform(.4, 1, q), rg.uniform(-1, 1, q), ge)
+    return M, dict(камней=K, осколков=int(z["m"][-1]))
+
+
+def clock(z):
+    """№7: ход часов «тик-так», каждое новое колесо — латунное «клац», всё ниже; крутят последнее — тугой скрип; первые раскручиваются до воя; одно за другим лопаются."""
+    n = len(z["cnt"]); M = Track(n / FPS, (.25, .1)); ta, tu, bk, bg, O = z["ta"], float(z["turn"]), float(z["back"]), z["bang"], z["O"]; x = pan(O[:, 0])
+    for q, t in enumerate(np.arange(.02, tu - .1, .25)): M.add("ход", t, V.tock(1.0 - q % 2), .26, float(x[0]))
+    for k in range(1, len(ta)): M.add("колесо", ta[k], V.cog(k), .66 * rg.uniform(.92, 1), float(x[k]))
+    M.add("скрип", tu, V.strain(bg[0] - tu - .10), .62, float(x[-1])); s0 = bk + 1.05; M.add("вой", s0, V.whirl(bg[0] - s0), .72, float(x[1]))
+    for k, t in enumerate(bg): M.add("лопнула", t, V.snapoff(k), (1.15 if k == 0 else .74) * rg.uniform(.9, 1), float(x[k]))
+    q = 150; u = bg[0] + .25 + rg.random(q) ** .8 * (n / FPS - bg[0] - .45); M.swarm("зубья", u, rg.integers(0, 40, q), .30 * rg.uniform(.2, 1, q) * np.interp(u, [bg[-1], n / FPS], [1, .3]), rg.uniform(-1, 1, q), [V.tock(rg.uniform(-.6, 1.4)) for _ in range(40)]); return M, dict(колёс=len(ta))
+
+
+def gate(z):
+    """№8: дверца «кла-ток» на каждого, кто попал домой (у трёх стенок высота своя), остальные тыкаются в доски «туп»; последние дверцы громче — их ждёшь; все дома — девять щеколд разом."""
+    n = len(z["cnt"]); M = Track(n / FPS, (.5, .3)); T = np.arange(n) / FPS; e, h, end = z["ev"], z["hits"], float(z["end"]); up = lambda t: np.interp(t, [0, 4, 11, end], [.22, .30, .64, .76]); f = (1.0, .84, 1.17); last = -9.0; nx = np.r_[e[1:, 0], 99.0]
+    for (t, x, y, i, k), g in zip(e, nx): t = max(t, last + .045); last = t; M.add("дверца", t, V.flap(f[int(k)], 1.0, g - t > .30), float(up(t)) * rg.uniform(.85, 1), float(pan(x + CX)))
+    q = h[(h[:, 3] < 3) & (h[:, 2] > 500)]; q = q[chosen(np.c_[q[:, 0], q[:, 2]], .120, last=list(e[:, 0]))]
+    for t, x, w, k in q: M.add("доска", t, V.bump(), float(np.interp(t, [0, 6, 14], [.16, .28, .46])) * min(1, w / 800), float(pan(x + CX)))
+    M.add("щеколды", end + .10, V.latch(), .60); return M, dict(дверец=len(e), досок=len(q))
+
+
+def portal(z):
+    """№9: вошёл — «вжип» вверх, вышли двое — «ву-ву» вниз, шаров больше — всё ниже и чаще; дальше порталы стрекочут; круг полон — захлопнулись."""
+    n = len(z["cnt"]); M = Track(n / FPS, (.3, .3)); T = np.arange(n) / FPS; o, full, h = z["outs"], float(z["full"]), z["hits"]; c = lambda t: np.interp(t, T, z["cnt"]); up = lambda t: np.interp(t, [0, 5, 10, full], [.50, .55, .80, 1.0]); last = -9.0; own = 0
+    for t, x, m, k in o:
+        if t - last < np.interp(t, [0, 6, 10, 14], [.05, .075, .115, .16]): continue
+        last = t; own += 1; g = float(np.interp(math.log2(max(2, c(t))), [1, 6, 11], [1.15, 1.0, .72])); M.add("вжип", t, V.zwip(g), .46 * float(up(t)) * rg.uniform(.8, 1), float(pan(x))); M.add("ву", t + .055, V.woo(g), .92 * float(up(t)) * rg.uniform(.85, 1), float(pan(x)))
+    q = o[o[:, 0] > 4.5]; t = q[:, 0] + rg.uniform(0, 1 / 60, len(q)); bank = [V.pip(f) for f in (300, 390, 500, 640) for _ in range(20)]; M.swarm("стрёкот", t, rg.integers(0, 80, len(t)), crowd(t, .50 * rg.uniform(.5, 1, len(t)), np.interp(T, [4, 8, 11, full], [.22, .42, .62, .70]), n), rg.uniform(-.4, .4, len(t)), bank)
+    M.add("хлоп", full + .06, V.slam(), 1.15); return M, dict(проходов=len(o), слышно=own)
+
+
+def hoop(z):
+    """№10: пушка «пумф», сетка «шшух», мяч о паркет «бум»; мимо — железный «дон»; гора растёт — удары всё глуше, в кольцо уже не пролезть."""
+    n = len(z["cnt"]); M = Track(n / FPS, (.15, .0)); T = np.arange(n) / FPS; h, sh, se, end = z["hits"], z["shots"], z["seen"], float(z["end"]); up = lambda t: np.interp(t, [0, 5, 12, end], [.46, .50, .80, 1.0]); d = lambda t, a, b: float(np.interp(t, [0, 6, 14], [a, b, b]))
+    s = sh[sh[:, 0] > 0]; [M.add("пушка", t, V.pumpf(), d(t, .62, .30) * float(up(t)) * rg.uniform(.8, 1), -.75) for t, _ in s[chosen(np.c_[s[:, 0], np.ones(len(s))], .085)]]
+    q = se[chosen(np.c_[se, np.ones(len(se))], .075)]; [M.add("сетка", t, V.swish(), d(t, .80, .56) * float(up(t)) * rg.uniform(.8, 1), .55) for t in q]
+    f = h[(h[:, 4] == 1) & (h[:, 3] > 160)]; f = f[chosen(np.c_[f[:, 0], f[:, 3]], .050)]; [M.add("паркет", t, V.dribble(min(1, w / 900) ** .8), .95 * float(up(t)), float(pan(x))) for t, x, y, w, *_ in f]
+    r = h[(h[:, 4] >= 2) & (h[:, 3] > 170)]; r = r[chosen(np.c_[r[:, 0], r[:, 3]], .16)]; [M.add("дужка", t, V.iron(min(1, w / 700)), .60 * float(up(t)), .6) for t, x, y, w, *_ in r]
+    P, m = z["P"], np.r_[0, np.cumsum(z["m"].astype(int))]; I = z["I"]; old = {}; k = []                          # мяч упал на мячи: резко потерял скорость вниз
+    for i in range(1, n):
+        a, b = m[i], m[i + 1]; now = dict(zip(I[a:b].tolist(), P[a:b, 1].tolist())); [k.append((i / FPS, vy, P[a + e, 0])) for e, j in enumerate(I[a:b].tolist()) if j in old and old[j][1] is not None and (vy := old[j][1] - (now[j] - old[j][0])) > 5.5 and now[j] > 470]; old = {j: (y, (y - old[j][0]) if j in old else None) for j, y in now.items()}
+    k = np.array(k); k = k[chosen(k[:, :2], .040, last=list(f[:, 0]))]; [M.add("гора", t, V.dribble(min(1, w / 12), .84), .62 * float(up(t)), float(pan(x))) for t, w, x in k]
+    return M, dict(бросков=len(s), голов=len(se), паркет=len(f), дужка=len(r), гора=len(k))
+
+
+def pause(z):
+    """№11: слышно того, кого не видно: кроссовки, лапы, крылья; клавиша кассетника — пауза, шаги обрываются, ещё раз — побежал дальше; показали целиком — та же клавиша."""
+    n = len(z["cnt"]); M = Track(n / FPS, (.15, 0)); ph, pa, k = z["ph"], z["pa"].astype(bool), z["k"].astype(int); at = [(math.pi / 2 + .35, math.pi), (math.pi / 2 + .5, math.pi), (.25 * math.pi, 2 * math.pi)]; up = lambda t: float(np.interp(t, [0, 5.4, 6, 11.4, 12, 17.4], [.42, .52, .78, .95, .80, 1.0])); own = [0, 0, 0]; e = 0
+    for i in range(1, n):
+        if k[i] != k[i - 1] or pa[i]: continue
+        a, b = at[k[i]]; j = math.floor((ph[i] - a) / b)
+        if j > math.floor((ph[i - 1] - a) / b): t = i / FPS; own[k[i]] += 1; e = -e or 1; M.add("шаг", t, (V.sole, V.stomp, V.wing)[k[i]](), up(t) * rg.uniform(.9, 1), .16 * e)
+    for i in np.where(np.diff(pa.astype(int)))[0] + 1: M.add("клавиша", i / FPS, V.deck(bool(pa[i])), .66)
+    for i in np.where(np.diff((z["show"] > 0).astype(int)) > 0)[0] + 1: M.add("клавиша", i / FPS, V.deck(), .60)
+    return M, dict(шагов=own[0], топотов=own[1], взмахов=own[2])
+
+
+def jars(z):
+    """№12: банка трещит под весом — «крик-крик», лопается — глухой «пок» и осколки, шарики сыплются «чк-чк-чк», стальной шар гудит по полкам; большая банка держится дольше всех и лопается ниже и длиннее."""
+    n = len(z["cnt"]); M = Track(n / FPS, (.1, 0)); h, b, D, own = z["hits"], z["brk"], z["D"], z["own"].astype(int); end = float(z["end"]); up = lambda t: np.interp(t, [0, 4, 9, end], [.50, .56, .82, 1.0])
+    for t, j, x, y, i in b: M.add("банка", t, V.smash(float(j == 12)), (1.05 if j == 12 else .74) * float(up(t)), float(pan(x + CX)))
+    for j in range(13):
+        m = 4 if j < 12 else 9; tb = b[b[:, 1] == j][0, 0]
+        for e in range(m):
+            i = int(np.argmax(D[:, j] * m > e * .9 + .02)); t = i / FPS
+            if i and t < tb - .05: M.add("трещина", t, V.crick(), (.40 + .10 * e / m) * float(up(t)), float(pan(CX + b[b[:, 1] == j][0, 2])))
+    q = h[(h[:, 5] > 0) & (h[:, 3] > 60)]; g = np.minimum(q[:, 3] / 520, 1.0) ** 1.1; bank = [V.clack(f) for f in (470, 560, 660, 780, 920) for _ in range(16)]; M.swarm("шарик", q[:, 0], rg.integers(0, 80, len(q)), crowd(q[:, 0], .46 * g, np.interp(np.arange(n) / FPS, [0, 4, 9, end], [.26, .28, .42, .60]), n), pan(q[:, 1] + CX), bank)
+    s = h[(h[:, 5] == 0) & (h[:, 3] > 120)]; s = s[chosen(np.c_[s[:, 0], s[:, 3]], .12)]; [M.add("сталь", r[0], V.bowl(min(1, r[3] / 600)), .85 * float(up(r[0])), float(pan(r[1] + CX))) for r in s]
+    p = np.c_[z["sx"], z["sy"]]; L = np.cumsum(np.r_[0, np.hypot(*np.diff(p, axis=0).T)]); T = np.arange(n) / FPS
+    for d in np.arange(20, L[-1], 34.0): t = float(np.interp(d, L, T)); v = float(np.interp(t, T[1:], np.diff(L) * FPS)); v > 60 and M.add("катится", t, V.grind(), .30 * min(1, v / 300) * float(up(t)), float(pan(np.interp(t, T, p[:, 0]))))
+    return M, dict(банок=len(b), ударов=len(q), стали=len(s))
+
+
+def unmix(z):
+    """№13: всё задом наперёд: каждый удар набухает и обрывается — «вуп, вуп»; чем ближе к началу, тем реже и ровнее; в нуле все шары встают на места одним «так», и тишина."""
+    n = len(z["cnt"]); M = Track(n / FPS, (.1, 0)); back, h = z["back"], z["hits"]; T = np.arange(n) / FPS; i0 = int(np.argmax(back <= 0)); at = lambda s: np.interp(-s, -back[:i0 + 1], T[:i0 + 1]); t = at(h[:, 0]); o = np.argsort(t); t, h = t[o], h[o]; end = i0 / FPS; up = lambda q: np.interp(q, [0, 5, 11, end], [.30, .42, .80, 1.0]); L = .105
+    k = [i for j, g in ((0, .17), (6, .125), (11.5, .10)) for i in np.where((t >= j) & (t < {0: 6, 6: 11.5, 11.5: 99}[j]))[0][chosen(np.c_[t, h[:, 3]][(t >= j) & (t < {0: 6, 6: 11.5, 11.5: 99}[j])], g)]]; q = [i for i in k if L + .02 < t[i] < end - .75]; f = lambda y: 300 * 2 ** (-(y / 486) * .8)
+    for i in q: M.add("вуп", t[i] - L, V.unpop(float(f(h[i, 2])), min(1, h[i, 3] / 700)), .62 * float(up(t[i])) * rg.uniform(.75, 1), float(pan(h[i, 1] + CX)))
+    m = (t > 5.5) & (t < end - .5) & (h[:, 3] > 190); u, g = t[m], np.minimum(h[m, 3] / 700, 1); s = rg.random(len(u)) < np.interp(u, [0, 9, end], [.20, .34, .6]); u, g, x = u[s], g[s], h[m, 1][s]; bank = [V.unpop(v, 1.0) for v in (520, 640, 800, 990) for _ in range(16)]; M.swarm("рой", np.maximum(0, u - L), rg.integers(0, 64, len(u)), crowd(u, .30 * g, np.interp(T, [0, 9, end], [.04, .10, .24]), n), pan(x + CX), bank)
+    M.add("так", end - .62, V.seat(), 1.0); return M, dict(вупов=len(q), рой=len(u), конец=round(end, 2))
+
+
+def tail(z):
+    """№14: чешуя идёт через дыру — «трр-трррр», чем быстрее, тем чаще; кольца ложатся мягкими шлепками; под конец реже и реже, щелчок хвоста — и тихо."""
+    n = len(z["cnt"]); M = Track(n / FPS, (.2, 0)); T = np.arange(n) / FPS; F, h, sp, end = z["fed"], z["hits"], z["sp"], float(z["end"]); up = lambda t: np.interp(t, [0, 3, 9, end], [.52, .50, .80, 1.0]); d = [F[0] + 6]
+    while d[-1] < F.max() - 10: d.append(d[-1] + float(np.interp(d[-1], [0, 900, 3000, 9000], [112, 84, 56, 42])))
+    d = np.array(d[:-1]); t = np.interp(d, F, T); v = np.interp(t, T, sp); q = np.arange(len(d)); bank = [V.ridge(f) for f in (820, 930, 1060, 1200, 1360, 1540) for _ in range(12)]
+    k = np.clip(np.interp(v, [350, 1500], [0, 5]) + .8 * np.sin(t * 2.1), 0, 5); K = np.round(k).astype(int) * 12 + rg.integers(0, 12, len(t)); g = np.interp(v, [380, 900, 1400], [.50, .34, .27]) * np.where(q % 3 == 0, 1.25, .8) * up(t); M.swarm("тёрка", t, K, g, np.zeros(len(t)), bank)
+    e = h[(h[:, 0] < end + .5) & (h[:, 4] > 6)]; e = e[chosen(np.c_[e[:, 0], e[:, 3]], .115)]; [M.add("шлепок", a, V.plump(), .80 * min(1, w / 1100) * float(up(a)) * rg.uniform(.8, 1), float(pan(x + CX))) for a, x, y, w, i in e]
+    M.add("хвост", end - .10, V.flick(), 1.0); return M, dict(зубцов=len(t), шлепков=len(e))
+
+
+def cells(z):
+    """№15: каждое деление — чистый «поп» губами, у каждого поколения чуть выше; первые клетки перед этим тянутся; ткань готова — два удара сердца."""
+    n = len(z["cnt"]); M = Track(n / FPS, (.1, 0)); b, end = z["born"], float(z["end"]); up = lambda t: float(np.interp(t, [0, 4, 9, end], [.44, .50, .78, 1.0])); last = -9.0; own = 0
+    for t, x, y, g, *_ in b:
+        t = max(t + rg.uniform(0, .016), last + .036)
+        if t > end + .02: continue
+        last = t; own += 1; M.add("поп", t, V.lip(.78 * 1.045 ** g * rg.uniform(.94, 1.06), 1.0), .92 * up(t) * rg.uniform(.72, 1), float((x - 185.5) / 200))
+        if own < 34: M.add("тянется", max(0, t - .165), V.pull(1.09 ** g), .42 * up(t), float((x - 185.5) / 200))
+    M.add("сердце", end + .10, V.heart(), 1.05); M.add("сердце", end + .36, V.heart(.8), .95); return M, dict(попов=own, делений=len(b))
+
+
 C_ = (CX, CY)
-NAMES = dict(dragon=1, penguin=2, glass=3, neck=4, holes=5)
+NAMES = dict(dragon=1, penguin=2, glass=3, neck=4, holes=5, gems=6, clock=7, gate=8, portal=9, hoop=10, pause=11, jars=12, unmix=13, tail=14, cells=15)
 
 
 def twins(near=5.4, far=3.4):
@@ -99,7 +210,7 @@ def twins(near=5.4, far=3.4):
     import inspect, re
     from scipy import signal
     from scipy.io import wavfile
-    S = {f"s{n:02d}": globals()[k] for k, n in NAMES.items() if (D / f"s{n:02d}.wav").exists()}; tool = {"mix", "late", "modes", "hiss", "fade", "glide", "env", "live", "lp", "bend"}; use = {k: set(re.findall(r"\bV\.(\w+)", inspect.getsource(f))) - tool for k, f in S.items()}; ed = np.geomspace(60, 14000, 25); mel = {}; cen = {}; R = []; bad = []
+    S = {f"s{n:02d}": globals()[k] for k, n in NAMES.items() if (D / f"s{n:02d}.wav").exists()}; tool = {"mix", "late", "modes", "hiss", "fade", "glide", "env", "live", "lp", "bend", "warm"}; use = {k: set(re.findall(r"\bV\.(\w+)", inspect.getsource(f))) - tool for k, f in S.items()}; ed = np.geomspace(60, 14000, 25); mel = {}; cen = {}; R = []; bad = []
     for k in S: r, a = wavfile.read(D / f"{k}.wav"); a = a.astype(float) / (32768 if a.dtype == np.int16 else 1); f, _, Z = signal.stft(a.mean(1), r, nperseg=1536, noverlap=1296, boundary=None, padded=False); p = (np.abs(Z) ** 2).mean(1); v = np.array([p[(f >= u) & (f < w)].sum() for u, w in zip(ed, ed[1:])]); mel[k] = 10 * np.log10(v / v.sum() + 1e-6); cen[k] = int((p * f).sum() / p.sum())
     K = list(S)
     for i, a in enumerate(K):

@@ -10,7 +10,7 @@ from s6_kit import B, FPS, RED, WHITE, YELLOW, Fast, Rec, main, near, push, sett
 SPEC = dict(tag="s6_neck", ref="Vivid Sims LqFNwE4StRA, песочные часы, 2:08–2:50")
 CX, CY, HH, WB, WN, R0, KN = 1235.0, 540.0, 430.0, 400.0, 16.0, 166.0, 11; N = 1 << KN; RK = R0 / 2 ** (np.arange(KN + 1) / 2)
 YY = np.arange(1080.0); _u = np.minimum(1, np.abs(YY - CY) / HH); WT = WN + (WB - WN) * np.sin(np.minimum(1, _u / .90) * np.pi / 2) ** 1.25                       # полуширина колбы на каждой высоте
-CK = np.interp(np.arange(KN + 1), [0, KN - 1, KN], [2.25, 3.5, 0.0]); TK = np.interp(np.arange(KN + 1), [0, 1, 3, 6, KN], [.30, .84, .80, .74, .62])                          # на какой ширине застревает и сколько терпит, пока не поделится
+CK = np.interp(np.arange(KN + 1), [0, KN - 1, KN], [2.25, 3.5, 0.0]); TK = np.interp(np.arange(KN + 1), [0, 1, 2, 4, 6, KN], [.28, .46, .78, .86, .78, .62])                          # на какой ширине застревает и сколько терпит, пока не поделится
 
 
 @njit(cache=True)
@@ -72,7 +72,7 @@ def sim(g=1500.0, seed=3, save=1):
 
 
 class Scene(Fast):
-    NO = 4; ROWS = [[("TOO BIG TO FIT?", WHITE)], [("SPLIT IN TWO.", RED)], [("HOW SMALL", WHITE)], [("MUST IT GET?", WHITE)]]; LABEL = "BALLS"; SIZE = 86; EVERY = 2
+    NO = 4; ROWS = [[("TOO BIG TO FIT?", WHITE)], [("SPLIT IN TWO.", RED)], [("HOW SMALL", WHITE)], [("MUST IT GET?", WHITE)]]; LABEL = "BALLS"; SIZE = 86; EVERY = 4
 
     def setup(s):
         y = np.arange(110, 971, 3.0); w = np.interp(y, YY, WT); Lf, Rt = np.c_[CX - w - 4, y], np.c_[CX + w + 4, y]
