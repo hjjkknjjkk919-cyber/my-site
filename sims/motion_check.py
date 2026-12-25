@@ -30,7 +30,7 @@ def part(q):
 
 
 def check(f, procs=4):
-    W, H, fps, n = probe(f); w, h, B = (270, 480, 30) if H > W else (480, 270, 30); m = -(-n // (procs * 2)); q = [(f, a, min(m, n - a), fps, w, h, B) for a in range(0, n, m)]
+    W, H, fps, n = probe(f); w, h, B = (270, 480, 30) if H > W else (480, 270, 30); m = min(900, -(-n // (procs * 2))); q = [(f, a, min(m, n - a), fps, w, h, B) for a in range(0, n, m)]
     with ThreadPoolExecutor(procs) as p: r = list(p.map(part, q))
     fl = sorted(x for a, _ in r for x in a); st, go = np.array([v[1:] for v in sorted(x for _, b in r for x in b)]).T; med = np.array([np.median(st[max(0, i - 6): i + 7]) for i in range(len(st))]); fr = np.where((st < .12 * med) & (med > 1.5) & (go > .75))[0] + 1
     return dict(file=str(f), fps=fps, frames=n, flashes=[(round(a / fps, 2), a, k, round(s, 1), c) for a, k, s, c in fl], freezes=[(round(float(i) / fps, 2), int(i)) for i in fr], steps=st)

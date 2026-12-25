@@ -144,6 +144,56 @@
 - Проверено поиском 24.12.2026: спираль домино уже есть у маленького канала Calm Simulations («1,100 Dominoes in a Spiral», 226 просмотров за день), лабиринт, который заполняют шары, — у clippomat (2,6 тыс. за 2 дня). По остальным запросам похожих сцен в выдаче не нашлось; это не доказывает, что их нет.
 - Змея tooba (`9rIpGvxLe84`): 22,7 тыс. за 16 ч.
 
+## Лонг s2d06 «Дракон» — `out/s2d06/s2d06_full_v1.mp4` (8:01, 25 сцен, без музыки, без метаданных)
+Собран 25.12.2026 по приказам «начиный делать какой-то новый роллик который отличается от этих двух первым персонажем», «но не ножницы», «продолжай». Откуда какая сцена — `S2D06_PLAN.md`. Кусок `s2d06_scene01_v1.mp4` не выкладывать.
+
+**Название:** `This DRAGON Turns 1 Ball Into 9,161… 25 Satisfying Simulations`
+Запасные: `The DRAGON That Bites Its Own Tail… 25 Satisfying Simulations` · `I Fed 1 Ball to a DRAGON… 25 Satisfying Simulations`
+
+**Обложка:** `out/s2d06/s2d06_cover_dragon_v1.jpg` (9,161 — ровно столько на счётчике в сцене №1). **Конечная заставка:** 7:51–8:01, одна рамка внизу по центру, подписка слева вверху (справа ломается ветка и улетают дракончики — не закрывать).
+**Теги:** `satisfying simulation, satisfying, oddly satisfying, physics simulation, ball simulation, dragon, satisfying video, simulation, bouncing balls, marble simulation, marble race, asmr, relaxing, no music, 2d simulation, satisfying compilation`
+**Закреплённый комментарий:** `3:03 👀 Pause it and it's gone. What was the last one running? Write your guess!` · категория «Развлечения», язык английский, «не для детей».
+
+**Описание:**
+```
+25 satisfying simulations. One rule each, and you can read it right on the screen.
+A dragon eats 1 ball and 3 come out, until it bites its own tail. One needle breaks every gem, 1 steel ball meets 13 glass jars, 10 flags race down the ramps. And at the end, baby dragons land on one branch. How many can it hold?
+
+Which one could you watch forever? Write its number in the comments!
+
+No background music, only the sounds of what you see. 🎧 Headphones recommended.
+
+0:00 It Eats 1, 3 Come Out
+0:18 1 Penguin Falls In, 2 Jump Out
+0:36 Every Bounce Becomes Glass
+0:54 Too Big to Fit? Split in Two
+1:13 Two Black Holes, One Ring
+1:31 One Needle Breaks Every Gem
+1:50 Every Gear Is 10x Slower
+2:08 3 Colors, Picky Doors
+2:25 Enter 1, Exit 2
+2:42 Every Basket Adds 2 Balls
+3:03 Pause It and It's Gone
+3:21 13 Glass Jars vs 1 Steel Ball
+3:40 All Mixed Up, Now Rewind
+3:59 How Long Is This Dragon?
+4:18 1 Cell Splits in Two
+4:37 2 Blocks That Count Pi
+4:57 One Angle Builds Every Sunflower
+5:16 Can They Stop the Spiked Ball?
+5:34 12 Numbers: Last One Inside Loses
+5:53 3 Hits and It Pops Into 4
+6:13 100 Pendulums, 0.0001° Apart
+6:34 10 Flags, One Race
+6:55 4 Colors Fight for Land
+7:16 1 Frozen Drop: What Grows?
+7:39 How Many Baby Dragons Can It Hold?
+
+Everything here is an original physics simulation, coded from scratch.
+
+#satisfying #simulation #asmr
+```
+
 ## Лонг s2d04 — `out/s2d04/s2d04_full_v2.mp4` (8:04, 24 сцены, без музыки; v2 = v1 без метаданных, картинка и звук те же)
 Собран 25.12.2026 по приказу «делай полное вилео клодик». Откуда какая сцена — `S2D04_PLAN.md`. Старые куски (`s2d04_01-04_v4.mp4`, `s2d04_01-03_v3.mp4`, `zubastyj_*.mp4`) не выкладывать.
 

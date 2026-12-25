@@ -36,7 +36,7 @@ def pull(P, V, R, on, n, X, G, tj, own, t, h, sub, it, hits, nh, st, spin, top):
     return nh
 
 
-def sim(seed=1, G=300000.0, save=1):
+def sim(seed=8, G=300000.0, save=1):
     rg = np.random.default_rng(int(seed)); P, V = np.zeros((N + 4, 2)), np.zeros((N + 4, 2)); R = np.zeros(N + 4); on = np.zeros(N + 4, np.bool_); c = np.zeros(N + 4, np.int64); own = np.full(N + 4, -1, np.int64); tj = np.full(N + 4, -9.0); st = np.zeros(N + 4, np.int64); hits = np.zeros((400000, 6)); nh = 0; rec = Rec(); n = 2; P[0] = CX - 185, CY - 130; P[1] = CX + 185, CY + 130; V[0] = -60, 260; V[1] = 60, -260; c[:2] = 0, 1; on[:2] = True; busy = np.full(2, -9.0); Q = []; eat, out = [], []; HX, C_ = [], []; ne = np.zeros(2); full = 0.0; meet = wave = 0.0; win = -1; h = 1 / FPS / 4; cs = 1.0
     for fi in range(int(30 * FPS)):
         t = fi / FPS; a = -2 * math.pi * t / 13.0 + math.pi; rad = 205.0

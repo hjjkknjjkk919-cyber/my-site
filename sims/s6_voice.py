@@ -570,7 +570,7 @@ def paws(z=1.0):
 def creaky(v=1.0, f=330.0, dur=.26, up=1.25):
     """Ветка скрипит: волокна цепляются и отпускают — «крр-ик», десятки щелчков, всё чаще."""
     a = []; t = 0.0
-    while t < dur: u = t / dur; k = f * (1 + (up - 1) * u) * math.exp(rg.normal(0, .03)); a.append(late(math.sin(math.pi * min(1, u * 1.08 + .06)) ** .8 * modes(k, ((1, .85, .0085), (2.31, .80, .0055), (3.9, .46, .0032), (6.1, .18, .0020)), .0007, .05), t)); t += 1 / (54 + 62 * u) * math.exp(rg.normal(0, .12))
+    while t < dur: u = t / dur; k = f * (1 + (up - 1) * u) * math.exp(rg.normal(0, .03)); a.append(late(math.sin(math.pi * min(1, u * 1.08 + .06)) ** .8 * modes(k, ((1, .85, .0085), (2.31, .98, .0062), (3.9, .44, .0032), (6.1, .15, .0020)), .0007, .05), t)); t += 1 / (54 + 62 * u) * math.exp(rg.normal(0, .12))
     return v * warm(mix(*a), 1.6)
 
 
@@ -578,7 +578,7 @@ def rustle(v=1.0):
     """Листья вздрогнули."""
     a = []; t = 0.0
     for q in range(int(rg.integers(5, 9))): a.append(late(rg.uniform(.3, 1) * (1 - q * .09) * hiss(1300, 5600, .0052, .0014), t)); t += rg.uniform(.010, .030)
-    return .62 * v * mix(*a)
+    return .52 * v * mix(*a)
 
 
 def splint(d=.5):
@@ -598,7 +598,7 @@ def timber():
 
 def flutter(z=1.0, v=1.0):
     """Взмах перепончатых крыльев: «фп»."""
-    return v * mix(.80 * hiss(860 / z, 1900 / z, .0130, .0070), .20 * bend(214 / z, 158 / z, .012, .018, .10, att=.008, up=(1, .3, .1)))
+    return v * mix(.66 * hiss(640 / z, 1500 / z, .0130, .0070), .26 * bend(214 / z, 158 / z, .012, .018, .10, att=.008, up=(1, .3, .1)))
 
 
 def peep(up=1.0):

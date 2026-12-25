@@ -50,7 +50,7 @@ def run(P, V, R, on, st, n, h, G, its, mx, damp, rest, far, cap, cx, cy, RI, phi
 def size(g): return .74 + .32 * g, 27.0 + 11.5 * g                                 # голова и полуширина тела: дракон растёт от еды
 
 
-def sim(seed=4, lap0=1.45, lap1=2.0, start=236.0, mouth=70.0, r1=3.96, fly=1.0, save=1):
+def sim(seed=4, lap0=1.55, lap1=2.0, start=232.0, mouth=70.0, r1=4.12, fly=.6, save=1):
     rg = np.random.default_rng(int(seed)); pw = math.log(R1 / r1) / math.log(N); rad = lambda c: R1 * c ** -pw
     P, V = np.zeros((N, 2)), np.zeros((N, 2)); R, tb = np.zeros(N), np.full(N, -9.0); on = np.zeros(N, np.bool_); st = np.zeros(N, np.int64); hue = B.HUES[rg.integers(0, len(B.HUES), N)] + rg.normal(0, .008, N); hue[0] = .055; hits = np.zeros((900000, 6)); nh = 0; eat = np.zeros(N, np.int64)
     on[0] = True; P[0] = (C[0] + 14, C[1] + 196); V[0] = (0, 0); n = 1; cnt = 1; eaten = 0; Q = []; rec = Rec(); bul = []; eats, births = [], []; phi = math.radians(start); cs = 1.0; Ls = 1.0; done = bite = rel = 0.0; gone = 0.0; walk = 0.0; g = 0.0; h = 1 / FPS / SUB; Lf = 0.0; jaw = .6; quota = (N - 1) // 2; hunger = 0.0
