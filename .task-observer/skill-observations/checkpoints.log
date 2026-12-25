@@ -280,3 +280,5 @@
 2026-12-25 05:55 loaded task-observer — 1 open observations
 2026-12-25 05:55 [sims] session-start scan: files=20 parsed=20 principles=0
 2026-12-25 05:57 [my-site] checkpoint (task #85 completed: s2d04 scenes 15-19; 20 and 21 rendered). Listing: 20 records, 0005-0024, all open. Nothing new logged yet. User corrections since the last line: none. Incidents: scene 18's caption came out nearly identical to the reference's caption although own wording was ordered, caught only by looking at the reference frames (candidate, related to 0019, to be written with the reel task).
+2026-12-25 06:19 loaded task-observer — 1 open observations
+2026-12-25 06:19 [sims] session-start scan: files=20 parsed=20 principles=0
