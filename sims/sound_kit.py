@@ -32,6 +32,8 @@ def foley():
     if not _F:
         z = np.load(Path(__file__).parent / "foley" / "foley.npz")
         for k in z.files: a, b = k.rsplit("_", 1); _F.setdefault(a, []).append(z[k].astype(np.float32) / 32000) if a != "bed" else _F.setdefault("bed_" + b, z[k].astype(np.float32) / 30000)
+        z = np.load(Path(__file__).parent / "foley" / "foley2.npz")                          # второй набор: только новые виды, старые голоса не меняются
+        for k in z.files: _F.setdefault(k.rsplit("_", 1)[0], []).append(z[k].astype(np.float32) / 32000)
     return _F
 
 

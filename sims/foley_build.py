@@ -94,4 +94,29 @@ def main(src, dst):
     print("всего", len(out), "звуков из", len(used), "записей,", round(sum(len(v) for v in out.values()) / SR, 1), "с")
 
 
-main(sys.argv[1], sys.argv[2])
+# второй набор (26.12, foley2.npz): монеты, скорлупа, писк малыша. coin и shell — по одному удару: (запись, какие удары годны — отобраны по замеру: чистый тон, без шума)
+COIN = dict(coin=(("17502", (1, 2, 4, 6, 9, 11, 13)), ("173990", (1, 3, 4, 5, 6, 8, 10, 12)), ("842172", (0, 1, 2)), ("343462", (0, 1)), ("629985", (0, 2, 4, 10))), chink=(("497942", (0, 1, 2, 3, 4)), ("497937", (0, 1, 4, 5)), ("265011", (0, 1))),
+            shell=(("244735", (0, 1, 2, 7)), ("843346", (0, 2)), ("119082", (0,)), ("253798", (1, 3, 4)), ("244728", (0, 8)), ("272224", (0, 4, 16))), bit=(("244735", (4, 6, 8, 10)), ("203228", (0, 4, 8, 13)), ("253798", (10, 11, 12, 13, 15))))
+WIN2 = dict(pour=("184372", .75, 3.0, 300), chirp=("519193", .335, .315, 700), quack=("548099", .0, .115, 700))
+
+
+def more(src, dst):
+    """python3 -I foley_build.py more <папка с wav/ и page/> <папка вывода> → foley2.npz и строки в CREDITS.md. Лицензия читается со страницы записи: не CC0 — стоп."""
+    import html, re
+    out, used = {}, {}
+    for kind, lst in COIN.items():
+        k = 0
+        for i, pick in lst:
+            x = load(f"{src}/wav/{i}.wav"); on = onsets(x, 45 if kind != "bit" else 35) + [len(x)]; used[i] = kind
+            for j, (a, b) in enumerate(zip(on, on[1:])):
+                s = cut(x, a, b - 60 if b < len(x) else b, dict(coin=190, chink=170, shell=95, bit=70)[kind], dict(coin=600, chink=600, shell=70, bit=250)[kind]) if j in pick else None
+                if s is not None: out[f"{kind}_{k}"] = (np.clip(s, -1, 1) * 32000).astype(np.int16); k += 1
+        print(f"{kind:6s} {k:2d} шт, длины мс:", [round(len(out[f"{kind}_{j}"]) / 48) for j in range(k)])
+    for kind, (i, t0, d, hp) in WIN2.items(): v = gesture(load(f"{src}/wav/{i}.wav"), t0, d, hp); out[f"{kind}_0"] = (np.clip(v, -1, 1) * 32000).astype(np.int16); used[i] = kind; print(f"{kind:6s} {len(v) / SR:.2f} с")
+    np.savez_compressed(dst + "/foley2.npz", **out); rows = []
+    for i in sorted(used, key=lambda q: (used[q], int(q))):
+        p = open(f"{src}/page/{i}.html", errors="replace").read(); assert set(re.findall(r"creativecommons\.org/(publicdomain/zero|licenses/[a-z-]+)", p)) == {"publicdomain/zero"}, i; t = html.unescape(re.search(r"<title>(.*?)</title>", p, re.S)[1]).strip().removeprefix("Freesound - "); a, b = t.rsplit(" by ", 1); rows.append(f"| {i} | {a.replace('|', '/')} | {b.replace('|', '/')} | {used[i]} |\n")
+    old = open(dst + "/CREDITS.md").read().split("\n## Второй набор")[0].rstrip("\n"); open(dst + "/CREDITS.md", "w").write(old + "\n\n## Второй набор (foley2.npz)\n\n| № | Название | Автор | Где |\n|---|---|---|---|\n" + "".join(rows)); print("всего", len(out), "звуков из", len(used), "записей")
+
+
+if __name__ == "__main__": more(*sys.argv[2:4]) if sys.argv[1] == "more" else main(sys.argv[1], sys.argv[2])

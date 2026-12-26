@@ -68,9 +68,9 @@ def gut(b, X, Y, tx, ty, rad, hot):
 
 
 @njit(cache=True, fastmath=True)
-def stampg(b, G, S, a0, b0, ox, oy, fx, fy, z, ja, jb, ang, rim, amb):
-    """Деталь головы: в каждой точке цвет, наклон поверхности и блеск; освещается уже повёрнутой. ang — поворот вокруг сустава (ja, jb)."""
-    h, w = G.shape[:2]; H, W = b.shape[:2]; C, Sn = math.cos(ang), math.sin(ang); dx, dy = -fy, fx; x0 = y0 = 1e9; x1 = y1 = -1e9
+def stampg(b, G, S, a0, b0, ox, oy, fx, fy, z, ja, jb, ang, rim, amb, m_=1.0):
+    """Деталь головы: в каждой точке цвет, наклон поверхности и блеск; освещается уже повёрнутой. ang — поворот вокруг сустава (ja, jb); m_ = −1 — морда смотрит влево."""
+    h, w = G.shape[:2]; H, W = b.shape[:2]; C, Sn = math.cos(ang), math.sin(ang); dx, dy = -fy * m_, fx * m_; x0 = y0 = 1e9; x1 = y1 = -1e9
     for u, v in ((0, 0), (w, 0), (0, h), (w, h)):
         p, q = a0 + u / S - ja, b0 + v / S - jb; p, q = ja + p * C + q * Sn, jb - p * Sn + q * C; X, Y = ox + (fx * p + dx * q) * z, oy + (fy * p + dy * q) * z; x0 = min(x0, X); x1 = max(x1, X); y0 = min(y0, Y); y1 = max(y1, Y)
     for y in range(max(0, int(y0)), min(H, int(y1) + 2)):
@@ -86,9 +86,9 @@ def stampg(b, G, S, a0, b0, ox, oy, fx, fy, z, ja, jb, ang, rim, amb):
 
 
 @njit(cache=True, fastmath=True)
-def eye(b, x0, y0, R, fx, fy, u, v, pup, lid, w, ink, skin, gold):
+def eye(b, x0, y0, R, fx, fy, u, v, pup, lid, w, ink, skin, gold, m_=1.0):
     """Глаз: белок, радужка с волокнами, щель зрачка, блики; сверху злое веко с золотым краем. (fx, fy) — куда смотрит морда."""
-    H, W = b.shape[:2]; dx, dy = -fy, fx; q = R + w + 2; ir = R * .80; ix, iy = x0 + u * R * .24, y0 + v * R * .24
+    H, W = b.shape[:2]; dx, dy = -fy * m_, fx * m_; q = R + w + 2; ir = R * .80; ix, iy = x0 + u * R * .24, y0 + v * R * .24
     for y in range(max(0, int(y0 - q)), min(H, int(y0 + q) + 2)):
         for x in range(max(0, int(x0 - q)), min(W, int(x0 + q) + 2)):
             X, Y = x + .5 - x0, y + .5 - y0; r = math.hypot(X, Y); a = c01(R + w - r + .5)
@@ -256,7 +256,7 @@ def head(pal):
 # ── дракон ───────────────────────────────────────────────────────────────
 class Dragon(DA.Dragon):
     """Те же аргументы, что у dragon_art.Dragon, плюс pal — расцветка, t — время, v — скорость (px/с), hot — отсвет в горле."""
-    def __init__(s, *a, pal="ruby", t=0.0, v=2000.0, hot=0.0, **k): super().__init__(*a, **k); s.pal, s.t, s.v, s.hot = pal, t, v, hot
+    def __init__(s, *a, pal="ruby", t=0.0, v=2000.0, hot=0.0, **k): super().__init__(*a, **k); s.pal, s.t, s.v, s.hot = pal, t, v, hot; s.food = None                   # food(слой, крупность, x0, y0) — что лежит во рту: поверх языка, под зубами
 
     def paint(s, f, ins=None, box=None, ss=SS, alpha=1.0):
         """f — кадр (H, W, 3) 0…255; ins — слой проглоченных шаров (H, W, 4) 0…1 того же размера."""
@@ -294,6 +294,7 @@ class Dragon(DA.Dragon):
         # зев, язык, нижняя челюсть
         q = np.vstack([up([(-8, 10), (20, 9), (50, 6), (84, 6)]), at([(88, 14), (50, 15), (20, 15), (-8, 14)])]); th = s.at(2, 12); q = (q - (x0, y0)) * k; gut(b, q[:, 0], q[:, 1], (th[0] - x0) * k, (th[1] - y0) * k, 78 * z * k, s.hot)
         if j > .25: w = math.sin(t * 8.5) * 2.5; rope(at(curve([(4, 15), (28, 13 - 4 * j), (50, 13 - 11 * j + w), (70, 12 - 6 * j + 1.6 * w), (80, 11 - 15 * j + 2 * w)], 22)), np.interp(np.linspace(0, 1, 22), [0, .7, 1], [6.5 * z, 5.2 * z, 1.4 * z]), ramp(22, P["tong"] * .5, P["tong"], P["tong"] * 1.05), 2.2, .7, .16)
+        if s.food: s.food(b, k, x0, y0)
         if s.lift > 1 and s.L > TAU * s.RI - s.lead * 1.02: T, U, ins, g, gs, _, rm, A = body; skin(b, k, x0, y0, *s.c, s.RI, s.phi, s.lead, s.gone, T, U, s.L - 190, s.L, True, A, 3.0, ins, g, gs, z, ink, P["skin"], P["deep"], P["back"], P["gold"], P["gdark"], P["belly"], P["bdark"], rm)                      # свой хвост в пасти
         stampg(b, Lw, S, A0, B0, o[0], o[1], fx, fy, z * k, 0.0, 0.0, 0.0, rim, .36)
         zz = z; H = lambda c: (33 - c) * zz

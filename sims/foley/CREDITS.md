@@ -83,3 +83,26 @@
 | 533093 | Wood Block | Sassaby | wood |
 | 611501 | perc_woodenfrog.wav | harrisonlace | wood |
 | 676457 | Wooden Blocks | NearTheAtmoshphere | wood |
+
+## Второй набор (foley2.npz)
+
+| № | Название | Автор | Где |
+|---|---|---|---|
+| 203228 | Eierschale1.wav | janko74 | bit |
+| 244735 | egg crack4.wav | Reitanna | bit |
+| 253798 | egg crack sounds mixed.wav | Reitanna | bit |
+| 265011 | coin falling on floor.wav | sethlind | chink |
+| 497937 | 3) Coins in glass.WAV | 16FPanskaLipovska_Katerina | chink |
+| 497942 | 3.3) Coins clinking.wav | 16FPanskaLipovska_Katerina | chink |
+| 519193 | Baby Chicks Chirp.boaay | BOAAY | chirp |
+| 17502 | Coin dropping.wav | Jace | coin |
+| 173990 | Half Crown Coin Fall | severaltimes | coin |
+| 343462 | Real Coin Drop | Rocotilos | coin |
+| 629985 | Multiple Coins Dropping.wav | Flem0527 | coin |
+| 842172 | Coin Clink Free | AardsReal | coin |
+| 184372 | Coin Spill | clairinski | pour |
+| 548099 | BirdDuckBabyChirp_SFXB.173.wav | basedMedia | quack |
+| 119082 | Egg shell; cracking_1-2.aif | domrodrig | shell |
+| 244728 | egg crack12.wav | Reitanna | shell |
+| 272224 | egg shell crunch crack | spanrucker | shell |
+| 843346 | Egg Cracked on steel bowl | loganzsound | shell |

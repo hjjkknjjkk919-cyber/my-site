@@ -47,6 +47,23 @@ def dragon(z):
     return M, dict(глотков=len(own), съедено=len(e), вылетов=int(b[:, 4].sum()), ударов=len(h))
 
 
+def egg(z):
+    """№2: каждая монета слышна отдельно — звон и «ток» скорлупы, который поднимается, пока яйцо наполняется; мимо — по маминой чешуе; четыре трещины, каждая сильнее; тишина, верх отлетает, монеты сыплются наружу, малыш пищит."""
+    n = len(z["cnt"]); M = Track(n / FPS, (.35, .25)); T = np.arange(n) / FPS; tb = float(z["tb"]); h = z["hits"]; N = float(z["cnt"].max()); fill = lambda t: np.interp(t, T, z["cnt"]) / N; up = lambda t: np.interp(t, [0, 1.0, 1.6, 4, 9, 13, tb], [.90, .78, .60, .51, .60, .90, 1.06]); own = []
+    ts = z["first"]; h = h[np.argsort(h[:, 0])]; idx = {}                               # миг, когда монета впервые обо что-то ударилась внутри яйца
+    for i in np.flatnonzero(np.isfinite(ts) & (ts > 0) & (ts < tb)):
+        q = h[(h[:, 5].astype(int) == i) & (h[:, 0] > ts[i] - .03) & (h[:, 3] > 55)]; idx[i] = (float(q[0, 0]), float(q[0, 1])) if len(q) else (float(ts[i]) + .20, EX_)
+    a = np.array(sorted(idx.values())); cl = 5 * 8; dense = np.interp(a[:, 0], [3.5, 9], [0, 1]); bank = [V.coin(j * 5 + c, c / 4, 1.0, s) for s in (0, 1) for c in range(5) for j in range(8)]
+    for k, (t, x) in enumerate(a[a[:, 0] < 5.0]): own.append(t); M.add("монета", t, V.coin(k * 7 + 1, float(fill(t)), 1.0, float(np.interp(t, [3.5, 9], [0, 1]))), .95 * float(up(t)) * rg.uniform(.82, 1) * np.interp(t, [0, 3, 5], [1, .85, .70]), float(pan(x)))
+    b = a[a[:, 0] >= 5.0]; K = (dense[a[:, 0] >= 5.0] > rg.random(len(b))) * cl + np.clip((fill(b[:, 0]) * 4.99).astype(int), 0, 4) * 8 + rg.integers(0, 8, len(b)); M.swarm("монета", b[:, 0], K, .66 * up(b[:, 0]) * rg.uniform(.62, 1, len(b)), pan(b[:, 1]), bank); own += list(b[:, 0])
+    c = h[(h[:, 4] == 3) & (h[:, 0] < tb) & (h[:, 3] > 110)]; c = loudest(c, 3); g = np.minimum(c[:, 3] / 900, 1.0) ** 1.15; bk = [V.clink(j, 1.0, s) for s in (0, 1) for j in range(24)]; M.swarm("звяк", c[:, 0] + rg.uniform(0, 1 / 60, len(c)), (c[:, 0] > 7) * 24 + rg.integers(0, 24, len(c)), crowd(c[:, 0], .60 * g * up(c[:, 0]), np.interp(T, [0, 5, 12, tb], [.40, .22, .24, .36]), n), pan(c[:, 1]), bk)
+    e = h[(h[:, 4] == 2) & (h[:, 3] > 120)]; e = loudest(e, 2)
+    for k, (t, x, y, v, *_) in enumerate(e): M.add("спина", t, V.back_(k), .55 * min(1.0, v / 900) * rg.uniform(.8, 1), float(pan(x)))
+    for k, (t, _) in enumerate(z["kicks"]): M.add("трещина", float(t), V.cracks(k + 1), .74 + .12 * k, float(pan(EX_)))
+    M.add("верх", tb, V.hatch(), 1.25, float(pan(EX_))); M.add("россыпь", tb + .10, V.spill(), .46, .1); c = h[(h[:, 4] == 3) & (h[:, 0] >= tb) & (h[:, 3] > 130)]; c = loudest(c, 5); g = np.minimum(c[:, 3] / 1000, 1.0) ** 1.1; M.swarm("звяк", c[:, 0] + rg.uniform(0, 1 / 60, len(c)), 24 + rg.integers(0, 24, len(c)), crowd(c[:, 0], .55 * g, np.interp(T, [tb, tb + .3, tb + 1.2, tb + 2], [.80, .72, .36, .22]), n), pan(c[:, 1]), bk)
+    M.add("писк", tb + 1.36, V.peep_(), .62, float(pan(EX_))); d = np.sort(own); return M, dict(монет=len(own), мимо=len(e), звяков=len(c), наибольшая_пауза=round(float(np.diff(np.r_[0, d]).max()), 2))
+
+
 def penguin(z):
     """№2: нырнул — «плюм», выскочили двое — «шлёп-шлёп» и «меп»; столкнулись — «пуф»; каждая трещина — «пиу» озёрного льда; в конце льдина с гулом расходится."""
     n = len(z["cnt"]); M = Track(n / FPS, (.8, .8)); T = np.arange(n) / FPS; tb = float(z["tb"]); F, O, h = z["falls"], z["outs"], z["hits"]; c = lambda t: np.interp(t, T, z["cnt"]); up = lambda t: np.interp(t, [0, 6, 11, tb], [.75, .72, .85, 1.0]); own = []
@@ -345,8 +362,8 @@ def birds(z):
     a, b = np.where(beat); a = a + 1; k = T[a] > tb + .55; a, b = a[k], b[k]; g = crowd(T[a], .30 * np.interp(T[a], [tb, tb + .9, tout, tout + .3, tout + .9], [1, .62, .62, 1.0, .5]), np.full(n, .42), n); M.swarm("крылья", T[a] + rg.uniform(0, 1 / FPS, len(a)), rg.integers(0, 40, len(a)), g, pan(st[a, b, 0]), [V.flutter(rg.uniform(.85, 1.1)) for _ in range(40)]); M.add("пи", 20.15, V.peep(1.06), .20, -.6); b = float(z["back"]); M.add("лапки", b, V.paws(.62), .50, .9); M.add("листья", b + .03, V.rustle(.8), .30, .9); M.add("пи", b + .22, V.peep(1.12), .26, .9); return M, dict(взмахов=m + len(a), сели=len(L))
 
 
-C_ = (CX, CY)
-NAMES = dict(dragon=1, penguin=2, glass=3, neck=4, holes=5, gems=6, clock=7, gate=8, portal=9, hoop=10, pause=11, jars=12, unmix=13, tail=14, cells=15, pi=16, angle=17, flail=18, escape=19, three=20, chaos=21, race=22, land=23, snow=24, birds=25)
+C_ = (CX, CY); EX_ = 1205.0
+NAMES = dict(dragon=1, egg=2, glass=3, neck=4, holes=5, gems=6, clock=7, gate=8, portal=9, hoop=10, pause=11, jars=12, unmix=13, tail=14, cells=15, pi=16, angle=17, flail=18, escape=19, three=20, chaos=21, race=22, land=23, snow=24, birds=25)
 
 
 def twins(near=5.4, far=3.4):
