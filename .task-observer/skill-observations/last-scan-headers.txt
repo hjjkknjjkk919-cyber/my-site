@@ -506,3 +506,24 @@ next_actor: review
 use_evidence:
 escalated:
 ---
+# 0029-accepted-peers-beat-rule-text.md
+id: 29
+title: "Whether a platform accepts a kind of content was first judged from the rule text alone, although accepted accounts of the same kind could be found"
+status: open
+type: open-source
+skill: []
+proposes_skill: []
+target_file: ["CLAUDE.md"]
+siblings_checked: "none — no skill family registered in this workspace"
+area: "answering questions about platform rules"
+date: 2026-12-25
+session_context: "auditing a video channel for sameness across its videos"
+parked_until:
+resolved:
+resolution:
+reference:
+commands_verified: none
+next_actor: review
+use_evidence:
+escalated:
+---

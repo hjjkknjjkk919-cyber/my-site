@@ -168,3 +168,5 @@
 2026-12-25 23:41 [my-site] session start 4-5: activation=ok (CLAUDE.md block v3.12.0 present) concurrency=ok (single session)
 2026-12-25 23:48 [my-site] session start: 1 storage=ok 2 scan=files 24 parsed 24 3 review=last 2026-12-21, marker completed 6 staged=no manifest, 1 dirs 7 log=24 entries 4 stamp=not compared (no activation file named); 4-5 appended by the session
 2026-12-25 23:48 [my-site] session start 4-5: activation=ok (CLAUDE.md block v3.12.0 present) concurrency=ok (single session)
+2026-12-26 00:20 [my-site] session start: 1 storage=ok 2 scan=files 25 parsed 25 3 review=last 2026-12-21, marker completed 6 staged=no manifest, 1 dirs 7 log=25 entries 4 stamp=not compared (no activation file named); 4-5 appended by the session
+2026-12-26 00:20 [my-site] session start 4-5: activation=ok (CLAUDE.md block v3.12.0 present) concurrency=ok (single session)
