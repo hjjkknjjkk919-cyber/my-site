@@ -3,8 +3,8 @@
 import math
 import numpy as np
 from numba import njit
-from PIL import Image
 import dragon_art as DA
+import dragon_hd as HD
 import real
 from s6_kit import *            # noqa: F401,F403
 from s6_kit import B, FPS, OUT, RED, WHITE, near, Fast, Rec, main, circle, ease
@@ -93,11 +93,11 @@ def sim(seed=8, v0=2300.0, v1=1850.0, start=232.0, mouth=70.0, r1=4.12, jet=1.0,
 
 
 class Scene(Fast):
-    NO = 1; ROWS = [[("IT EATS", WHITE), ("1,", RED)], [("3", RED), ("COME OUT.", WHITE)], [("WILL IT BITE", WHITE)], [("ITS OWN", WHITE), ("TAIL?", RED)]]; SIZE = 86
+    NO = 1; PAL = "ruby"; ROWS = [[("IT EATS", WHITE), ("1,", RED)], [("3", RED), ("COME OUT.", WHITE)], [("WILL IT BITE", WHITE)], [("ITS OWN", WHITE), ("TAIL?", RED)]]; SIZE = 86
 
     def setup(s):
         z = s.z; s.bite, s.rel = float(z["bite"]), float(z["rel"]); T = np.arange(s.n) / FPS; lg = np.log(z["cnt"]) / math.log(N); k = np.exp(-np.arange(40) / 9); s.mix = np.convolve(np.clip((np.log2(z["cnt"]) - 8.6) / 2.4, 0, 1), k / k.sum())[: s.n]
-        sh = np.clip((T - s.bite) / .07, 0, 1) if s.bite else 0 * T; s.lid = np.interp(lg, [0, .5, .85, 1], [.40, .36, .26, .18]) * (1 - sh); s.big = np.interp(lg, [.6, 1], [0, .25]) * (1 - sh) + sh; s.pup = 1 - sh
+        sh = np.clip((T - s.bite) / .07, 0, 1) if s.bite else 0 * T; s.lid = np.interp(lg, [0, .5, .85, 1], [.40, .36, .26, .18]) * (1 - sh); s.big = np.interp(lg, [.6, 1], [0, .25]) * (1 - sh) + sh; s.pup = 1 - sh; w = z["walk"]; s.v = np.gradient(w) * 46 * FPS; e = z["eats"]; s.et, s.ei = e[:, 0], e[:, 3].astype(int); bl = np.exp(-((T[:, None] - np.array([2.62, 5.35, 8.9, 12.6])) / .055) ** 2).sum(1); s.lid = np.maximum(s.lid, bl * (1 - sh))                    # моргает четыре раза за сцену
 
     def colors(s, i, p, j): h = s.z["hue"][j]; y = np.interp(p[:, 1], C[1] + np.array([-400, -350, -250, -105, 30, 160, 260, 360]), [.0, .055, .145, .34, .50, .63, .77, .86]) if s.rel == 0 or i / FPS < s.rel else s.freeze(i, j); d = (y - h + .5) % 1 - .5; return B.hue_rgb((h + d * s.mix[i]) % 1)
     def freeze(s, i, j):
@@ -106,13 +106,19 @@ class Scene(Fast):
 
     def dragon(s, i, look=None):
         z = s.z; b = z["bulge"][i]; L = float(z["L"][i]); t = i / FPS; f = lambda d: np.interp(np.asarray(d, float), (np.arange(NB) + .5) * BIN, b) * np.clip((L - np.asarray(d, float)) / 120, 0, 1); sk = 5 * math.sin(2 * math.pi * 11 * t) * np.exp(-3 * (t - s.bite)) if s.bite and t > s.bite and not (s.rel and t > s.rel) else 0
-        return DA.Dragon((C[0], C[1] + float(z["drop"][i])), RI, float(z["phi"][i]) + sk * .12, L, float(z["W"][i]), float(z["z"][i]), float(z["j"][i]), float(s.lid[i]), float(s.pup[i]), look or ((.9, .1) if s.lid[i] > .05 else (0, 0)), float(s.big[i]), f, float(z["walk"][i]), float(z["gone"][i]), float(z["lift"][i]))
+        d = U * (t - s.et); return HD.Dragon((C[0], C[1] + float(z["drop"][i])), RI, float(z["phi"][i]) + sk * .12, L, float(z["W"][i]), float(z["z"][i]), float(z["j"][i]), float(s.lid[i]), float(s.pup[i]), look or ((.9, .1) if s.lid[i] > .05 else (0, 0)), float(s.big[i]), f, float(z["walk"][i]), float(z["gone"][i]), float(z["lift"][i]), pal=s.PAL, t=t, v=float(s.v[i]), hot=.9 * float(((d > -40) & (d < 260)).any()))
+
+    def inside(s, i, D, r):
+        """Проглоченные шары едут в янтарном животе к хвосту — ровно те, что съедены, и ровно столько же времени."""
+        d = U * (i / FPS - s.et); k = np.nonzero((d > 0) & (d < D.L - 10))[0]; a = np.zeros((1080, 1920, 4), np.float32)
+        if len(k): d = d[k]; T, B_ = D.top(d), D.low(d); r = float(r.max()) if len(r) else R1; h = B_ + r + np.modf(k * .6180339)[0] * np.maximum(0, .60 * (T - B_) - 2 * r); X = D.M(d, h); HD.balls4(a, X[:, 0], X[:, 1], np.full(len(k), r * .96), (s.colors(i, X, s.ei[k]) / 255).astype(np.float32))
+        return a
 
     def draw(s, f, i, t):
         p, r, j = s.at(i)
         if not s.rel or t < s.rel: circle(f, *C, RI, 8.0, np.array(WHITE, float), 1.0)
         else: broken(f, t - s.rel, seed=3, r=RI, g=G)
-        B.splat(f, p[:, 0], p[:, 1], r, s.colors(i, p, j)); x0, y0, w, h = 700, 0, 1220, 1080; im = Image.new("RGBA", (w * 2, h * 2), (0, 0, 0, 0)); D = s.dragon(i); D.c = D.c - (x0, y0); D = DA.Dragon(D.c, RI, math.degrees(D.phi), D.L, D.W, D.z, D.j, D.lid, D.pup, D.look, D.big, D.bul, D.walk, D.gone, D.lift); D.draw(im, 2); B.over(f, B.premul(im, (w, h)), x0, y0)
+        B.splat(f, p[:, 0], p[:, 1], r, s.colors(i, p, j)); D = s.dragon(i); D.paint(f, s.inside(i, D, r), (690, 0, 1920, 1080) if s.rel and t > s.rel else None)
 
 
 PAIRS = [(1, .45), (6, 3.2), (11, 7.0), (16, 11.0), (20, 14.3), (23, 17.4)]
