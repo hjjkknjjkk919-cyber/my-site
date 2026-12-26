@@ -284,8 +284,9 @@ Everything here is an original physics simulation, coded from scratch.
 ```
 
 ## Лонг s2d03 «Акула» — `out/s2d03/s2d03_full_v3.mp4` (8:15, 18 сцен, без музыки, без метаданных; v3 = v2, но первая сцена заканчивается на 6,800, как на обложке; сцены 2–18 не пересжимались)
-**Название** (отдано пользователю 25.12.2026): `I Fed 1 Ball to a SHARK… 18 Satisfying Simulations`
-Запасные: `This SHARK Doubles Every Ball It Eats 🦈 18 Satisfying Simulations` · `1 Ball vs SHARK… 18 Oddly Satisfying Simulations`
+**Название** (выбрал пользователь 26.12.2026): `18 Satisfying simulations will RELAX your brain. 1 to 6800`. Число верно только для v3: в v1 и v2 счётчик доходит до 8,192.
+Слово почти не влияет: «… Will Relax Your Brain» у Mango Sims 213 тыс., у Satisfying Physics 900. Мой вариант ближе к акуле: BITE вместо RELAX.
+Запасные: `I Fed 1 Ball to a SHARK… 18 Satisfying Simulations` · `This SHARK Doubles Every Ball It Eats 🦈 18 Satisfying Simulations` · `1 Ball vs SHARK… 18 Oddly Satisfying Simulations`
 Приказ «сделай» 25.12.2026: счётчик первой сцены теперь останавливается ровно на 6,800 (было 8,192). Файлы v1 и v2 устарели. На канал 25.12 загружена закрытой старая версия: её заменить на v3 до публикации, обложка и описание те же.
 
 **Обложка:** `out/s2d03/cover_shark_v3.jpg` (6,800, ровно столько шаров и нарисовано). **Конечная заставка:** 8:00–8:15, рамки под два видео и подписку.
