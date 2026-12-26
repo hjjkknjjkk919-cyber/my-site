@@ -1,6 +1,7 @@
 """Обычный результат в нише против выстрелившего: все длинные ролики каналов, рядом с которыми YouTube показывает наши (вкладка «Видео»).
 python3 niche.py          → таблица: сколько длинных, медиана, просмотры подряд от новых к старым
 python3 niche.py covers   → ещё лист обложек out/niche/covers.jpg: слева выстрелившие (от 20 тыс.), справа обычные того же канала
+python3 niche.py after    → лист out/niche/after.jpg: всё, что каждый канал выпустил после первого хита, по порядку (повтор идеи против нового предмета)
 Смотреть только на хиты нельзя: у тех же авторов тот же формат чаще всего набирает 200–3000."""
 import io, json, re, statistics as S, sys, urllib.request
 from concurrent.futures import ThreadPoolExecutor
@@ -37,6 +38,15 @@ if __name__ == "__main__":
     A = [x[0] for r in R.values() for x in r if not re.search("час|минут", x[1])]
     for n, r in R.items(): v = [x[0] for x in r]; print(f"{n[:22]:22s} {len(v):2d}, медиана {int(S.median(v)) if v else 0:>6}:", " ".join(map(str, v[:14])))
     print(f"длинных старше суток {len(A)}: меньше 500 — {sum(x < 500 for x in A)}, 500–5000 — {sum(500 <= x < 5000 for x in A)}, 5–20 тыс. — {sum(5000 <= x < HIT for x in A)}, больше — {sum(x >= HIT for x in A)}; медиана {int(S.median(A))}")
+    if "after" in sys.argv:
+        W, H, K, F, L = 136, 76, 12, ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 13), []
+        for n, r in R.items():
+            r = r[::-1]; h = next((i for i, x in enumerate(r) if x[0] >= HIT), None); q = r[h:] if h is not None else []; L += [(n if not s else "", q[s:s + K]) for s in range(0, len(q), K)]
+        with ThreadPoolExecutor(10) as p: C = dict(zip([x[3] for _, q in L for x in q], p.map(cover, [x[3] for _, q in L for x in q])))
+        im = Image.new("RGB", (W * K, (H + 18) * len(L)), (28, 28, 28)); D = ImageDraw.Draw(im)
+        for k, (n, q) in enumerate(L):
+            for a, x in enumerate(q): D.text((a * W + 2, k * (H + 18) + 1), (n[:7] + " " if n and not a else "") + f"{x[0]:,}", font=F, fill=(110, 255, 120) if x[0] >= HIT else (255, 150, 150)); c = C[x[3]]; c and im.paste(c.resize((W - 3, H), Image.LANCZOS), (a * W, k * (H + 18) + 17))
+        OUT.mkdir(parents=True, exist_ok=True); im.save(OUT / "after.jpg", quality=80); print(OUT / "after.jpg")
     if "covers" in sys.argv:
         W, H, F = 240, 135, ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 17); L = [(n, sorted([x for x in r if x[0] >= HIT], reverse=True)[:3], [x for x in r if x[0] < HIT][:4]) for n, r in R.items()]; im = Image.new("RGB", (W * 7 + 14, (H + 24) * len(L)), (30, 30, 30)); D = ImageDraw.Draw(im)
         for k, (n, h, l) in enumerate(L):
