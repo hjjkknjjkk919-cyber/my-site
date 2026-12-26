@@ -185,11 +185,12 @@
 - Проверено поиском 24.12.2026: спираль домино уже есть у маленького канала Calm Simulations («1,100 Dominoes in a Spiral», 226 просмотров за день), лабиринт, который заполняют шары, — у clippomat (2,6 тыс. за 2 дня). По остальным запросам похожих сцен в выдаче не нашлось; это не доказывает, что их нет.
 - Змея tooba (`9rIpGvxLe84`): 22,7 тыс. за 16 ч.
 
-## Лонг s2d06 «Дракон» — `out/s2d06/s2d06_full_v1.mp4` (8:02, 25 сцен, без музыки, без метаданных)
+## Лонг s2d06 «Дракон» — `out/s2d06/s2d06_full_v2.mp4` (8:02, 25 сцен, без музыки, без метаданных)
+**v2 (26.12.2026, приказ «сделай дракону лучше физику и лучше гравитацию»):** заново сделана только сцена 1, остальные 24 те же. v1 не выкладывать. Тайм-коды и обложка подходят без изменений.
 Собран 25.12.2026 по приказам «начиный делать какой-то новый роллик который отличается от этих двух первым персонажем», «но не ножницы», «продолжай». Откуда какая сцена — `S2D06_PLAN.md`. Кусок `s2d06_scene01_v1.mp4` не выкладывать.
 
-**Название:** `This DRAGON Turns 1 Ball Into 9,161… 25 Satisfying Simulations`
-Запасные: `The DRAGON That Bites Its Own Tail… 25 Satisfying Simulations` · `I Fed 1 Ball to a DRAGON… 25 Satisfying Simulations`
+**Название:** `25 Satisfying simulations will BURN your brain` (формула названия «Монстра», которое сработало)
+Запасные: `This DRAGON Turns 1 Ball Into 9,161… 25 Satisfying Simulations` · `The DRAGON That Bites Its Own Tail… 25 Satisfying Simulations` · `I Fed 1 Ball to a DRAGON… 25 Satisfying Simulations`
 
 **Обложка:** `out/s2d06/s2d06_cover_dragon_v1.jpg` (9,161 — ровно столько на счётчике в сцене №1). **Конечная заставка:** последние 10 секунд, 7:52–8:02, одна рамка внизу по центру, подписка слева вверху (справа ломается ветка и улетают дракончики — не закрывать).
 **Теги:** `satisfying simulation, satisfying, oddly satisfying, physics simulation, ball simulation, dragon, satisfying video, simulation, bouncing balls, marble simulation, marble race, asmr, relaxing, no music, 2d simulation, satisfying compilation`

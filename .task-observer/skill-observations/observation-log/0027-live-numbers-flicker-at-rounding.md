@@ -9,7 +9,7 @@ target_file: []
 siblings_checked: "none — no skill family registered in this workspace"
 area: "on-screen percentages and ranking tables of rendered scenes"
 date: 2026-12-25
-session_context: "final checks of a 25-scene simulation video"
+session_context: "final checks of a 25-scene simulation video; final checks of a rebuilt first scene"
 parked_until:
 resolved:
 resolution:
@@ -25,3 +25,5 @@ escalated:
 **Suggested improvement:** Put the steadying into the shared drawing kit, not into single scenes. A percentage changes only when the true value has moved more than 0.8 of a unit away from the shown one, and it is exact on the last frame. A place in a table changes only after it has held for about a quarter of a second (a median over 17 frames). Every new live number goes through that helper by default.
 
 **Principle:** A value read live from a noisy process flickers at ties and rounding boundaries; show it through a small dead band built into the shared display code, and make the final value exact.
+
+**Second kind (2026-12-26).** The shared counter helper already held every number for at least four frames, but it had an exception: a value that has settled is let through at once. A regular update fell one frame before the final value, so 9,087 stood for a single frame between 8,613 and 9,161. The steadying was in place, and the exception was the hole. The helper now skips every number that would stand for fewer frames than the limit and keeps the previous one instead. A steadying helper is tested on the property itself ("every shown value stands at least k frames") over a real recording, not only on its main rule.

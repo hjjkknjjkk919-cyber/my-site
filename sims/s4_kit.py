@@ -149,6 +149,9 @@ def counter(c, k=4):
     for i in range(1, len(v)):
         if c[i] != last and (i - lc >= k or i == len(v) - 1 or c[i] == c[min(len(c) - 1, i + 6)]): last, lc = c[i], i
         v[i] = last
+    e = np.r_[0, np.flatnonzero(np.diff(v)) + 1, len(v)]
+    for q, r in zip(e[1:-2], e[2:-1]):                      # число, которое простояло бы меньше k кадров, не показываем: ждём следующее
+        if r - q < k: v[q:r] = v[q - 1]
     b, o = 0.0, []
     for h in np.r_[0, np.diff(v) != 0]: b = min(1, b + .5) if h else b * .82; o.append(b)
     return v, o

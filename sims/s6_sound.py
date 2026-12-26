@@ -18,8 +18,13 @@ def crowd(t, g, top, n):
     fr = np.minimum(n - 1, (np.asarray(t) * FPS).astype(int)); E = np.convolve(np.bincount(fr, g ** 2, minlength=n), np.ones(3) / 3, "same"); return g * np.sqrt(np.minimum(1, top ** 2 / np.maximum(E, 1e-12)))[fr]
 
 
+def loudest(h, k):
+    """Не больше k самых сильных ударов за кадр: остальных в толпе всё равно не слышно."""
+    f = (h[:, 0] * FPS).astype(int); q = np.lexsort((-h[:, 3], f)); f = f[q]; first = np.r_[0, np.where(np.diff(f))[0] + 1]; rank = np.arange(len(f)) - np.repeat(first, np.diff(np.r_[first, len(f)])); q = np.sort(q[rank < k]); return h[q]
+
+
 def dragon(z):
-    """№1: каждый съеденный шарик — глоток («гу-ап», низкая кожа поднимается), каждый вылетевший — «та» по краю барабанчика, поэтому из хвоста слышно «та-та-та»; когда шаров тысячи — дождь по палатке.
+    """№1: каждый съеденный шарик — глоток («гу-ап», низкая кожа поднимается), каждый вылетевший — «та» по краю барабанчика, поэтому из хвоста слышно «та-та-та»; когда шаров тысячи — дождь по палатке. Шар о шар — та же кожа, но выше.
     Укус хвоста — щелчок кожи, тишина, вопрос «у-уп?», потом большой барабан и ливень."""
     n = len(z["cnt"]); M = Track(n / FPS, (1.0, 1.8)); T = np.arange(n) / FPS; done, bite, rel = (float(z[k]) for k in ("done", "bite", "rel")); up = lambda q: np.interp(q, [0, 5, 9, 12, done, bite], [.62, .66, .78, 1.05, 1.0, .8])
     e, b, h = z["eats"], z["births"], z["hits"]; cnt = np.interp(e[:, 0], T, z["cnt"]); r = lambda q: 44 * np.maximum(1, np.interp(q, T, z["cnt"])) ** -.2595
@@ -36,7 +41,7 @@ def dragon(z):
             if u - t > .20: break
             last = u; k += 1; M.add("вылет", u, V.na(330 * (44 / float(r(t))) ** .62, .9, float(np.interp(t, [0, 7], [.046, .020]))), (.62 - .07 * q) * float(up(t)) * rg.uniform(.85, 1), float(pan(x)))
     lot = b[b[:, 0] >= 9.0]; t = np.repeat(lot[:, 0], 3) + rg.uniform(0, .05, 3 * len(lot)); bank2 = [V.na(520 * 2 ** (a / 8), .7, .012) for a in range(8) for _ in range(8)]; M.swarm("вылет", t, rg.integers(0, 64, len(t)), crowd(t, .40 * rg.uniform(.5, 1, len(t)), np.interp(T, [9, 11, 13, 14], [.40, .46, .55, .5]), n), pan(np.repeat(lot[:, 1], 3)) + rg.uniform(-.1, .1, len(t)), bank2)
-    h = h[(h[:, 0] < bite - .02)]; g = np.minimum(h[:, 3] / 900, 1.1) ** 1.2 * (r(h[:, 0]) / 44) ** .7; M.swarm("удары", h[:, 0] + np.where(h[:, 0] > 6, rg.uniform(0, 1 / 40, len(h)), 0), cls(h[:, 0]) * 8 + rg.integers(0, 8, len(h)), crowd(h[:, 0], .62 * g, np.interp(T, [0, 6, 10], [.6, .30, .25]), n), pan(h[:, 1]), bank)
+    h = loudest(h[(h[:, 0] < bite - .02)], 45); g = np.minimum(h[:, 3] / 1150, 1.1) ** 1.2 * (r(h[:, 0]) / 44) ** .7 * np.where(h[:, 4] == 3, .8, 1); M.swarm("удары", h[:, 0] + np.where(h[:, 0] > 6, rg.uniform(0, 1 / 40, len(h)), 0), np.minimum(11, cls(h[:, 0]) + 2 * (h[:, 4] == 3)) * 8 + rg.integers(0, 8, len(h)), crowd(h[:, 0], .62 * g, np.interp(T, [0, 6, 10], [.6, .30, .25]), n), pan(h[:, 1]), bank)
     c = z["cnt"]; a = np.arange(done + .02, bite - .05, .0032); g = .055 * np.interp(a, [done, bite], [1, .5]) * rg.uniform(.3, 1, len(a)); M.swarm("ползёт", a, (8 + rg.integers(0, 4, len(a))) * 8 + rg.integers(0, 8, len(a)), g, .8 * np.cos(np.interp(a, T, np.radians(z["phi"]))), bank)      # чешуя шуршит по шарам, пока дракон гонится за хвостом
     M.add("укус", bite + .02, V.snap_(), 1.0); M.add("вопрос", bite + .27, V.what(), .62); M.add("взрыв", rel, V.bass(), 1.12); q = 1500; u = rg.random(q) ** 1.35 * (n / FPS - rel - .12) + .03; M.swarm("ливень", rel + u, rg.integers(3, 11, q) * 8 + rg.integers(0, 8, q), .30 * np.interp(u, [0, .15, .8, 1.4], [.5, 1, .55, .10]) * rg.uniform(.3, 1, q), rg.uniform(-1, 1, q), bank)
     return M, dict(глотков=len(own), съедено=len(e), вылетов=int(b[:, 4].sum()), ударов=len(h))
