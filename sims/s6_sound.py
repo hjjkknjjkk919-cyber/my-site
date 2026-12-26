@@ -64,6 +64,19 @@ def egg(z):
     M.add("писк", tb + 1.36, V.peep_(), .62, float(pan(EX_))); d = np.sort(own); return M, dict(монет=len(own), мимо=len(e), звяков=len(c), наибольшая_пауза=round(float(np.diff(np.r_[0, d]).max()), 2))
 
 
+def eyes(z):
+    """№3: у каждой пары век свой стук (большие ниже); сначала россыпь, потом волны, потом все 300 глаз — один удар сердца. Темнота, тишина, вспышка: глаза распахиваются волной от середины."""
+    n = len(z["cnt"]); M = Track(n / FPS, (.70, .50)); T = np.arange(n) / FPS; q = np.load(D / "s03_nest.npz"); P, r = q["P"], q["r"]; f = 196 * (62 / r) ** 1.02; x = pan(P[:, 0]); E = z["E"]; i = E[:, 1].astype(int); ta, td, tl = (float(z[k]) for k in ("ta", "td", "tl")); up = lambda t: np.interp(t, [0, 1.2, 3, 8, ta, td], [.95, .50, .31, .42, .80, 1.0])
+    cls = np.clip(np.round(np.log(r / 26) / np.log(62 / 26) * 9), 0, 9).astype(int); bank = [V.lid(196 * (62 / (26 * (62 / 26) ** (c / 9))) ** 1.02) for c in range(10) for _ in range(14)]; t = E[:, 0] + .062 + rg.uniform(0, 1 / 45, len(E)); g = .50 * (r[i] / 40) ** .55 * up(E[:, 0]) * rg.uniform(.75, 1, len(E)); M.swarm("веки", t, cls[i] * 14 + rg.integers(0, 14, len(E)), crowd(t, g, np.interp(T, [0, 3, 7, ta, td], [.70, .27, .31, .40, .42]), n), x[i], bank)
+    for k in np.argsort(z["op"]): u = float(z["op"][k]); u >= 0 and M.add("открылся", u + .03, V.wake_(f[k] * 1.5), .40 * (r[k] / 44) ** .4 * float(np.interp(u, [0, .3, .8, 1.6], [1, .55, .24, .15])) * rg.uniform(.75, 1), float(x[k]))
+    psi = z["psi"]; b = [float(v) / FPS for v in np.where(np.diff(psi) < -.5)[0]]; c = [float(z["c"][min(n - 1, int((v + .1) * FPS))]) for v in b]; own = [(v, h) for v, h in zip(b, c) if h > .42 and v < td - .3]
+    for v, h in own: M.add("сердце", v + .070, V.pulse_(h), .80 * max(0.0, (h - .36) / .64) ** 1.2)
+    M.add("темнота", td + .070, V.hush_(), .86); M.add("вспышка", tl - .005, V.flare(), .95); d = np.hypot(P[:, 0] - CX - 6, P[:, 1] - CY + 30) / 2900
+    for k in np.argsort(d): M.add("распахнулся", tl + .02 + float(d[k]) * 1.7 + rg.uniform(0, .07), V.wake_(f[k] * 1.5), .12 * (r[k] / 40) ** .5 * rg.uniform(.7, 1), float(x[k]))
+    for k, u in enumerate((.30, .41, .57)): M.add("писк", tl + u, V.glee(k), .26 - .03 * k, (-.5, .45, .05)[k])
+    M.add("подмигнул", tl + .80 + .075, V.lid(300, 1.0), .62, .1); M.add("подмигнул", tl + 1.12, V.wake_(430), .50, .1); return M, dict(морганий=len(E), ударов=len(own), первый_удар=round(own[0][0], 1), глаз=2 * len(P))
+
+
 def penguin(z):
     """№2: нырнул — «плюм», выскочили двое — «шлёп-шлёп» и «меп»; столкнулись — «пуф»; каждая трещина — «пиу» озёрного льда; в конце льдина с гулом расходится."""
     n = len(z["cnt"]); M = Track(n / FPS, (.8, .8)); T = np.arange(n) / FPS; tb = float(z["tb"]); F, O, h = z["falls"], z["outs"], z["hits"]; c = lambda t: np.interp(t, T, z["cnt"]); up = lambda t: np.interp(t, [0, 6, 11, tb], [.75, .72, .85, 1.0]); own = []
@@ -363,7 +376,15 @@ def birds(z):
 
 
 C_ = (CX, CY); EX_ = 1205.0
-NAMES = dict(dragon=1, egg=2, glass=3, neck=4, holes=5, gems=6, clock=7, gate=8, portal=9, hoop=10, pause=11, jars=12, unmix=13, tail=14, cells=15, pi=16, angle=17, flail=18, escape=19, three=20, chaos=21, race=22, land=23, snow=24, birds=25)
+NAMES = dict(dragon=1, egg=2, eyes=3, neck=4, holes=5, gems=6, clock=7, gate=8, portal=9, hoop=10, pause=11, jars=12, unmix=13, tail=14, cells=15, pi=16, angle=17, flail=18, escape=19, three=20, chaos=21, race=22, land=23, snow=24, birds=25)
+
+
+CALM = {"eyes"}                                                                # здесь порядок обратный: сначала дождь, тишина нарастает — меряем её по всей сцене
+
+
+def calm(o):
+    """Доля времени тише самого громкого на 40 дБ — по всей сцене."""
+    m = o.mean(1); w = SR // 100; e = 10 * np.log10((m[: len(m) // w * w].reshape(-1, w) ** 2).mean(1) + 1e-12); return round(float((e < np.percentile(e, 99) - 40).mean()), 2)
 
 
 def twins(near=5.4, far=3.4):
@@ -382,5 +403,8 @@ def twins(near=5.4, far=3.4):
 if __name__ == "__main__":
     bad = []
     if sys.argv[1] == "twins": sys.exit(bool(twins()))
-    for k in sys.argv[1:]: M, info = globals()[k](load(NAMES[k])); o = M.out(); print(info); bad += look(o, M, k); save(D / f"s{NAMES[k]:02d}.wav", o)
+    for k in sys.argv[1:]:
+        M, info = globals()[k](load(NAMES[k])); o = M.out(-18.0 if k in CALM else -16.0); print(info); b = look(o, M, k)
+        if k in CALM: h = calm(o); print('тишина по всей сцене', h, '(в этой сцене россыпь сначала, а паузы растут к концу)'); b = [v for v in b if v != 'в начале нет тишины'] + ([] if h > .20 else ['нет тишины'])
+        bad += b; save(D / f"s{NAMES[k]:02d}.wav", o)
     sys.exit(bool(bad))
