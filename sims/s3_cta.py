@@ -19,6 +19,8 @@ K, LEN, GOP = 4, 240, 250; X0, Y0, BW, BH = 0, 860, 700, 220; WHITE = (255, 255,
 THUMB = sm([(36, 53), (46, 37), (51, 21), (52, 10), (60, 6), (67, 12), (68, 24), (63, 40), (85, 40), (92, 46), (89, 53), (92, 60), (86, 66), (88, 73), (81, 78), (81, 86), (73, 91), (50, 92), (36, 86)], 7, True)
 rgb = lambda h: tuple(int(v) for v in B.hue_rgb(np.array([h % 1]))[0]); mix = lambda a, b, t: tuple(int(p + (q - p) * t) for p, q in zip(a, b)); fade = lambda u: max(0.0, min(1.0, u / .5, (LEN / FPS - u) / .5)); ease = lambda x: x * x * (3 - 2 * x)
 P = lambda q: [((x - X0) * K, (y - Y0) * K) for x, y in q]
+master = lambda k, a: (OUT / "full_master.mp4", a)       # где лежит несжатая картинка кадра a: файл и номер кадра в нём (s6_cta.py подставляет файлы своих сцен)
+EXTRA = ()                                              # чем ещё был сжат ролик: без тех же настроек заголовки потока не совпадут
 
 
 @lru_cache(None)
@@ -198,9 +200,9 @@ def put(old, new, only=()):
         for k, a in START.items():
             src, dst = T / f"m{k}_src.mp4", T / f"m{k}.mp4"; fmt = "setpts=N/(60*TB)"
             if only and k not in only: assert head(dst) == head(old); copy(at, a); files.append(dst); at = a + GOP; continue
-            p = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-ss", f"{(a - .5) / FPS:.6f}", "-i", str(OUT / "full_master.mp4"), "-f", "rawvideo", "-pix_fmt", "rgba", "-s", f"{BW}x{BH}", "-r", str(FPS), "-i", "-", "-filter_complex", f"[0:v]{fmt}[m];[1:v]{fmt},scale=out_color_matrix=bt709:out_range=tv,format=yuva420p[w];[m][w]overlay={X0}:{Y0}:format=yuv420:eof_action=pass[v]", "-map", "[v]", "-frames:v", str(GOP), "-r", str(FPS), "-c:v", "libx264", "-preset", "veryfast", "-crf", "11", "-pix_fmt", "yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv", "-video_track_timescale", "15360", str(src)], stdin=subprocess.PIPE)
+            m, q0 = master(k, a); p = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-ss", f"{(q0 - .5) / FPS:.6f}", "-i", str(m), "-f", "rawvideo", "-pix_fmt", "rgba", "-s", f"{BW}x{BH}", "-r", str(FPS), "-i", "-", "-filter_complex", f"[0:v]{fmt}[m];[1:v]{fmt},scale=out_color_matrix=bt709:out_range=tv,format=yuva420p[w];[m][w]overlay={X0}:{Y0}:format=yuv420:eof_action=pass[v]", "-map", "[v]", "-frames:v", str(GOP), "-r", str(FPS), "-c:v", "libx264", "-preset", "veryfast", "-crf", "11", "-pix_fmt", "yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv", "-video_track_timescale", "15360", str(src)], stdin=subprocess.PIPE)
             [p.stdin.write(q.tobytes()) for q in pool.imap(frame, [(k, n) for n in range(LEN)], 4)]; p.stdin.close(); assert p.wait() == 0
-            r = shrink(src, dst); assert r["crf"] == 25 and head(dst) == head(old), "сжалось иначе: заголовки потока не совпадут"; copy(at, a); files.append(dst); at = a + GOP
+            r = shrink(src, dst, extra=EXTRA); assert (EXTRA or r["crf"] == 25) and head(dst) == head(old), "сжалось иначе: заголовки потока не совпадут"; copy(at, a); files.append(dst); at = a + GOP
     copy(at, N); (T / "l.txt").write_text("".join(f"file '{f.name}'\n" for f in files)); run("-f", "concat", "-safe", "0", "-i", T / "l.txt", "-i", old, "-map", "0:v", "-map", "1:a", "-c", "copy", *clean_meta.NO_META, "-movflags", "+faststart", "-video_track_timescale", "15360", new); clean_meta.hush(new); clean_meta.check(new)
     sums = lambda f: [v.split(",")[-1].strip() for v in subprocess.run(["ffmpeg", "-v", "error", "-i", str(f), "-map", "0:v", "-c", "copy", "-f", "framemd5", "-"], capture_output=True, text=True, check=True).stdout.splitlines() if v[0] != "#"]; x, y = sums(old), sums(new); ours = {n for a in START.values() for n in range(a, a + GOP)}
     p = sorted(int(v.strip(",")) for v in ask(new, "-show_entries", "packet=pts").split()); print("кадров", len(p), "было", N, "| шаг", {b - a for a, b in zip(p, p[1:])}, "| изменилось вне вставок:", sum(q != w for n, (q, w) in enumerate(zip(x, y)) if n not in ours), "| внутри:", sum(x[n] != y[n] for n in ours), "из", len(ours), "|", round(new.stat().st_size / 2 ** 20), "МБ")
