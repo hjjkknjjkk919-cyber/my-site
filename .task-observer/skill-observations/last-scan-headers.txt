@@ -285,7 +285,7 @@ target_file: []
 siblings_checked: "none — no skill family registered in this workspace"
 area: "simulation rules of a rendered physics scene"
 date: 2026-12-23
-session_context: "several rounds of corrections on one falling-balls scene; the user finally asked for full freedom, gravity and solid moving parts; the user asked to look through every frame of the scene"
+session_context: "several rounds of corrections on one falling-balls scene; the user finally asked for full freedom, gravity and solid moving parts; the user asked to look through every frame of the scene; a second film: the user asked for better physics and gravity in its first scene"
 parked_until:
 resolved:
 resolution:
@@ -475,7 +475,7 @@ target_file: []
 siblings_checked: "none — no skill family registered in this workspace"
 area: "on-screen percentages and ranking tables of rendered scenes"
 date: 2026-12-25
-session_context: "final checks of a 25-scene simulation video"
+session_context: "final checks of a 25-scene simulation video; final checks of a rebuilt first scene"
 parked_until:
 resolved:
 resolution:
@@ -565,6 +565,27 @@ resolved:
 resolution:
 reference: "PROMPT_JOURNAL.md, table of prompts, rows 39-41"
 commands_verified: none
+next_actor: review
+use_evidence:
+escalated:
+---
+# 0032-checker-named-moment-not-place.md
+id: 32
+title: "A checker named the moment of a fault but not the place, so two guesses were fixed before the real cause was looked at"
+status: open
+type: open-source
+skill: []
+proposes_skill: [multi-scene-render-pipeline]
+target_file: []
+siblings_checked: "none — no skill family registered in this workspace"
+area: "frame-to-frame motion check of rendered scenes"
+date: 2026-12-26
+session_context: "final checks of a rebuilt first scene of a simulation video"
+parked_until:
+resolved:
+resolution:
+reference: "sims/motion_check.py"
+commands_verified: "`python3 motion_check.py <part>` — prints the screen position of the flagged cell on an old and on a new render"
 next_actor: review
 use_evidence:
 escalated:

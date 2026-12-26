@@ -9,7 +9,7 @@ target_file: ["CLAUDE.md"]
 siblings_checked: "none — no skill family registered in this workspace"
 area: "CLAUDE.md, rule for a new idea: first step, what is wrong with our own videos"
 date: 2026-12-23
-session_context: "user asked to wait for the retention graph of a published video"
+session_context: "user asked to wait for the retention graph of a published video; the user pointed out that two videos had taken off"
 parked_until:
 resolved:
 resolution:
@@ -26,3 +26,5 @@ escalated:
 **Suggested improvement:** In the rule for new ideas, make the first step a read of the user's own results (retention curve, average view time of the last three videos) through the connected account, mapped to the scenes with `sims/retention.py`; competitors come second. Ask the user for a screenshot only when no connected source has the data.
 
 **Principle:** Before planning from other people's work or asking the user for numbers, check whether the user's own results can be read directly. What is connected is part of the material at hand.
+
+**Second occurrence (2026-12-26).** Two videos took off, and for a day and a half the agent followed only their views. A side remark by the user led to a look at the channel's other public number, the subscribers, and at the platform's current rules. The subscribers turned out to be the number that limits the user's next goal, and a rule change with a fixed date makes that goal harder a few weeks later. Both could be read in one request from the first day. The finished next video had meanwhile been handed over without the element that asks for a subscription. Improvement: at the start of a growth project, write down which number limits the user's next goal and the date by which it matters, read it together with the views, and rank the small jobs by it.
