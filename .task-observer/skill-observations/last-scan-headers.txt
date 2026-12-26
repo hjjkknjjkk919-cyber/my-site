@@ -527,3 +527,24 @@ next_actor: review
 use_evidence:
 escalated:
 ---
+# 0030-advice-without-click-path.md
+id: 30
+title: "Advice to act in another app came without the click path, so the user had to ask for it twice"
+status: open
+type: open-source
+skill: []
+proposes_skill: []
+target_file: [CLAUDE.md]
+siblings_checked: "none — no skill family registered in this workspace"
+area: "advice the user has to carry out in an outside interface"
+date: 2026-12-26
+session_context: "handing over a finished video together with advice about its end screen"
+parked_until:
+resolved:
+resolution:
+reference:
+commands_verified: none
+next_actor: review
+use_evidence:
+escalated:
+---

@@ -290,7 +290,7 @@ Everything here is an original physics simulation, coded from scratch.
 Запасные: `I Fed 1 Ball to a SHARK… 18 Satisfying Simulations` · `This SHARK Doubles Every Ball It Eats 🦈 18 Satisfying Simulations` · `1 Ball vs SHARK… 18 Oddly Satisfying Simulations`
 На канале лежит закрытой старая версия: удалить её, а v4 загрузить новым видео.
 
-**Обложка:** `out/s2d03/cover_shark_v4.jpg` (6767 без запятой, как написал пользователь; ровно столько шаров и нарисовано). Другие кожи для той же пасти, «половина — череп» и «скелет»: `python3 thumb_shark.py sheet`; в ролике кожа меняется строкой `SKIN` в `s3_shark.py`.
+**Обложка:** `out/s2d03/cover_shark_v4.jpg` (6767 без запятой, как написал пользователь; ровно столько шаров и нарисовано). Вторая, с простой синей акулой: `out/s2d03/cover_shark_v4_blue.jpg` (просьба 26.12.2026; в самом ролике v4 акула чёрная). Другие кожи для той же пасти, «половина — череп» и «скелет»: `python3 thumb_shark.py sheet`; в ролике кожа меняется строкой `SKIN` в `s3_shark.py`.
 **Конечная заставка:** 8:00–8:15. Левая рамка — «Монстр» («Выбрать видео»), правая — «Лучшее для зрителя», круг посередине — «Подписка».
 **Теги:** `satisfying simulation, satisfying, oddly satisfying, physics simulation, ball simulation, shark, satisfying video, simulation, bouncing balls, marble simulation, asmr, relaxing, no music, lightsaber, 2d simulation, satisfying compilation`
 **Закреплённый комментарий:** `7:27 👀 What did the balls make? Write your guess before the end!` · категория «Развлечения», язык английский, «не для детей».
