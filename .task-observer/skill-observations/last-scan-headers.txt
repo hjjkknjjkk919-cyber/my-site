@@ -548,3 +548,24 @@ next_actor: review
 use_evidence:
 escalated:
 ---
+# 0031-overlay-idea-deleted-instead-of-toned-down.md
+id: 31
+title: "Asked to tone an overlay down, the agent deleted the idea the user liked instead of making it quieter"
+status: open
+type: open-source
+skill: []
+proposes_skill: [visual-change-approval]
+target_file: []
+siblings_checked: "checked — no family registry in this workspace; compared with 0009 (look replaced without a sample) and 0013 (extra variants), different failure"
+area: "design drafts and corrections: how loud the first version is, and what a correction removes"
+date: 2026-12-26
+session_context: "adding subscribe and like buttons with a small bouncing ball to a finished simulation video"
+parked_until:
+resolved:
+resolution:
+reference: "PROMPT_JOURNAL.md, table of prompts, rows 39-41"
+commands_verified: none
+next_actor: review
+use_evidence:
+escalated:
+---

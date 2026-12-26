@@ -1,6 +1,8 @@
 """Подписка и лайк внутри «Акулы» (приказы пользователя 26.12.2026: «кнопки подпишись и лайк поставь … где то в каждую 5 механику»; «не так навязчиво и в тему вписать»; «прыгающий шарик оставляй только меньше его сделай соответственно как и кнопки»).
-Механики 5, 10, 15: мелкая строка под счётчиком, нарисованная как сама механика; маленький шарик прилетает слева, нажимает SUBSCRIBE, потом лайк и падает за край. Своего звука нет: каждое нажатие попадает в настоящую ноту или удар сцены.
-  5  — овал и круг из тонких орбит, шарик со шлейфом; нажатие пускает по орбите огонёк;
+Механики 2, 4, 10, 15 (приказ «добавь еще две на 2 и 4 чуть на 5 убери»): мелкая строка под счётчиком, нарисованная как сама механика; маленький шарик прилетает слева, нажимает SUBSCRIBE, потом лайк и падает за край. Своего звука нет: каждое нажатие попадает в настоящую ноту или удар сцены.
+  2  — белые овал и круг; каждый удар добавляет внутрь кольцо, как в сцене;
+  4  — белые рамки; удар заливает прямоугольник краской от места касания, а квадрат с лайком делится на 4 в тот же миг, что и большой;
+  5  — овал и круг из тонких орбит, шарик со шлейфом; нажатие пускает по орбите огонёк (снята, рисунок остался: вернуть — вписать 5: 6015 в START);
   10 — неоновые рамки с проёмом, малый шестиугольник повторяет поворот большого; нажатие закрывает проём;
   15 — дощечка с клавишами S-U-B-S-C-R-I-B-E и лайк: стальной шарик пробегает по ним прыжками, по букве на каждую ноту сцены.
 python3 s3_cta.py look v4.mp4 → лист out/s2d03/cta_look.jpg;   python3 s3_cta.py put v4.mp4 v5.mp4 → пересжаты только три куска по 250 кадров, остальное копируется байт в байт"""
@@ -13,7 +15,7 @@ import s3_base as B
 from s3_base import F1, FPS, OUT
 from shark_dark import sm
 
-K, LEN, GOP = 4, 240, 250; X0, Y0, BW, BH = 0, 860, 700, 220; WHITE = (255, 255, 255); START = {5: 6015, 10: 14574, 15: 22040}       # окно на кадре; первый кадр каждой вставки — опорный кадр сжатого ролика
+K, LEN, GOP = 4, 240, 250; X0, Y0, BW, BH = 0, 860, 700, 220; WHITE = (255, 255, 255); START = {2: 1727, 4: 4015, 10: 14574, 15: 22040}       # окно на кадре; первый кадр каждой вставки — опорный кадр сжатого ролика
 THUMB = sm([(36, 53), (46, 37), (51, 21), (52, 10), (60, 6), (67, 12), (68, 24), (63, 40), (85, 40), (92, 46), (89, 53), (92, 60), (86, 66), (88, 73), (81, 78), (81, 86), (73, 91), (50, 92), (36, 86)], 7, True)
 rgb = lambda h: tuple(int(v) for v in B.hue_rgb(np.array([h % 1]))[0]); mix = lambda a, b, t: tuple(int(p + (q - p) * t) for p, q in zip(a, b)); fade = lambda u: max(0.0, min(1.0, u / .5, (LEN / FPS - u) / .5)); ease = lambda x: x * x * (3 - 2 * x)
 P = lambda q: [((x - X0) * K, (y - Y0) * K) for x, y in q]
@@ -27,8 +29,10 @@ def text(im, t, size, x, y, a=1.0, col=WHITE, rot=0.0):
     m = word(t, size); m = m.rotate(rot, Image.BICUBIC, expand=True) if rot else m; m = m if a >= 1 else m.point(lambda v: int(v * a)); im.paste(Image.new("RGBA", m.size, (*col, 255)), (round((x - X0) * K - m.width / 2), round((y - Y0) * K - m.height / 2)), m)
 
 
-def thumb(im, x, y, z, col=WHITE, rot=0.0):
-    c, s = math.cos(rot), math.sin(rot); tr = lambda q: P([(x + ((u - 51) * c - (v - 50) * s) * z, y + ((u - 51) * s + (v - 50) * c) * z) for u, v in q]); d = ImageDraw.Draw(im); d.polygon(tr(THUMB), fill=col); d.polygon(tr(sm([(10, 50), (27, 50), (27, 91), (10, 91)], 2, True)), fill=col)
+def thumb(im, x, y, z, col=WHITE, rot=0.0, edge=None):
+    c, s = math.cos(rot), math.sin(rot); tr = lambda q: P([(x + ((u - 51) * c - (v - 50) * s) * z, y + ((u - 51) * s + (v - 50) * c) * z) for u, v in q]); d = ImageDraw.Draw(im); A = [tr(THUMB), tr(sm([(10, 50), (27, 50), (27, 91), (10, 91)], 2, True))]
+    if edge: [d.line([*q, *q[:2]], fill=edge, width=round(3.6 * K), joint="curve") for q in A]
+    [d.polygon(q, fill=col) for q in A]
 
 
 def dot(d, x, y, r, c): d.ellipse(((x - r - X0) * K, (y - r - Y0) * K, (x + r - X0) * K, (y + r - Y0) * K), fill=c)
@@ -59,6 +63,8 @@ def t0(k): return (START[k] - sum(q["frames"] for q in json.loads((OUT / "full.j
 def path(k):
     """Удары шарика по кнопкам: когда (настоящие ноты и удары сцены), где, тяготение, скорость прилёта и отлёта, радиус."""
     z = data(k); near = lambda a, v: float(a[np.argmin(np.abs(a - v))])
+    if k == 2: n = z["bt"] - t0(k); T, X, g, vi, vo, r = (near(n, 1.61), near(n, 2.25)), (188, 353), 1000, 325, 270, 10.0; Y = [YB[2] - 29.5 - r] * 2
+    if k == 4: e = z["ev"]; n = e[e[:, 1] == 0, 0] - t0(k); q = e[e[:, 1] == 2, 0] - t0(k); T, X, g, vi, vo, r = (near(n, 1.10), near(q, 1.80)), (188, 353), 850, 300, 250, 10.0; Y = [YB[4] - 29.5 - r] * 2
     if k == 5: n = z["tm"][:, 0] - t0(k); T, X, g, vi, vo, r = (near(n, 1.18), near(n, 1.68)), (188, 353), 1300, 330, 260, 10.0; Y = [YB[5] - 29 - r] * 2
     if k == 10:
         e = z["ev"]; h = e[(e[:, 1] == 1) & (e[:, 4] > .7), 0] - t0(k); o = e[e[:, 1] == 0, 0] - t0(k); T, X, g, vi, vo, r = (near(h, .90), near(o, 1.49)), (200, 377), 1200, 360, 300, 9.0
@@ -75,10 +81,36 @@ def ball_at(k, u):
 
 
 hit = lambda w, q=.18: math.exp(-w / q) if w >= 0 else 0.0; dip = lambda w, a=8.0: a * math.exp(-w / .10) * math.sin(2 * math.pi * w / .26) if w > 0 else 0.0       # вспышка и упругий прогиб нажатой кнопки
-canvas = lambda: Image.new("RGBA", (BW * K, BH * K), (0, 0, 0, 0)); YB = {5: 1002.0, 10: 985.0}; SL = .055; top15 = lambda x: 952 + (x - 66) * SL
+canvas = lambda: Image.new("RGBA", (BW * K, BH * K), (0, 0, 0, 0)); YB = {2: 985.0, 4: 985.0, 5: 1002.0, 10: 985.0}; SL = .055; top15 = lambda x: 952 + (x - 66) * SL
 
 
-def like(im, x, y, z, w, col=WHITE, rot=0.0, b=.5): thumb(im, x, y, z * (1 + dip(w, b)), col, rot - dip(w, .55))
+def like(im, x, y, z, w, col=WHITE, rot=0.0, b=.5, edge=None): thumb(im, x, y, z * (1 + dip(w, b)), col, rot - dip(w, .55), edge)
+
+
+def rings(u, i):
+    """Один удар — одно кольцо внутрь, толщиной с кольцо сцены."""
+    im = canvas(); d = ImageDraw.Draw(im); T = path(2)[0]
+    for (cx, hw, hh), h, t in (((188, 122, 28), .92, T[0]), ((353, 28, 28), .975, T[1])):
+        w = u - t; on, e, y, c = w >= 0, hit(w), YB[2] + dip(w), rgb(h); o = lambda q: P([pill(cx, y, hw - q, hh - q, k / 160) for k in range(161)])
+        if on:
+            b = 7.0 * ease(min(1, w / .12)); d.polygon(o(0), fill=(*mix(c, WHITE, .75 * e), 255)); d.polygon(o(b), fill=(0, 0, 0, 255)); d.polygon(o(b), fill=(*mix((0, 0, 0), c, .16 + .25 * e), 255))
+        d.line(o(0), fill=(*((255,) * 3 if on else (170,) * 3), 255), width=round(2.2 * K), joint="curve"); text(im, "SUBSCRIBE", 33, cx, y + 1.5, 1.0 if on else .72) if hw > hh else like(im, cx, y, .30, w, WHITE if on else (184, 184, 184))
+    return im
+
+
+def squares(u, i):
+    """Прямоугольник заливает краска от места касания; квадрат делится на 4 вместе с большим."""
+    im = canvas(); T = path(4)[0]; pink, dark = [tuple(int(v * .72) for v in rgb(B.HUES[9])), (12, 10, 18)]
+    for (cx, hw), t in ((188, 122), T[0]), ((353, 28), T[1]):
+        w = u - t; on, e, y = w >= 0, hit(w), YB[4] + dip(w); q = lambda x0, y0, x1, y1: P([(x0, y0), (x1, y0), (x1, y1), (x0, y1)]); box = q(cx - hw, y - 28, cx + hw, y + 28); d = ImageDraw.Draw(im); d.polygon(box, fill=(*dark, 255))
+        if on and hw > 28:                                                                     # краска
+            m = Image.new("L", im.size, 0); dot(ImageDraw.Draw(m), cx, y - 28, 8 + 135 * ease(min(1, w / .30)), 255); f = Image.new("L", im.size, 0); ImageDraw.Draw(f).polygon(box, fill=255); im.paste(Image.new("RGBA", im.size, (*mix(pink, WHITE, .5 * e), 255)), (0, 0), ImageChops.multiply(m, f)); d = ImageDraw.Draw(im)
+        if on and hw == 28:                                                                    # четыре квадрата, цвета сцены
+            g = 1.6 * ease(min(1, w / .15)); [d.polygon(q(cx + a * 14 - 14 + g * (a > 0), y + b * 14 - 14 + g * (b > 0), cx + a * 14 + 14 - g * (a < 0), y + b * 14 + 14 - g * (b < 0)), fill=(*mix(tuple(int(v * .88) for v in rgb(B.HUES[n])), WHITE, .7 * e), 255)) for a, b, n in ((-1, -1, 9), (1, -1, 2), (-1, 1, 6), (1, 1, 9))]
+        d.line([*box, box[0], box[1]], fill=(*((255,) * 3 if on else (170,) * 3), 255), width=round(2.4 * K), joint="curve")
+        if hw > 28: text(im, "SUBSCRIBE", 35, cx, y + 1.5, 1.0 if on else .72)
+        else: like(im, cx, y, .32, w, WHITE if on else (184, 184, 184), edge=(26, 10, 22) if on else None)
+    return im
 
 
 def orbits(u, i):
@@ -120,14 +152,14 @@ def keys(u, i):
     return im
 
 
-THEME = {5: orbits, 10: neon, 15: keys}; SKIN = {5: rgb(.93), 10: rgb(.36), 15: (196, 200, 210)}
+THEME = {k: f for k, f in {2: rings, 4: squares, 5: orbits, 10: neon, 15: keys}.items() if k in START}; SKIN = {2: rgb(.965), 4: mix(rgb(.95), WHITE, .62), 5: rgb(.93), 10: rgb(.36), 15: (196, 200, 210)}
 
 
 def ball(k, u):
     x, y = ball_at(k, u); r = path(k)[6]
     if not (-r - 40 < x < BW + r and Y0 - r < y < Y0 + BH + r): return None
     im = canvas(); d = ImageDraw.Draw(im); c = SKIN[k]
-    if k == 5: q = [ball_at(k, u - .13 * j / 18) for j in range(19)]; [d.line(P([q[j], q[j - 1]]), fill=(*c, int(200 * (1 - j / 18) ** 1.5)), width=round(2 * r * (.75 - .6 * j / 18) * K)) for j in range(18, 0, -1)]       # шлейф, как у шаров на орбитах
+    if k in (2, 5): q = [ball_at(k, u - .13 * j / 18) for j in range(19)]; [d.line(P([q[j], q[j - 1]]), fill=(*c, int(200 * (1 - j / 18) ** 1.5)), width=round(2 * r * (.75 - .6 * j / 18) * K)) for j in range(18, 0, -1)]       # шлейф, как у шаров на орбитах
     bead(d, x, y, r, c); return im
 
 
@@ -142,7 +174,7 @@ def frame(a):
 
 def look(src):
     """Пять мгновений каждой вставки, шестое — весь путь шарика сразу."""
-    s = Image.new("RGB", (6 * 384, 3 * 222), (90, 90, 96))
+    s = Image.new("RGB", (6 * 384, len(THEME) * 222), (90, 90, 96))
     for a, k in enumerate(THEME):
         T = path(k)[0]
         for b, u in enumerate((T[0] - .2, T[0] + .05, (T[-2] + T[-1]) / 2, T[-1] + .07, 3.0, T[-1] + .3)):
