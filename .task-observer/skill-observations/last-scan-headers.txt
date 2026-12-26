@@ -538,7 +538,7 @@ target_file: [CLAUDE.md]
 siblings_checked: "none — no skill family registered in this workspace"
 area: "advice the user has to carry out in an outside interface"
 date: 2026-12-26
-session_context: "handing over a finished video together with advice about its end screen"
+session_context: "handing over a finished video together with advice about its end screen; handing over a new version of the same video, texts left in an earlier message"
 parked_until:
 resolved:
 resolution:
