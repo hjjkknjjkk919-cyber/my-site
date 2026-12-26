@@ -349,3 +349,6 @@
 2026-12-26 18:00 [my-site] session-start scan: files=28 parsed=28 principles=0
 2026-12-26 18:02 checkpoint after task (answer about the two videos that took off): records of this stretch: 0021 extended (the limiting number of the user's goal and its date were not tracked; only views were). User corrections: none. Incidents: the platform's help site is not reachable from here, facts taken from two searches that quote it -> not an observation, an environment limit.
 2026-12-26 21:13 checkpoint after task (user profile and channel links for a new chat): records: none logged; user corrections: none; incidents: none
+2026-12-26 21:32 loaded task-observer — 1 open observations
+2026-12-26 21:32 [my-site] session-start scan: files=28 parsed=28 principles=0
+2026-12-26 21:44 checkpoint after task (the way to the first rise, mistakes, likely causes, step-by-step instruction): records listed: 29 open, new 0033 two shares of the same name came from different formulas; user corrections: none; incidents: the same request arrived a second time while the work was running (a long silence during the research, or a repeated delivery after the worker restart, cannot be told apart, so not an observation); own earlier advice 'Dragon before Shark' proved wrong by the numbers and is corrected in PUBLISH.md (one-off forecast, no general rule beyond 0028)

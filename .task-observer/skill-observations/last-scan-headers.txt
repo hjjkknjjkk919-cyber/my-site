@@ -348,7 +348,7 @@ target_file: ["CLAUDE.md"]
 siblings_checked: "none — no skill family registered in this workspace"
 area: "CLAUDE.md, rule for a new idea: first step, what is wrong with our own videos"
 date: 2026-12-23
-session_context: "user asked to wait for the retention graph of a published video"
+session_context: "user asked to wait for the retention graph of a published video; the user pointed out that two videos had taken off"
 parked_until:
 resolved:
 resolution:
