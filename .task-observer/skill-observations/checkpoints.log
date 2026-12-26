@@ -344,3 +344,4 @@
 2026-12-26 12:06 [sims] session-start scan: files=27 parsed=27 principles=0
 2026-12-26 12:30 loaded task-observer — 1 open observations
 2026-12-26 12:30 [sims] session-start scan: files=27 parsed=27 principles=0
+2026-12-26 12:40 checkpoint after task (dragon scene 1 v2 + sheet of new monsters): records of this stretch: 0032 new (checker named the moment of a fault, not the place), 0018 extended (damping cancelled gravity; barrier honest() built), 0027 extended (counter value standing for one frame; fixed in the shared helper). User correction 'сделай дракону лучше физику и лучше гравитацию' -> 0018. Incidents: two renders spent on wrong causes of one flag -> 0032; the user's fresh upload was in the first row of the 12:02 scan and was noticed at 12:37 -> not an observation, nothing was decided on the old state, docs corrected; comparison v1/v2 of the motion check showed the same list shifted by 31 frames -> no fault.
