@@ -1,17 +1,19 @@
-"""s2d03, сцена 1: акула. Каждый съеденный шар выходит двумя: 1 → 6 800 (приказ 25.12.2026: в ролике ровно столько, сколько на обложке; до v2 было 8 192). Конец = картинка обложки.
-python3 s3_shark.py sim | sheet [сек…] | render | sound"""
+"""s2d03, сцена 1: акула. Каждый съеденный шар выходит двумя: 1 → 6 767 (приказ 26.12.2026: на обложке 6767, и в ролике ровно столько; в v3 было 6 800, до v2 — 8 192). Конец = картинка обложки.
+Рисунок — shark_dark.py (v4, «более устрашающая»), прежний мультяшный — shark_art.py: из него осталась геометрия челюстей, поэтому физика та же. Другая кожа — строка SKIN.
+python3 s3_shark.py sim | sheet [сек…] | check | render"""
 import math, sys, time
 import numpy as np
 from numba import njit
 from PIL import Image
 import shark_art as SA
+import shark_dark as SD
 import s3_base as B
 from s3_base import CX, CY, FPS, H, OUT, R, W
 
-N, Z = 6800, R / 464.0; LAST = round(3400 * N / 8192); TAIL = 1800; LEN = 1226; OX, OY = CX, CY + 363 * Z; LJ, HR = SA.L * Z, SA.HR * Z; SUB = 4; G = 1500.0; OP = math.radians(SA.OPEN)
+N, Z = 6767, R / 464.0; LAST = round(3400 * N / 8192); TAIL = 1800; LEN = 1226; OX, OY = CX, CY + 363 * Z; LJ, HR = SA.L * Z, SA.HR * Z; SUB = 4; G = 1500.0; OP = math.radians(SA.OPEN)
 TC, TH, TO = .16, .25, .20                                                     # закрыть, жевать, открыть
 BK = (np.maximum(SA.THICK, np.where(np.abs(SA.T_ * SA.L - 238) < 52, 42 + np.sqrt(np.maximum(0, 52.0 ** 2 - (SA.T_ * SA.L - 238) ** 2)), 0)) + 7) * Z     # толщина челюсти вдоль носа (спина, глаз)
-SIM = OUT / "s01.npz"
+SIM = OUT / "s01.npz"; SKIN = ("dark", "dark")                                   # кожа левой и правой челюсти: "dark" или "bone"
 
 
 @njit(cache=True)
@@ -150,7 +152,7 @@ def sim(seed=6, out=SIM, end=23.0):
 class Scene:
     def __init__(s):
         z = np.load(SIM); s.z = {k: z[k] for k in z.files}; s.bk = s.z['births']; s.off = np.r_[0, np.cumsum(s.z["m"])]; s.n = len(s.z["m"])
-        s.hud = B.Hud("01", [[("EVERY BALL THE", B.WHITE)], [("SHARK EATS", (92, 178, 255))], [("COMES OUT AS", B.WHITE), ("2", B.RED)]], size=86); s.bg = s.hud.bg.copy(); B.ring(s.bg)
+        s.hud = B.Hud("01", [[("EVERY BALL THE", B.WHITE)], [("SHARK EATS", SD.RIM)], [("COMES OUT AS", B.WHITE), ("2", B.RED)]], size=86); s.bg = s.hud.bg.copy(); B.ring(s.bg)
         c = np.array(s.z["cnt"], float); g = np.clip((np.log2(c) - 9.2) / 2.2, 0, 1); k = np.exp(-np.arange(40) / 9); s.mix = np.convolve(g, k / k.sum())[: s.n]
         c = s.z["cnt"]; v = c.copy()
         s.show = v; last, lc = v[0], -9
@@ -179,9 +181,10 @@ class Scene:
         return j, q, r * w
 
     def frame(s, i):
-        f = s.bg.copy(); j, q, rr = s.pos(i)
+        f = s.bg.copy(); j, q, rr = s.pos(i); ang = float(s.z["ang"][i]); lay = lambda box, fn: (lambda im: (fn(im, (OX - box[0], OY - box[1])), B.over(f, B.premul(im.reduce(2), (box[2] - box[0], box[3] - box[1])), box[0], box[1])))(Image.new("RGBA", ((box[2] - box[0]) * 4, (box[3] - box[1]) * 4), (0, 0, 0, 0)))          # вчетверо крупнее: края не дрожат при повороте
+        if ang > 6: lay((int(OX - 330), int(OY - 330), int(OX + 330), int(OY + 10)), lambda im, o: SD.throat(im, 4, o, ang, Z, clear=True))          # красная глотка — под шарами
         B.splat(f, q[:, 0], q[:, 1], rr, s.colors(i, q, s.z["hue"][j])); t = i / FPS; done = float(s.z["done"]); full = 0 < done < t + .02
-        x0, y0, x1, y1 = int(OX - 520), int(OY - LJ - 30), int(OX + 520), H; im = Image.new("RGBA", ((x1 - x0) * 2, (y1 - y0) * 2), (0, 0, 0, 0)); SA.draw(im, 2, (OX - x0, OY - y0), float(s.z["ang"][i]), tuple(s.look[i]), 1 if full else 0, Z); B.over(f, B.premul(im, (x1 - x0, y1 - y0)), x0, y0)
+        lay((int(OX - 520), int(OY - LJ - 30), int(OX + 520), H), lambda im, o: SD.draw(im, 4, o, ang, tuple(s.look[i]), 1 if full else 0, Z, SKIN))
         s.hud.count(f, int(s.show[i]), s.bump[i]); return f
 
 

@@ -242,7 +242,7 @@ Everything here is an original physics simulation, coded from scratch.
 **Название:** `24 Satisfying Simulations That Will EAT Your Brain`
 Запасные: `This Monster Turns 1 Ball Into 8,192 (24 Satisfying Simulations)` · `Every Bite Doubles the Balls… Until It BURSTS (24 Satisfying Simulations)`
 
-**Обложка:** `out/s2d04/s2d04_cover_v2.jpg` (7,370 по приказу 25.12.2026, ровно столько шаров и нарисовано; в сцене №1 счётчик доходит до 8 192). **Конечная заставка:** 7:45–8:04, справа крутится последняя сцена.
+**Обложка:** `out/s2d04/s2d04_cover_v2.jpg` (7,370 по приказу 25.12.2026, ровно столько шаров и нарисовано; в сцене №1 счётчик доходит до 8 192). **Конечная заставка:** 7:45–8:04, справа крутится последняя сцена. Свободен только левый нижний угол: рамка «Последнее загруженное видео» на 7:54–8:04, тогда новый ролик встаёт туда сам.
 
 **Описание:**
 ```
@@ -283,13 +283,15 @@ Everything here is an original physics simulation, coded from scratch.
 #satisfying #simulation #asmr
 ```
 
-## Лонг s2d03 «Акула» — `out/s2d03/s2d03_full_v3.mp4` (8:15, 18 сцен, без музыки, без метаданных; v3 = v2, но первая сцена заканчивается на 6,800, как на обложке; сцены 2–18 не пересжимались)
-**Название** (выбрал пользователь 26.12.2026): `18 Satisfying simulations will RELAX your brain. 1 to 6800`. Число верно только для v3: в v1 и v2 счётчик доходит до 8,192.
+## Лонг s2d03 «Акула» — `out/s2d03/s2d03_full_v4.mp4` (8:15, 18 сцен, без музыки, без метаданных)
+**v4 (26.12.2026):** просьбы пользователя «сделать ее более устрашающей» и «новую обложку для акулы где справа написано 6767». В первой сцене новая акула: чёрная, огненные глаза, длинные клыки (`shark_dark.py`), счётчик останавливается ровно на 6,767. Сцены 2–18 те же, не пересжимались. v1, v2 (8,192) и v3 (6,800, синяя акула) устарели.
+**Название** (выбрал пользователь 26.12.2026, число поправлено под новую обложку): `18 Satisfying simulations will RELAX your brain. 1 to 6767`. Число верно только для v4.
 Слово почти не влияет: «… Will Relax Your Brain» у Mango Sims 213 тыс., у Satisfying Physics 900. Мой вариант ближе к акуле: BITE вместо RELAX.
 Запасные: `I Fed 1 Ball to a SHARK… 18 Satisfying Simulations` · `This SHARK Doubles Every Ball It Eats 🦈 18 Satisfying Simulations` · `1 Ball vs SHARK… 18 Oddly Satisfying Simulations`
-Приказ «сделай» 25.12.2026: счётчик первой сцены теперь останавливается ровно на 6,800 (было 8,192). Файлы v1 и v2 устарели. На канал 25.12 загружена закрытой старая версия: её заменить на v3 до публикации, обложка и описание те же.
+На канале лежит закрытой старая версия: удалить её, а v4 загрузить новым видео.
 
-**Обложка:** `out/s2d03/cover_shark_v3.jpg` (6,800, ровно столько шаров и нарисовано). **Конечная заставка:** 8:00–8:15, рамки под два видео и подписку.
+**Обложка:** `out/s2d03/cover_shark_v4.jpg` (6767 без запятой, как написал пользователь; ровно столько шаров и нарисовано). Другие кожи для той же пасти, «половина — череп» и «скелет»: `python3 thumb_shark.py sheet`; в ролике кожа меняется строкой `SKIN` в `s3_shark.py`.
+**Конечная заставка:** 8:00–8:15. Левая рамка — «Монстр» («Выбрать видео»), правая — «Лучшее для зрителя», круг посередине — «Подписка».
 **Теги:** `satisfying simulation, satisfying, oddly satisfying, physics simulation, ball simulation, shark, satisfying video, simulation, bouncing balls, marble simulation, asmr, relaxing, no music, lightsaber, 2d simulation, satisfying compilation`
 **Закреплённый комментарий:** `7:27 👀 What did the balls make? Write your guess before the end!` · категория «Развлечения», язык английский, «не для детей».
 
@@ -324,7 +326,7 @@ Everything here is an original physics simulation, coded from scratch.
 
 #satisfying #simulation #asmr
 ```
-**Сборка:** `s3_a/b/c/d.py <k> sim|render` → `s3_voice.py all` → `s3_join.py` → `shrink.py`. Замена только первой сцены: `s3_shark.py sim`, `render` → `s3_sound.py 1 glass` → `s3_join.py` → `s3_swap.py s2d03_full_v2.mp4 s2d03_full_v3.mp4` (данные версии с 8,192 — `out/s2d03/v2_8192/`).
+**Сборка:** `s3_a/b/c/d.py <k> sim|render` → `s3_voice.py all` → `s3_join.py` → `shrink.py`. Замена только первой сцены: `s3_shark.py sim`, `render` → `s3_sound.py 1 glass` → `s3_join.py` → `s3_swap.py s2d03_full_v3.mp4 s2d03_full_v4.mp4` (данные прошлых версий — `out/s2d03/v2_8192/` и `v3_6800/`).
 
 ## Лонг №1 — `out/sims/ep01/ep01_long.mp4` (8:32, 25 механик по 20 с)
 **Название:** `1 Ball Became 2,400… Then the Circle EXPLODED (25 Satisfying Simulations)`
