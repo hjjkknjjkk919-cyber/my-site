@@ -59,7 +59,7 @@
 | **s2d01** | https://youtu.be/Ew9cwJQ1iio «Satisfying Simulations Mochi Therapy: Physics That Quiets Your Brain» | 16.12 | 8:15 | 947 | 2:39 (27 %) | 1:01 |
 | lz01 | https://youtu.be/kPStDO--ges «Satisfying Physics Saw vs LASER SAW: Can It Cut a DIAMOND?» | 18.12 | 8:39 | 110 | 1:35 (16 %) | 0:44 |
 | s2d02 | https://youtu.be/djGwHDM2Pdg «These Satisfying Simulations Will Hug Your Brain» | 23.12 | 9:10 | 478 | 1:38 (первые часы) | — |
-| **s2d04** | https://youtu.be/gDzGNryKCQE «24 Satisfying simulations will EAT your brain» («Монстр», «Зубастый») | 25.12 | 8:04 | **17,3 тыс. за 14 часов, лучший длинный** (CTR 10,7 % через 9,5 часа) | ≈2:30 (31 %) | — |
+| **s2d04** | https://youtu.be/gDzGNryKCQE «24 Satisfying simulations will EAT your brain» («Монстр», «Зубастый») | 25.12 | 8:04 | **35 тыс. за 14,5 часа по Studio, лучший длинный** (CTR 10,7 % через 9,5 часа) | ≈2:30 (31 %) | — |
 | Short 1 | https://youtu.be/-pIy1ODj9TY «This trap doubles every ball it bites 😈 1 → 8,000» | 23.12 | 0:31 | 1 195 | — | — |
 | Short 2 | https://youtu.be/g9bVSzzNGxQ «Every slice makes one more ⚔️ How many fill the screen?» | 23.12 | 0:31 | 1 245 | — | — |
 | Short 3 | https://youtu.be/CVIuT2JhtEM «Crush 1, get 3 😳 Hydraulic press vs 6,561 balls» | 24.12 | 0:34 | 1 357 | — | — |

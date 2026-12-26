@@ -324,3 +324,4 @@
 2026-12-26 00:20 loaded task-observer — 1 open observations
 2026-12-26 00:20 [my-site] session-start scan: files=25 parsed=25 principles=0
 2026-12-26 00:23 [my-site] checkpoint: 12 old videos of the channel set to private on the user's order — listed records 0005–0029; extended 0005 (start protocol one batch late after a worker restart). User corrections: none. Incidents: ten of eleven parallel writes were cut off by the restart; the real state was read from outside first, then only the ten missing ones were repeated (environment event, no rule missing).
+2026-12-26 00:41 [my-site] checkpoint: live numbers of the rising video re-read, zero comments compared with 19 peers — listed records 0005–0029; none logged. User corrections: one, «забей» (drop the two manual chores), a preference about priority, not a method. Incidents: none. Open: if the user finds comments held for review, log that a zero was read out four times before it was compared with peers.
