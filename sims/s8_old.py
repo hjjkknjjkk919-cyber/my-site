@@ -166,6 +166,10 @@ def fix(name, q):
     return q
 
 
+@lru_cache(64)
+def digit(n, size): return B.text(str(n), B.F2, size, (255, 255, 255), 12)
+
+
 class Old:
     """Прежняя сцена: шаг за шагом, в кадр идёт только картинка симуляции."""
     def __init__(s, name):
@@ -186,6 +190,10 @@ class Old:
     def picture(s):
         o = s.plain()
         if s.name in HUE: turn(o, wheel(HUE[s.name]))
+        if s.name == "rocket" and s.sim.launch is not None:                     # отсчёт 3-2-1 на баке: цифра приходит ровно со своим щелчком в звуке
+            for q, dt in ((3, 2.34), (2, 1.56), (1, .78)):
+                u = s.t - (s.sim.launch - dt)
+                if 0 <= u < .78: g = digit(q, round(300 * (1 + .25 * max(0, 1 - u / .13)) / 6) * 6); B.over(o, g * np.float32(min(1, (.78 - u) / .16)), 1235 - g.shape[1] // 2, 625 - g.shape[0] // 2)
         return o
 
     def plain(s):

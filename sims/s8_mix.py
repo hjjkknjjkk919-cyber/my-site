@@ -11,7 +11,7 @@ from functools import lru_cache
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 from scipy.io import wavfile
-import clean_meta
+import aac_check, clean_meta
 import s3_base as B
 from s3_base import CX, CY, FPS, H, HERE, RED, W, WHITE, YELLOW
 from s4_seams import _cells, _fill, _iris, _mix, _sweep, fast, flip, io, mask, soft
@@ -359,5 +359,5 @@ if __name__ == "__main__":
         with ThreadPoolExecutor(2) as p: list(p.map(lambda i: head_part() if i == 0 else part(i - 1), want))
     if c == "join":
         F = [head_part()] + [part(i) for i in range(61)]; l = D8 / "tmp" / "parts.txt"; l.write_text("".join(f"file '{q.name}'\n" for q in F)); o = D8 / sys.argv[2]
-        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(l), "-i", str(D8 / "mix.wav"), "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", *clean_meta.NO_META, "-movflags", "+faststart", "-video_track_timescale", "15360", str(o)], check=True); clean_meta.hush(o); clean_meta.check(o)
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(l), "-i", str(D8 / "mix.wav"), "-map", "0:v", "-map", "1:a", "-c:v", "copy", *aac_check.AAC, *clean_meta.NO_META, "-movflags", "+faststart", "-video_track_timescale", "15360", str(o)], check=True); clean_meta.hush(o); clean_meta.check(o); assert not aac_check.check(o, D8 / "mix.wav"), "сжатие добавило щелчок"
         t = sorted(int(v) for v in subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "packet=pts", "-of", "csv=p=0", str(o)], capture_output=True, text=True, check=True).stdout.replace(",", " ").split()); print(o.name, "кадров", len(t), "из", TOTAL, "шаг", {b - a for a, b in zip(t, t[1:])}, f"{o.stat().st_size / 2 ** 20:.0f} МБ")

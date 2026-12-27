@@ -189,6 +189,97 @@
 - Проверено поиском 24.12.2026: спираль домино уже есть у маленького канала Calm Simulations («1,100 Dominoes in a Spiral», 226 просмотров за день), лабиринт, который заполняют шары, — у clippomat (2,6 тыс. за 2 дня). По остальным запросам похожих сцен в выдаче не нашлось; это не доказывает, что их нет.
 - Змея tooba (`9rIpGvxLe84`): 22,7 тыс. за 16 ч.
 
+## Лонг s2d08, сборник — `out/s2d08/s2d08_full_v1.mp4` (ровно 20:00, 60 сцен, 345 МБ, без музыки, без метаданных)
+Собран 27.12.2026 по приказу «хочу какой-то 20 минутный ролик запостить типо 60 симуляций для сна или 20 минут кайфа(просто собрать самые прияьные уже существующие симуляции с хуеком и хорошой обложкой». Это спокойный ролик между двумя «шедевриками», чтобы на канале были не одни круги.
+- **Внутри:** 24 сцены «Монстра», 17 сцен «Акулы», 19 старых сцен (s2d01, lz01), перерисованных в нынешнем стиле, с новым тихим звуком. «Дракона» нет: он выходит отдельно. Девять из девятнадцати когда-то сделаны по чужому образцу, у них теперь свои цвета, надписи, счётчик и звук (список — `HUE` в `s8_old.py`).
+- **Начало (3,5 с):** все 60 сцен идут разом, в пасти бодрого Монстра счёт добегает до 60, вопрос CAN YOU STAY AWAKE? **Конец (12 с):** стена с номерами, вопрос WHICH ONE WAS THE BEST?, Монстр засыпает в колпаке, как на обложке.
+- **Звук:** каждая сцена приведена к одной громкости, от −18 LUFS в начале до −22 в конце; скачок между соседями не больше 2,2; без мелодии. Готовый файл сверен с исходной дорожкой (`aac_check.py`): щелчков от сжатия нет.
+- **Кнопки SUBSCRIBE и лайк:** в сценах 4, 30 и 56 (начало, середина, конец).
+- **Как пересобрать:** `python3 s8_mix.py plan → sound → walls a → walls z → parts → join <имя>.mp4`; тексты с метками времени — `python3 s8_text.py`.
+
+**Название:** `60 Satisfying simulations will PUT YOU TO SLEEP (20 minutes)`
+Запасные: `60 Satisfying Simulations to Fall Asleep To (20 Minutes)` · `20 Minutes of Satisfying Simulations: Can You Stay Awake?`
+
+**Обложка:** `out/s2d08/cover_1.jpg` … `cover_4.jpg`, лист с номерами — `covers.jpg`. **Конечная заставка:** с 19:54 до конца, рамка «Видео» и подписка слева поверх стены, Монстра справа не закрывать.
+**Теги:** `satisfying simulation, satisfying simulations, satisfying video, simulations to fall asleep to, relaxing simulations, bouncing balls, bouncing ball simulation, satisfying balls, physics simulation, marble simulation, oddly satisfying, sleep video, relaxing video, asmr simulation, 2d simulation, satisfying compilation`
+**Закреплённый комментарий:** `Which number did you fall asleep at? 😴 And which one was the best? Write the number 👇`
+
+**Описание:**
+```
+60 satisfying simulations in exactly 20 minutes. One rule on the screen, one ending every 20 seconds. Can you stay awake until number 60?
+
+The sound is quiet, it stays at the same level in all 60 scenes and gets a little softer towards the end. No music, no talking, only the sounds of the balls. Put it on, lie down and count.
+
+Which number did you fall asleep at? Write it in the comments 😴
+
+0:00 1. 3 Wet Balls, No Brush
+0:21 2. Cut in Half 12 Times
+0:40 3. The Star Splits Every Ball
+1:00 4. Every Hit Adds a Ring
+1:18 5. 360 Colors Out of Order
+1:38 6. Squash One Ball, Get Four
+1:59 7. Brass Triangle Becomes a Wheel
+2:17 8. The Gear Grows Until It Fits
+2:39 9. A Full Square Splits Into 4
+3:00 10. 200 Kernels, 1 Hot Pot
+3:19 11. One Ball Pops the Snake
+3:37 12. Every Gate Multiplies Them
+3:47 13. Shark Jaws: Every Bite Doubles
+4:06 14. Every Round It Gets Faster
+4:27 15. Fluffy Ball vs Tiny Holes
+4:47 16. Same Numbers Melt Together
+5:08 17. One Ball, 16 Mirrors
+5:29 18. The Train Turns 1 Ball Into 3
+5:49 19. Lightsabers Cut Every Ball
+6:08 20. The Mower Grows With Every Bag
+6:28 21. 700 Dominoes, 1 Tiny Push
+6:44 22. Red Eats Green, Who Wins?
+7:04 23. Will the Tank Burst?
+7:24 24. Will the Tape Close?
+7:44 25. Every Bite Doubles Them
+8:03 26. 10 Strings, One Bouncing Ball
+8:22 27. They Grow Until They Pop
+8:42 28. One Gap in Every Ring
+9:03 29. Every Bounce Cuts a Corner
+9:21 30. One Escapes, Three Come Back
+9:44 31. Every Crush Makes 3
+10:05 32. 3,000 Stars, 1 Black Hole
+10:24 33. 1,500° Ball vs 6 Layers
+10:49 34. Every Hit Shrinks the Ring
+11:08 35. Every Ball Grows Until It Touches
+11:29 36. Squeeze 1 Ball, Get 3
+11:48 37. Where Will 1,650 Balls Land?
+12:09 38. One Spark, 700 Balls
+12:27 39. The Snake Fills the Circle
+12:46 40. Will Any Glass Tile Survive?
+13:06 41. Drops vs Soap
+13:27 42. Crush One, Get Two
+13:45 43. Can Pebbles Close the Circle?
+14:04 44. 1,024 Balls Become One
+14:33 45. 1,000 Dominoes, Each One Bigger
+14:54 46. How Many Can It Juggle?
+15:14 47. Growing Balls Lock Into a Core
+15:36 48. 300 Fuel Balls, 1 Rocket
+15:54 49. The Cannon That Never Stops
+16:16 50. Every Cell Divides
+16:35 51. 25 Broken Tiles = a New Ball
+16:56 52. It Eats Only Smaller Numbers
+17:14 53. The Wall Eats the Ball
+17:35 54. Water Finds a Way
+17:55 55. One Touch Wakes Them Up
+18:14 56. Every Key Steals a Corner
+18:36 57. Every Drop Makes It Bigger
+18:54 58. 4,096 Balls Meet at One Point
+19:11 59. One Ball vs 5,000 Stars
+19:29 60. Will They Line Up Again?
+
+Every scene is our own physics simulation, coded from scratch. This is a collection of the best scenes from our channel.
+
+⚠️ Bright moving patterns and a few quick flashes. Viewer discretion is advised if you are sensitive to them.
+
+#satisfying #simulation #sleep
+```
+
 ## Лонг s2d06 «Дракон» — `out/s2d06/s2d06_full_v4.mp4` (8:06, 25 сцен, без музыки, без метаданных)
 **v4 (27.12.2026):** детальный дракон в сценах 1, 13, 14 и 25; первая сцена в пропорциях и темпе «Змеи», ровно 3,767 шаров, как на обложке; новые сцены 2 («яйцо и монеты») и 3 («300 глаз»); звук всех сцен после первой на настоящих записях; кнопки: 0:47 (два спящих глаза открываются), 4:11 (рубиновые мини-драконы), 7:32 (лёд и снежинка). Подробно — `S2D06_PLAN.md`. v1, v2 и v3 не выкладывать, тайм-коды другие.
 **v3 (26.12.2026, приказ «добавь но не так часто можно одну на на начале другую в середине третью в конце где нибудь»):** кнопки SUBSCRIBE и лайк три раза по 4 секунды: 0:40 (сцена 3, витраж), 4:08 (сцена 14, два маленьких дракона кусают себя за хвост), 7:29 (сцена 24, лёд и снежинка). Мелкие, под счётчиком, в стиле сцены, нажимает маленький прыгающий шарик ровно в звук сцены (`s6_cta.py`). Остальная картинка и весь звук — из v2 байт в байт. v1 и v2 не выкладывать.

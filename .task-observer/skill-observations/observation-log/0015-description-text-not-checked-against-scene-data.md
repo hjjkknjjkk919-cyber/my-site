@@ -9,7 +9,7 @@ target_file: []
 siblings_checked: "none — no skill family registered in this workspace"
 area: "texts that go out with a rendered video: chapter lines, titles, descriptions"
 date: 2026-12-23
-session_context: "writing titles for short versions of scenes whose long video had already been delivered"
+session_context: "writing titles for short versions of scenes whose long video had already been delivered; a compilation of sixty finished scenes"
 parked_until:
 resolved:
 resolution:
@@ -25,3 +25,5 @@ escalated:
 **Suggested improvement:** Keep the multiplication rule and the final count next to the scene code, and let the build step compare the chapter line with the recorded counts (ratio of the first few counts, final number) before it writes the description. A mismatch stops the build in the same way as a failed sound or camera check.
 
 **Principle:** Text that states facts about generated content is part of the build output. It needs a check against the data like picture and sound do, above all after a scene is swapped, because wording survives the swap unnoticed.
+
+**Second example (2026-12-27, caught before delivery).** A reused scene asked on screen whether the ball can close the circle, and the scene ended with a hole still open; the counter simply stopped. The old version of the scene had shipped that way. It was found only when the caption of each scene was read next to its last frame. The same pass showed that fifty-nine of sixty questions did get an answer. A question on the screen is a claim about the ending, so the check needs one more line: for every scene, put the caption beside the last frame and say what the answer is.

@@ -3,7 +3,7 @@ python3 s4_join.py sheet 4 5 …            → out/s2d04/join_sheet.jpg
 python3 s4_join.py make s2d04_full_vN.mp4 → сжатый ролик целиком, уже без метаданных: на каждую сцену свой кусок, поэтому правка одной сцены не пересобирает остальные"""
 import importlib, subprocess, sys, time
 import numpy as np
-import clean_meta
+import aac_check, clean_meta
 from motion_check import runs
 import s3_base as B
 from s3_base import FPS, HERE
@@ -69,7 +69,7 @@ def make(name, only=()):
         return o
     with ThreadPoolExecutor(2) as x: F = list(x.map(part, [q for q in jobs if not only or q[0] + 1 in only]))
     if only: return print("готовы куски", *only)                                 # остальные ещё в работе: только куски, без склейки
-    l = D / "parts.txt"; l.write_text("".join(f"file '{q.name}'\n" for q in F)); subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(l), "-i", str(D / "reel.wav"), "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "256k", *clean_meta.NO_META, "-movflags", "+faststart", "-video_track_timescale", "15360", str(D / name)], check=True); clean_meta.check(D / name)
+    l = D / "parts.txt"; l.write_text("".join(f"file '{q.name}'\n" for q in F)); subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(l), "-i", str(D / "reel.wav"), "-map", "0:v", "-map", "1:a", "-c:v", "copy", *aac_check.AAC, *clean_meta.NO_META, "-movflags", "+faststart", "-video_track_timescale", "15360", str(D / name)], check=True); clean_meta.check(D / name)
     q = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "packet=pts", "-of", "csv=p=0", str(D / name)], capture_output=True, text=True, check=True).stdout.replace(",", " ").split(); q = np.sort(np.array(q, int)); print(name, "кадров", len(q), "из", n, "шаг", set(np.diff(q).tolist()), f"{(D / name).stat().st_size / 2 ** 20:.0f} МБ")
 
 
