@@ -9,7 +9,7 @@ target_file: ["CLAUDE.md"]
 siblings_checked: "none — no skill family registered in this workspace"
 area: "CLAUDE.md, section on the simulation videos (Sims)"
 date: 2026-12-22
-session_context: "adding a standing person and a sunset background to a physics simulation video, then correcting its sound; user asked for more ideas and narrowed autonomy to propose-first; user asked how to make real 3D water in Blender; user asked to fit the water mechanic into the episode theme and capped it at 20 seconds; user repeated for the third time that knocks and pops drown in the music and asked that the balls knock out the music themselves; user ordered that every ball sounds and that every delivered video is compressed without visible loss; correction of the first scene of the black-background simulation video; user stated the physics rule for all simulation scenes; user set the pace for the next long video and froze the delivered one; user ordered that every finished file is delivered without metadata"
+session_context: "adding a standing person and a sunset background to a physics simulation video, then correcting its sound; user asked for more ideas and narrowed autonomy to propose-first; user asked how to make real 3D water in Blender; user asked to fit the water mechanic into the episode theme and capped it at 20 seconds; user repeated for the third time that knocks and pops drown in the music and asked that the balls knock out the music themselves; user ordered that every ball sounds and that every delivered video is compressed without visible loss; correction of the first scene of the black-background simulation video; user stated the physics rule for all simulation scenes; user set the pace for the next long video and froze the delivered one; user ordered that every finished file is delivered without metadata; cover of the compilation video: the user had to repeat two older wishes"
 parked_until:
 resolved:
 resolution:
@@ -57,3 +57,8 @@ escalated:
 **New instance (2026-12-25):** After the finished video had been sent, the user ordered that metadata be removed from everything. It is one more "always" order that existed only in the conversation: `grep -n -i "метадан" CLAUDE.md` finds nothing. It is now enforced by the scripts (`shrink.py` and `s4_join.py` stop when a finished file still carries any) and written in `sims/PUBLISH.md`.
 
 **Addition to the improvement:** In the same Sims block add one line: finished videos and covers carry no metadata, checked with `sims/clean_meta.py --check`.
+
+
+**New instance (2026-12-27, cover of the compilation video):** The user picked a cover and asked that the key word be yellow instead of red and that the number stand exactly in the middle. Both wishes were not new: on 17 December the user wrote that viewers like yellow captions, on 20 December that the balls on a cover must be exactly in the centre. They existed only in the conversation, so a new cover repeated the fault.
+
+**Addition to the improvement:** In the same Sims block add one line: before a cover is drawn, read the cover rules in `PROMPT_JOURNAL.md`, section 6 (key word and number in yellow, the rest in white, things exactly in the middle, a wall of scenes slightly blurred, only what is really in the video). They are written there since today.

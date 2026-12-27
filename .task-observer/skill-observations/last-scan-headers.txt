@@ -220,7 +220,7 @@ target_file: []
 siblings_checked: "none — no skill family registered in this workspace"
 area: "texts that go out with a rendered video: chapter lines, titles, descriptions"
 date: 2026-12-23
-session_context: "writing titles for short versions of scenes whose long video had already been delivered"
+session_context: "writing titles for short versions of scenes whose long video had already been delivered; a compilation of sixty finished scenes"
 parked_until:
 resolved:
 resolution:
@@ -712,6 +712,27 @@ resolved:
 resolution:
 reference: "/home/user/my-site/sims/s8_mix.py"
 commands_verified: none
+next_actor: review
+use_evidence:
+escalated:
+---
+# 0039-encoder-added-crack-found-only-in-finished-file.md
+id: 39
+title: "Sound compression itself added a crack three times louder than the scene, and every earlier check had measured the mix, not the finished file"
+status: open
+type: open-source
+skill: []
+proposes_skill: [multi-scene-render-pipeline]
+target_file: []
+siblings_checked: "none — no skill family registered in this workspace"
+area: "last check of the finished video file"
+date: 2026-12-27
+session_context: "a twenty-minute compilation with an even, quiet sound; final checks after the joining step"
+parked_until:
+resolved:
+resolution:
+reference: "/home/user/my-site/sims/aac_check.py"
+commands_verified: "`python3 aac_check.py video.mp4 mix.wav` — 3 added clicks with the default encoder settings at 192k, 0 with TNS and PNS switched off at 256k; two earlier videos 0, a third one 1"
 next_actor: review
 use_evidence:
 escalated:

@@ -1,5 +1,5 @@
 """Обложки сборника s2d08, 1280×720. Всё нарисованное есть в ролике: кадры — из его сцен, спящий Монстр — в конечной стене.
-python3 s8_cover.py [1 2 3 4]   → out/s2d08/cover_<№>.jpg   |   python3 s8_cover.py sheet → out/s2d08/covers.jpg (все с номерами, рядом — как на телефоне)"""
+python3 s8_cover.py [1 2 4 5]   → out/s2d08/cover_<№>.jpg (выбрана 5: это бывшая 3 с правками пользователя)   |   python3 s8_cover.py sheet → out/s2d08/covers.jpg (все с номерами, рядом — как на телефоне)"""
 import math, subprocess, sys
 from functools import lru_cache
 import numpy as np
@@ -90,9 +90,10 @@ def c2():
     s = Image.new("L", (W, H), 0); ImageDraw.Draw(s).rectangle((0, 232, W, 488), fill=255); im = Image.composite(Image.new("RGBA", (W, H), (0, 0, 0, 255)), im, s.filter(ImageFilter.GaussianBlur(14)).point(lambda v: int(v * .86))); fat(im, (W // 2, 304), "20 MINUTES", 164, YELLOW); fat(im, (W // 2, 428), "60 SIMULATIONS", 116, WHITE); return im
 
 
-def c3():
-    """Кадр из начала ролика: 60 в пасти, за Монстром все 60 сцен."""
-    r = subprocess.run(["ffmpeg", "-v", "error", "-ss", "2.4", "-i", str(OUT / "wall_a.mp4"), "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], capture_output=True, check=True).stdout; return Image.frombytes("RGB", (1920, 1080), r).resize((W, H), Image.LANCZOS).convert("RGBA")
+def c5():
+    """Выбранная (бывшая №3 с правками 27.12): 60 ровно в середине пасти, стена чуть размыта, AWAKE жёлтое, крупно — сцены с наших обложек. Это кадр 2,4 с самого ролика."""
+    import s8_mix as X
+    return Image.fromarray(X.wall_a([int(X.SEEN * X.FPS)])[0]).resize((W, H), Image.LANCZOS).convert("RGBA")
 
 
 def c4():
@@ -110,4 +111,4 @@ def sheet(ks=(1, 2, 3, 4)):
 if __name__ == "__main__":
     if sys.argv[1:] == ["sheet"]: sheet()
     else:
-        for k in sys.argv[1:] or "1234": globals()[f"c{k}"]().convert("RGB").save(OUT / f"cover_{k}.jpg", quality=93); print("обложка", k, flush=True)
+        for k in sys.argv[1:] or "1245": globals()[f"c{k}"]().convert("RGB").save(OUT / f"cover_{k}.jpg", quality=93); print("обложка", k, flush=True)

@@ -278,17 +278,17 @@ def tile(i, sec, dur, w, h):
     return o
 
 
-def grid(files, cols, w, h, out, n):
-    """Плитки в сетку одним проходом ffmpeg."""
-    lay = "|".join(f"{(k % cols) * w}_{(k // cols) * h}" for k in range(len(files))); g = "".join(f"[{k}:v]tpad=stop_mode=clone:stop=-1[t{k}];" for k in range(len(files))) + "".join(f"[t{k}]" for k in range(len(files))) + f"xstack=inputs={len(files)}:layout={lay}[s];[s]pad={W}:{H}:0:0:black[o]"      # всегда полный кадр: frames() читает только такой
+def grid(files, at, out, n):
+    """Плитки на свои места (at — левый верхний угол каждой) одним проходом ffmpeg."""
+    lay = "|".join(f"{x}_{y}" for x, y in at); g = "".join(f"[{k}:v]tpad=stop_mode=clone:stop=-1[t{k}];" for k in range(len(files))) + "".join(f"[t{k}]" for k in range(len(files))) + f"xstack=inputs={len(files)}:layout={lay}[s];[s]pad={W}:{H}:0:0:black[o]"      # всегда полный кадр: frames() читает только такой
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", *sum((["-i", str(f)] for f in files), []), "-filter_complex", g, "-map", "[o]", "-frames:v", str(n), "-r", "60", "-c:v", "libx264", "-preset", "veryfast", "-crf", "8", *BT, str(out)], check=True)
 
 
 # Монстр с обложки: в начале бодрый, в пасти счёт до 60; в конце засыпает в колпаке. Место и радиус: в первой стене и в последней
 MA_, MZ = (520, 585, 345), (1628, 742, 246)
-def ring_order(cols, w, h, cx, cy, n=60, x0=0, y0=0):
-    """Плитки загораются от Монстра наружу по спирали."""
-    k = np.arange(n); dx, dy = x0 + (k % cols + .5) * w - cx, y0 + (k // cols + .5) * h - cy; return np.argsort(np.round(np.hypot(dx, dy) / 200, 0) * 10 + (np.arctan2(dy, dx) + math.pi) / 7)
+def ring_order(x, y, cx, cy):
+    """Плитки загораются от Монстра наружу по спирали. x, y — середины плиток."""
+    dx, dy = np.asarray(x) - cx, np.asarray(y) - cy; return np.argsort(np.round(np.hypot(dx, dy) / 200, 0) * 10 + (np.arctan2(dy, dx) + math.pi) / 7)
 
 
 TICK = np.sort(.10 + 1.35 * (np.arange(60) / 59) ** .82)                          # миг, когда загорается каждая из 60 плиток; здесь же звучит её щелчок
@@ -312,17 +312,51 @@ def hero(f, place, full, eyes, hat=None, breath=1.0):
     cx, cy, R = place; w, h, t = 2 * R + 60, int(2.02 * R + 40 + (R * .62 if full > 0 else R * .16)), int(R + 20); a = C.monster(w, h, w // 2, h - t, R, full, eyes, hat, 2, breath, True); x, y = cx - w // 2, cy - (h - t); q = max(0, -y); a = a[q: q + H - max(0, y)]; B.over(f, a, x, max(0, y))
 
 
-def wall_a(only=None):
-    """Начало: 60 сцен идут сразу все, плитки загораются вокруг Монстра, в пасти счёт добегает до 60; потом вопрос."""
-    with ThreadPoolExecutor(3) as p: T = list(p.map(lambda i: tile(i, max(0.0, .60 * (plan()[i]["b"] - plan()[i]["a"]) / FPS), (HOOK + N) / FPS, 192, 180), range(60)))
-    G = D8 / "tmp" / "grid_a.mp4"; grid(T, 10, 192, 180, G, HOOK + N); cx, cy, R = MA_; o = ring_order(10, 192, 180, cx, cy); at = np.empty(60); at[o] = TICK; e = writer(D8 / "wall_a.mp4"); x, y = np.arange(W, dtype=np.float32), np.arange(H, dtype=np.float32); band = (1 - .90 * np.minimum(np.clip((x - 868) / 60, 0, 1)[None], np.clip((292 - np.abs(y - 585)) / 60, 0, 1)[:, None]))[..., None]      # темнее только под текстом
-    num = [lines([(int(R * .82), [(str(n), YELLOW)])], cx, int(cy - R * .47), True) for n in range(1, 61)]; big = lines([(148, [("SIMULATIONS", WHITE)])], 935, 330); ask = lines([(112, [("CAN YOU STAY", WHITE)]), (188, [("AWAKE?", RED)])], 938, 520); L = np.zeros(2)
+# стена начала (она же обложка): 12×7 клеток, все 60 сцен. Крупно, 2×2, — сцены с наших обложек («Акула», «Монстр», световые мечи) и самые яркие. Ключ: столбец, строка, с какой секунды сцены играет плитка — к 2,4 с в ней самый красивый миг
+GW, GH, SOFT, SEEN = 160, 154, 4.6, 2.4
+BIG = dict(k01=(6, 0, 16.4), k03=(8, 0, 14.65), m01=(10, 0, 13.7), m20=(6, 5, 11.6), m02=(8, 5, 10.4), m17=(10, 5, 18.0), m19=(0, 0, 17.8), paint=(0, 5, 14.9))
+@lru_cache(1)
+def mosaic():
+    """Где стоит каждая из 60 плиток: x, y, ширина, высота, начало в сцене. Чем виднее клетка, тем ярче сцена."""
+    P = plan(); cx, cy, R = MA_; busy = {(c + i, r + j) for c, r, _ in BIG.values() for i in (0, 1) for j in (0, 1)}; free = [(c, r) for r in range(7) for c in range(12) if (c, r) not in busy]; start = {q["key"]: BIG[q["key"]][2] if q["key"] in BIG else .60 * (q["b"] - q["a"]) / FPS for q in P}
+    def seen(c, r):
+        x, y = np.meshgrid((c + np.linspace(.05, .95, 9)) * GW, (r + np.linspace(.05, .95, 9)) * GH); return float(((np.hypot(x - cx, y - cy) > R + 18) * np.where((x > 890) & (np.abs(y - 563) < 250), .3, 1.0)).mean())
+    rest = [q["no"] - 1 for q in P if q["key"] not in BIG]; bright = [vivid(i, start[ORDER[i]]) for i in rest]; put = dict(zip([rest[k] for k in np.argsort(bright)[::-1]], sorted(free, key=lambda c: -seen(*c))))
+    return [(BIG[k][0] * GW, BIG[k][1] * GH, 2 * GW, 2 * GH, start[k]) if k in BIG else (put[i][0] * GW, put[i][1] * GH, GW, GH, start[k]) for i, k in enumerate(ORDER)]
+
+
+def vivid(i, sec):
+    """Насколько цветна плитка в миг, который виден на обложке."""
+    r = subprocess.run(["ffmpeg", "-v", "error", "-ss", f"{SEEN}", "-i", str(tile(i, sec, (HOOK + N) / FPS, GW, GH)), "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], capture_output=True, check=True).stdout; a = np.frombuffer(r, np.uint8).reshape(-1, 3).astype(float); return float((a.max(1) - a.min(1)).mean())
+
+
+def sign(rows, dark=.75):
+    """Надписи стены: жирные, с чёрным кантом и мягкой тенью → (картинка, прозрачность). rows — (строка, x, y, размер, цвет, якорь, кант); место считается по рамке самих букв."""
+    import s8_cover as C
+    im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    for s, x, y, size, col, anchor, e in rows: C.fat(im, (x - (e if anchor[0] == "l" else 0), y), s, size, col, anchor, e)
+    q = np.asarray(im, np.float32) / 255; a = q[..., 3:]; d = np.asarray(im.getchannel("A").filter(ImageFilter.GaussianBlur(20)), np.float32)[..., None] / 255; return q[..., :3] * a * 255, 1 - (1 - a) * (1 - np.minimum(1, 1.3 * d) * dark)
+
+
+def wall_a(only=None, out="wall_a.mp4", soft_=SOFT, dim=(1.0, .42)):
+    """Начало: 60 сцен идут сразу все, плитки загораются вокруг Монстра, в пасти счёт добегает до 60; потом вопрос. Стена чуть размыта, под текстом темнее. Кадр 2,4 с — обложка."""
+    dur = (HOOK + N) / FPS
+    with ThreadPoolExecutor(3) as p: list(p.map(lambda i: tile(i, BIG[ORDER[i]][2] if ORDER[i] in BIG else .60 * (plan()[i]["b"] - plan()[i]["a"]) / FPS, dur, *((2 * GW, 2 * GH) if ORDER[i] in BIG else (GW, GH))), range(60)))
+    M = mosaic(); G = D8 / "tmp" / "grid_a.mp4"; files = [tile(i, m[4], dur, m[2], m[3]) for i, m in enumerate(M)]
+    if not G.exists() or G.stat().st_mtime < max(f.stat().st_mtime for f in files) or not only: grid(files, [m[:2] for m in M], G, HOOK + N)
+    cx, cy, R = MA_; X, Y = [m[0] + m[2] / 2 for m in M], [m[1] + m[3] / 2 for m in M]; o = ring_order(X, Y, cx, cy); at = np.empty(60); at[o] = TICK; idx = np.full((H, W), 60)
+    for i, (x, y, w, h, _) in enumerate(M): idx[y + 1: y + h - 1, x + 1: x + w - 1] = i                                    # между плитками тонкая чёрная щель
+    e = writer(D8 / out) if not only else None; x, y = np.arange(W, dtype=np.float32), np.arange(H, dtype=np.float32); under = np.minimum(np.clip((x - 850) / 130, 0, 1)[None], np.clip((330 - np.abs(y - 563)) / 110, 0, 1)[:, None])[..., None]; light = dim[0] + (dim[1] - dim[0]) * under * under * (3 - 2 * under); keep = []
+    num = lru_cache(None)(lambda n: sign([(str(n), cx, cy, int(R * .86), YELLOW, "mm", 13)], .55)); big = sign([("SIMULATIONS", 938, 386, 148, WHITE, "lm", 13)]); ask = sign([("CAN YOU STAY", 940, 560, 112, WHITE, "lm", 11), ("AWAKE?", 940, 719, 188, YELLOW, "lm", 15)]); L = np.zeros(2)
     for k, f in enumerate(frames(G, 0, HOOK + N)):
-        t = k / FPS; w = t - at; n = int((w >= 0).sum()); q = o[max(0, n - 1)]; d = np.array([(q % 10 + .5) * 192 - cx, (q // 10 + .5) * 180 - cy]); d = d / max(1.0, np.hypot(*d)); aim = d * .9 if n < 60 else np.array([.95, -.05]) if t < 2.75 else np.array([.0, .12]); L += (aim - L) * .22
+        t = k / FPS; w = t - at; n = int((w >= 0).sum()); q = o[max(0, n - 1)]; d = np.array([X[q] - cx, Y[q] - cy]); d = d / max(1.0, np.hypot(*d)); aim = d * .9 if n < 60 else np.array([.95, -.05]) if t < 2.75 else np.array([.0, .12]); L += (aim - L) * .22
         if only and k not in only: continue
-        m = np.where(w < 0, .42, 1.0 + .9 * np.exp(-np.maximum(w, 0) / .09)); f *= np.kron(m.reshape(6, 10), np.ones((180, 192), np.float32)).astype(np.float32)[..., None]; f[:, ::192] = 0; f[::180] = 0; f[:, 191::192] = 0; f[179::180] = 0; np.clip(f, 0, 255, out=f); f *= band
-        blink = math.exp(-((t - 2.62) / .055) ** 2); hero(f, MA_, -1, (tuple(L), float(min(1, blink + .28 * io((t - 3.0) / .6))), .55 + .35 * io((t - 1.45) / .12), .6)); lay(f, num[max(1, n) - 1]); lay(f, big); lay(f, ask, io((t - ASK) / .16)); e.stdin.write(np.clip(f + .5, 0, 255).astype(np.uint8).tobytes())
-    e.stdin.close(); assert e.wait() == 0
+        m = np.r_[np.where(w < 0, .42, 1.0 + .9 * np.exp(-np.maximum(w, 0) / .09)), 0].astype(np.float32); f *= m[idx][..., None]; f = np.asarray(Image.fromarray(np.clip(f, 0, 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(soft_)), np.float32) * light
+        blink = math.exp(-((t - 2.62) / .055) ** 2); hero(f, MA_, -1, (tuple(L), float(min(1, blink + .28 * io((t - 3.0) / .6))), .55 + .35 * io((t - 1.45) / .12), .6)); lay(f, num(max(1, n))); lay(f, big); lay(f, ask, io((t - ASK) / .16)); f = np.clip(f + .5, 0, 255).astype(np.uint8)
+        if e: e.stdin.write(f.tobytes())
+        else: keep.append(f)
+    if e: e.stdin.close(); assert e.wait() == 0
+    return keep
 
 
 def drowsy(t):
@@ -334,7 +368,7 @@ def wall_z(only=None):
     """Конец: все 60 финалов приходят в один миг, у каждой плитки номер, вопрос сверху. Монстр справа борется со сном и засыпает, стена темнеет."""
     import s8_cover as C
     with ThreadPoolExecutor(3) as p: T = list(p.map(lambda i: tile(i, (plan()[i]["b"] - plan()[i]["a"]) / FPS - FIN - .02 - OFF.get(plan()[i]["key"], 0), FIN, 130, 122), range(60)))
-    G = D8 / "tmp" / "grid_z.mp4"; grid(T, 10, 130, 122, G, END); e = writer(D8 / "wall_z.mp4"); x0, y0 = 26, 312; head = lines([(100, [("WHICH ONE WAS THE", WHITE), ("BEST?", RED)]), (76, [("WRITE THE NUMBER", YELLOW)])], 30, 62); lab = np.zeros((H, W, 4), np.float32); Z = Image.new("RGBA", (260, 260), (0, 0, 0, 0)); C.fat(Z, (130, 130), "Z", 190, (255, 255, 255))
+    G = D8 / "tmp" / "grid_z.mp4"; grid(T, [(k % 10 * 130, k // 10 * 122) for k in range(60)], G, END); e = writer(D8 / "wall_z.mp4"); x0, y0 = 26, 312; head = lines([(100, [("WHICH ONE WAS THE", WHITE), ("BEST?", RED)]), (76, [("WRITE THE NUMBER", YELLOW)])], 30, 62); lab = np.zeros((H, W, 4), np.float32); Z = Image.new("RGBA", (260, 260), (0, 0, 0, 0)); C.fat(Z, (130, 130), "Z", 190, (255, 255, 255))
     for k in range(60): a = B.text(str(k + 1), B.F2, 32, YELLOW, 3); x, y = x0 + (k % 10) * 130 + 4, y0 + (k // 10) * 122 + 3; lab[y: y + a.shape[0], x: x + a.shape[1]] = a
     cx, cy, R = MZ
     for k, f in enumerate(frames(G, 0, END)):
