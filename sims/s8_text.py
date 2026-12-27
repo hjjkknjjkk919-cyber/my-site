@@ -1,7 +1,7 @@
-"""Тексты сборника s2d08: метка времени и имя у каждой из 60 сцен берутся из той же таблицы, что и ролик (s8_mix.plan).
+"""Тексты сборника s2d08: время берётся из той же таблицы, что и ролик (s8_mix.plan). В описании — 10 частей, а не 60 меток: каждая начинается с яркой сцены и названа по ней.
   python3 s8_text.py md   → раздел для PUBLISH.md
-  python3 s8_text.py   → out/s2d08/s2d08_opisanie.txt; проверка: 60 меток, первая 0:00, шаг не меньше 10 с, длина до 5 000 знаков"""
-import sys
+  python3 s8_text.py   → out/s2d08/s2d08_opisanie_v2.txt; проверка: первая метка 0:00, части по порядку и не короче минуты, длина до 5 000 знаков"""
+import math, sys
 import s8_mix as X
 
 NAME = dict(
@@ -14,24 +14,37 @@ NAME = dict(
     sort="360 Colors Out of Order", maze="Water Finds a Way", domino="700 Dominoes, 1 Tiny Push", jaws="Squeeze 1 Ball, Get 3", paint="3 Wet Balls, No Brush", merge="Same Numbers Melt Together", popcorn="200 Kernels, 1 Hot Pot", balloons="They Grow Until They Pop", blackhole="3,000 Stars, 1 Black Hole",
     panes="Will Any Glass Tile Survive?", rocket="300 Fuel Balls, 1 Rocket")
 
+# части ролика: номер первой сцены и имя. Метка стоит на той секунде, где эта сцена уже на экране (после перехода)
+PARTS = ((1, "Wet Paint 🎨"), (7, "Triangle Becomes a Wheel 📐"), (13, "Shark Jaws 🦈"), (19, "Lightsabers ⚔️"), (25, "Hungry Monster 👾"), (32, "Black Hole 🌌"), (37, "1,650 Falling Balls 🌧️"), (44, "1,024 Balls Become One 🔵"), (48, "Rocket Launch 🚀"), (54, "Water Maze 💧"))
 TITLES = ("60 Satisfying simulations will PUT YOU TO SLEEP (20 minutes)", "60 Satisfying Simulations to Fall Asleep To (20 Minutes)", "20 Minutes of Satisfying Simulations: Can You Stay Awake?")      # первое — по формуле «Монстра» и «Акулы»
 TAGS = "satisfying simulation, satisfying simulations, satisfying video, simulations to fall asleep to, relaxing simulations, bouncing balls, bouncing ball simulation, satisfying balls, physics simulation, marble simulation, oddly satisfying, sleep video, relaxing video, asmr simulation, 2d simulation, satisfying compilation"
 PIN = "Which number did you fall asleep at? 😴\nAnd which one was the best? Write the number 👇"
 
 
-def clock(f): s = f // X.FPS; return f"{s // 60}:{s % 60:02d}"
+def clock(sec): return f"{sec // 60}:{sec % 60:02d}"
+
+
+def chapters():
+    """Десять частей: время, имя, номера сцен внутри."""
+    Q = X.plan(); F = [n for n, _ in PARTS]; T = [0 if n == 1 else math.ceil((Q[n - 1]["at"] + X.N) / X.FPS) for n in F]; E = [n - 1 for n in F[1:]] + [len(Q)]
+    assert T[0] == 0 and min(b - a for a, b in zip(T, T[1:] + [X.TOTAL // X.FPS])) >= 60 and all(b >= a for a, b in zip(F, E)); return [f"{clock(t)} Level {k + 1}: {name} ({n}–{e})" for k, (t, (n, name), e) in enumerate(zip(T, PARTS, E))]
+
+
+def names():
+    """Все 60 сцен по номерам — для ответов в комментариях, в описание не идёт."""
+    Q = X.plan(); assert len(Q) == 60 == len(set(NAME)) and set(NAME) == set(X.ORDER); return [f"{q['no']}. {NAME[q['key']]} ({clock(math.ceil((q['at'] + X.N) / X.FPS) if i else 3)})" for i, q in enumerate(Q)]
 
 
 def body():
-    Q = X.plan(); L = [f"{clock(0 if i == 0 else q['at'])} {q['no']}. {NAME[q['key']]}" for i, q in enumerate(Q)]; T = [0] + [q["at"] // X.FPS for q in Q[1:]]
-    assert len(L) == 60 == len(set(NAME)) and set(NAME) == set(X.ORDER) and min(b - a for a, b in zip(T, T[1:] + [X.TOTAL // X.FPS])) >= 10
     return """60 satisfying simulations in exactly 20 minutes. One rule on the screen, one ending every 20 seconds. Can you stay awake until number 60?
 
 The sound is quiet, it stays at the same level in all 60 scenes and gets a little softer towards the end. No music, no talking, only the sounds of the balls. Put it on, lie down and count.
 
-Which number did you fall asleep at? Write it in the comments 😴
+10 levels. How far can you get? (in brackets: the numbers on the screen)
 
-""" + "\n".join(L) + """
+""" + "\n".join(chapters()) + """
+
+Which number did you fall asleep at? Write it in the comments 😴
 
 Every scene is our own physics simulation, coded from scratch. This is a collection of the best scenes from our channel.
 
@@ -40,31 +53,16 @@ Every scene is our own physics simulation, coded from scratch. This is a collect
 #satisfying #simulation #sleep"""
 
 
-def section(mb):
-    return f"""## Лонг s2d08, сборник — `out/s2d08/s2d08_full_v1.mp4` (ровно 20:00, 60 сцен, {mb} МБ, без музыки, без метаданных)
-Собран 27.12.2026 по приказу «хочу какой-то 20 минутный ролик запостить типо 60 симуляций для сна или 20 минут кайфа(просто собрать самые прияьные уже существующие симуляции с хуеком и хорошой обложкой». Это спокойный ролик между двумя «шедевриками», чтобы на канале были не одни круги.
-- **Внутри:** 24 сцены «Монстра», 17 сцен «Акулы», 19 старых сцен (s2d01, lz01), перерисованных в нынешнем стиле, с новым тихим звуком. «Дракона» нет: он выходит отдельно. Девять из девятнадцати когда-то сделаны по чужому образцу, у них теперь свои цвета, надписи, счётчик и звук (список — `HUE` в `s8_old.py`).
-- **Начало (3,5 с):** все 60 сцен идут разом, в пасти бодрого Монстра счёт добегает до 60, вопрос CAN YOU STAY AWAKE? **Конец (12 с):** стена с номерами, вопрос WHICH ONE WAS THE BEST?, Монстр засыпает в колпаке, как на обложке.
-- **Звук:** каждая сцена приведена к одной громкости, от −18 LUFS в начале до −22 в конце; скачок между соседями не больше 2,2; без мелодии.
-- **Кнопки SUBSCRIBE и лайк:** в сценах 4, 30 и 56 (начало, середина, конец).
-- **Как пересобрать:** `python3 s8_mix.py plan → sound → walls a → walls z → parts → join <имя>.mp4`; тексты с метками времени — `python3 s8_text.py`.
-
-**Название:** `{TITLES[0]}`
-Запасные: `{TITLES[1]}` · `{TITLES[2]}`
-
-**Обложка:** `out/s2d08/cover_1.jpg` … `cover_4.jpg`, лист с номерами — `covers.jpg`. **Конечная заставка:** с 19:54 до конца, рамка «Видео» и подписка слева поверх стены, Монстра справа не закрывать.
-**Теги:** `{TAGS}`
-**Закреплённый комментарий:** `{PIN.replace(chr(10), " ")}`
-
-**Описание:**
+def section():
+    """Описание и список сцен для раздела «Лонг s2d08» в PUBLISH.md (остальной раздел правится там руками)."""
+    return f"""**Описание** (10 частей вместо 60 меток, просьба 27.12: «тайм коды раздели не по каждой симуляции а стоит подумать»; каждая часть начинается с яркой сцены и названа по ней):
 ```
 {body()}
 ```
-
-"""
+**Все 60 сцен по номерам** (для ответов в комментариях, в описание не идёт): {" · ".join(names())}"""
 
 
 if __name__ == "__main__":
-    if sys.argv[1:2] == ["md"]: print(section(sys.argv[2]), end=""); sys.exit()
-    b = body(); assert len(b) < 5000, len(b); assert all(len(t) <= 100 for t in TITLES) and len(TAGS) <= 500; o = X.D8 / "s2d08_opisanie.txt"
-    o.write_text("НАЗВАНИЕ (первое — главное, остальные запасные):\n" + "\n".join(TITLES) + "\n\nОПИСАНИЕ:\n" + b + "\n\nТЕГИ:\n" + TAGS + "\n\nЗАКРЕПЛЁННЫЙ КОММЕНТАРИЙ:\n" + PIN + "\n"); print(len(b), "знаков;", b.count("\n") + 1, "строк"); print("\n".join(b.split("\n")[6:14]))
+    if sys.argv[1:2] == ["md"]: print(section()); sys.exit()
+    b = body(); assert len(b) < 5000, len(b); assert all(len(t) <= 100 for t in TITLES) and len(TAGS) <= 500; o = X.D8 / "s2d08_opisanie_v2.txt"
+    o.write_text("НАЗВАНИЕ (первое — главное, остальные запасные):\n" + "\n".join(TITLES) + "\n\nОПИСАНИЕ:\n" + b + "\n\nТЕГИ:\n" + TAGS + "\n\nЗАКРЕПЛЁННЫЙ КОММЕНТАРИЙ:\n" + PIN + "\n"); print(len(b), "знаков;", b.count("\n") + 1, "строк"); print("\n".join(chapters()))

@@ -205,74 +205,26 @@
 **Теги:** `satisfying simulation, satisfying simulations, satisfying video, simulations to fall asleep to, relaxing simulations, bouncing balls, bouncing ball simulation, satisfying balls, physics simulation, marble simulation, oddly satisfying, sleep video, relaxing video, asmr simulation, 2d simulation, satisfying compilation`
 **Закреплённый комментарий:** `Which number did you fall asleep at? 😴 And which one was the best? Write the number 👇`
 
-**Описание:**
+**Описание** (10 частей вместо 60 меток, просьба 27.12: «тайм коды раздели не по каждой симуляции а стоит подумать»; каждая часть начинается с яркой сцены и названа по ней):
 ```
 60 satisfying simulations in exactly 20 minutes. One rule on the screen, one ending every 20 seconds. Can you stay awake until number 60?
 
 The sound is quiet, it stays at the same level in all 60 scenes and gets a little softer towards the end. No music, no talking, only the sounds of the balls. Put it on, lie down and count.
 
-Which number did you fall asleep at? Write it in the comments 😴
+10 levels. How far can you get? (in brackets: the numbers on the screen)
 
-0:00 1. 3 Wet Balls, No Brush
-0:21 2. Cut in Half 12 Times
-0:40 3. The Star Splits Every Ball
-1:00 4. Every Hit Adds a Ring
-1:18 5. 360 Colors Out of Order
-1:38 6. Squash One Ball, Get Four
-1:59 7. Brass Triangle Becomes a Wheel
-2:17 8. The Gear Grows Until It Fits
-2:39 9. A Full Square Splits Into 4
-3:00 10. 200 Kernels, 1 Hot Pot
-3:19 11. One Ball Pops the Snake
-3:37 12. Every Gate Multiplies Them
-3:47 13. Shark Jaws: Every Bite Doubles
-4:06 14. Every Round It Gets Faster
-4:27 15. Fluffy Ball vs Tiny Holes
-4:47 16. Same Numbers Melt Together
-5:08 17. One Ball, 16 Mirrors
-5:29 18. The Train Turns 1 Ball Into 3
-5:49 19. Lightsabers Cut Every Ball
-6:08 20. The Mower Grows With Every Bag
-6:28 21. 700 Dominoes, 1 Tiny Push
-6:44 22. Red Eats Green, Who Wins?
-7:04 23. Will the Tank Burst?
-7:24 24. Will the Tape Close?
-7:44 25. Every Bite Doubles Them
-8:03 26. 10 Strings, One Bouncing Ball
-8:22 27. They Grow Until They Pop
-8:42 28. One Gap in Every Ring
-9:03 29. Every Bounce Cuts a Corner
-9:21 30. One Escapes, Three Come Back
-9:44 31. Every Crush Makes 3
-10:05 32. 3,000 Stars, 1 Black Hole
-10:24 33. 1,500° Ball vs 6 Layers
-10:49 34. Every Hit Shrinks the Ring
-11:08 35. Every Ball Grows Until It Touches
-11:29 36. Squeeze 1 Ball, Get 3
-11:48 37. Where Will 1,650 Balls Land?
-12:09 38. One Spark, 700 Balls
-12:27 39. The Snake Fills the Circle
-12:46 40. Will Any Glass Tile Survive?
-13:06 41. Drops vs Soap
-13:27 42. Crush One, Get Two
-13:45 43. Can Pebbles Close the Circle?
-14:04 44. 1,024 Balls Become One
-14:33 45. 1,000 Dominoes, Each One Bigger
-14:54 46. How Many Can It Juggle?
-15:14 47. Growing Balls Lock Into a Core
-15:36 48. 300 Fuel Balls, 1 Rocket
-15:54 49. The Cannon That Never Stops
-16:16 50. Every Cell Divides
-16:35 51. 25 Broken Tiles = a New Ball
-16:56 52. It Eats Only Smaller Numbers
-17:14 53. The Wall Eats the Ball
-17:35 54. Water Finds a Way
-17:55 55. One Touch Wakes Them Up
-18:14 56. Every Key Steals a Corner
-18:36 57. Every Drop Makes It Bigger
-18:54 58. 4,096 Balls Meet at One Point
-19:11 59. One Ball vs 5,000 Stars
-19:29 60. Will They Line Up Again?
+0:00 Level 1: Wet Paint 🎨 (1–6)
+2:00 Level 2: Triangle Becomes a Wheel 📐 (7–12)
+3:49 Level 3: Shark Jaws 🦈 (13–18)
+5:50 Level 4: Lightsabers ⚔️ (19–24)
+7:45 Level 5: Hungry Monster 👾 (25–31)
+10:06 Level 6: Black Hole 🌌 (32–36)
+11:50 Level 7: 1,650 Falling Balls 🌧️ (37–43)
+14:05 Level 8: 1,024 Balls Become One 🔵 (44–47)
+15:37 Level 9: Rocket Launch 🚀 (48–53)
+17:37 Level 10: Water Maze 💧 (54–60)
+
+Which number did you fall asleep at? Write it in the comments 😴
 
 Every scene is our own physics simulation, coded from scratch. This is a collection of the best scenes from our channel.
 
@@ -280,22 +232,7 @@ Every scene is our own physics simulation, coded from scratch. This is a collect
 
 #satisfying #simulation #sleep
 ```
-
-## Лонг s2d06 «Дракон» — `out/s2d06/s2d06_full_v4.mp4` (8:06, 25 сцен, без музыки, без метаданных)
-**v4 (27.12.2026):** детальный дракон в сценах 1, 13, 14 и 25; первая сцена в пропорциях и темпе «Змеи», ровно 3,767 шаров, как на обложке; новые сцены 2 («яйцо и монеты») и 3 («300 глаз»); звук всех сцен после первой на настоящих записях; кнопки: 0:47 (два спящих глаза открываются), 4:11 (рубиновые мини-драконы), 7:32 (лёд и снежинка). Подробно — `S2D06_PLAN.md`. v1, v2 и v3 не выкладывать, тайм-коды другие.
-**v3 (26.12.2026, приказ «добавь но не так часто можно одну на на начале другую в середине третью в конце где нибудь»):** кнопки SUBSCRIBE и лайк три раза по 4 секунды: 0:40 (сцена 3, витраж), 4:08 (сцена 14, два маленьких дракона кусают себя за хвост), 7:29 (сцена 24, лёд и снежинка). Мелкие, под счётчиком, в стиле сцены, нажимает маленький прыгающий шарик ровно в звук сцены (`s6_cta.py`). Остальная картинка и весь звук — из v2 байт в байт. v1 и v2 не выкладывать.
-**v2 (26.12.2026, приказ «сделай дракону лучше физику и лучше гравитацию»):** заново сделана только сцена 1, остальные 24 те же. Тайм-коды и обложка подходят без изменений.
-Собран 25.12.2026 по приказам «начиный делать какой-то новый роллик который отличается от этих двух первым персонажем», «но не ножницы», «продолжай». Откуда какая сцена — `S2D06_PLAN.md`. Кусок `s2d06_scene01_v1.mp4` не выкладывать.
-
-**Название:** `25 Satisfying simulations will BURN your brain. 1 to 3767` (формула «Монстра» и «Акулы»: оба сработали)
-Запасные: `This DRAGON Turns 1 Ball Into 3,767… 25 Satisfying Simulations` · `The DRAGON That Bites Its Own Tail… 25 Satisfying Simulations` · `I Fed 1 Ball to a DRAGON… 25 Satisfying Simulations`
-
-**Обложка:** `out/s2d06/s2d06_cover_dragon_v4.jpg` (3,767 — ровно столько на счётчике в сцене №1; v1–v3 не нужны). **Конечная заставка:** последние 10 секунд, 7:55–8:05, одна рамка внизу по центру, подписка слева вверху (справа ломается ветка и улетают дракончики — не закрывать).
-**Теги:** `satisfying simulation, satisfying, oddly satisfying, physics simulation, ball simulation, dragon, satisfying video, simulation, bouncing balls, marble simulation, marble race, asmr, relaxing, no music, 2d simulation, satisfying compilation`
-**Закреплённый комментарий:** `0:56 👀 One of these 150 baby dragons WINKS at you. Did you find it? Write where!` · категория «Развлечения», язык английский, «не для детей».
-
-**Описание:**
-```
+**Все 60 сцен по номерам** (для ответов в комментариях, в описание не идёт): 1. 3 Wet Balls, No Brush (0:03) · 2. Cut in Half 12 Times (0:22) · 3. The Star Splits Every Ball (0:41) · 4. Every Hit Adds a Ring (1:01) · 5. 360 Colors Out of Order (1:20) · 6. Squash One Ball, Get Four (1:39) · 7. Brass Triangle Becomes a Wheel (2:00) · 8. The Gear Grows Until It Fits (2:19) · 9. A Full Square Splits Into 4 (2:41) · 10. 200 Kernels, 1 Hot Pot (3:01) · 11. One Ball Pops the Snake (3:20) · 12. Every Gate Multiplies Them (3:39) · 13. Shark Jaws: Every Bite Doubles (3:49) · 14. Every Round It Gets Faster (4:08) · 15. Fluffy Ball vs Tiny Holes (4:29) · 16. Same Numbers Melt Together (4:48) · 17. One Ball, 16 Mirrors (5:09) · 18. The Train Turns 1 Ball Into 3 (5:30) · 19. Lightsabers Cut Every Ball (5:50) · 20. The Mower Grows With Every Bag (6:10) · 21. 700 Dominoes, 1 Tiny Push (6:29) · 22. Red Eats Green, Who Wins? (6:45) · 23. Will the Tank Burst? (7:06) · 24. Will the Tape Close? (7:26) · 25. Every Bite Doubles Them (7:45) · 26. 10 Strings, One Bouncing Ball (8:04) · 27. They Grow Until They Pop (8:23) · 28. One Gap in Every Ring (8:43) · 29. Every Bounce Cuts a Corner (9:05) · 30. One Escapes, Three Come Back (9:23) · 31. Every Crush Makes 3 (9:45) · 32. 3,000 Stars, 1 Black Hole (10:06) · 33. 1,500° Ball vs 6 Layers (10:25) · 34. Every Hit Shrinks the Ring (10:50) · 35. Every Ball Grows Until It Touches (11:10) · 36. Squeeze 1 Ball, Get 3 (11:30) · 37. Where Will 1,650 Balls Land? (11:50) · 38. One Spark, 700 Balls (12:10) · 39. The Snake Fills the Circle (12:29) · 40. Will Any Glass Tile Survive? (12:48) · 41. Drops vs Soap (13:08) · 42. Crush One, Get Two (13:28) · 43. Can Pebbles Close the Circle? (13:46) · 44. 1,024 Balls Become One (14:05) · 45. 1,000 Dominoes, Each One Bigger (14:34) · 46. How Many Can It Juggle? (14:56) · 47. Growing Balls Lock Into a Core (15:15) · 48. 300 Fuel Balls, 1 Rocket (15:37) · 49. The Cannon That Never Stops (15:55) · 50. Every Cell Divides (16:18) · 51. 25 Broken Tiles = a New Ball (16:36) · 52. It Eats Only Smaller Numbers (16:58) · 53. The Wall Eats the Ball (17:15) · 54. Water Finds a Way (17:37) · 55. One Touch Wakes Them Up (17:56) · 56. Every Key Steals a Corner (18:16) · 57. Every Drop Makes It Bigger (18:37) · 58. 4,096 Balls Meet at One Point (18:56) · 59. One Ball vs 5,000 Stars (19:12) · 60. Will They Line Up Again? (19:31)
 25 satisfying simulations. One rule each, and you can read it right on the screen.
 A dragon eats 1 ball and 3 come out, until it bites its own tail. Gold coins rain into an egg until it hatches, and 300 eyes in the dark try to blink together. 1 steel ball meets 13 glass jars, 10 flags race down the ramps. And at the end, baby dragons land on one branch. How many can it hold?
 
