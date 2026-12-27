@@ -41,13 +41,21 @@ def lone(M, bus, ev, gap, voice, gain, x=None):
     return k
 
 
+def between(M, bus, T, end, voice, gain, gap=.55, step=(.10, .20)):
+    """Паузы между сериями ударов заполнены тихо самими шарами: в середине паузы тише, у краёв громче. voice(t, u) → звук."""
+    T = np.r_[0.0, np.sort(np.asarray(T, float)), end]; x = rg.uniform(0, 6)
+    for a, b in zip(T, T[1:]):
+        t = a + .14
+        while b - a > gap and t < b - .06: u = (t - a) / (b - a); M.add(bus, t, voice(t, u), gain * (1 - .5 * math.sin(math.pi * u)) * rg.uniform(.7, 1), .75 * math.sin(x)); t += rg.uniform(*step); x += .9
+
+
 def star(E):
     """Луч проходит звезду: стеклянный бисер сыплется в чашку, чем больше шаров — тем гуще. Крышка: пружина, и бисер вразлёт."""
     M = Track(E.sec, (.9, .8)); s, h = E("split"), E("hit"); bank = [V.bead(900 * 2 ** (q / 9), 1.0) for q in range(12) for _ in range(5)]; c = E.cnt(s[:, 0])
     lone(M, "бисер", np.c_[s[:, 0], np.log2(1 + s[:, 1])], .085, lambda j, t, v: V.bead(760 * 2 ** (.9 * E.u(t)), 1.6), .95)
     m = np.clip(s[:, 1].astype(int) * 2, 1, 26); t = np.repeat(s[:, 0], m) + rg.uniform(0, .05, m.sum()); M.swarm("россыпь", t, rg.integers(0, 60, len(t)), crowd(t, .9 * rg.uniform(.3, 1, len(t)), np.interp(np.arange(E.n + 9), [0, E.n * .5, E.n], [.6, 1.1, 1.5]), E.n + 9), rg.uniform(-.8, .8, len(t)), bank)
     cup = [V.glassy(.8) for _ in range(8)]; k = lone(M, "чаша", np.c_[h[:, 0], np.log2(1 + h[:, 1])], .17, lambda j, t, v: cup[j % 8], .42)
-    b = E.one("boom"); M.add("крышка", b, V.snapoff(1, 1.3), 1.1); q = 420; u = rg.random(q) ** 1.7 * .62; M.swarm("вразлёт", b + .04 + u, rg.integers(0, 60, q), 1.2 * (1 - u / .8) * rg.uniform(.4, 1, q), rg.uniform(-1, 1, q), bank); return M
+    b = E.one("boom"); between(M, "в чаше", s[:, 0], b, lambda t, u: V.bead(640 * 2 ** (.9 * E.u(t) + rg.uniform(-.3, .5)), .9), .42, .45, (.07, .16)); M.add("крышка", b, V.snapoff(1, 1.3), 1.1); q = 420; u = rg.random(q) ** 1.7 * .62; M.swarm("вразлёт", b + .04 + u, rg.integers(0, 60, q), 1.2 * (1 - u / .8) * rg.uniform(.4, 1, q), rg.uniform(-1, 1, q), bank); return M
 
 
 def dropp(f, v=1.0):
@@ -113,6 +121,7 @@ def organ(E):
     v = np.array(E.v, float); a = int(E.a * FPS)
     for k in range(a + 1, min(len(v), int(E.b * FPS))):
         if v[k] > v[k - 1]: t = k / FPS - E.a; M.add("ещё два", t, V.tube(720, .8), .7, .2); M.add("ещё два", t + .06, V.tube(900, .8), .6, .4)
+    between(M, "летят", h[h[:, 0] < E.one("drop"), 0], E.one("drop"), lambda t, u: V.swing(1.0 + .5 * E.u(t)), .62, .50, (.13, .24))      # шары в воздухе: короткое дыхание
     d = E.one("drop"); M.add("мимо", d, V.pumpf(2.0), 1.4); M.add("мимо", d + .22, V.pumpf(1.2), 1.0); return M
 
 
@@ -129,7 +138,8 @@ def jaws(E):
     for i, (t, n) in enumerate(s): g = min(1.0, math.log2(1 + n) / 8); M.add("хрум", t - .03, V.crunch(1.2, .20 + .16 * g, 24 + int(70 * g)), .9 + .35 * g)
     lone(M, "ледок", h, np.interp(E.u(h[:, 0]), [0, .4, 1], [.11, .085, .08]), lambda j, t, v: V.rime(1.0, 660 * 2 ** (-.8 * E.u(t)) * V.jit(.14)), .80)
     bank = [V.rime(.8) for _ in range(30)]; n = np.clip(h[:, 1] * 2, 1, 9).astype(int); t = np.repeat(h[:, 0], n) + rg.uniform(0, .07, n.sum()); M.swarm("льдинки", t, rg.integers(0, 30, len(t)), crowd(t, .5 * rg.uniform(.2, 1, len(t)), np.interp(np.arange(E.n + 9), [0, E.n], [.2, .6]), E.n + 9), rg.uniform(-.9, .9, len(t)), bank)
-    b = E.one("boom"); M.add("лопнуло", b, at(V.bass(), .50), 1.0); u = rg.random(900) ** 1.6 * .95; M.swarm("ливень", b + .03 + u, rg.integers(0, 30, 900), .85 * np.exp(-u / .35) * rg.uniform(.3, 1, 900), rg.uniform(-1, 1, 900), bank); return M
+    b = E.one("boom"); q = np.sort(np.r_[h[:, 0], s[:, 0]]); between(M, "скользят", q[q < b], b, lambda t, u: V.rime(.8, 900 * 2 ** rg.uniform(-.4, .5)), .40, .60, (.10, .20)); M.add("давят", s[-2, 0] + .35, V.strain(max(.3, s[-1, 0] - s[-2, 0] - .45)), .55)
+    M.add("лопнуло", b, at(V.bass(), .50), 1.0); u = rg.random(900) ** 1.6 * .95; M.swarm("ливень", b + .03 + u, rg.integers(0, 30, 900), .85 * np.exp(-u / .35) * rg.uniform(.3, 1, 900), rg.uniform(-1, 1, 900), bank); return M
 
 
 def sort(E):
@@ -168,10 +178,10 @@ def paint(E):
 
 def merge(E):
     """Одинаковые слились: «поп» губами, чем больше шар — тем ниже. Новый рекорд: надутая резина."""
-    M = Track(E.sec, (.4, .5)); s = E("bloop"); s[:, 1] = np.maximum(0, s[:, 1]); v = s.copy(); lone(M, "поп", v, .060, lambda j, t, k: V.lip(1.75 * 2 ** (-k / 4.2), 1.0), .95)
+    M = Track(E.sec, (.4, .5)); s = E("bloop"); s[:, 1] = np.maximum(0, s[:, 1]); v = s.copy(); lone(M, "поп", v, .060, lambda j, t, k: V.lip(2.7 * 2 ** (-k / 5.5), 1.0), .95)
     V_ = np.array(E.v, float); a = int(E.a * FPS)
     for k in range(a + 1, min(len(V_), int(E.b * FPS))):
-        if V_[k] > V_[k - 1]: M.add("рекорд", k / FPS - E.a, V.bomp(210 * .90 ** V_[k], 2.2), 1.0)
+        if V_[k] > V_[k - 1]: M.add("рекорд", k / FPS - E.a, V.bomp(520 * .92 ** math.log2(V_[k]), 1.4), .8)      # на шаре число 2…512, тон — по шагам
     return M
 
 

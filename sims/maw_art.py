@@ -53,18 +53,18 @@ def body(im, k, c, Z=1.0, rho=None, gone=(), bulge=0.0):
     for t, o, r in SPOTS: dot(f(t, M - 17 + o), r, DK)
 
 
-def eye(im, k, x, y, R, look, lid, pup, side, Z=1.0):
-    """Глаз: look — куда смотрит (−1..1), lid — веко 0 (выпучен) … 1 (зажмурен), pup — зрачок 0..1."""
+def eye(im, k, x, y, R, look, lid, pup, side, Z=1.0, lean=None):
+    """Глаз: look — куда смотрит (−1..1), lid — веко 0 (выпучен) … 1 (зажмурен), pup — зрачок 0..1, lean — наклон века (None — злой, меньше нуля — сонный)."""
     d = ImageDraw.Draw(im); K = k; dot = lambda x, y, r, col: d.ellipse(((x - r) * K, (y - r) * K, (x + r) * K, (y + r) * K), fill=col)
     dot(x, y, R + 17 * Z, INK); dot(x, y, R + 12 * Z, SK); dot(x, y, R + 3 * Z, INK); dot(x, y, R, (255, 222, 58)); dot(x, y + 3 * Z, R - 9 * Z, (255, 236, 120)); p = (15 + 13 * pup) * Z; g = R * .36; u, v = look; dot(x + u * g, y + v * g, p, (16, 6, 24)); dot(x + u * g - p * .34, y + v * g - p * .40, p * .30, (255, 255, 255))
     if lid > .01:                                                              # веко опускается; злой наклон к переносице, при зажмуривании ровнее
-        q = R + 4 * Z; s = side; n = 40; tilt = .40 * (1 - max(0, lid - .5) * 1.6); h0 = -1.05 + 2.1 * lid; X = np.linspace(-1, 1, n); edge = np.clip(h0 - s * X * tilt, -1.05, 1.05); top = -np.sqrt(np.maximum(0, 1 - X ** 2)); bot = np.minimum(np.maximum(edge, top), -top)
+        q = R + 4 * Z; s = side; n = 40; tilt = .40 * (1 - max(0, lid - .5) * 1.6) if lean is None else lean; h0 = -1.05 + 2.1 * lid; X = np.linspace(-1, 1, n); edge = np.clip(h0 - s * X * tilt, -1.05, 1.05); top = -np.sqrt(np.maximum(0, 1 - X ** 2)); bot = np.minimum(np.maximum(edge, top), -top)
         d.polygon([((x + a * q) * K, (y + b * q) * K) for a, b in zip(X, top)] + [((x + a * q) * K, (y + b * q) * K) for a, b in zip(X[::-1], bot[::-1])], fill=SK); on = bot > top + .02
         if on.sum() > 1: d.line([((x + a * q * .985) * K, (y + b * q * .985) * K) for a, b in zip(X[on], bot[on])], fill=INK, width=max(1, int(8 * Z * K)))
 
 
-def eyes(im, k, c, Z=1.0, look=(0, 0), lid=.36, pup=1.0, big=0.0, bulge=0.0):
-    for s in (-1, 1): x, y = c[0] + s * math.sin(EA) * (ER + bulge) * Z, c[1] - math.cos(EA) * (ER + bulge) * Z; eye(im, k, x, y, (EYE - 2 + 7 * big) * Z, look, lid, pup, s, Z)
+def eyes(im, k, c, Z=1.0, look=(0, 0), lid=.36, pup=1.0, big=0.0, bulge=0.0, lean=None):
+    for s in (-1, 1): x, y = c[0] + s * math.sin(EA) * (ER + bulge) * Z, c[1] - math.cos(EA) * (ER + bulge) * Z; eye(im, k, x, y, (EYE - 2 + 7 * big) * Z, look, lid, pup, s, Z, lean)
 
 
 @lru_cache(4)

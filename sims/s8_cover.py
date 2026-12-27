@@ -52,22 +52,24 @@ def _scene():
 
 @lru_cache(8)
 def base(w, h, cx, cy, R, full, K):
-    """Глотка, шары и зубы без глаз: считается один раз. full — пасть полна радужных шаров, иначе шарик один."""
+    """Глотка, шары и зубы без глаз: считается один раз. full — 1: пасть полна радужных шаров, 0: шарик один, −1: пусто."""
     M, S = _scene(); z = R / 486; k = K * z; f = np.zeros((h * K, w * K, 3), np.float32); f += np.asarray(Image.fromarray(np.clip(MA.throat(w, h, cx, cy, R / MA.MR), 0, 255).astype(np.uint8)).resize((w * K, h * K), Image.BILINEAR), np.float32)
-    if full: i = int((S.done + .30) * 60); p, r, j = S.at(i); col = S.colors(i, p, j); q = (p - np.array(M.C)) * k + np.array([cx, cy]) * K; r = r * k
+    if full > 0: i = int((S.done + .30) * 60); p, r, j = S.at(i); col = S.colors(i, p, j); q = (p - np.array(M.C)) * k + np.array([cx, cy]) * K; r = r * k
     else: q = np.array([[cx, cy + 20.0]]) * K; r = np.array([R * .105 * K]); col = B.hue_rgb(np.array([.55]))
-    B.splat(f, q[:, 0].astype(float), q[:, 1].astype(float), np.asarray(r, float), np.asarray(col, np.float32)); im = Image.fromarray(np.clip(f, 0, 255).astype(np.uint8)).convert("RGBA"); y, x = np.mgrid[0:h * K, 0:w * K]; im.putalpha(Image.fromarray((np.clip(R * K + .5 - np.hypot(x + .5 - cx * K, y + .5 - cy * K), 0, 1) * 255).astype(np.uint8)))
+    if full >= 0: B.splat(f, q[:, 0].astype(float), q[:, 1].astype(float), np.asarray(r, float), np.asarray(col, np.float32))
+    im = Image.fromarray(np.clip(f, 0, 255).astype(np.uint8)).convert("RGBA"); y, x = np.mgrid[0:h * K, 0:w * K]; im.putalpha(Image.fromarray((np.clip(R * K + .5 - np.hypot(x + .5 - cx * K, y + .5 - cy * K), 0, 1) * 255).astype(np.uint8)))
     o = Image.new("RGBA", im.size, (0, 0, 0, 0)); MA.body(o, K, (cx, cy), R / MA.MR, MA.RHO * R / MA.MR, (), 0.0); return Image.alpha_composite(im, o)
 
 
-def monster(w, h, cx, cy, R, full, eyes=None, hat=None, K=2, black=True):
-    """Монстр радиуса R. eyes — (взгляд, веко, зрачок, выпучены) или None: спит; hat — на сколько колпак ещё не долетел до макушки (None — без колпака)."""
+def monster(w, h, cx, cy, R, full, eyes=None, hat=None, K=2, breath=1.0, premul=False):
+    """Монстр радиуса R. eyes — (взгляд, веко, зрачок, выпучены) или None: спит; hat — на сколько колпак ещё не долетел до макушки (None — без колпака); breath — раздут дыханием."""
     im = base(w, h, cx, cy, R, full, K).copy(); Z = R / MA.MR
     if eyes is None: lids(im, K, (cx, cy), Z)
-    else: MA.eyes(im, K, (cx, cy), Z, *eyes, 0.0)
+    else: MA.eyes(im, K, (cx, cy), Z, *eyes, 0.0, -.20)
     if hat is not None: cap(im, K, (cx, cy - hat), Z)
-    if black: im = Image.alpha_composite(Image.new("RGBA", im.size, (0, 0, 0, 255)), im)
-    return Image.fromarray(np.clip(B.premul(im, (w, h)) * 255 + .5, 0, 255).astype(np.uint8), "RGBA") if not black else im.resize((w, h), Image.LANCZOS)
+    if breath != 1: x, y = cx * K, (cy + R) * K; im = im.transform(im.size, Image.AFFINE, (1 / breath, 0, x - x / breath, 0, 1 / breath, y - y / breath), Image.BICUBIC)
+    if premul: return B.premul(im, (w, h))
+    return Image.alpha_composite(Image.new("RGBA", im.size, (0, 0, 0, 255)), im).resize((w, h), Image.LANCZOS)
 
 
 def zzz(im, x, y, s, col=WHITE):
@@ -80,7 +82,7 @@ def c1():
     im = Image.new("RGBA", (W, H), (0, 0, 0, 255)); w = W // 2 - 4; im.paste(monster(w, H, 318, 436, 262, False, ((0.0, .55), 0.0, .55, 1.0)), (0, 0)); im.paste(monster(w, H, 318, 436, 262, True, hat=0), (W - w, 0)); d = ImageDraw.Draw(im); d.rectangle((W // 2 - 4, 0, W // 2 + 3, H), fill=(255, 255, 255, 255)); fat(im, (108, 62), "0:00", 94, WHITE); fat(im, (W // 2 + 132, 62), "20:00", 94, YELLOW); zzz(im, W - 128, 150, 78); return im
 
 
-GRID = (("paint", .98), ("sort", .55), ("m10", .93), ("star", .72), ("k06", .80), ("m17", .80))
+GRID = (("paint", .985), ("m17", .985), ("sort", .985), ("m08", .985), ("k03", .985), ("m19", .985))
 def c2():
     """Шесть самых красивых кадров и крупно: сколько минут, сколько сцен (так у сборников ниши)."""
     im = Image.new("RGBA", (W, H), (0, 0, 0, 255))
@@ -89,16 +91,8 @@ def c2():
 
 
 def c3():
-    """Один круг из 60 долек: каждая долька — кусочек своей сцены."""
-    import s8_mix as X
-    from concurrent.futures import ThreadPoolExecutor
-    K = 2; R = 340 * K; cx, cy = 905 * K, 360 * K; im = Image.new("RGBA", (W * K, H * K), (0, 0, 0, 255)); keys = X.ORDER
-    U = dict(paint=.98, balloons=.5, popcorn=.6, rocket=.5, strings=.55, m07=.55, m02=.7, m11=.8, m23=.5, k02=.8, k05=.5, k10=.95, jaws=.8, m18=.6, train=.8, panes=.2, blackhole=.6, m24=.95, k07=.6, k08=.5, k01=.9, m22=.8, m04=.9, organ=.7, m09=.7)
-    with ThreadPoolExecutor(3) as p: S = list(p.map(lambda k: still(k, U.get(k, .85), 715, 1040, 1080), keys))
-    y, x = np.mgrid[0:H * K, 0:W * K]; d = np.hypot(x - cx, y - cy); a = (np.arctan2(y - cy, x - cx) + math.pi / 2) % (2 * math.pi); n = (a / (2 * math.pi) * 60).astype(int); out = np.asarray(im.convert("RGB")).copy()
-    for i, q in enumerate(S):
-        q = np.asarray(q.resize((int(R * 2 * 1040 / 1080), R * 2), Image.LANCZOS)); m = (n == i) & (d < R); yy, xx = np.nonzero(m); u, v = np.clip(xx - cx + q.shape[1] // 2, 0, q.shape[1] - 1), np.clip(yy - cy + R, 0, 2 * R - 1); out[yy, xx] = q[v, u]
-    im = Image.fromarray(out).resize((W, H), Image.LANCZOS).convert("RGBA"); e = ImageDraw.Draw(im); e.ellipse((905 - 343, 17, 905 + 343, 703), outline=WHITE, width=6); fat(im, (292, 206), "60", 330, YELLOW, face=F2); fat(im, (292, 432), "IN 1", 170, WHITE); fat(im, (292, 588), "20 MINUTES", 86, RED); return im
+    """Кадр из начала ролика: 60 в пасти, за Монстром все 60 сцен."""
+    r = subprocess.run(["ffmpeg", "-v", "error", "-ss", "2.4", "-i", str(OUT / "wall_a.mp4"), "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], capture_output=True, check=True).stdout; return Image.frombytes("RGB", (1920, 1080), r).resize((W, H), Image.LANCZOS).convert("RGBA")
 
 
 def c4():
