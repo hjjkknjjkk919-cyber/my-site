@@ -61,8 +61,8 @@ class Track:
         m = max(map(len, bank)); L = np.array([len(q) for q in bank]); A = np.zeros((len(bank), m)); [A.__setitem__((i, slice(0, len(q))), q) for i, q in enumerate(bank)]; _swarm(s.bus.setdefault(bus, np.zeros((s.n, 2))), (np.asarray(T) * SR).astype(np.int64), np.asarray(K, np.int64), np.asarray(G, float), np.clip(X, -1, 1) * .5, A, L); s.ev += [(float(t), bus, float(g)) for t, g in zip(T, G)]
 
     def out(s, lufs=-16.0):
-        """air — на сколько ярче верх (от 1,3 и от 5 кГц): касания слышны ясно, тело остаётся низким."""
-        o = sum(s.bus.values())[: int(s.sec * SR)]; a, b = s.air; o = np.stack([c + a * (c - lp(c, 1300)) + b * (c - lp(c, 5000)) for c in o.T], 1); o = o * 10 ** ((lufs - loudness(o)) / 20); w = int(.003 * SR); lim = .86; pk = np.abs(o).max(1); env = np.maximum.reduceat(np.r_[pk, np.zeros(w - len(pk) % w)], np.arange(0, len(pk), w)); need = np.minimum(1, lim / np.maximum(env, 1e-9)); need = np.minimum(np.minimum(need, np.r_[need[1:], 1]), np.r_[1, need[:-1]])
+        """air — на сколько ярче верх (от 1,3 и от 5 кГц) и, третьим числом, больше или меньше низа (до 260 Гц): касания слышны ясно, у каждой сцены свой окрас."""
+        o = sum(s.bus.values())[: int(s.sec * SR)]; a, b, *l = s.air; l = l[0] if l else 0.0; o = np.stack([c + a * (c - lp(c, 1300)) + b * (c - lp(c, 5000)) + (l * lp(lp(c, 260), 260) if l else 0) for c in o.T], 1); o = o * 10 ** ((lufs - loudness(o)) / 20); w = int(.003 * SR); lim = .86; pk = np.abs(o).max(1); env = np.maximum.reduceat(np.r_[pk, np.zeros(w - len(pk) % w)], np.arange(0, len(pk), w)); need = np.minimum(1, lim / np.maximum(env, 1e-9)); need = np.minimum(np.minimum(need, np.r_[need[1:], 1]), np.r_[1, need[:-1]])
         for i in range(1, len(need)): need[i] = min(need[i], need[i - 1] + (1 - need[i - 1]) * .06)
         s.red = 20 * math.log10(need.min()); s.act = float((need < .98).mean()); return np.clip(o * np.interp(np.arange(len(o)), (np.arange(len(need)) + .5) * w, need)[:, None], -.89, .89)
 

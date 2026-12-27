@@ -47,10 +47,10 @@ def step(P, V, R, on, st, n, h, G, its, e, mu, cx, cy, RI, phi, Hp, L, lead, Hm,
     real.tempo(P, V, Q, on, n, h, 3200.0); nh = real.knock(P, V, U, R, I, J, X, e, 26.0, .05, hits, nh, t, 150.0); nh = real.bounce(P, V, U, on, st, n, N, S, K, F, e, 26.0, mu, hits, nh, t, 90.0); return ne, nh
 
 
-def size(g): return .74 + .32 * g, 27.0 + 11.5 * g                                 # голова и полуширина тела: дракон растёт от еды
+def size(g): return .487 + .17 * g, 26.0 + 9.0 * g                                  # голова и полуширина тела. 27.12: «сделай первую сцену как в змейке» — голова 1/7…1/6 круга, как у змеи tooba; от еды дракон растёт
 
 
-def sim(seed=8, v0=2120.0, v1=1710.0, start=232.0, mouth=70.0, r1=6.42, jet=1.0, save=1):
+def sim(seed=8, v0=1700.0, v1=1400.0, start=212.0, mouth=84.0, r1=6.55, jet=1.0, save=1, last=1.9, pull=.42, at=122.0):
     """v0, v1 — с какой скоростью бежит сам (пустой и сытый); вниз по кругу его разгоняет вес, вверх — тормозит, проглоченная куча тоже тормозит."""
     rg = np.random.default_rng(int(seed)); pw = math.log(R1 / r1) / math.log(N); rad = lambda c: R1 * c ** -pw; MU = np.array([0, .10, 0.0])
     P, V = np.zeros((N, 2)), np.zeros((N, 2)); R, tb = np.zeros(N), np.full(N, -9.0); on = np.zeros(N, np.bool_); st = np.zeros(N, np.int64); hue = B.HUES[rg.integers(0, len(B.HUES), N)] + rg.normal(0, .008, N); hue[0] = .055; hits = np.zeros((2500000, 6)); nh = 0; eat = np.zeros(N, np.int64)
@@ -59,7 +59,7 @@ def sim(seed=8, v0=2120.0, v1=1710.0, start=232.0, mouth=70.0, r1=6.42, jet=1.0,
         t = fi / FPS; cs += (cnt - cs) * min(1, 9 / FPS); g += (math.log(max(1, cnt)) / math.log(N) - g) * min(1, 5 / FPS); zz, W_ = size(g); z = 2.05 * zz * 1.06; lead = DA.LH * z * .92
         full = TAU * RI; Lmax = full - lead * .56; Lg = 900 + (Lmax - 190 - 900) * g ** 1.5; L = Lg; vm = v0 + (v1 - v0) * g ** 2                              # чем больше съел, тем тяжелее бежит
         if done:                                                                # последний круг: хвост всё ближе, укус — внизу, где морда видна лучше всего (считаем по пройденному углу, а не по часам)
-            if not Lf: Lf = (phi - math.radians(122)) % TAU; Lf += TAU if Lf < 4.2 else 0; ph0, L0 = phi, Lg
+            if not Lf: Lf = (phi - math.radians(at)) % TAU; Lf += TAU if Lf < last else 0; ph0, L0 = phi, Lg
             u = (ph0 - phi) / Lf; L = L0 + (Lmax - L0) * ease(u)
         L = max(L, Ls) if fi else L; Ls = L
         if done and not bite and u >= 1 - .5 * v / RI / FPS / Lf: bite = t; vb = v
@@ -68,7 +68,7 @@ def sim(seed=8, v0=2120.0, v1=1710.0, start=232.0, mouth=70.0, r1=6.42, jet=1.0,
         lf = 60 * float(ease((430 - (full - lead - L)) / 380) * ease((t - done) / .5)) if done else 0.0; D = DA.Dragon(C, RI, math.degrees(phi), L, W_, z, lift=lf); H0 = np.histogram([U * (t - a) for a, b, i in Q], bins=NB, range=(0, NB * BIN))[0] * math.pi * rad(cs) ** 2
         k = np.exp(-.5 * (np.arange(-4, 5) / 1.7) ** 2); b = np.convolve(H0, k / k.sum(), "same"); b = 34 * (1 - np.exp(-b / 900)); D.bul = lambda d, b=b: np.interp(np.asarray(d, float), (np.arange(NB) + .5) * BIN, b) * np.clip((L - np.asarray(d, float)) / 120, 0, 1); bul.append(b.astype(np.float32)); X = np.arange(0, L + 8, 4.0); Hp = np.maximum(D.top(X), 0); Hm = (84 + (mouth - 84) * min(1, g * 1.3)) * z
         for sb in range(SUB):
-            ts = t + sb * h; A, E = phi - lead / RI, phi + L / RI; v += (-.8 * G * (math.sin(E) - math.sin(A)) / (E - A) + (vm - v) / .75) * h      # вес тянет всё тело вдоль круга, лапы возвращают к своей скорости
+            ts = t + sb * h; A, E = phi - lead / RI, phi + L / RI; v += (-pull * G * (math.sin(E) - math.sin(A)) / (E - A) + (vm - v) / .75) * h      # вес тянет всё тело вдоль круга, лапы возвращают к своей скорости
             if bite: v = vb * max(0, 1 - (ts - bite) / .26)                      # поймал хвост: тяжёлый, встаёт не сразу
             walk += v * h / 46; phi -= v / RI * h
             while Q and Q[0][1] <= ts and not rel:                              # из хвоста: один превратился в три, вылетают назад и вверх фонтаном
@@ -90,6 +90,17 @@ def sim(seed=8, v0=2120.0, v1=1710.0, start=232.0, mouth=70.0, r1=6.42, jet=1.0,
     print(f"съедено первое на {eats[0][0]:.2f} с, все вышли {done:.2f}, укус {bite:.2f}, рывок {rel:.2f}, конец {t:.2f}, ударов {nh}")
     if not save: return
     rec.save(1, hue=hue, hits=hits[:nh], births=np.array(births), eats=np.array(eats), bulge=np.array(bul), done=done, bite=bite, rel=rel); real.honest(OUT / "s01.npz", G)
+
+
+@njit(cache=True)
+def dots(f, X, Y, R, C):
+    """Крошки: плоские точки без блика, чтобы не путались с шариками."""
+    for i in range(len(X)):
+        x0, y0, r = X[i], Y[i], R[i]
+        for y in range(max(0, int(y0 - r - 1)), min(f.shape[0], int(y0 + r + 2))):
+            for x in range(max(0, int(x0 - r - 1)), min(f.shape[1], int(x0 + r + 2))):
+                a = min(1.0, r - math.hypot(x + .5 - x0, y + .5 - y0) + .5)
+                if a > 0: f[y, x, 0] += (C[i, 0] - f[y, x, 0]) * a; f[y, x, 1] += (C[i, 1] - f[y, x, 1]) * a; f[y, x, 2] += (C[i, 2] - f[y, x, 2]) * a
 
 
 class Scene(Fast):
@@ -114,12 +125,25 @@ class Scene(Fast):
         if len(k): d = d[k]; T, B_ = D.top(d), D.low(d); r = float(r.max()) if len(r) else R1; h = B_ + r + np.modf(k * .6180339)[0] * np.maximum(0, .60 * (T - B_) - 2 * r); X = D.M(d, h); HD.balls4(a, X[:, 0], X[:, 1], np.full(len(k), r * .96), (s.colors(i, X, s.ei[k]) / 255).astype(np.float32))
         return a
 
+    def crumbs(s, f, t):
+        """Щёлкнул зубами — из пасти летят крошки цвета шарика и падают (как у змеи). В толпе — от каждого десятого, чтобы не рябило."""
+        if not hasattr(s, "cr"):
+            rg = np.random.default_rng(5); T, X, V, R, L, K = [], [], [], [], [], []; last = -9.0
+            for q, x, y, j in s.z["eats"]:
+                if q - last < .035: continue
+                last = q; m = 7; u = np.array(C) - (x, y); u /= np.hypot(*u); a = math.atan2(u[1], u[0]) + rg.normal(0, .75, m); w = rg.uniform(160, 620, m); T += [q + .02] * m; X += [(x, y)] * m; V += list(np.stack([np.cos(a), np.sin(a)], 1) * w[:, None]); R += list(rg.uniform(2.2, 4.6, m)); L += list(rg.uniform(.30, .62, m)); c = B.hue_rgb([s.z["hue"][int(j)]])[0]; K += [c * .8 + 51 if k % 3 else np.array([255, 214, 110.0]) for k in range(m)]
+            s.cr = [np.array(q, float) for q in (T, X, V, R, L, K)]
+        T, X, V, R, L, K = s.cr; d = t - T; k = (d > 0) & (d < L)
+        if k.any(): d = d[k]; p = X[k] + V[k] * d[:, None]; p[:, 1] += G * d * d / 2; dots(f, p[:, 0], p[:, 1], R[k] * (1 - (d / L[k]) ** 2) + .4, K[k])
+
+    def panel(s, f, i, t): return super().panel(f, i, t + 1)                          # надпись и счётчик стоят с первого кадра: он же — картинка в ленте
+
     def draw(s, f, i, t):
         p, r, j = s.at(i)
         if not s.rel or t < s.rel: circle(f, *C, RI, 8.0, np.array(WHITE, float), 1.0)
         else: broken(f, t - s.rel, seed=3, r=RI, g=G)
-        B.splat(f, p[:, 0], p[:, 1], r, s.colors(i, p, j)); D = s.dragon(i); D.paint(f, s.inside(i, D, r), (690, 0, 1920, 1080) if s.rel and t > s.rel else None)
+        B.splat(f, p[:, 0], p[:, 1], r, s.colors(i, p, j)); D = s.dragon(i); D.paint(f, s.inside(i, D, r), (690, 0, 1920, 1080) if s.rel and t > s.rel else None); s.crumbs(f, t)
 
 
-PAIRS = [(1, .45), (6, 3.2), (11, 7.0), (16, 11.0), (20, 14.3), (23, 17.4)]
+PAIRS = [(0, .02), (5, 2.35), (10, 7.05), (15, 13.2), (20, 17.4), (20, 19.9)]
 if __name__ == "__main__": main(SPEC, sim, Scene, PAIRS, __file__, 489.0)

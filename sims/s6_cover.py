@@ -22,7 +22,7 @@ def left(pal, big=BIG):
 
 def right(pal, big=BIG):
     s = S.Scene(); i = int((s.bite + .30) * 60); q, r, j = s.at(i); n = int(round(float(s.z["cnt"][i]))); assert len(q) == n == S.N; k = RC / S.RI; q = np.array(C0) + (q - S.C) * k; p = Pen(); beads(p.im, q, float(r.mean()) * k, K); p.ring(); f = fr(p)
-    z = float(s.z["z"][i]) * big * k; lead = LH * z * .92; L = 2 * math.pi * RC - lead * .56; HD.Dragon(C0, RC, math.degrees(math.radians(90) + lead * .62 / RC), L, (31 + 12 * (big - .5)), z, .30, 0.0, 0.0, (0, 0), 1.0, lift=62 * big * k, pal=pal, t=.4, v=900.0).paint(f, box=(0, 0, HW, H), ss=3); return f, n
+    z = float(s.z["z"][i]) * big / BIG * k; lead = LH * z * .92; L = 2 * math.pi * RC - lead * .56; HD.Dragon(C0, RC, math.degrees(math.radians(90) + lead * .62 / RC), L, (31 + 12 * (big - .5)), z, .30, 0.0, 0.0, (0, 0), 1.0, lift=62 * big * k, pal=pal, t=.4, v=900.0).paint(f, box=(0, 0, HW, H), ss=3); return f, n
 
 
 if __name__ == "__main__":
