@@ -6,6 +6,7 @@ import s6_voice as V
 from s3_base import HERE
 from s3_sound import SR, lp
 from s4_sound import Track, chosen, look, quiet
+from motion_check import runs
 from sound_kit import save
 
 FPS = 60; D = HERE / "out" / "s2d06"; rg = np.random.default_rng(61); CX, CY, RI = 1235.0, 540.0, 490.0
@@ -421,7 +422,8 @@ if __name__ == "__main__":
     for k in sys.argv[1:]:
         M, info = globals()[k](load(NAMES[k])); lu = -18.0 if k in CALM else -16.0; o = M.out(lu)
         while M.red < -4.5 and lu > -19.5: lu -= .5; o = M.out(lu)                      # редкие короткие удары: лучше на пару децибел тише, чем задавить им атаку
-        print(info); b = look(o, M, k)
+        print(info); b = look(o, M, k); d = [(round(i / SR, 1), round(q / SR, 2)) for i, q in runs(np.sqrt(np.convolve((o ** 2).max(1), np.ones(960) / 960, "same")) < .01, .9 * SR) if i + q < len(o) - SR // 10]       # тишину в самом конце закрывает следующая сцена, её меряет склейка
+        if d: print('пусто дольше 0,9 с:', d); b = b + ['дыра в звуке']         # раньше это всплывало только при склейке всего ролика
         if k in CALM: h = calm(o); print('тишина по всей сцене', h, '(в этой сцене россыпь сначала, а паузы растут к концу)'); b = [v for v in b if v != 'в начале нет тишины'] + ([] if h > .20 else ['нет тишины'])
         bad += b; save(D / f"s{NAMES[k]:02d}.wav", o)
     sys.exit(bool(bad))

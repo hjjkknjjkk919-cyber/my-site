@@ -58,7 +58,7 @@ def make(name, only=()):
         q = SOUND(k) if SOUND else None
         if q: i = int((at[k] / FPS + q[0]) * SR); L[i:i + len(q[1])] += q[1]
     hush = runs(np.sqrt(np.convolve((L[: int(n / FPS * SR)] ** 2).max(1), np.ones(960) / 960, "same")) < .01, .9 * SR); print("тишина дольше 0,9 с:", [(round(a / SR, 1), round(k / SR, 2)) for a, k in hush] or "нигде", flush=True)      # хвост одной сцены и начало другой складываются: по одной сцене этого не видно
-    assert np.abs(L).max() < .99, "звук упёрся в потолок"; save(D / "reel.wav", L[: int(n / FPS * SR)])
+    assert not hush, "в звуке дыры"; assert np.abs(L).max() < .99, "звук упёрся в потолок"; save(D / "reel.wav", L[: int(n / FPS * SR)])
 
     def part(q):
         k, f, over, b, j, m = q; p, o = D / f"p{k + 1:02d}_{over}_{b}.mp4", D / f"f{k + 1:02d}_{over}_{b}.mp4"
