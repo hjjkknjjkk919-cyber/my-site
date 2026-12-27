@@ -383,3 +383,4 @@
 2026-12-27 02:24 [sims] session-start scan: files=33 parsed=33 principles=0
 2026-12-27 02:42 loaded task-observer — 1 open observations
 2026-12-27 02:42 [sims] session-start scan: files=34 parsed=34 principles=0
+2026-12-27 03:22 [sims] s2d08 delivered (60 scenes, 20:00). Records this task: 0037 old scenes reused without checking their origin; 0038 comment inside a chained line switched off finishing steps; 0039 encoder added a crack found only in the finished file; 0015 extended (on-screen question left without an answer). User corrections: none (two messages re-delivered after a worker restart, same request). Incidents: worker restart mid-build (38 of 62 parts survived in the cache, rest resumed) — environment, not methodology; a scene was rendered over a file a second script was reading — already covered by the standing rule about files being rewritten, no effect on the build.
