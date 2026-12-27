@@ -27,7 +27,7 @@ def dragon(z):
     """№1: каждый съеденный шарик — глоток («гу-ап», низкая кожа поднимается), каждый вылетевший — «та» по краю барабанчика, поэтому из хвоста слышно «та-та-та»; когда шаров тысячи — дождь по палатке. Шар о шар — та же кожа, но выше.
     Укус хвоста — щелчок кожи, тишина, вопрос «у-уп?», потом большой барабан и ливень."""
     n = len(z["cnt"]); M = Track(n / FPS, (1.0, 1.8)); T = np.arange(n) / FPS; done, bite, rel = (float(z[k]) for k in ("done", "bite", "rel")); up = lambda q: np.interp(q, [0, 5, 9, 12, done, bite], [.62, .66, .78, 1.05, 1.0, .8])
-    e, b, h = z["eats"], z["births"], z["hits"]; cnt = np.interp(e[:, 0], T, z["cnt"]); r = lambda q: 44 * np.maximum(1, np.interp(q, T, z["cnt"])) ** -.2595
+    e, b, h = z["eats"], z["births"], z["hits"]; cnt = np.interp(e[:, 0], T, z["cnt"]); r = lambda q: 44 * np.maximum(1, np.interp(q, T, z["cnt"])) ** -.2338
     own = []; last = -9.0                                                           # глотки: каждый слышен, пока их не больше 8 в секунду; дальше их подхватывает дробь
     for t, x, y, i in e:
         if t - last < np.interp(t, [0, 6, 10, 13], [.055, .085, .110, .125]): continue

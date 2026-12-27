@@ -4,7 +4,8 @@ python3 s6_birds.py sim | sheet [сек…] | ref <раскадровка> | che
 import math
 import numpy as np
 from numba import njit
-import baby_art as A
+import baby_hd as A
+from dragon_rope import reach
 from s6_kit import *            # noqa: F401,F403
 from s6_kit import B, FPS, RED, WHITE, YELLOW, Fast, Rec, main, dot, shape, chip, plate, lay, cl, ease
 
@@ -107,17 +108,41 @@ def pose(dst, src, px, py, zx, zy, rot):
 BARK, BARK2, BARKH, WOOD, WOOD2, LEAF, LEAF2 = (128, 82, 48), (84, 50, 30), (184, 128, 78), (242, 204, 146), (206, 154, 94), (74, 200, 92), (32, 132, 66)
 
 
-def trunk(d, p, k):
-    """Ствол у правого края: кора, борозды, дупло и воротник, из которого растёт ветка."""
-    y = np.linspace(-10, 1090, 60); x = 1838 + 10 * np.sin(y / 130) + 24 * np.clip((y - 760) / 320, 0, 1) ** 2 * -1 - 20 * np.exp(-((y - 424) / 74) ** 2); e = list(zip(x, y)); d.polygon(p([(a - 5, b) for a, b in e] + [(1925, 1090), (1925, -10)]), fill=(26, 14, 10)); d.polygon(p(e + [(1925, 1090), (1925, -10)]), fill=BARK); d.polygon(p(e + [(a + 15, b) for a, b in e[::-1]]), fill=BARKH)
-    for q, (a, b, n) in enumerate(((36, 60, 150), (54, 240, 120), (30, 560, 170), (60, 640, 110), (40, 820, 160), (66, 930, 120), (62, 60, 90))): t = np.linspace(0, 1, 24); X = np.interp(b + n * t, y, x) + a + 4 * np.sin(t * 7 + q); d.line(p(list(zip(X, b + n * t))), fill=BARK2, width=int(6 * k), joint="curve")
+@njit(cache=True, fastmath=True)
+def wood(f, best, seg, x0, y0, X, Y, R, U, bk, a0, a1):
+    """Ветка по точкам: круглая, кора тянется вдоль и гнётся вместе с ней, свет слева сверху. a0, a1 — ровно срезать этот конец."""
+    H, W = best.shape; bh, bw = bk.shape
+    for y in range(H):
+        for x in range(W):
+            v = best[y, x]; a = A.c01(v + 3.6)
+            if a <= 0: continue
+            i = seg[y, x]; dx, dy = X[i + 1] - X[i], Y[i + 1] - Y[i]; px, py = x + .5 - X[i], y + .5 - Y[i]; t = (px * dx + py * dy) / (dx * dx + dy * dy + 1e-9)
+            if (a0 and i == 0 and t < 0) or (a1 and i == len(X) - 2 and t > 1): continue
+            t = A.c01(t); L = math.sqrt(dx * dx + dy * dy); tx, ty = dx / L, dy / L; r = R[i] + (R[i + 1] - R[i]) * t; c = ((px - t * dx) * -ty + (py - t * dy) * tx) / r; c = -1.0 if c < -1 else 1.0 if c > 1 else c; u = (U[i] + (U[i + 1] - U[i]) * t) * 2; j = min(bh - 2, int((math.asin(c) / math.pi + .5) * (bh - 1))); k = int(u) % (bw - 1); q = bk[j, k]; gc, gu = (bk[j + 1, k] - q) * 1.5, (bk[j, k + 1] - q) * 1.6
+            nc = c * .93 - gc; nx, ny = -ty * nc - tx * gu, tx * nc - ty * gu; m = nx * nx + ny * ny
+            if m > .97: m = math.sqrt(.97 / m); nx *= m; ny *= m; m = .97
+            D, sp, ri = A.lit(nx, ny, math.sqrt(1 - m), 12.0); g = (.30 + .92 * D) * (1 + .22 * q); e = A.c01(v + .5); f[y + y0, x + x0, 0] = f[y + y0, x + x0, 0] * (1 - a) + (26 + (150 * g + 26 * sp - 26) * e) * a; f[y + y0, x + x0, 1] = f[y + y0, x + x0, 1] * (1 - a) + (14 + (98 * g + 22 * sp - 14) * e) * a; f[y + y0, x + x0, 2] = f[y + y0, x + x0, 2] * (1 - a) + (10 + (58 * g + 17 * sp - 10) * e) * a
+
+
+def bark(h, w, seed, sx, sy):
+    """Высота коры: вытянутые борозды и мелкая рябь (0…1)."""
+    from scipy.ndimage import gaussian_filter
+    r = np.random.default_rng(seed); n = lambda a, b: (lambda q: (q - q.mean()) / q.std())(gaussian_filter(r.normal(0, 1, (h, w)), (a, b), mode="wrap")); q = n(sy, sx); return np.exp(-(q / .42) ** 2) * -1.0 + .28 * n(sy * .35, sx * .5) + .10 * n(2.2, 1.2)
+
+
+def trunk():
+    """Ствол у правого края рельефом: кора бороздами, сучок, воротник, из которого растёт ветка."""
+    from scipy.ndimage import gaussian_filter
+    k = 2; x0, y0, x1, y1 = 1700, 0, 1920, 1080; h, w = (y1 - y0) * k, (x1 - x0) * k; Y, X = np.mgrid[0:h, 0:w]; X = x0 + (X + .5) / k; Y = y0 + (Y + .5) / k; e = 1838 + 10 * np.sin(Y / 130) - 24 * np.clip((Y - 760) / 320, 0, 1) ** 2 - 20 * np.exp(-((Y - 424) / 74) ** 2); d = X - e; u = np.clip(d / 150, 0, 1); q = np.hypot((X - 1884) / 17, (Y - 700) / 30); ring = np.exp(-((q - 1) / .22) ** 2) - 1.3 * np.exp(-(q / .72) ** 4)
+    H = 46 * np.sqrt(np.clip(1 - (1 - u) ** 2, 0, 1)) + 5.2 * bark(h, w, 4, 7.5, 74) * np.clip(d / 10, 0, 1) + 7 * ring; gy, gx = np.gradient(gaussian_filter(H, 1.2), 1 / k); n = np.sqrt(1 + gx ** 2 + gy ** 2); D = np.maximum(0, (-gx * A.LX - gy * A.LY + A.LZ) / n); S = np.maximum(0, (-gx * A.HX - gy * A.HY + A.HZ) / n) ** 14; dp = np.clip((gaussian_filter(H, 9) - H) / 5, 0, 1)[..., None]
+    C = np.array((150, 98, 58.0)) * (1 - dp) + np.array((70, 38, 24.0)) * dp; C = C * (.34 + .90 * D)[..., None] + (S * 26)[..., None] * np.array((1, .86, .66)); al = np.clip((d + 5) * k + .5, 0, 1)[..., None]; f = np.clip(d * k + .5, 0, 1)[..., None]; C = np.array((26, 14, 10.0)) * (1 - f) + C * f; q = np.dstack([np.clip(C, 0, 255) / 255 * al, al]).reshape(h // k, k, w // k, k, 4).mean((1, 3)); return x0, y0, q.astype(np.float32)
 
 
 class Scene(Fast):
     NO = 25; ROWS = [[("HOW MANY", WHITE)], [("BABY DRAGONS", WHITE)], [("CAN IT HOLD?", RED)]]; LABEL = "DRAGONS"; SIZE = 88; EVERY = 1
 
     def setup(s):
-        s.tr = plate(trunk, (1700, 0, 1920, 1080)); s.tb = float(s.z["tb"]); s.last(s.tb + .68, "THEY CAN FLY!"); r = np.random.default_rng(8); s.lv = [(float(a), 1 if k % 2 else -1, float(r.uniform(.8, 1.2)), float(r.uniform(-.4, .4))) for k, a in enumerate(np.linspace(150, LEN - 6, 17))]; X = s.z["X"]; T = np.arange(s.n) / FPS; s.sw = np.zeros((s.n, len(s.lv))); v = np.gradient(X[:, :, 1], axis=0) * FPS
+        s.who = [(NAMES[int(s.z["col"][j])], (1, 3, 2)[(j * 5 + j // 3) % 3]) if j < ND - 1 else ("pink", 2) for j in range(ND)]; s.art = A.ready(s.who); s.tr = trunk(); s.bk = bark(96, 2 * int(LEN) + 8, 9, 46, 4.6).astype(np.float64); s.tb = float(s.z["tb"]); s.last(s.tb + .68, "THEY CAN FLY!"); r = np.random.default_rng(8); s.lv = [(float(a), 1 if k % 2 else -1, float(r.uniform(.8, 1.2)), float(r.uniform(-.4, .4))) for k, a in enumerate(np.linspace(150, LEN - 6, 17))]; X = s.z["X"]; T = np.arange(s.n) / FPS; s.sw = np.zeros((s.n, len(s.lv))); v = np.gradient(X[:, :, 1], axis=0) * FPS
         for m, (a, *_) in enumerate(s.lv):                                      # листья качаются вслед за веткой
             y = u = 0.0; k = min(NL, int(a / DS)); w = v[:, k]
             for i in range(s.n):
@@ -135,14 +160,15 @@ class Scene(Fast):
             for on_, k, sg in ((right, 0, -1), (left, len(X) - 1, 1)):
                 if on_ is None: continue
                 b, t, m = X[k], d[k] * sg, n[k]; J = [(1, 6), (.72, 30), (.45, 10), (.18, 42), (-.12, 14), (-.42, 34), (-.70, 8), (-1, 20)]; shape(f, np.array([b + m * h[k] * a + t * (e + 3) for a, e in J] + [b - m * h[k] - t * 6, b + m * h[k] - t * 6]), (26, 14, 10)); shape(f, np.array([b + m * h[k] * a * .92 + t * e for a, e in J] + [b - m * h[k] * .92 - t * 6, b + m * h[k] * .92 - t * 6]), WOOD, WOOD2)
-        shape(f, np.r_[up(4), dn(4)], (26, 14, 10)); shape(f, np.r_[up(0), dn(0)], BARK, BARK2); shape(f, np.r_[up(-h * .10), (X + n * (h * .52)[:, None])[::-1]], BARKH)
-        for k in range(2, len(X) - 4, 3): o = (-.10, -.45, .18)[k % 3]; a, b, c = (X[k + e] + n[k + e] * h[k + e] * o for e in (0, 1, 2)); shape(f, np.array([a, b + n[k] * 1.6, c, b - n[k] * 1.6]), BARK2)
+        x0, y0 = np.maximum(0, (X.min(0) - 30).astype(int)); x1, y1 = np.minimum((1920, 1080), (X.max(0) + 32).astype(int))
+        if x1 - x0 < 4 or y1 - y0 < 4: return
+        best = np.full((y1 - y0, x1 - x0), np.float32(-1e9)); seg = np.zeros((y1 - y0, x1 - x0), np.int32); P = X - (x0, y0); reach(best, seg, P[:, 0], P[:, 1], h, 5.0); u = S_[:len(X)] if left is not None or len(X) == NL + 1 else S_[-len(X):]; wood(f, best, seg, x0, y0, P[:, 0], P[:, 1], h, u, s.bk, right is not None, left is not None)
 
-    def baby(s, f, j, q):
-        x, y, rot, sq, wa, wq, ld, lx, ly, pu, vis = q; z = float(s.z["z"][j]); c = NAMES[int(s.z["col"][j])] if j < ND - 1 else "pink"; zx, zy = z * (1 - .55 * sq), z * (1 + sq); k = 1 / A.K; wq = round(wq * 8) / 8; pose(f, A.wings(int(round(wa / 4)) * 4, wq), x, y, zx * k, zy * k, rot); pose(f, A.body(c), x, y, zx * k, zy * k, rot); cs, sn = math.cos(rot), math.sin(rot); ld = int(ld)
-        if ld != 3:
-            for e in (-1, 1): a, b = (A.EYE[0] * e + lx * (11.6 - pu)) * zx, (A.EYE[1] + ly * (11.6 - pu)) * zy; ex, ey = x + a * cs - b * sn, y + a * sn + b * cs; dot(f, ex, ey, pu * z, (12, 8, 24)); dot(f, ex - pu * .32 * z, ey - pu * .36 * z, pu * .34 * z, (255, 255, 255))
-        if ld: pose(f, A.lid(c, ld), x, y, zx * k, zy * k, rot)
+    def baby(s, f, j, q, part):
+        """part 0 — крылья, хвост и грива (позади всех голов своего ряда), 1 — тело, голова, живые глаза."""
+        x, y, rot, sq, wa, wq, ld, lx, ly, pu, vis = map(float, q); z = float(s.z["z"][j]); c, kd = s.who[j]; zx, zy = z * (1 - .55 * sq), z * (1 + sq); k = 1 / A.K
+        if part == 0: [A.flap(f, s.art["wing", c], x, y, zx, zy, rot, wa, wq, sd) for sd in (-1, 1)]; pose(f, s.art["mane", c, kd], x, y, zx * k, zy * k, rot)
+        else: pose(f, s.art["body", c, kd], x, y, zx * k, zy * k, rot); A.eyes(f, x, y, zx, zy, rot, lx, ly, pu, int(ld), *A.COL[c])
 
     def draw(s, f, i, t):
         X = s.z["X"][i].astype(float); st = s.z["st"][i]; tb = s.tb; dep = float(s.z["dep"][i]); gone = t >= tb
@@ -155,7 +181,7 @@ class Scene(Fast):
             if dep > .02:                                                       # трещина сверху: зубчатая тёмная щель, по краям светлое дерево
                 p = X[IB] * .5 + X[IB + 1] * .5; d = X[IB + 1] - X[IB]; d = d / np.hypot(*d); n = np.array([-d[1], d[0]]); n = n if n[1] < 0 else -n; h = float(THK[IB]); U = np.array([0, .20, .42, .63, .84, 1.0]); J = np.array([0, 4.5, -4.0, 4.0, -3.0, 0]) * min(1, dep * 2.2)
                 side = lambda sg, e, k: [p + n * (h + 1.5 - (2 * h * dep + k) * u) + d * (sg * ((3 + 19 * dep) * (1 - u) + e * (1 - .6 * u)) + j) for u, j in zip(U, J)]; shape(f, np.array(side(1, 6.5, 7) + side(-1, 6.5, 7)[::-1]), WOOD, WOOD2); shape(f, np.array(side(1, 0, 0) + side(-1, 0, 0)[::-1]), (22, 10, 8))
-        lay(f, s.tr); O = [j for j in range(ND) if st[j, 10] > 0]; [s.baby(f, j, st[j]) for j in sorted(O, key=lambda j: (ROW1 <= j < ND - 1, j == ND - 1, j))]
+        x0, y0, q = s.tr; g = f[y0:y0 + q.shape[0], x0:x0 + q.shape[1]]; g[:] = g * (1 - q[..., 3:]) + q[..., :3] * 255; O = [j for j in range(ND) if st[j, 10] > 0]; row = lambda j: 2 if j == ND - 1 else int(j >= ROW1); [s.baby(f, j, st[j], p) for r in (0, 1, 2) for p in (0, 1) for j in O if row(j) == r]
         for u0, d in list(s.z["crack"]) + [(tb, 1.0)]:                           # щепки
             u = t - u0
             if 0 <= u < .8: r = np.random.default_rng(int(u0 * 100)); m = int(10 + 26 * d); a = r.uniform(-2.9, -.2, m); v = r.uniform(120, 620, m) * (.6 + .6 * d); c = s.z["X"][int(u0 * FPS)][IB]; chip(f, c[0] + v * np.cos(a) * u, c[1] - 14 + v * np.sin(a) * u + 900 * u * u, a + r.uniform(-9, 9, m) * u, r.uniform(3.5, 8.5, m), np.array([WOOD, BARKH, WOOD2], float)[r.integers(0, 3, m)], np.full(m, min(1.0, (.8 - u) / .3)))

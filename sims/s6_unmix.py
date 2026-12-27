@@ -45,17 +45,25 @@ def picture():
     g = 21.6; X = np.array([(x * g + (y % 2) * g / 2, y * g * .866) for y in range(-27, 28) for x in range(-24, 25)]); X = X[np.hypot(*X.T) < RI - RB - 4]; b = blade(0.0); d = np.full(len(X), 1e9)
     for p in b:
         for a, c in zip(p, p[1:]): e = c - a; u = np.clip(((X - a) @ e) / (e @ e), 0, 1); d = np.minimum(d, np.hypot(*(X - a - u[:, None] * e).T))
-    X = X[d > RB + TB + 1]; x, y = X.T; r = np.hypot(x, y * 1.06); C = np.zeros((len(X), 3))
-    iris = np.array([(255, 236, 92), (255, 170, 40), (255, 98, 30), (214, 40, 36)], float); u = np.clip((r - 60) / 235, 0, .999) * 3; k = u.astype(int); C[:] = iris[k] * (1 - (u - k))[:, None] + iris[k + 1] * (u - k)[:, None]
-    lid = np.abs(y) > 332 - .00098 * x * x * 1.05; rim = (r > 300) & ~lid; C[rim] = (206, 240, 226); C[lid] = np.where((np.round(y[lid] / (g * .866)).astype(int) % 2 == 0)[:, None], (46, 196, 98), (26, 146, 84)); s = np.abs(x) < 40 * np.sqrt(np.clip(1 - (y / 262) ** 2, 0, 1)); C[s] = (56, 28, 88); C[np.hypot(x - 96, y + 118) < 46] = (255, 255, 255); return X, C
+    X = X[d > RB + TB + 1]; return X, shade(X)
+
+
+STOPS = np.array([0, 60, 120, 190, 250, 292, 312], float); IRIS = np.array([(255, 250, 176), (255, 238, 110), (255, 196, 48), (255, 128, 30), (232, 58, 30), (150, 22, 40), (84, 10, 40)], float)
+
+
+def shade(X, w=40.0, dx=0.0):
+    """Глаз рубинового дракона (того же, что в сцене №1): янтарная радужка с лучами, тёмный ободок, щель зрачка, кремовый белок, веки из рубиновых чешуй с золотым кантом, по краям бирюзовая грива. w — полуширина зрачка, dx — куда глянул."""
+    f = lambda a, c, v: a + (np.asarray(c, float) - a) * np.clip(v, 0, 1)[:, None]; x0, y = X.T; x = x0 - dx; r = np.hypot(x, y * 1.06); an = np.arctan2(y, x); C = np.stack([np.interp(r, STOPS, IRIS[:, k]) for k in range(3)], 1)
+    C *= (1 + .20 * np.sin(an * 21 + 2.2 * np.sin(an * 5)) * np.clip((r - 70) / 60, 0, 1) * np.clip((290 - r) / 40, 0, 1))[:, None]; edge = 332 - .00098 * x0 * x0 * 1.05; d = np.abs(y) - edge                                   # d — насколько глубоко в веке
+    C = f(C, (255, 246, 226), (r - 308) / 10 + .5); C = f(C, (226, 160, 150), (r > 308) * np.clip(1 + d / 60, 0, 1) * .75); slit = w * np.sqrt(np.clip(1 - (y / 268) ** 2, 0, 1)); C = f(C, (255, 252, 200), 1 - np.abs(np.abs(x) - slit - 13) / 14); C = f(C, (44, 12, 58), (slit - np.abs(x)) / 10 + .5)
+    C = f(C, (255, 255, 255), (47 - np.hypot(x0 - 96 - dx * .35, y + 118)) / 10 + .5); C = f(C, (255, 236, 190), (21 - np.hypot(x0 + 104 - dx * .35, y - 126)) / 10 + .5); m = d > -4
+    u, v = (d - 20) / 46.0, x0 / 92.0; row = np.floor(u); q = v + .5 * (row % 2); q = np.abs(q - np.round(q)) * 2; e = (u - row) - (1 - np.sqrt(np.clip(1 - q * q, 0, 1))) * .55; L = np.array([(236, 40, 46), (255, 92, 60)], float)[(row % 2).astype(int)] * (1.04 - .30 * np.clip(d / 150, 0, 1))[:, None]; L = f(L, (150, 14, 44), np.clip((.34 - e) / .18, 0, 1) * (e > .12)); L = f(L, (255, 206, 92), (e <= .12) * .95)
+    L = f(L, (255, 214, 104), (17 - d) / 8 + .5); t = 112 + 15 * np.sin(x0 / 23.0); L = f(L, np.where((np.sin(x0 / 23.0 + 1.2) > 0)[:, None], (40, 214, 220), (14, 132, 160)), (d - t) / 8 + .5); C[m] = L[m]; return np.clip(C, 0, 255)
 
 
 def look(X, C, e):
     """Глаз через e секунд после сборки: зрачок сузился, глянул влево, вернулся и стал шире. Края мягкие: шар перекрашивается плавно, а не щёлкает."""
-    k = [0, .10, .26, .40, .53, .80, .93, .98, 1.20, 9]; w = float(np.interp(e, k, [40, 40, 17, 17, 17, 17, 17, 17, 50, 50])); dx = -92.0 * float(ease(np.clip((e - .38) / .15, 0, 1)) - ease(np.clip((e - .79) / .15, 0, 1))); m = float(ease(np.clip(e / .12, 0, 1)))
-    if m <= 0: return C
-    x, y = X[:, 0] - dx, X[:, 1]; r = np.hypot(x, y * 1.06); iris = np.array([(255, 236, 92), (255, 170, 40), (255, 98, 30), (214, 40, 36), (214, 40, 36)], float); u = np.clip((r - 60) / 235, 0, .999) * 3; k = u.astype(int); lid = np.abs(y) > 332 - .00098 * X[:, 0] ** 2 * 1.05
-    f = lambda a, c, v: a + (np.asarray(c, float) - a) * np.clip(v, 0, 1)[:, None]; N = f(iris[k] * (1 - (u - k))[:, None] + iris[k + 1] * (u - k)[:, None], (206, 240, 226), (r - 300) / 12 + .5); N = f(N, (56, 28, 88), (w * np.sqrt(np.clip(1 - (y / 262) ** 2, 0, 1)) - np.abs(x)) / 10 + .5); N = f(N, (255, 255, 255), (46 - np.hypot(X[:, 0] - 96 - dx * .35, y + 118)) / 10 + .5); N[lid] = C[lid]; return C + (N - C) * m
+    k = [0, .10, .26, .40, .53, .80, .93, .98, 1.20, 9]; w = float(np.interp(e, k, [40, 40, 17, 17, 17, 17, 17, 17, 50, 50])); dx = -92.0 * float(ease(np.clip((e - .38) / .15, 0, 1)) - ease(np.clip((e - .79) / .15, 0, 1))); return shade(X, w, dx)
 
 
 def sim(seed=1, save=1):
@@ -71,13 +79,13 @@ def sim(seed=1, save=1):
 class Scene(Fast):
     NO = 13; ROWS = [[("ALL MIXED UP.", WHITE)], [("NOW REWIND.", RED)], [("WHAT WAS IT?", WHITE)]]; LABEL = "SECONDS BACK"; SIZE = 96; EVERY = 1; fmt = staticmethod(lambda v: f"{v / 10:.1f}")
 
-    def setup(s): s.C = s.z["C"].astype(np.float32); s.r = np.full(len(s.C), RB); s.last(SHOWN + .12, "IT SEES YOU!")
+    def setup(s): s.C = shade(s.z["X"]).astype(np.float32); s.r = np.full(len(s.C), RB); s.last(SHOWN + .12, "IT SEES YOU!")
 
     def draw(s, f, i, t):
         p = s.z["G"][i] + C0; q = (s.C if t <= SHOWN else look(s.z["X"], s.C, t - SHOWN)).astype(np.float32); splat(f, p[:, 0], p[:, 1], s.r, q * np.float32(.52)); splat(f, p[:, 0], p[:, 1], s.r - 1.5, q); splat(f, p[:, 0] - 2.6, p[:, 1] - 2.8, s.r * .24, q * np.float32(.45) + np.float32(140)); b = blade(float(s.z["th"][i])) + C0
         for q in b:
-            d = np.gradient(q, axis=0); m = np.c_[-d[:, 1], d[:, 0]] / np.hypot(*d.T)[:, None]; w = np.linspace(TB + 2, TB - 2, len(q))[:, None]; shape(f, np.r_[q + m * w, (q - m * w)[::-1]], (236, 240, 250), (150, 158, 180)); dot(f, *q[-1], TB - 2, (196, 202, 218))
-        dot(f, *C0, 26, (236, 240, 250)); dot(f, *C0, 12, (96, 104, 124)); circle(f, C0[0], C0[1], RI, 8.0, np.array(WHITE, float), 1.0)
+            d = np.gradient(q, axis=0); m = np.c_[-d[:, 1], d[:, 0]] / np.hypot(*d.T)[:, None]; w = np.linspace(TB + 2, TB - 2, len(q))[:, None]; shape(f, np.r_[q + m * w, (q - m * w)[::-1]], (255, 240, 204), (176, 122, 58)); dot(f, *q[-1], TB - 2, (214, 170, 100))
+        dot(f, *C0, 27, (150, 96, 30)); dot(f, *C0, 24, (255, 214, 104)); dot(f, *C0, 13, (206, 24, 44)); dot(f, C0[0] - 4, C0[1] - 5, 3.6, (255, 190, 180)); circle(f, C0[0], C0[1], RI, 8.0, np.array(WHITE, float), 1.0)
 
 
 PAIRS = [(284, .5), (289, 4.0), (293, 8.0), (297, 12.0), (301, 16.5), (304, 18.75)]

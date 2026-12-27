@@ -4,6 +4,7 @@ python3 s6_tail.py sim | sheet [сек…] | ref <раскадровка> | chec
 import math
 import numpy as np
 from numba import njit
+from dragon_rope import Rope
 from s6_kit import *            # noqa: F401,F403
 from s6_kit import B, FPS, RED, WHITE, YELLOW, Fast, Rec, main, near, circle, splat, shape, dot, hue_rgb, W, H
 
@@ -67,19 +68,12 @@ class Scene(Fast):
     NO = 14; ROWS = [[("HOW LONG IS", WHITE)], [("THIS DRAGON?", RED)], [("WAIT FOR", WHITE)], [("THE TAIL.", WHITE)]]; LABEL = "LENGTH"; SIZE = 90; EVERY = 2; fmt = staticmethod(lambda v: f"{v} M")
 
     def setup(s):
-        k = np.arange(N); h = (.36 + k / N * 1.62) % 1; c = hue_rgb(h).astype(np.float32); c = c * .90 + 12; b = (k // 2) % 3 == 0; s.C = np.where(b[:, None], c * .66, c).astype(np.float32); s.O = (c * .30).astype(np.float32); s.B = np.minimum(255, c * .55 + 118).astype(np.float32); u = np.clip((N + 3 - k) / 30, .26, 1); s.r = 15.6 * u; s.u = u; s.sp = np.minimum(255, c * .30 + np.array((190, 180, 130))).astype(np.float32)
+        """Радуга от головы к хвосту; рисунок — dragon_rope: чешуя с золотым кантом, гребень, грива. Голова того же рубинового цвета, что у дракона из сцены №1."""
+        k = np.arange(N); h = (.985 + k / N * 1.62) % 1; c = hue_rgb(h).astype(np.float32) / 255; s.C = c * .94 + .04; s.D = c ** 1.6 * .30 + np.array((.02, .0, .05), np.float32); u = np.clip((N + 3 - k) / 34, .22, 1); s.r = 15.7 * u; s.U = k * L0; s.rope = Rope((C0[0], C0[1], RI))
 
     def draw(s, f, i, t):
-        n = int(s.z["m_"][i]); p = s.z["G"][i][:n].astype(float) + C0; circle(f, C0[0], C0[1], RI, 8.0, np.array(WHITE, float), 1.0); f[0:76, int(C0[0]) - 25:int(C0[0]) + 25] = 0
-        d = np.gradient(p, axis=0); d /= np.hypot(*d.T)[:, None] + 1e-9; m = np.c_[-d[:, 1], d[:, 0]]; o = slice(None, None, -1); k = np.arange(n)[o]; r = s.r[:n]
-        splat(f, p[k, 0], p[k, 1], r[k], s.O[k])
-        for a in range(5, n, 4): q, w, e, g = p[a], m[a], d[a], s.u[a]; shape(f, [q + w * 8 * g + e * 9, q + w * 22.5 * g + e * 5, q + w * 8 * g - e * 8], s.sp[a])
-        splat(f, p[k, 0], p[k, 1], r[k] - 2.2, s.C[k]); q = p - m * (r * .42)[:, None]; splat(f, q[k, 0], q[k, 1], r[k] * .30, s.B[k])
-        if n == N: e = p[-1] - p[-4]; e /= np.hypot(*e) + 1e-9; g = np.array([-e[1], e[0]]); o_ = p[-1]; shape(f, [o_ + e * 30, o_ - e * 4 + g * 15, o_ + e * 5, o_ - e * 4 - g * 15], (255, 214, 86), (255, 122, 60))
-        c = p[1]; e = p[0] - p[4]; e /= np.hypot(*e) + 1e-9; g = np.array([-e[1], e[0]]); A = lambda a, b: c + e * a + g * b
-        for u in (-1, 1): shape(f, [A(-6, 13 * u), A(-20, 25 * u), A(-46, 30 * u), A(-22, 17 * u), A(-16, 9 * u)], (255, 238, 196), (214, 178, 116))
-        H_ = [(-24, 14), (-12, 21), (4, 22), (18, 15), (34, 13), (43, 7), (43, -7), (34, -13), (18, -15), (4, -22), (-12, -21), (-24, -14)]; shape(f, [A(a * 1.07, b * 1.10) for a, b in H_], (10, 66, 34)); shape(f, [A(a, b) for a, b in H_], (86, 236, 128), (36, 168, 82)); bl = abs((t * .55) % 1 - .5) > .487
-        for u in (-1, 1): dot(f, *A(6, 12.5 * u), 9.2, (10, 66, 34)); dot(f, *A(6, 12.5 * u), 7.6, (255, 232, 70) if not bl else (60, 196, 100)); (None if bl else shape(f, [A(14, 12.5 * u), A(6, 12.5 * u + 2.4), A(-1, 12.5 * u), A(6, 12.5 * u - 2.4)], (18, 12, 26))); dot(f, *A(36, 5.0 * u), 2.4, (10, 66, 34))
+        n = int(s.z["m_"][i]); p = s.z["G"][i][:n].astype(float) + C0; circle(f, C0[0], C0[1], RI, 8.0, np.array(WHITE, float), 1.0); f[0:76, int(C0[0]) - 25:int(C0[0]) + 25] = 0; q = abs((t * .55) % 1 - .5)
+        s.rope.paint(f, p, s.r[:n], s.C[:n], s.D[:n], s.U[:n], t=t, go=float(s.z["fed"][i]), tail=n == N, blink=float(np.clip((q - .470) / .022, 0, 1)))
 
 
 PAIRS = [(414, .5), (420, 4.0), (426, 8.0), (432, 12.0), (437, 15.5), (441, 19.0)]

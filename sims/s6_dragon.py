@@ -10,7 +10,7 @@ from s6_kit import *            # noqa: F401,F403
 from s6_kit import B, FPS, OUT, RED, WHITE, near, Fast, Rec, main, circle, ease
 
 SPEC = dict(tag="s6_dragon", ref="«Змея», сцена 1 (tooba, 9rIpGvxLe84), 0:00–0:24")
-N = 9161; C = (1235.0, 540.0); RI = 492.0; R1 = 44.0; G = 2400.0; SUB = 10; NB = 170; BIN = 20.0; U = 2500.0; LOW = .45     # NB, BIN — где по телу едут проглоченные; U — как быстро
+N = 3767; C = (1235.0, 540.0); RI = 492.0; R1 = 44.0; G = 2400.0; SUB = 10; NB = 170; BIN = 20.0; U = 2500.0; LOW = .45     # NB, BIN — где по телу едут проглоченные; U — как быстро
 TAU = 2 * math.pi
 
 
@@ -50,7 +50,7 @@ def step(P, V, R, on, st, n, h, G, its, e, mu, cx, cy, RI, phi, Hp, L, lead, Hm,
 def size(g): return .74 + .32 * g, 27.0 + 11.5 * g                                 # голова и полуширина тела: дракон растёт от еды
 
 
-def sim(seed=8, v0=2300.0, v1=1850.0, start=232.0, mouth=70.0, r1=4.12, jet=1.0, save=1):
+def sim(seed=8, v0=2120.0, v1=1710.0, start=232.0, mouth=70.0, r1=6.42, jet=1.0, save=1):
     """v0, v1 — с какой скоростью бежит сам (пустой и сытый); вниз по кругу его разгоняет вес, вверх — тормозит, проглоченная куча тоже тормозит."""
     rg = np.random.default_rng(int(seed)); pw = math.log(R1 / r1) / math.log(N); rad = lambda c: R1 * c ** -pw; MU = np.array([0, .10, 0.0])
     P, V = np.zeros((N, 2)), np.zeros((N, 2)); R, tb = np.zeros(N), np.full(N, -9.0); on = np.zeros(N, np.bool_); st = np.zeros(N, np.int64); hue = B.HUES[rg.integers(0, len(B.HUES), N)] + rg.normal(0, .008, N); hue[0] = .055; hits = np.zeros((2500000, 6)); nh = 0; eat = np.zeros(N, np.int64)
@@ -73,7 +73,7 @@ def sim(seed=8, v0=2300.0, v1=1850.0, start=232.0, mouth=70.0, r1=4.12, jet=1.0,
             walk += v * h / 46; phi -= v / RI * h
             while Q and Q[0][1] <= ts and not rel:                              # из хвоста: один превратился в три, вылетают назад и вверх фонтаном
                 a, _, i = Q.pop(0); m = min(2, N - cnt); ids = [i] + list(range(n, n + m)); n += m; cnt += m; p = D.M(L - 6, 4); p = np.array(C) + (np.array([math.cos(phi + (L - 6) / RI), math.sin(phi + (L - 6) / RI)])) * (RI - 4); th = math.atan2(p[1] - C[1], p[0] - C[0]); T, I_ = np.array([-math.sin(th), math.cos(th)]), -np.array([math.cos(th), math.sin(th)])
-                for q, j in enumerate(ids): u = rg.uniform(0, 1) if cnt > 30 else (q + .5) / 3; al = math.radians((18 + 62 * u) * (1 - LOW * float(ease((cnt - 3000) / 2500)))); sp = jet * (560 + 160 * g + rg.uniform(-140, 260 + 420 * g)); P[j] = p + T * rg.uniform(0, 16) + I_ * (rad(cs) * .5 + rg.uniform(2, 14)); V[j] = (T * math.cos(al) + I_ * math.sin(al)) * sp; on[j] = True; tb[j] = ts; st[j] = 8
+                for q, j in enumerate(ids): u = rg.uniform(0, 1) if cnt > 30 else (q + .5) / 3; al = math.radians((18 + 62 * u) * (1 - LOW * float(ease((cnt / N - .3275) / .273)))); sp = jet * (560 + 160 * g + rg.uniform(-140, 260 + 420 * g)); P[j] = p + T * rg.uniform(0, 16) + I_ * (rad(cs) * .5 + rg.uniform(2, 14)); V[j] = (T * math.cos(al) + I_ * math.sin(al)) * sp; on[j] = True; tb[j] = ts; st[j] = 8
                 births.append((ts, *p, i, len(ids)))
             R[:n] = rad(cs) * (1 - .66 * (1 - np.clip((ts - tb[:n]) / .24, 0, 1)) ** 2)
             ne, nh = step(P, V, R, on, st, n, h, G, 3 if n < 600 else 2, .52, MU, *C, RI, phi, Hp, L, lead, Hm, v, eat, eaten < quota and not bite, hits, nh, ts, not rel)
