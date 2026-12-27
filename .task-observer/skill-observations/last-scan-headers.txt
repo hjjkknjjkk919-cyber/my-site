@@ -695,3 +695,24 @@ next_actor: review
 use_evidence:
 escalated:
 ---
+# 0038-comment-inside-chained-line-disabled-finishing-steps.md
+id: 38
+title: "A comment inserted in the middle of a chained one-line statement silently switched off the finishing steps of a build, the second such slip in one task"
+status: open
+type: open-source
+skill: []
+proposes_skill: [multi-scene-render-pipeline]
+target_file: []
+siblings_checked: "none — no skill family registered in this workspace"
+area: "editing build scripts written as long chained lines"
+date: 2026-12-27
+session_context: "a twenty-minute compilation cut into sixty-two cached parts; the per-part function is one long line of chained statements"
+parked_until:
+resolved:
+resolution:
+reference: "/home/user/my-site/sims/s8_mix.py"
+commands_verified: none
+next_actor: review
+use_evidence:
+escalated:
+---

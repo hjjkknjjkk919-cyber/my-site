@@ -33,7 +33,7 @@ Which number did you fall asleep at? Write it in the comments 😴
 
 """ + "\n".join(L) + """
 
-Everything here is an original physics simulation, coded from scratch. This is a collection of the best scenes from our channel.
+Every scene is our own physics simulation, coded from scratch. This is a collection of the best scenes from our channel.
 
 ⚠️ Bright moving patterns and a few quick flashes. Viewer discretion is advised if you are sensitive to them.
 
