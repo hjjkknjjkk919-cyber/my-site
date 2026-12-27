@@ -189,52 +189,53 @@
 - Проверено поиском 24.12.2026: спираль домино уже есть у маленького канала Calm Simulations («1,100 Dominoes in a Spiral», 226 просмотров за день), лабиринт, который заполняют шары, — у clippomat (2,6 тыс. за 2 дня). По остальным запросам похожих сцен в выдаче не нашлось; это не доказывает, что их нет.
 - Змея tooba (`9rIpGvxLe84`): 22,7 тыс. за 16 ч.
 
-## Лонг s2d06 «Дракон» — `out/s2d06/s2d06_full_v3.mp4` (8:02, 25 сцен, без музыки, без метаданных)
+## Лонг s2d06 «Дракон» — `out/s2d06/s2d06_full_v4.mp4` (8:06, 25 сцен, без музыки, без метаданных)
+**v4 (27.12.2026):** детальный дракон в сценах 1, 13, 14 и 25; первая сцена в пропорциях и темпе «Змеи», ровно 3,767 шаров, как на обложке; новые сцены 2 («яйцо и монеты») и 3 («300 глаз»); звук всех сцен после первой на настоящих записях; кнопки: 0:47 (два спящих глаза открываются), 4:11 (рубиновые мини-драконы), 7:32 (лёд и снежинка). Подробно — `S2D06_PLAN.md`. v1, v2 и v3 не выкладывать, тайм-коды другие.
 **v3 (26.12.2026, приказ «добавь но не так часто можно одну на на начале другую в середине третью в конце где нибудь»):** кнопки SUBSCRIBE и лайк три раза по 4 секунды: 0:40 (сцена 3, витраж), 4:08 (сцена 14, два маленьких дракона кусают себя за хвост), 7:29 (сцена 24, лёд и снежинка). Мелкие, под счётчиком, в стиле сцены, нажимает маленький прыгающий шарик ровно в звук сцены (`s6_cta.py`). Остальная картинка и весь звук — из v2 байт в байт. v1 и v2 не выкладывать.
 **v2 (26.12.2026, приказ «сделай дракону лучше физику и лучше гравитацию»):** заново сделана только сцена 1, остальные 24 те же. Тайм-коды и обложка подходят без изменений.
 Собран 25.12.2026 по приказам «начиный делать какой-то новый роллик который отличается от этих двух первым персонажем», «но не ножницы», «продолжай». Откуда какая сцена — `S2D06_PLAN.md`. Кусок `s2d06_scene01_v1.mp4` не выкладывать.
 
-**Название:** `25 Satisfying simulations will BURN your brain` (формула названия «Монстра», которое сработало)
-Запасные: `This DRAGON Turns 1 Ball Into 9,161… 25 Satisfying Simulations` · `The DRAGON That Bites Its Own Tail… 25 Satisfying Simulations` · `I Fed 1 Ball to a DRAGON… 25 Satisfying Simulations`
+**Название:** `25 Satisfying simulations will BURN your brain. 1 to 3767` (формула «Монстра» и «Акулы»: оба сработали)
+Запасные: `This DRAGON Turns 1 Ball Into 3,767… 25 Satisfying Simulations` · `The DRAGON That Bites Its Own Tail… 25 Satisfying Simulations` · `I Fed 1 Ball to a DRAGON… 25 Satisfying Simulations`
 
-**Обложка:** `out/s2d06/s2d06_cover_dragon_v1.jpg` (9,161 — ровно столько на счётчике в сцене №1). **Конечная заставка:** последние 10 секунд, 7:52–8:02, одна рамка внизу по центру, подписка слева вверху (справа ломается ветка и улетают дракончики — не закрывать).
+**Обложка:** `out/s2d06/s2d06_cover_dragon_v4.jpg` (3,767 — ровно столько на счётчике в сцене №1; v1–v3 не нужны). **Конечная заставка:** последние 10 секунд, 7:55–8:05, одна рамка внизу по центру, подписка слева вверху (справа ломается ветка и улетают дракончики — не закрывать).
 **Теги:** `satisfying simulation, satisfying, oddly satisfying, physics simulation, ball simulation, dragon, satisfying video, simulation, bouncing balls, marble simulation, marble race, asmr, relaxing, no music, 2d simulation, satisfying compilation`
-**Закреплённый комментарий:** `3:03 👀 Pause it and it's gone. What was the last one running? Write your guess!` · категория «Развлечения», язык английский, «не для детей».
+**Закреплённый комментарий:** `0:56 👀 One of these 150 baby dragons WINKS at you. Did you find it? Write where!` · категория «Развлечения», язык английский, «не для детей».
 
 **Описание:**
 ```
 25 satisfying simulations. One rule each, and you can read it right on the screen.
-A dragon eats 1 ball and 3 come out, until it bites its own tail. One needle breaks every gem, 1 steel ball meets 13 glass jars, 10 flags race down the ramps. And at the end, baby dragons land on one branch. How many can it hold?
+A dragon eats 1 ball and 3 come out, until it bites its own tail. Gold coins rain into an egg until it hatches, and 300 eyes in the dark try to blink together. 1 steel ball meets 13 glass jars, 10 flags race down the ramps. And at the end, baby dragons land on one branch. How many can it hold?
 
 Which one could you watch forever? Write its number in the comments!
 
 No background music, only the sounds of what you see. 🎧 Headphones recommended.
 
 0:00 It Eats 1, 3 Come Out
-0:18 1 Penguin Falls In, 2 Jump Out
-0:36 Every Bounce Becomes Glass
-0:54 Too Big to Fit? Split in Two
-1:13 Two Black Holes, One Ring
-1:31 One Needle Breaks Every Gem
-1:50 Every Gear Is 10x Slower
-2:08 3 Colors, Picky Doors
-2:25 Enter 1, Exit 2
-2:42 Every Basket Adds 2 Balls
-3:03 Pause It and It's Gone
-3:21 13 Glass Jars vs 1 Steel Ball
-3:40 All Mixed Up, Now Rewind
-4:00 How Long Is This Dragon?
-4:19 1 Cell Splits in Two
-4:38 2 Blocks That Count Pi
-4:57 One Angle Builds Every Sunflower
-5:17 Can They Stop the Spiked Ball?
-5:34 12 Numbers: Last One Inside Loses
-5:54 3 Hits and It Pops Into 4
-6:13 100 Pendulums, 0.0001° Apart
-6:35 10 Flags, One Race
-6:56 4 Colors Fight for Land
-7:17 1 Frozen Drop: What Grows?
-7:39 How Many Baby Dragons Can It Hold?
+0:21 How Many Coins Until the Egg Hatches?
+0:39 300 Eyes in the Dark
+0:57 Too Big to Fit? Split in Two
+1:16 Two Black Holes, One Ring
+1:34 One Needle Breaks Every Gem
+1:53 Every Gear Is 10x Slower
+2:11 3 Colors, Picky Doors
+2:28 Enter 1, Exit 2
+2:45 Every Basket Adds 2 Balls
+3:06 Pause It and It's Gone
+3:24 13 Glass Jars vs 1 Steel Ball
+3:43 All Mixed Up, Now Rewind
+4:03 How Long Is This Dragon?
+4:22 1 Cell Splits in Two
+4:41 2 Blocks That Count Pi
+5:00 One Angle Builds Every Sunflower
+5:20 Can They Stop the Spiked Ball?
+5:37 12 Numbers: Last One Inside Loses
+5:57 3 Hits and It Pops Into 4
+6:16 100 Pendulums, 0.0001° Apart
+6:38 10 Flags, One Race
+6:59 4 Colors Fight for Land
+7:20 1 Frozen Drop: What Grows?
+7:42 How Many Baby Dragons Can It Hold?
 
 Everything here is an original physics simulation, coded from scratch.
 

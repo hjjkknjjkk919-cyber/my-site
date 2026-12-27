@@ -378,9 +378,9 @@ def stomp(v=1.0):
     return at(mix(*a), .42 * v)
 
 
-def wing(v=1.0):
-    """Крыло: один настоящий взмах голубя — «фрр»."""
-    a = live("wingr", int(rg.choice((0, 1, 3))), rg.uniform(-3.5, -1), .20, lo=260, hi=5600); n = len(a); return at(a * np.sin(np.pi * np.arange(n) / n) ** .6, .36 * v)
+def wing(v=1.0, up=False):
+    """Крыло: один настоящий взмах голубя — «фрр»; up — крыло пошло вверх: короче, выше и тише."""
+    a = live("wingr", int(rg.choice((0, 1, 3))), rg.uniform(1.5, 4) if up else rg.uniform(-3.5, -1), .13 if up else .20, lo=300 if up else 260, hi=5600); n = len(a); return at(a * np.sin(np.pi * np.arange(n) / n) ** .6, .36 * v)
 
 
 def deck(down=True):

@@ -197,6 +197,7 @@ def pause(z):
         if k[i] != k[i - 1] or pa[i]: continue
         a, b = at[k[i]]; j = math.floor((ph[i] - a) / b)
         if j > math.floor((ph[i - 1] - a) / b): t = i / FPS; own[k[i]] += 1; e = -e or 1; M.add("шаг", t, (V.sole, V.stomp, V.wing)[k[i]](), up(t) * rg.uniform(.9, 1), .16 * e)
+        if k[i] == 2 and math.floor((ph[i] - a - math.pi) / b) > math.floor((ph[i - 1] - a - math.pi) / b): M.add("шаг", i / FPS, V.wing(.62, True), up(i / FPS), -.16)      # крыло вверх
     for i in np.where(np.diff(pa.astype(int)))[0] + 1: M.add("клавиша", i / FPS, V.deck(bool(pa[i])), .66)
     for i in np.where(np.diff((z["show"] > 0).astype(int)) > 0)[0] + 1: M.add("клавиша", i / FPS, V.deck(), .60)
     return M, dict(шагов=own[0], топотов=own[1], взмахов=own[2])
@@ -234,7 +235,8 @@ def tail(z):
     d = np.array(d[:-1]); t = np.interp(d, F, T); v = np.interp(t, T, sp); q = np.arange(len(d)); bank = [V.ridge(f) for f in (820, 930, 1060, 1200, 1360, 1540) for _ in range(12)]
     k = np.clip(np.interp(v, [350, 1500], [0, 5]) + .8 * np.sin(t * 2.1), 0, 5); K = np.round(k).astype(int) * 12 + rg.integers(0, 12, len(t)); g = np.interp(v, [380, 900, 1400], [.50, .34, .27]) * np.where(q % 3 == 0, 1.25, .8) * up(t); M.swarm("тёрка", t, K, g, np.zeros(len(t)), bank)
     e = h[(h[:, 0] < end + .5) & (h[:, 4] > 6)]; e = e[chosen(np.c_[e[:, 0], e[:, 3]], .115)]; [M.add("шлепок", a, V.plump(), .80 * min(1, w / 1100) * float(up(a)) * rg.uniform(.8, 1), float(pan(x + CX))) for a, x, y, w, i in e]
-    M.add("хвост", end - .10, V.flick(), .62); return M, dict(зубцов=len(t), шлепков=len(e))
+    M.add("хвост", end - .10, V.flick(), .62); G = z["G"][:, -1].astype(float); w = np.hypot(*np.diff(G, axis=0).T); q = int(end * FPS) + 12; q += int(np.argmax(w[q:])); [M.add("хвост", q / FPS + a, V.plump(), b) for a, b in ((.05, .50), (.21, .20), (.35, .11))]      # кончик хвоста выпал из дыры и лёг
+    return M, dict(зубцов=len(t), шлепков=len(e))
 
 
 def cells(z):
@@ -272,6 +274,7 @@ def angle(z):
         last = t; c += 1; M.add("диск", t, V.dial(1.0, float(d > 135)), .84 * up(t) * rg.uniform(.82, 1), .12 * (-1) ** c)
     for k in range(2, 19): M.add("диск", float(np.interp(k, g, T)), V.dial(1.0, 0.0), .24 + .010 * k, .5 * math.cos(k * math.pi / 2 - math.pi / 2)); c += 1      # крест: каждое семечко — щелчок
     k = np.arange(int(g[0]) + 1, int(g.max())); t = np.interp(k, g, T); m = (t < end - .2) | (t > end + .7); k, t = k[m], t[m]; r = np.gradient(t) * np.interp(t, [end, end + .7, end + 1.2, end + 2.4], [1, .02, .32, .20]); M.swarm("шелуха", t + rg.uniform(0, .012, len(t)), rg.integers(0, 40, len(t)), .30 * np.minimum(1, np.sqrt(r / .02)) * rg.uniform(.5, 1, len(t)) * np.array([up(q) for q in t]), rg.uniform(-.7, .7, len(t)), [V.husk() for _ in range(40)])
+    w = np.abs(np.interp(t, T, a) - 120) < .45; [M.add("диск", float(q), v, g, .4 * math.cos(2.4 * float(j))) for q, j in zip(t[w], k[w]) for v, g in ((V.dial(1.0, 0.0), .34), (V.husk(), .80))]; c += int(w.sum())      # диск стоит на ложном угле: слышно каждое семечко
     M.add("ригель", end - .04, V.unlock(), .62); [M.add("лепесток", end + .02 + .58 * p / 34 + .16 * h + .07, V.petal(rg.uniform(.85, 1.2)), (.58 + .10 * h) * rg.uniform(.7, 1), float(np.cos(-math.pi / 2 + 2 * math.pi * p / 34)) * .8) for h in (0, 1) for p in range(0, 34, 2)]
     return M, dict(щелчков=c, семечек=len(t))
 
@@ -305,6 +308,7 @@ def three(z):
     for t, x, y, v, g, k in big:
         if t - last < .022: continue
         last = t; M.add("бомп", t, V.bomp(F[int(g)]), .92 * float(up(t)) * min(1, .45 + v / 1200), float(pan(x + CX))); k == 1 and g < 2 and M.add("скрип", t + .035, V.squeal(760 * (1 + .35 * g)), .26 * float(up(t)), float(pan(x + CX)))
+    [M.add("бомп", t + a, V.bomp(F[0] * f), b * float(up(t)), float(pan(x + CX))) for t, x, y, v, g, k in big if g == 0 and k > 0 for a, b, f in ((.17, .34, 1.04), (.32, .22, 1.08), (.46, .14, 1.12), (.59, .09, 1.15))]      # первый, самый большой, ещё дрожит в полёте
     bank = [V.bomp(F[g]) for g in (3, 4, 5) for _ in range(24)]; g = sm[:, 4].astype(int); w = .34 * np.minimum(1, .4 + sm[:, 3] / 500) * (F[g] / 400) ** -.4; M.swarm("бомп", sm[:, 0], (g - 3) * 24 + rg.integers(0, 24, len(sm)), crowd(sm[:, 0], w, np.interp(T, [0, 6, 9, 11, 14, end], [.22, .20, .16, .16, .16, .26]), n), pan(sm[:, 1] + CX), bank)
     g = e[:, 4].astype(int); few = g < 3
     for t, x, y, r, k in e[few]: M.add("пых", t, V.poof(F[int(k)] * 1.25), 1.0 * float(up(t)), float(pan(x + CX)))
