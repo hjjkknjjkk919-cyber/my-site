@@ -388,3 +388,4 @@
 2026-12-27 13:43 [my-site] session-start scan: files=35 parsed=35 principles=0
 2026-12-27 13:46 loaded task-observer — 1 open observations
 2026-12-27 13:46 [sims] session-start scan: files=35 parsed=35 principles=0
+2026-12-27 14:07 [sims] cover of the compilation corrected (four user edits) and the opening of the video made to match, v2 sent: logged 0040 number placed by font size stood off centre; extended 0006 standing cover choices (yellow key word, exact centre) were voiced on 17 and 20 December and lived only in the conversation. User corrections of this turn: digits off centre -> 0040 + 0006; key word red instead of yellow -> 0006; no slight blur behind -> written as a cover rule in PROMPT_JOURNAL.md section 6, named in the 0006 addition; mechanics from our covers on the wall -> a new wish, not a correction. Incident: a helper script asked for a frame past the end of a file and stopped, fixed by clamping, one-off.
