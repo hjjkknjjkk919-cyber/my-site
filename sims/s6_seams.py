@@ -95,14 +95,16 @@ def rotor(s, a, z, k, u):
 
 @njit(cache=True)
 def _wink(o, h, R):
-    """Веки дракона: зелёные, с тёмной кромкой; глаз — линза высотой h."""
+    """Веки дракона: рубиновая чешуя с золотым краем, как у дракона в сценах; глаз — линза высотой h."""
     for y in range(o.shape[0]):
         for x in range(712, o.shape[1]):
             X, Y = x + .5 - 1235.0, y + .5 - 540.0; r = math.hypot(X, Y)
             if r > R: continue
             e = h * (1 - (X / (R + 30)) ** 2) + (26.0 - 26.0 * min(1.0, h / 90.0)) * ((X / R) ** 2 - .4); d = abs(Y + (0 if h > 60 else (60 - h) * .5 * (1 - (X / R) ** 2) * -1)) - e; v = cl(d + .5) * cl(R - r + .5)
             if v <= 0: continue
-            k = 1.0 if d > 13 else .42; g = .82 + .30 * cl(d / 360.0) if d > 13 else 1.0; f = .10 * (math.sin(d * .11) > .86) if d > 40 else 0.0; c = (30 * g * k * (1 - f * 4), 190 * g * k * (1 - f * 3), 106 * g * k * (1 - f * 3))
+            if d <= 11: g = .74 + .26 * d / 11; c = (255 * g, 204 * g, 88 * g)
+            elif d <= 15: c = (34.0, 4.0, 26.0)
+            else: i = int((d - 15) / 32); f = (d - 15) / 32 - i; w = X / 46 + .5 * (i & 1); w = 2 * (w - math.floor(w)) - 1; f = math.exp(-((f - .92 * math.sqrt(max(0.0, 1 - w * w))) / .07) ** 2) * .55; g = (.62 + .42 * cl(d / 360.0)) * (1 - f); c = (226 * g + 255 * f, 30 * g + 204 * f, 44 * g + 88 * f)
             for q in range(3): o[y, x, q] += (c[q] - o[y, x, q]) * v
 
 
