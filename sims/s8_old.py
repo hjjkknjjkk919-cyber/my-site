@@ -147,6 +147,16 @@ def fix(name, q):
     if name == "popcorn": q.tpop = np.interp(q.tpop, (q.tpop.min(), np.quantile(q.tpop, .5), q.tpop.max()), (.9, 8.5, 18.2)); q.dur = 60
     if name in ("panes", "merge"): q.dur = 60
     if name == "rocket": o = q.b.add; q.b.add = lambda p, v, r, c: o(p, v, 13.4, c)      # 300 шаров правда заполняют бак: при 100 % он полон, а не до половины
+    if name == "pebble":                                                        # круг закрывается до конца: последняя дырка зарастает за 0,4 с, шарик остаётся в ней пробкой
+        from s2d_copy import pebble_sprite
+        old, shut = q.frame, []
+        def frame(t):
+            if q.done is None and t > 1 and q.free < .005: q.done, q.end, q.TAU = t, t + 1.6, .095
+            if q.done is not None: q.tgt[:] = 0
+            old(t)
+            if q.done is not None and not shut and q.rho.max() < 8:
+                shut.append(t); q.rho[:] = 0; q.ev("chime"); d = max(5, int(round(2 * q.r))); q.layer.alpha_composite(pebble_sprite(int(round(q.hue_t(t) * 64)) % 64, d, .55, 1.0, True), (int(q.b[0] - d / 2), int(q.b[1] - d / 2)))
+        q.frame = frame
     if name == "balloons":                                                      # на 23-й секунде новых шаров больше нет: лопаются все до последнего
         old, sp = q.step, q.spawn; q.spawn = lambda: sp() if q.t < 23.0 or len(q.b.p) < 1 and q.t < 1 else setattr(q, "dur", 60)
         def step(dt):
