@@ -184,7 +184,10 @@ def part(i):
         g += f";[1:v]setpts=N/(60*TB),format=yuv420p[a];[{last}]format=yuv420p[b];[a][b]concat=n=2:v=1[o]"
     else: n = END; inp = ["-i", str(D8 / "wall_z.mp4"), "-i", str(j)]; g = f"[0:v]trim=start_frame={N}:end_frame={END},setpts=N/(60*TB)[b];[1:v]setpts=N/(60*TB)[a];[a][b]concat=n=2:v=1[o]"
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", *inp, "-filter_complex", g, "-map", "[o]", "-frames:v", str(n), "-r", str(FPS), "-c:v", "libx264", "-preset", "veryfast", "-crf", "11", *BT, "-video_track_timescale", "15360", str(m)], check=True); assert int(shrink.probe(m)["streams"][0]["nb_frames"]) == n, (i, "не то число кадров")
-    r = shrink.shrink(m, o.with_suffix(".tmp.mp4"), crf=26, extra=STITCH); o.with_suffix(".tmp.mp4").rename(o); m.unlink(); j.unlink(); return o
+    # норма на полбалла мягче обычной: 20 минут должны пройти во вложение
+    shrink.NORM["VMAF"] = (94.5, 86.0); x = o.with_suffix(".tmp.mp4"); shrink.shrink(m, x, crf=26, extra=STITCH)
+    x.rename(o); m.unlink(); j.unlink()
+    return o
 
 
 def head_part():

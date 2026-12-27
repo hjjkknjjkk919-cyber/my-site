@@ -674,3 +674,24 @@ next_actor: review
 use_evidence:
 escalated:
 ---
+# 0037-old-material-reused-without-provenance-check.md
+id: 37
+title: "Old scenes were chosen for reuse as our own, and a check of their code later showed that nearly half had been made as frame-by-frame remakes of another channel"
+status: open
+type: open-source
+skill: []
+proposes_skill: [multi-scene-render-pipeline]
+target_file: []
+siblings_checked: "none — no skill family registered in this workspace"
+area: "choosing finished scenes for a compilation"
+date: 2026-12-27
+session_context: "a twenty-minute compilation from sixty finished scenes; nineteen of them came from the first weeks of the project"
+parked_until:
+resolved:
+resolution:
+reference: "/home/user/my-site/sims/s8_old.py"
+commands_verified: none
+next_actor: review
+use_evidence:
+escalated:
+---
