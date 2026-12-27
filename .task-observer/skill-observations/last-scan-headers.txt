@@ -30,7 +30,7 @@ target_file: ["CLAUDE.md"]
 siblings_checked: "none — no skill family registered in this workspace"
 area: "CLAUDE.md, section on the simulation videos (Sims)"
 date: 2026-12-22
-session_context: "adding a standing person and a sunset background to a physics simulation video, then correcting its sound; user asked for more ideas and narrowed autonomy to propose-first; user asked how to make real 3D water in Blender; user asked to fit the water mechanic into the episode theme and capped it at 20 seconds; user repeated for the third time that knocks and pops drown in the music and asked that the balls knock out the music themselves; user ordered that every ball sounds and that every delivered video is compressed without visible loss; correction of the first scene of the black-background simulation video; user stated the physics rule for all simulation scenes; user set the pace for the next long video and froze the delivered one; user ordered that every finished file is delivered without metadata"
+session_context: "adding a standing person and a sunset background to a physics simulation video, then correcting its sound; user asked for more ideas and narrowed autonomy to propose-first; user asked how to make real 3D water in Blender; user asked to fit the water mechanic into the episode theme and capped it at 20 seconds; user repeated for the third time that knocks and pops drown in the music and asked that the balls knock out the music themselves; user ordered that every ball sounds and that every delivered video is compressed without visible loss; correction of the first scene of the black-background simulation video; user stated the physics rule for all simulation scenes; user set the pace for the next long video and froze the delivered one; user ordered that every finished file is delivered without metadata; cover of the compilation video: the user had to repeat two older wishes"
 parked_until:
 resolved:
 resolution:
@@ -733,6 +733,48 @@ resolved:
 resolution:
 reference: "/home/user/my-site/sims/aac_check.py"
 commands_verified: "`python3 aac_check.py video.mp4 mix.wav` — 3 added clicks with the default encoder settings at 192k, 0 with TNS and PNS switched off at 256k; two earlier videos 0, a third one 1"
+next_actor: review
+use_evidence:
+escalated:
+---
+# 0040-number-placed-by-font-size-off-centre.md
+id: 40
+title: "A number drawn inside a figure was placed by a guessed share of its font size, so it stood visibly off centre on the sheet the user chose from"
+status: open
+type: open-source
+skill: []
+proposes_skill: [video-thumbnail-from-references]
+target_file: []
+siblings_checked: "none — no skill family registered in this workspace"
+area: "thumbnail drawing, placing of text and numbers inside a shape"
+date: 2026-12-27
+session_context: "user picked one of four covers for a compilation video and listed four corrections"
+parked_until:
+resolved:
+resolution:
+reference:
+commands_verified: "a colour mask over the finished picture gives the middle of the digits — 39 px above the middle of the mouth before the fix, half a px after it, at 1280 px width"
+next_actor: review
+use_evidence:
+escalated:
+---
+# 0041-norm-from-one-channel-of-another-length.md
+id: 41
+title: "A norm was read off four videos of one channel with another length, while the closest comparable video did it differently, and the user corrected the result"
+status: open
+type: open-source
+skill: []
+proposes_skill: [niche-pattern-research]
+target_file: ["VIRAL_PLAYBOOK.md"]
+siblings_checked: "none — no skill family registered in this workspace; compared with 0028 (winners only, no losers looked at), a different fault"
+area: "research of examples before a decision, weighing of the evidence"
+date: 2026-12-27
+session_context: "time codes in the description of a 20-minute compilation video"
+parked_until:
+resolved:
+resolution:
+reference: "VIRAL_PLAYBOOK.md, section on compilations of 27.12.2026"
+commands_verified: "descriptions of 13 long compilations read again — videos of 18 to 21 minutes have 15, 20 or 50 time codes, two big ones have none, so there is no norm"
 next_actor: review
 use_evidence:
 escalated:
