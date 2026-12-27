@@ -9,7 +9,7 @@ target_file: []
 siblings_checked: "none — no skill family registered in this workspace"
 area: "Session Start Protocol, turn after a compaction"
 date: 2026-12-22
-session_context: "resuming a long build task right after a context compaction; answering a bare reference link right after a compaction; finishing a video scene right after a compaction; reviewing frames of a scene right after a compaction; s2d03 whole video build; building the third scene of a long video right after a compaction; building the last scenes of a long video right after a compaction; closing old videos of a channel right after a worker restart"
+session_context: "resuming a long build task right after a context compaction; answering a bare reference link right after a compaction; finishing a video scene right after a compaction; reviewing frames of a scene right after a compaction; s2d03 whole video build; building the third scene of a long video right after a compaction; building the last scenes of a long video right after a compaction; closing old videos of a channel right after a worker restart; sound of a long video right after a compaction"
 parked_until:
 resolved:
 resolution:
@@ -135,7 +135,7 @@ target_file: []
 siblings_checked: "none — no skill family registered in this workspace"
 area: "thumbnail design for a niche with visible winners"
 date: 2026-12-22
-session_context: "designing the cover of a simulation video; fourth version of the first scene, appearance and sound taken from the reference"
+session_context: "designing the cover of a simulation video; fourth version of the first scene, appearance and sound taken from the reference; cover and first scene of a dragon video measured against a winning snake video"
 parked_until:
 resolved:
 resolution:
@@ -156,7 +156,7 @@ target_file: []
 siblings_checked: "none — no skill family registered in this workspace"
 area: "labels that depend on scene order"
 date: 2026-12-22
-session_context: "one scene was inserted second and another removed from a finished fifteen scene video"
+session_context: "one scene was inserted second and another removed from a finished fifteen scene video; two scenes of a finished video replaced by new ones"
 parked_until:
 resolved:
 resolution:
@@ -475,7 +475,7 @@ target_file: []
 siblings_checked: "none — no skill family registered in this workspace"
 area: "on-screen percentages and ranking tables of rendered scenes"
 date: 2026-12-25
-session_context: "final checks of a 25-scene simulation video; final checks of a rebuilt first scene"
+session_context: "final checks of a 25-scene simulation video; final checks of a rebuilt first scene; new scene with a synchronisation percentage"
 parked_until:
 resolved:
 resolution:
@@ -606,6 +606,69 @@ parked_until:
 resolved:
 resolution:
 reference:
+commands_verified: none
+next_actor: review
+use_evidence:
+escalated:
+---
+# 0034-unanswered-options-taken-as-choice.md
+id: 34
+title: "A sheet of options that got no answer was treated as a choice, and work began on one of them"
+status: open
+type: open-source
+skill: []
+proposes_skill: [visual-change-approval]
+target_file: []
+siblings_checked: "none — no skill family registered in this workspace"
+area: "picking one of several offered variants"
+date: 2026-12-27
+session_context: "choosing the hero of the next simulation video from a numbered picture"
+parked_until:
+resolved:
+resolution:
+reference:
+commands_verified: none
+next_actor: review
+use_evidence:
+escalated:
+---
+# 0035-main-figure-checked-for-faults-not-richness.md
+id: 35
+title: "The main figure was checked for faults only, never for richness beside the leaders, and the user rejected it as too simple"
+status: open
+type: open-source
+skill: []
+proposes_skill: [visual-change-approval, multi-scene-render-pipeline]
+target_file: []
+siblings_checked: "none — no skill family registered in this workspace"
+area: "delivery check of the main figure of a video"
+date: 2026-12-27
+session_context: "first scene of a simulation video, dragon redrawn with relief and light after the user called it too simple"
+parked_until:
+resolved:
+resolution:
+reference: "/home/user/my-site/sims/S2D06_PLAN.md"
+commands_verified: none
+next_actor: review
+use_evidence:
+escalated:
+---
+# 0036-shared-target-erased-variety.md
+id: 36
+title: "Many items tuned one by one towards the same target came out alike and failed the rule that they must differ"
+status: open
+type: open-source
+skill: []
+proposes_skill: [multi-scene-render-pipeline]
+target_file: []
+siblings_checked: "none — no skill family registered in this workspace"
+area: "tuning the tone of the sounds of many scenes"
+date: 2026-12-27
+session_context: "sounds of twenty-two scenes rebuilt from real recordings; every scene had to pass a quality gate and differ from all the others"
+parked_until:
+resolved:
+resolution:
+reference: "/home/user/my-site/sims/s6_sound.py"
 commands_verified: none
 next_actor: review
 use_evidence:
