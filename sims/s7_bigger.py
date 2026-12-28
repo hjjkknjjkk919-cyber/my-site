@@ -1,124 +1,267 @@
-"""s2d07 №25 «Всегда есть рыба больше»: каждую рыбу глотает следующая, в 1,4 раза длиннее; в животе видно всех, кого она уже съела, одну в другой. Откуда: Dream Vision uDwAwuKA-EE, 3:06–3:22 («There is always a bigger fish»).
-Своё: восемь настоящих рыб (неон, клоун, окунь, форель, басс, корифена, тунец, белая акула), живот-окошко с матрёшкой, вода закручивается за хвостами (вихри), а последней приходит наш удильщик: сначала из темноты светит одна лампа.
-python3 s7_bigger.py zoo | sim | sheet [сек…] | ref <кадры> | render"""
+"""s2d07 №25 «Всегда есть рыба больше»: каждую рыбу глотает следующая, на треть длиннее; в животе видно всех, кого она уже съела, одну в другой. Откуда: Dream Vision uDwAwuKA-EE, 3:06–3:22 («There is always a bigger fish»).
+Своё: восемь настоящих рыб (неон, клоун, окунь, форель, басс, корифена, тунец, белая акула — рисунок в s7_fish.py), живот-окошко с матрёшкой, вода закручивается за хвостами (вихри), а последней приходит наш удильщик: сначала из темноты светит одна лампа.
+python3 s7_bigger.py sim | sheet [сек…] | ref <кадры> | render"""
 import math, sys
 import cv2
 import numpy as np
 from numba import njit
+from scipy.interpolate import PchipInterpolator
 from s7_kit import *            # noqa: F401,F403
 from s7_kit import B, FPS, H, W, HERE, OUT, RED, WHITE, YELLOW, Fast, Rec, main, say, rings, burst, line, dot, shine, io, cl, mixp, shape
-import s7_school as SH
+import s7_fish as Z7
 
 SPEC = dict(tag="s7_bigger", ref="Dream Vision uDwAwuKA-EE, рыбу съедает рыба больше, 3:06–3:22")
-soft = SH.soft; INK = (10.0, 11, 16); Z = 1.5; U0, Y0_ = .05, .40                                       # картинка рыбы: Z точек на точку экрана; нос в (U0, Y0_) долях длины
-LEN = [round(90 * 1.4 ** k) for k in range(8)]                                    # неон 90 … акула 949
-# контур: доля длины, спина (вверх — минус), брюхо
-PROF = [[(0, .0, .010), (.05, -.050, .045), (.15, -.100, .095), (.30, -.135, .135), (.45, -.130, .130), (.60, -.095, .100), (.75, -.055, .055), (.87, -.038, .038)],
-        [(0, .0, .015), (.05, -.065, .060), (.14, -.120, .110), (.28, -.165, .150), (.45, -.170, .155), (.62, -.130, .120), (.76, -.075, .072), (.87, -.055, .052)],
-        [(0, .0, .010), (.05, -.035, .040), (.14, -.085, .075), (.28, -.140, .110), (.42, -.145, .120), (.58, -.105, .095), (.74, -.055, .055), (.87, -.036, .036)],
-        [(0, .0, .012), (.05, -.040, .045), (.15, -.080, .078), (.30, -.110, .105), (.46, -.108, .108), (.62, -.082, .082), (.77, -.048, .048), (.88, -.038, .038)],
-        [(0, -.005, .020), (.05, -.050, .060), (.14, -.100, .100), (.28, -.150, .135), (.42, -.155, .140), (.58, -.115, .108), (.74, -.062, .060), (.87, -.044, .044)],
-        [(0, -.010, .015), (.022, -.075, .038), (.06, -.128, .062), (.16, -.158, .092), (.30, -.150, .108), (.50, -.110, .090), (.70, -.062, .056), (.88, -.026, .024)],
-        [(0, .0, .012), (.05, -.038, .045), (.15, -.085, .090), (.30, -.128, .128), (.44, -.130, .130), (.60, -.092, .092), (.76, -.040, .040), (.89, -.016, .016)],
-        [(a, b, d) for (a, b), d in zip(SH.TOP, np.interp(SH.TOP[:, 0], SH.BOT[:, 0], SH.BOT[:, 1]))]]
-HINGES = [(.13, .032), (.15, .040), (.16, .034), (.17, .036), (.215, .050), (.15, .030), (.17, .036), (.170, .036)]; EYES = [(.115, -.030, .034), (.120, -.045, .034), (.115, -.036, .025), (.110, -.030, .021), (.125, -.046, .021), (.115, -.052, .020), (.110, -.026, .017), (.105, -.030, .0125)]
-TAILS = [[(.84, -.030), (.93, -.10), (1.03, -.165), (1.0, -.08), (.955, 0), (1.0, .08), (1.03, .165), (.93, .10), (.84, .030)], [(.83, -.050), (.92, -.115), (1.0, -.10), (1.03, 0), (1.0, .10), (.92, .115), (.83, .050)], [(.84, -.035), (.93, -.105), (1.03, -.125), (.985, 0), (1.03, .125), (.93, .105), (.84, .035)], [(.85, -.036), (.94, -.11), (1.03, -.135), (1.0, 0), (1.03, .135), (.94, .11), (.85, .036)],
-         [(.84, -.042), (.93, -.115), (1.03, -.130), (.995, 0), (1.03, .130), (.93, .115), (.84, .042)], [(.85, -.022), (.93, -.11), (1.05, -.21), (1.0, -.09), (.935, 0), (1.0, .09), (1.05, .21), (.93, .11), (.85, .022)], [(.86, -.015), (.93, -.12), (1.04, -.255), (.985, -.10), (.955, 0), (.985, .10), (1.04, .255), (.93, .12), (.86, .015)], None]
-FINS = [[[(.40, -.115), (.46, -.215), (.56, -.205), (.54, -.15), (.57, -.095)], [(.55, .095), (.60, .18), (.72, .15), (.76, .050)], [(.36, .12), (.40, .20), (.46, .19), (.46, .12)]],
-        [[(.22, -.145), (.32, -.232), (.42, -.215), (.48, -.195), (.56, -.232), (.68, -.19), (.75, -.070)], [(.56, .12), (.62, .215), (.72, .18), (.76, .060)], [(.29, .135), (.34, .245), (.42, .23), (.43, .145)]],
-        [[(.25, -.12), (.30, -.225), (.335, -.195), (.36, -.238), (.395, -.20), (.42, -.226), (.45, -.19), (.475, -.205), (.51, -.120)], [(.54, -.105), (.58, -.19), (.68, -.16), (.73, -.050)], [(.60, .082), (.64, .165), (.72, .14), (.75, .048)], [(.30, .100), (.35, .195), (.42, .18), (.41, .110)]],
-        [[(.39, -.098), (.44, -.19), (.55, -.17), (.58, -.080)], [(.72, -.052), (.76, -.100), (.79, -.095), (.79, -.042)], [(.65, .064), (.69, .145), (.77, .12), (.79, .042)], [(.45, .098), (.51, .165), (.57, .155), (.56, .085)]],
-        [[(.29, -.14), (.34, -.208), (.37, -.185), (.40, -.212), (.435, -.185), (.465, -.20), (.50, -.17), (.54, -.120)], [(.545, -.118), (.59, -.205), (.69, -.17), (.73, -.058)], [(.61, .090), (.65, .18), (.73, .15), (.75, .050)], [(.32, .125), (.38, .21), (.44, .20), (.44, .130)]],
-        [[(.045, -.10), (.09, -.205), (.20, -.252), (.34, -.228), (.50, -.178), (.66, -.118), (.80, -.062), (.87, -.026), (.70, -.050), (.50, -.095), (.30, -.135), (.15, -.14)], [(.48, .080), (.56, .128), (.70, .092), (.85, .030), (.70, .045)], [(.25, .095), (.34, .170), (.42, .160), (.37, .090)]],
-        [[(.29, -.115), (.34, -.198), (.38, -.17), (.48, -.112)], [(.52, -.100), (.57, -.19), (.66, -.280), (.625, -.17), (.65, -.070)], [(.54, .100), (.59, .19), (.68, .275), (.645, .17), (.67, .065)]],
-        None]
-PECT = [((.27, .045), [(0, 0), (.05, .035), (.115, .055), (.10, .010), (.03, -.02)], (240, 120, 130)), ((.27, .040), [(0, -.03), (.07, -.045), (.135, .0), (.12, .065), (.05, .055)], (255, 150, 50)), ((.27, .035), [(0, -.02), (.07, -.02), (.13, .035), (.09, .065), (.02, .03)], (236, 190, 90)), ((.255, .050), [(0, -.015), (.07, .0), (.125, .045), (.08, .060), (.01, .02)], (196, 176, 140)),
-        ((.275, .045), [(0, -.025), (.07, -.03), (.125, .025), (.09, .065), (.015, .03)], (128, 140, 74)), ((.235, .030), [(0, -.02), (.09, .005), (.165, .065), (.09, .055), (.01, .02)], (60, 160, 190)), ((.27, .030), [(0, -.018), (.10, .005), (.21, .060), (.10, .040), (.01, .015)], (40, 62, 120)), ((.27, .070), [(0, 0), (.06, .06), (.14, .12), (.155, .11), (.13, .05), (.115, .005)], (92, 108, 126))]
-FINC = [((236, 96, 110), (255, 190, 196)), ((255, 128, 28), (255, 178, 70)), ((232, 120, 34), (255, 176, 74)), ((150, 120, 84), (214, 180, 132)), ((84, 104, 48), (150, 160, 84)), ((22, 120, 200), (90, 214, 220)), ((246, 196, 34), (255, 232, 110)), ((86, 102, 120), (112, 128, 146))]; TAILC = [((214, 226, 236), (246, 120, 130)), None, ((168, 150, 50), (226, 190, 90)), ((130, 128, 92), (190, 170, 130)), None, ((210, 196, 40), (255, 226, 70)), ((26, 40, 84), (66, 90, 146)), None]
-sm = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
+E = [1.55, 3.75, 6.05, 8.45, 10.95, 13.60, 16.50, 19.90]; END = 22.9; LEN = Z7.LEN; NC = 46; HC = 1.12 / (NC - 1); NP = 3400
+MEET = [(1215, 560), (1352, 542), (1204, 566), (1398, 545), (1186, 572), (1476, 530), (1118, 580), (1610, 470)]                               # где следующая рыба глотает прошлую
+FROM = [(1322, 548), (690, 985), (2060, 330), (640, 30), (2090, 965), (628, 1190), (2170, 190), (905, 1420)]; LEAD = [1.6, .80, .82, .86, .90, .94, .98, 1.02]                                                    # откуда приплывает и за сколько секунд
+DIR = [-1, 1, -1, 1, -1, 1, -1, 1]; SUCK, SHUT = .12, .34                          # куда смотрит; за сколько до встречи вода тянет в рот, через сколько рот закрыт
 
 
-def hide(k, u, q, y, rg):
-    """Кожа рыбы k: u вдоль, q от спины (−1) до брюха (+1), y поперёк."""
-    V = lambda *c: np.array(c, np.float32); mx = lambda a, b, t: a + (b - a) * t[..., None]; full = lambda c: np.broadcast_to(V(*c), u.shape + (3,)).astype(np.float32).copy()
-    def three(a, b, c, m0=-.75, m1=-.05, m2=.75): return mx(mx(full(a), V(*b), sm(m0, m1, q)), V(*c), sm(m1, m2, q))
-    def spots(n, u0, u1, y0, y1, r0, r1, col, C, a=1.0):
-        for x, z, r in zip(rg.uniform(u0, u1, n), rg.uniform(y0, y1, n), rg.uniform(r0, r1, n)): b = (np.abs(u - x) < 1.6 * r) & (np.abs(y - z) < 1.6 * r); C[b] = mx(C[b], V(*col), a * sm(r * 1.15, r * .80, np.hypot(u[b] - x, y[b] - z)))
-        return C
-    if k == 0: C = three((60, 84, 112), (150, 176, 194), (226, 234, 238)); C = mx(C, V(244, 40, 60), sm(.40, .47, u) * sm(-.02, .10, q) * sm(.95, .70, q)); b = np.abs(y + .024 - .10 * (u - .3) ** 2); C = mx(C, V(24, 200, 255), sm(.036, .022, b) * sm(.07, .11, u) * sm(.86, .78, u)); return mx(C, V(214, 255, 255), sm(.016, .005, b) * sm(.10, .16, u) * sm(.80, .70, u))
-    if k == 1:
-        C = three((226, 84, 14), (255, 122, 24), (255, 168, 66)); w = y / .15
-        for c, h, bend_ in ((.232, .038, .022), (.500, .046, -.050), (.800, .026, .010)): e = np.abs(u - c - bend_ * (1 - w ** 2) * .8) - h * (1 + .12 * np.cos(9 * y / .15)); C = mx(C, V(16, 14, 18), sm(.018, .012, e)); C = mx(C, V(250, 250, 253), sm(.003, -.003, e))
-        return C
-    if k == 2:
-        C = three((84, 100, 28), (214, 196, 58), (250, 240, 200))
-        for j in range(7): e = np.abs(u - (.235 + .092 * j) - .012 * np.sin(q * 3 + j)) - .021 * (1 - .75 * np.clip((q + .4) / 1.0, 0, 1)); C = mx(C, V(44, 56, 20), .92 * sm(.006, -.004, e) * sm(.62, .15, q))
-        return C
-    if k == 3: C = three((88, 106, 58), (190, 200, 180), (244, 244, 240)); C = mx(C, V(232, 84, 110), .80 * np.exp(-((q - .02) / .24) ** 2) * sm(.10, .22, u)); return spots(170, .10, .90, -.115, .035, .0035, .0068, (28, 32, 26), C, .92)
-    if k == 4: C = three((54, 80, 36), (132, 156, 72), (244, 240, 216)); n = .10 * np.sin(u * 61) + .08 * np.sin(u * 37 + 1) + .06 * np.sin(u * 97 + 2); C = mx(C, V(26, 38, 20), .88 * sm(.27, .13, np.abs(q - .03 + n * .5) + .06 * np.sin(u * 47)) * sm(.13, .22, u)); return spots(46, .24, .84, -.13, -.03, .004, .009, (34, 50, 24), C, .55)
-    if k == 5: C = three((10, 116, 160), (70, 196, 120), (255, 222, 50), -.8, -.15, .55); C = mx(C, V(16, 150, 214), .55 * sm(.26, .06, u) * sm(.5, -.2, q)); return spots(120, .12, .84, -.10, .06, .0032, .0075, (12, 96, 214), C, .85)
-    if k == 6: C = three((14, 28, 74), (54, 96, 168), (226, 234, 244), -.55, -.12, .30); s = .5 + .5 * np.sin(u * 150 + 5 * y / .1); C = mx(C, V(255, 255, 255), .30 * s * sm(.15, .45, q) * sm(.22, .32, u)); return mx(C, V(120, 220, 255), .55 * np.exp(-((q + .17) / .055) ** 2) * sm(.18, .30, u))
-    n = .05 * np.sin(u * 31) + .04 * np.sin(u * 73 + 1); C = mx(three((66, 80, 98), (106, 122, 140), (118, 134, 150)), V(240, 243, 246), sm(.16, .24, q + n - .10 * sm(.55, .9, u))); return spots(60, .1, .8, -.10, -.01, .002, .005, (74, 88, 106), C, .5)
+def curve(P, n=60):
+    P = np.asarray(P, float); Q = np.vstack([2 * P[0] - P[1], P, 2 * P[-1] - P[-2]]); u = np.linspace(0, 1, n, endpoint=False)[:, None]; return np.vstack([.5 * (2 * b + (c - a) * u + (2 * a - 5 * b + 4 * c - d) * u ** 2 + (3 * b - a - 3 * c + d) * u ** 3) for a, b, c, d in zip(Q[:-3], Q[1:-2], Q[2:-1], Q[3:])] + [P[-1:]])
 
 
-def fishy(k, k2=2):
-    """Рыба k картинкой: перья хвоста и плавников, чешуя, жабры, глаз, контур тушью. → RGBA (premultiplied), Z точек на точку экрана."""
-    L = LEN[k]; s = L * Z * k2; w, h = int(1.16 * L * Z) * k2, int(.80 * L * Z) * k2; yy, xx = np.mgrid[:h, :w].astype(np.float32); u, y = (xx + .5) / s - U0, (yy + .5) / s - Y0_; rg = np.random.default_rng(20 + k); C, A = np.zeros((h, w, 3), np.float32), np.zeros((h, w), np.float32); iw = (2.5 + 1.5 * min(1, L / 600)) / L; aa = .55 / s
-    def sdf(P): m = np.zeros((h, w), np.uint8); cv2.fillPoly(m, [np.round((np.asarray(P) + (U0, Y0_)) * s * 16).astype(np.int32)], 1, cv2.LINE_8, 4); return (cv2.distanceTransform(m, cv2.DIST_L2, 5) - cv2.distanceTransform(1 - m, cv2.DIST_L2, 5)) / s
-    def lay(col, D, a=1.0): nonlocal C, A; m = np.clip(D / (2 * aa) + .5, 0, 1); t = sm(iw * 1.15, iw * .65, D)[..., None]; col = col * (1 - t) + np.array(INK, np.float32) * t; q = m * np.maximum(a, t[..., 0]); C = C * (1 - q[..., None]) + col * q[..., None]; A = A + (1 - A) * q
-    def fin(P, base, c0, c1, n, a=1.0, spot=False):
-        D = sdf(P); d = np.hypot(u - base[0], y - base[1]); g = np.arctan2(y - base[1], u - base[0]); r = np.abs((g * n / math.pi) % 1 - .5) * 2; t = np.clip(d / .20, 0, 1)[..., None]; c = np.array(c0, np.float32) * (1 - t) + np.array(c1, np.float32) * t; c = c * (1 - .38 * (sm(.72, .95, r) * sm(.015, .05, d))[..., None]) * (.92 + .10 * np.sin(d * 90))[..., None]
-        if spot: 
-            for x, z in zip(rg.uniform(.38, 1.04, 90), rg.uniform(-.2, .2, 90)): c = c + (np.array((30, 32, 28), np.float32) - c) * (.85 * sm(.0085, .005, np.hypot(u - x, y - z)))[..., None]
-        lay(c, D, a)
-    pr = np.array(PROF[k]); t_, b_ = soft(pr[:, :2]), soft(pr[:, [0, 2]]); c0, c1 = FINC[k]; tc = TAILC[k] or FINC[k]
-    if k == 7: tail, fins = SH.TAIL, [SH.FIN, SH.ANAL, SH.SEC]
-    else: tail, fins = TAILS[k], FINS[k]
-    fin(soft(tail, 8, True), (.83, 0), tc[0], tc[1], 30 if k < 7 else 0.5, 1.0, k == 3)
-    for q in fins: q = np.asarray(q, float); e = (q[0] + q[-1]) / 2; e = np.array([e[0] - .02, e[1] * .55]); fin(soft(q, 8, True) if k != 2 or len(q) < 9 else q, e, c0, c1, 26 if k < 7 else .5, 1.0, k == 3)
-    if k == 6: [fin([(x, sg * np.interp(x, t_[:, 0], -t_[:, 1]) * .9), (x + .020, sg * (np.interp(x, t_[:, 0], -t_[:, 1]) + .024)), (x + .026, sg * np.interp(x + .026, t_[:, 0], -t_[:, 1]) * .9)], (x, 0), (246, 196, 34), (255, 232, 110), 1) for x in np.arange(.68, .86, .034) for sg in (-1, 1)]
-    P = np.r_[t_, b_[::-1]]; D = sdf(P); tp, bt = np.interp(u, t_[:, 0], t_[:, 1]), np.interp(u, b_[:, 0], b_[:, 1]); q = np.where(y < 0, -y / np.minimum(tp, -1e-3), y / np.maximum(bt, 1e-3)); q = np.clip(q, -1.2, 1.2); body = D > -.01; c = np.zeros((h, w, 3), np.float32); sel = body; cc = hide(k, u[sel][None], q[sel][None], y[sel][None], rg)[0]; c[sel] = cc
-    ds = {0: .026, 1: .024, 2: .0165, 3: .0105, 4: .0170, 5: .0095, 6: .0085, 7: .0}[k]                    # чешуя рядами, край к хвосту
-    if ds:
-        a, b = u / ds, y / ds * 1.05; e = np.ones_like(u); done = np.zeros(u.shape, bool); i0 = np.floor((a - .78) * 2)
-        for j in range(1, 5): i = i0 + j; cy = np.round(b - .5 * (i % 2)) + .5 * (i % 2); d = np.hypot(a - i * .5, b - cy); hit = ~done & (d < .78); e = np.where(hit, sm(.78, .62, d) * .90 + .10 * sm(.0, .6, d), e); done |= hit
-        am = (.34 if k in (4, 2) else .22) * sm(.17, .25, u) * sm(1.0, .8, np.abs(q)); c = c * (1 - am * (1 - e))[..., None]
-    c = c * (.82 + .26 * np.sqrt(np.clip(1 - (q + .30) ** 2, 0, 1)) - .24 * sm(.55, 1.05, q))[..., None]; c = c + (255 - c) * (.20 * np.exp(-((q + .55) / .10) ** 2) * sm(.10, .2, u) * sm(.85, .6, u))[..., None]
-    hx, hy = HINGES[k]; arc = lambda cx, rx, ry, y0=0.0: np.abs(np.hypot((u - cx) / rx, (y - y0) / ry) - 1) * min(rx, ry)
-    if k < 7: g = arc(.165, .082, .105, .005) * 1.0; m = sm(iw * .8, iw * .3, g) * (u > .175) * (np.abs(y) < .095); c = c * (1 - .78 * m[..., None]); m = np.exp(-((np.hypot((u - .165) / .082, (y - .005) / .105) - 1.10) / .10) ** 2) * (u > .175) * (np.abs(y) < .1); c = c * (1 - .22 * m[..., None])
-    else: 
-        for j in range(5): x = .205 + .019 * j; g = np.abs(u - x - .012 * np.cos((y - .010) / .05 * 1.4)); m = sm(iw * .75, iw * .25, g) * sm(.052 - .004 * j, .046 - .004 * j, np.abs(y - .012)); c = c * (1 - .85 * m[..., None])
-    ly = float((pr[0, 1] + pr[0, 2]) / 2); lip = soft(np.array([(-.004, ly), (.35 * hx, ly + .30 * (hy - ly) + .006), (.72 * hx, ly + .72 * (hy - ly) + .008), (hx, hy), (hx + .012, hy + .010)])); dl = np.full(u.shape, 9.0, np.float32); near = (u < hx + .04) & (np.abs(y) < .13); G = np.c_[u[near], y[near]]
-    from scipy.spatial import cKDTree
-    dl[near] = cKDTree(np.vstack([lip[i] + (lip[i + 1] - lip[i]) * v for i in range(len(lip) - 1) for v in np.linspace(0, 1, 6, endpoint=False)[:, None]])).query(G)[0]; c = c * (1 - .92 * sm(iw * .85, iw * .35, dl)[..., None]); lay(c, D)
-    if k == 7: g = np.hypot((u - .035) / 1.5, y + .012); C = C * (1 - .8 * sm(.0045, .0025, g)[..., None])
-    ex, ey, er = EYES[k]; d = np.hypot(u - ex, y - ey); iris = {0: (250, 60, 60), 1: (255, 150, 40), 2: (240, 200, 60), 3: (230, 200, 110), 4: (214, 90, 40), 5: (255, 220, 70), 6: (214, 224, 236), 7: (18, 20, 26)}[k]
-    for r, col in ((er * 1.0 + iw * .8, INK), (er, (246, 246, 240) if k < 7 else (40, 48, 58)), (er * .80, iris), (er * .50 if k < 7 else er * .8, (6, 7, 10))): m = np.clip((r - d) / (2 * aa) + .5, 0, 1)[..., None]; C = C * (1 - m) + np.array(col, np.float32) * m
-    m = np.clip((er * .22 - np.hypot(u - ex + er * .28, y - ey + er * .30)) / (2 * aa) + .5, 0, 1)[..., None]; C = C * (1 - m) + 255 * m
-    o = np.dstack([C / 255, A]); return o.reshape(h // k2, k2, w // k2, k2, 4).mean((1, 3)).astype(np.float32)
+class Way:
+    """Путь носа рыбы k: линия и пройденное расстояние по времени; тело идёт по следу носа."""
+    def __init__(s, k):
+        a, m, z = np.array(FROM[k], float), np.array(MEET[k - 1] if k else FROM[0], float), np.array(MEET[k], float); d = DIR[k]; T = z - m; q = m + .5 * T + np.array([0, (-16 if k % 2 else 18)]) if k < 7 else m + np.array([250, -205]); mid = [m + .22 * (a - m) + np.array([0, .10 * (m - a)[1]])] if k and k < 7 else [np.array([985, 960.0])] if k == 7 else []
+        pts = ([a] + mid if k else []) + [m, q] + ([np.array([1470, 372.0])] if k == 7 else []) + [z, z + np.array([d * 260.0, 40.0 if k < 7 else 150.0])]; C = curve(pts, 80); v = C[0] - C[1]; v /= np.hypot(*v); C = np.vstack([C[0] + v * np.linspace(1250, 14, 90)[:, None], C]); s.S = np.r_[0, np.cumsum(np.hypot(*np.diff(C, axis=0).T))]; s.C = C
+        at = lambda p: s.S[np.argmin(np.hypot(*(C - p).T))]; sm, sz = at(m), at(z); t0 = E[k - 1] if k else 0.0; t1 = E[k]; g = sz - sm; ts, ss = [t0, t0 + .30, t0 + .30 + .55 * (t1 - t0 - .3), t1, t1 + .6], [sm, sm + .30 * g, sm + .62 * g, sz, sz + 40]
+        if k: ts, ss = [t0 - LEAD[k]] + ts, [at(a)] + ss
+        s.f = PchipInterpolator(ts, ss); s.t0, s.t1 = ts[0], ts[-1]; s.k = k
+    def pos(s, a): return np.stack([np.interp(a, s.S, s.C[:, j]) for j in (0, 1)], -1)
+    def dist(s, t): return float(s.f(np.clip(t, s.t0, s.t1)))
 
 
-def belly(k, S, inner):
-    """Живот-окошко: сквозь кожу рыбы k видно, кого она съела (inner — картинка прошлой рыбы со своим окошком внутри)."""
-    L = LEN[k]; h, w = S.shape[:2]; yy, xx = np.mgrid[:h, :w].astype(np.float32); u, y = (xx + .5) / (L * Z) - U0, (yy + .5) / (L * Z) - Y0_; pr = np.array(PROF[k]); uc = .465; tp, bt = np.interp(uc, pr[:, 0], pr[:, 1]), np.interp(uc, pr[:, 0], pr[:, 2]); yc = (tp + bt) / 2 + .006; a, b = .215, (bt - tp) / 2 * .74; e = np.hypot((u - uc) / a, (y - yc) / b); m = sm(1.0, 1 - 7 / (L * b), e)[..., None]; dark = np.array([8, 20, 38], np.float32) / 255
-    rib = sum(np.exp(-((u - (uc - .16 + .064 * j) - .02 * np.cos((y - yc) / b * 1.3)) / .0035) ** 2) for j in range(6)); g = np.broadcast_to(dark, S.shape[:2] + (3,)).copy() + (rib * .16 * sm(1, .6, e))[..., None] * np.array([.55, .80, 1.0], np.float32); O = S.copy(); O[..., :3] = O[..., :3] * (1 - m) + g * m
-    n = int(2 * a * .95 * L * Z); q = n / inner.shape[1]; I = cv2.resize(inner[:, ::-1], None, fx=q, fy=q, interpolation=cv2.INTER_AREA); x0, y0 = int((uc + U0) * L * Z - I.shape[1] / 2), int((yc + Y0_) * L * Z - I.shape[0] / 2); s = np.s_[y0:y0 + I.shape[0], x0:x0 + I.shape[1]]; mm = m[s]; O[s][..., :3] = O[s][..., :3] * (1 - I[..., 3:] * mm) + I[..., :3] * mm * .96
-    r = np.exp(-((e - .985) / (2.2 / (L * b))) ** 2)[..., None] * S[..., 3:]; O[..., :3] = O[..., :3] * (1 - .9 * r) + np.array([.62, .90, 1.0], np.float32) * .9 * r; return O
+def tang(C): T = np.gradient(C, axis=0); return np.vstack([T[:1], (T[:-2] + 2 * T[1:-1] + T[2:]) / 4, T[-1:]])
 
 
-def zoo():
-    """Все рыбы картинками; пересчёт только после правки этого файла."""
-    f = OUT / "bigger_zoo.npz"
-    if f.exists() and f.stat().st_mtime > (HERE / "s7_bigger.py").stat().st_mtime: z = np.load(f); return [z[f"a{k}"] for k in range(8)], [z[f"b{k}"] for k in range(8)]
-    S = [fishy(k) for k in range(8)]; F = [S[0]]
-    for k in range(1, 8): F.append(belly(k, S[k], F[-1]))
-    np.savez(f, **{f"a{k}": v for k, v in enumerate(S)}, **{f"b{k}": v for k, v in enumerate(F)}); return S, F
+def normals(C, sg): T = tang(C); T /= np.hypot(*T.T)[:, None] + 1e-9; return np.stack([-T[:, 1], T[:, 0]], 1) * sg
 
 
-if __name__ == "__main__" and sys.argv[1:] == ["zoo"]:
-    S, F = zoo(); f = np.zeros((1400, 1900, 3), np.float32) + 16; x, y, row = 10, 10, 0
-    for k, q in enumerate(S[:6] + F[5:6] + F[6:8]):
-        h, w = q.shape[:2]
-        if x + w > 1890: x, y, row = 10, y + row + 6, 0
-        h2 = min(h, 1400 - y); f[y:y + h2, x:x + w] = f[y:y + h2, x:x + w] * (1 - q[:h2, :, 3:]) + q[:h2, :, :3] * 255; x += w + 6; row = max(row, h)
-    cv2.imwrite(str(OUT / "zoo.jpg"), np.clip(f, 0, 255).astype(np.uint8)[..., ::-1], [1, 82])
+def jaws(j, t):
+    """Пасть рыбы j+1, которая глотает рыбу j: угол верхней и нижней челюсти."""
+    u = t - E[j]; q = float(io((u + .46) / .30)) * (1 - float(io((u - SHUT + .10) / .10))); return .34 * q, .62 * q
+
+
+@njit(cache=True)
+def swimmer(f, A, F_, mf, C, T_, K, sg, L, hx, hy, ex, ey, up, lo, bs, ba, u0, y0, zz):
+    """Рыба на экран: для точки — ближайшее место на хребте, потом сгиб челюстей, потом рисунок."""
+    n = len(C); hh, ww = A.shape[:2]; pad = .30 * L; x0, x1 = max(0, int(C[:, 0].min() - pad)), min(f.shape[1], int(C[:, 0].max() + pad) + 1); ya, yb = max(0, int(C[:, 1].min() - pad)), min(f.shape[0], int(C[:, 1].max() + pad) + 1); hc = 1.12 / (n - 1); mx, my = -ey, ex
+    for y in range(ya, yb):
+        for x in range(x0, x1):
+            px, py = x + .5, y + .5; best = 1e18; bu = bb = bk = 0.0
+            for j in range(n - 1):
+                ax, ay = C[j, 0], C[j, 1]; dx, dy = C[j + 1, 0] - ax, C[j + 1, 1] - ay; l2 = dx * dx + dy * dy + 1e-9; q = ((px - ax) * dx + (py - ay) * dy) / l2; q = min(q, 1.0) if j == 0 else min(max(q, 0.0), 1.0); ox, oy = px - ax - q * dx, py - ay - q * dy; d = ox * ox + oy * oy
+                if d < best: best = d; bu = j + q
+            if best > pad * pad: continue
+            for it in range(4):                                                    # плавные нормали: хвост и плавники без граней
+                j = min(max(int(bu), 0), n - 2); q = bu - j; e = min(max(q, 0.0), 1.0); tx, ty = T_[j, 0] + (T_[j + 1, 0] - T_[j, 0]) * e, T_[j, 1] + (T_[j + 1, 1] - T_[j, 1]) * e; l = math.sqrt(tx * tx + ty * ty) + 1e-9; ox, oy = px - C[j, 0] - q * (C[j + 1, 0] - C[j, 0]), py - C[j, 1] - q * (C[j + 1, 1] - C[j, 1]); d = (ox * tx + oy * ty) / l; bb = (oy * tx - ox * ty) / l * sg; bk = K[j] + (K[j + 1] - K[j]) * e
+                if it < 3: bu += max(-.8, min(.8, d / l)); bu = min(bu, n - 1.0)
+            bu *= hc
+            u, v = bu, bb / (L * bk) / (1 + ba * math.exp(-((bu - bs) / .11) ** 2)); cov = 1.0
+            if up + lo > .002:
+                rx, ry = u - hx, v - hy; r = math.sqrt(rx * rx + ry * ry); a = math.atan2(rx * mx + ry * my, rx * ex + ry * ey)
+                if a >= 0: g = a - up; cov = cl(g * r * L + .5); w = cl((g - .8) / 1.3); a2 = max(0.0, a - up * (1 - w * w * (3 - 2 * w)))
+                else: g = -a - lo; cov = cl(g * r * L + .5); w = cl((g - .5) / 1.9); a2 = -max(0.0, -a - lo * (1 - w * w * (3 - 2 * w)))
+                if cov <= 0: continue
+                c, s = math.cos(a2) * r, math.sin(a2) * r; u, v = hx + c * ex + s * mx, hy + c * ey + s * my
+            sx, sy = (u + u0) * L * zz - .5, (v + y0) * L * zz - .5; i, j = int(math.floor(sx)), int(math.floor(sy))
+            if i < 0 or j < 0 or i >= ww - 1 or j >= hh - 1: continue
+            fx, fy = sx - i, sy - j; w0, w1, w2, w3 = (1 - fx) * (1 - fy) * cov, fx * (1 - fy) * cov, (1 - fx) * fy * cov, fx * fy * cov; al = A[j, i, 3] * w0 + A[j, i + 1, 3] * w1 + A[j + 1, i, 3] * w2 + A[j + 1, i + 1, 3] * w3
+            if al <= .002: continue
+            for c_ in range(3):
+                q = A[j, i, c_] * w0 + A[j, i + 1, c_] * w1 + A[j + 1, i, c_] * w2 + A[j + 1, i + 1, c_] * w3
+                if mf > 0: q += (F_[j, i, c_] * w0 + F_[j, i + 1, c_] * w1 + F_[j + 1, i, c_] * w2 + F_[j + 1, i + 1, c_] * w3 - q) * mf
+                f[y, x, c_] = f[y, x, c_] * (1 - al) + q * 255
+
+
+@njit(cache=True)
+def flow(P0, M, V, S_, rec, seed_):
+    """Планктон в настоящей воде: тело толкает и увлекает, рот всасывает, каждый взмах хвоста оставляет вихрь. M — кружки тел (кадр, номер, x y r vx vy), S_ — стоки (кадр: x y сила), V — вихри (t, x, y, сила)."""
+    np.random.seed(seed_); n = len(P0); P = P0.copy(); U = np.zeros((n, 2)); T = len(M)
+    for f in range(T):
+        t = f / 60.0
+        for i in range(n):
+            x, y = P[i, 0], P[i, 1]; ux, uy = 9 * math.sin(.004 * y + .5 * t), 6 * math.sin(.005 * x + .35 * t + 1)
+            for b in range(M.shape[1]):
+                r = M[f, b, 2]
+                if r <= 0: continue
+                dx, dy = x - M[f, b, 0], y - M[f, b, 1]; d2 = dx * dx + dy * dy
+                if d2 < 9 * r * r:
+                    d = math.sqrt(d2) + 1e-6; w = math.exp(-(d / r) ** 2 * .55); ux += M[f, b, 3] * w * .75; uy += M[f, b, 4] * w * .75
+                    if d < r * 1.02: q = (r * 1.02 - d) * 9; ux += dx / d * q; uy += dy / d * q
+            for k in range(len(V)):
+                a = t - V[k, 0]
+                if a < 0 or a > 2.6: continue
+                dx, dy = x - V[k, 1], y - V[k, 2]; d2 = dx * dx + dy * dy + 1e-6; c2 = V[k, 4] ** 2 * (1 + 1.6 * a); g = V[k, 3] * math.exp(-a * 1.1) / d2 * (1 - math.exp(-d2 / c2)); ux -= g * dy; uy += g * dx
+            if S_[f, 2] > 0:
+                dx, dy = S_[f, 0] - x, S_[f, 1] - y; d = math.sqrt(dx * dx + dy * dy) + 1e-6; g = S_[f, 2] / (d + .25 * S_[f, 3])
+                if d < 4 * S_[f, 3]: ux += g * dx / d; uy += g * dy / d
+                if d < .34 * S_[f, 3]: P[i, 0] = 640 + 1390 * np.random.random(); P[i, 1] = -140 if np.random.random() < .5 else 1220; continue
+            U[i, 0] += (ux - U[i, 0]) * .22; U[i, 1] += (uy - U[i, 1]) * .22; P[i, 0] += U[i, 0] / 60; P[i, 1] += U[i, 1] / 60
+            if P[i, 0] < 620: P[i, 0] += 1430
+            if P[i, 0] > 2050: P[i, 0] -= 1430
+            if P[i, 1] < -160: P[i, 1] += 1400
+            if P[i, 1] > 1240: P[i, 1] -= 1400
+        for i in range(n): rec[f, i, 0] = int((P[i, 0] + 200) * 16); rec[f, i, 1] = int((P[i, 1] + 200) * 16)
+
+
+@njit(cache=True)
+def specks(f, P, Q, R_, C, lum):
+    """Планктон: пятнышко, вытянутое по ходу воды."""
+    for i in range(len(P)):
+        x, y = P[i, 0], P[i, 1]; dx, dy = Q[i, 0] - x, Q[i, 1] - y; edge = cl((x - 742) / 46)
+        if edge <= 0: continue
+        if dx * dx + dy * dy > 2500: dx = dy = 0.0
+        dx *= 1.6; dy *= 1.6; l2 = dx * dx + dy * dy + 1e-9; r = R_[i]; g = lum * edge * min(1.0, .42 + .035 * math.sqrt(l2)); m = r + 1.5
+        for yy in range(max(0, int(min(y, y + dy) - m)), min(f.shape[0], int(max(y, y + dy) + m) + 1)):
+            for xx in range(max(0, int(min(x, x + dx) - m)), min(f.shape[1], int(max(x, x + dx) + m) + 1)):
+                q = min(1.0, max(0.0, ((xx + .5 - x) * dx + (yy + .5 - y) * dy) / l2)); a = cl(r - math.hypot(xx + .5 - x - q * dx, yy + .5 - y - q * dy) + .5) * g * (1 - .55 * q)
+                if a > 0:
+                    for c in range(3): f[yy, xx, c] += (C[i, c] - f[yy, xx, c]) * a
+
+
+@njit(cache=True)
+def bend_map(lut, hx, hy, bx, by, u, wave, wt, cx, cy, R, w, h):
+    """Удильщик крупно: откуда брать точку рисунка (как s7_angler.maps, но место и размер — любые)."""
+    mx, my = np.empty((h, w), np.float32), np.empty((h, w), np.float32)
+    for y in range(h):
+        for x in range(w):
+            qx, qy = (x + .5 - cx) / R, (y + .5 - cy) / R
+            if qx < -.9: k = (-.9 - qx) / 1.3; qy -= wave * k * k * math.sin(wt + 2.4 * qx)
+            dx, dy = qx - hx, qy - hy; r = math.sqrt(dx * dx + dy * dy); th = math.atan2(dy, dx) * 57.29577951; a = min(max(r * 60, 0.0), 179.999); b = min(max((th + 180) * 4, 0.0), 1439.999); i, j = int(a), int(b); fa, fb = a - i, b - j
+            g = ((lut[i, j] * (1 - fb) + lut[i, j + 1] * fb) * (1 - fa) + (lut[i + 1, j] * (1 - fb) + lut[i + 1, j + 1] * fb) * fa) / 57.29577951
+            if abs(g * 57.29577951 - th) > 90: g = th / 57.29577951
+            mx[y, x] = (hx + r * math.cos(g) - bx) * u - .5; my[y, x] = (hy + r * math.sin(g) - by) * u - .5
+    return mx, my
+
+
+@njit(cache=True)
+def layer(f, q, lum):
+    """Слой удильщика на кадр в зеркале: он приплывает справа."""
+    w = f.shape[1]
+    for y in range(q.shape[0]):
+        for x in range(q.shape[1]):
+            a = q[y, x, 3]
+            if a:
+                k = 1 - a / 255.0
+                for c in range(3): f[y, w - 1 - x, c] = f[y, w - 1 - x, c] * k + q[y, x, c] * lum
+
+
+class Hero:
+    """Наш удильщик в 1,45 раза крупнее обычного, смотрит влево."""
+    R = 734.0; WW, HH = 1185, 1080
+    def __init__(s): import s7_angler as AF; s.AF, s.A = AF, AF.A; s.F = AF.Fish()
+    def place(s, t):
+        """Середина рисунка на экране: ждёт в темноте, бросается, стоит."""
+        q = float(io((t - E[7] + .62) / .72)); r = 1 + .05 * math.sin(max(0, t - E[7] - .1) * 9) * math.exp(-max(0, t - E[7] - .1) * 4) if t > E[7] + .1 else 1.0; a = np.array([2060 + 14 * math.sin(t * 1.7), 690 + 16 * math.sin(t * 2.3)]); b = np.array([1205 + 5 * math.sin(t * 1.9), 505 + 7 * math.sin(t * 1.5)]); return a + (b - a) * q * r
+    def jaw(s, t):
+        u = t - E[7]
+        if u < .40: return 21 - 26 * float(io((u + .62) / .40))
+        o = -5 + 26 * float(io((u - .40) / .11))                                     # щёлк; потом дважды жуёт
+        for c in (1.02, 1.62): o -= 9 * math.sin(math.pi * np.clip((u - c) / .36, 0, 1)) ** 2
+        return o
+    def cart(s, k, deg, core, cx, cy): g = math.radians(-deg); M = np.array([[math.cos(g), -math.sin(g)], [math.sin(g), math.cos(g)]]); u = s.F.u; o = np.array(s.A.BOX[:2]); q = s.R * (M @ (o + .5 / u - core) + core) + (cx, cy) - .5; return cv2.warpAffine(s.F.L[k], cv2.invertAffineTransform(np.hstack([M * s.R / u, q[:, None]])), (s.WW, s.HH), flags=cv2.INTER_LINEAR | cv2.WARP_INVERSE_MAP)
+    def back(s, f, t, lum):
+        x, y = s.place(t); cx = W - x; s.c = cx, y; s.m = bend_map(s.F.lut(s.jaw(t)), *s.A.HINGE, *s.A.BOX[:2], s.F.u, .022, 2 * math.pi * .42 * t, cx, y, s.R, s.WW, s.HH); [layer(f, cv2.remap(s.F.L[k], *s.m, cv2.INTER_LINEAR), lum) for k in ("back", "inside")]
+    def front(s, f, t, lum):
+        AF, A = s.AF, s.A; b = lambda k: layer(f, cv2.remap(s.F.L[k], *s.m, cv2.INTER_LINEAR), lum); sway = 5 * math.sin(t * 2.6) + 7 * math.sin(max(0, t - E[7]) * 11) * math.exp(-max(0, t - E[7]) * 2.2) * (t > E[7]); b("far"); layer(f, s.cart("lure", sway, AF.LROOT, *s.c), 1.0); b("skin"); layer(f, s.cart("paw", 3.2 * math.sin(2 * math.pi * .42 * t + .8), AF.PROOT, *s.c), lum); [layer(f, s.cart(k, g, A.HINGE, *s.c), lum) for k, g in (("low", s.jaw(t)), ("up", 0.0))]
+    def gap(s, t): x, y = s.place(t); q = np.array([.30, .127]) - s.A.HINGE; h = np.array([x - s.A.HINGE[0] * s.R, y + s.A.HINGE[1] * s.R]); g = np.array([-q[0], q[1]]); return h, g / np.hypot(*g), float(np.hypot(*g)) * s.R           # сустав на экране, направление из пасти наружу, до губ
+
+
+WAYS = [Way(k) for k in range(8)]; HERO = None
+
+
+def spine(k, t):
+    """Хребет рыбы k: нос идёт по своему пути, тело за ним, хвост машет тем чаще, чем быстрее она плывёт."""
+    w = WAYS[k]; L = LEN[k]; s = w.dist(t); u = np.arange(NC) * HC; C = w.pos(s - u * L); N = normals(C, -DIR[k]); ph = 2 * math.pi * s / (.62 * L) + 3.2 * t; a = L * (.006 + .080 * np.clip(u - .12, 0, 2) ** 1.7); return C + N * (a * np.sin(ph - 5.6 * u))[:, None], N, ph
+
+
+def throat(j, t, e):
+    """Точка на оси пасти рыбы j+1 (или удильщика) на глубине e от губ, px."""
+    if j == 7: h, g, r = HERO.gap(t); return h + g * (r - e)[:, None]
+    L = LEN[j + 1]; C, N, _ = spine(j + 1, t); hx, hy = Z7.HINGES[j + 1]; up, lo = jaws(j, t); u = np.arange(NC) * HC; p = lambda a, y: np.stack([np.interp(a, u, C[:, i]) + y * L * np.interp(a, u, N[:, i]) for i in (0, 1)], -1); h = p(np.array([hx + .05]), hy - .010)[0]; q = p(np.array([.0]), .012 + .5 * (lo - up) * hx)[0]; g = q - h; r = float(np.hypot(*g)); g /= r; o = h + g * (r - e)[:, None]; ins = e > r; o[ins] = p(hx + .05 + (e[ins] - r) / L, (hy - .010) * np.clip(1 - (e[ins] - r) / (.3 * L), 0, 1)); return o
+
+
+def eaten(j, t):
+    """Рыбу j затягивает в пасть: своё положение перетекает в ось глотки, тело сжимается."""
+    C, N, ph = spine(j, t); K = np.ones(NC); u = t - E[j]
+    if u < -.30: return C, K
+    l = LEN[j]; a = np.arange(NC) * HC * l; R1 = (Z7.HINGES[j + 1][0] * LEN[j + 1]) if j < 7 else 420.0; full = 1.10 * l + R1 + (.10 * LEN[j + 1] if j < 7 else 260); sec = SHUT + .02 if j < 7 else .52; d = full * float(np.clip((u + SUCK) / (sec + SUCK), 0, 1)) ** 1.7; e = d - a; w = np.clip((u + .28 - .10 * a / l) / .24, 0, 1); w = w * w * (3 - 2 * w); P = C + (throat(j, t, e) - C) * w[:, None]; return P, 1 - .42 * w * np.clip(e / (1.2 * R1) + .15, 0, 1)
+
+
+def on_body(k, C, K, u, y, up=0.0, lo=0.0):
+    """Место на рыбе (доли длины) → экран, с раскрытой пастью."""
+    hx, hy = Z7.HINGES[k]; ly = (Z7.PROF[k][0][1] + Z7.PROF[k][0][2]) / 2; e = np.array([-hx, ly - hy]); e /= np.hypot(*e); m = np.array([-e[1], e[0]]); u, y = np.broadcast_arrays(np.atleast_1d(np.asarray(u, float)), np.atleast_1d(np.asarray(y, float))); r = np.stack([u - hx, y - hy], -1); R_ = np.hypot(*r.T); a = np.arctan2(r @ m, r @ e); b = a.copy()
+    for _ in range(12): g = b - up; w = np.clip((g - .8) / 1.3, 0, 1); g2 = -b - lo; w2 = np.clip((g2 - .5) / 1.9, 0, 1); b = np.where(a >= 0, a + up * (1 - w * w * (3 - 2 * w)), a - lo * (1 - w2 * w2 * (3 - 2 * w2)))
+    q = np.array([hx, hy]) + R_[:, None] * (np.cos(b)[:, None] * e + np.sin(b)[:, None] * m); s = np.arange(NC) * HC; N = normals(C, -DIR[k]); P = np.stack([np.interp(q[:, 0], s, C[:, i]) for i in (0, 1)], -1); n = np.stack([np.interp(q[:, 0], s, N[:, i]) for i in (0, 1)], -1); T0 = (C[0] - C[1]) / np.hypot(*(C[0] - C[1])); return P + n * (q[:, 1] * LEN[k] * np.interp(q[:, 0], s, K))[:, None] + T0 * (np.clip(-q[:, 0], 0, 1) * LEN[k])[:, None]
+
+
+class Scene(Fast):
+    NO = 25; ROWS = [[("EVERY FISH GETS", WHITE)], [("EATEN BY A", WHITE)], [("BIGGER ONE. WHO", WHITE)], [("EATS THE LAST?", RED)]]; LABEL = "FISH INSIDE"; SIZE = 74; EVERY = 1
+
+    def setup(s):
+        global HERO
+        s.S, s.F = Z7.zoo(); HERO = s.hero = Hero(); s.P = s.z["plankton"].astype(np.float32) / 16 - 200; rg = np.random.default_rng(4); n = s.P.shape[1]; s.pr = np.exp(rg.uniform(math.log(1.0), math.log(2.9), n)).astype(np.float32); s.pc = (np.array([[70, 150, 200], [90, 200, 190], [150, 190, 235], [60, 110, 180]], np.float32)[rg.integers(4, size=n)] * rg.uniform(.6, 1.0, (n, 1))).astype(np.float32); s.last(E[7] + .55, "THE ANGLERFISH!")
+        s.bub = []                                                                 # пузыри после каждого глотка: (t, x, y, r, скорость, качание)
+        for j, e in enumerate(E):
+            for i in range(10 + 5 * j): r = math.exp(rg.uniform(math.log(2.4), math.log(5.0 + 1.6 * j))); s.bub.append((e + rg.uniform(.02, .55), MEET[j][0] + rg.normal(0, 10 + 7 * j), MEET[j][1] + rg.normal(0, 6 + 4 * j), r, 62 + 26 * math.sqrt(r) + rg.uniform(-10, 10), rg.uniform(0, 6.3)))
+
+    def fish(s, f, k, C, K, t, up=0.0, lo=0.0, fear=0.0):
+        """Рыба k целиком: грудной плавник, тело с челюстями, зубы, глаз."""
+        L = LEN[k]; hx, hy = Z7.HINGES[k]; ly = (Z7.PROF[k][0][1] + Z7.PROF[k][0][2]) / 2; e = np.array([-hx, ly - hy]); e /= np.hypot(*e); at = lambda u, y: on_body(k, C, K, u, y, up, lo); mf = float(io((t - E[k - 1] - .30) / .40)) if k else 0.0; v = t - E[k - 1] - .16 if k else -1; bs, ba = (.18 + .30 * float(io(v / .62)), .34 * math.exp(-max(0, v - .5) * 2.4) * float(io(v / .15)) + .05 * mf) if v > 0 else (0.0, 0.0)
+        swimmer(f, s.S[k], s.F[k], mf, C, tang(C), K, -DIR[k], float(L), hx, hy, e[0], e[1], up, lo, bs, ba, Z7.U0, Z7.Y0_, Z7.Z)
+        if k >= 2 and up + lo > .05:                                               # зубы: щука не щука, а кусать есть чем
+            n, tl = ((9, .020) if k < 7 else (9, .047)); g = np.linspace(.03, .80, n) * hx; m = lambda u: ly + (hy - ly) * u / hx
+            for sgn, a in ((1, 1.0), (-1, .8)):
+                for u in g + (.0 if sgn > 0 else .5 * hx * .77 / n): q = .0105 if k == 7 else .0055; c0, c1 = at([u - q, u + q], [m(u - q) - sgn * .0008, m(u + q) - sgn * .0008]); d = (c1 - c0); nrm = np.array([-d[1], d[0]]) / (np.hypot(*d) + 1e-9) * -DIR[k] * sgn; tip = (c0 + c1) / 2 + nrm * tl * L * a * (1 - .35 * u / hx); shape(f, np.array([c0, c1, tip]), (250, 248, 238), (214, 206, 190)); line(f, [c0, tip, c1], 1.6, (30, 20, 24), .85)
+        root, P, col = Z7.PECT[k]; g = .42 * math.sin(5.2 * t + k) + .10; c, n = math.cos(g), math.sin(g); q = np.array(P); q = np.stack([q[:, 0] * c - q[:, 1] * n + root[0], q[:, 0] * n + q[:, 1] * c + root[1]], 1); fin = at(*Z7.soft(q, 8, True).T); shape(f, fin, tuple(.80 * v for v in col), col); [line(f, at([root[0] + .01, z[0]], [root[1], z[1]]), 1.2, tuple(.45 * v for v in col), .7) for z in Z7.soft(q, 3, True)[2:-2:1][:: 2 if k < 5 else 1]]; line(f, np.vstack([fin, fin[:1]]), 2.0 + 1.4 * min(1, L / 600), (10, 11, 16))
+        if fear > 0: ex, ey, er = Z7.EYES[k]; o = at(ex, ey)[0]; r = er * L * (1 + .42 * fear); dot(f, *o, r + 2.2, (10, 11, 16)); dot(f, *o, r, (250, 250, 248)); dot(f, o[0] + DIR[k] * r * .16, o[1], r * .36, (8, 8, 12)); dot(f, o[0] + DIR[k] * r * .08 - r * .1, o[1] - r * .14, r * .11, WHITE)
+
+    def mouth(s, f, k, C, K, up, lo):
+        """Глубина рта под добычей: тёмно-красная, с языком."""
+        L = LEN[k]; hx, hy = Z7.HINGES[k]; ly = (Z7.PROF[k][0][1] + Z7.PROF[k][0][2]) / 2; m = lambda u: ly + (hy - ly) * u / hx; u = np.linspace(.0, 1, 9) * hx; a = on_body(k, C, K, u + .004, m(u) - 1e-4, up, lo); b = on_body(k, C, K, u + .004, m(u) + 1e-4, up, lo); c = on_body(k, C, K, hx + .05, hy)[0]; shape(f, np.vstack([a, c[None], b[::-1]]), (150, 30, 52), (62, 8, 22)); t = on_body(k, C, K, np.linspace(1.15, .42, 7) * hx, m(np.linspace(1.15, .42, 7) * hx) + .006, up, lo); line(f, t, .045 * L, (214, 84, 104), 1.0, w0=.020 * L)
+
+    def draw(s, f, i, t):
+        T = s.P; specks(f, T[i], T[max(0, i - 1)], s.pr, s.pc, 1.0); j = next((q for q, e in enumerate(E) if t < e + (SHUT + .04 if q < 7 else .56)), 8); hero = t > 17.1; lum = float(io((t - E[7] + .66) / .34)); show = float(io((t - 17.1) / .5))
+        if j == 8: s.hero.back(f, t, 1.0); s.hero.front(f, t, 1.0)
+        elif j == 7:
+            C, K = eaten(7, t); fe = float(np.clip((t - E[7] + .55) / .12, 0, 1))
+            if lum > 0: s.hero.back(f, t, lum); s.fish(f, 7, C, K, t, fear=fe); s.hero.front(f, t, lum)
+            else:
+                if show > 0: s.hero.back(f, t, 0.0); s.hero.front(f, t, 0.0)
+                s.fish(f, 7, C, K, t, fear=fe)
+            if show < 1 and hero: pass
+        else:
+            C, K = eaten(j, t); near = t > E[j] - LEAD[j + 1] - .02; fe = float(np.clip((t - E[j] + .45) / .12, 0, 1))
+            if near: C2, N2, _ = spine(j + 1, t); K2 = np.ones(NC); up, lo = jaws(j, t); up + lo > .02 and s.mouth(f, j + 1, C2, K2, up, lo)
+            s.fish(f, j, C, K, t, fear=fe)
+            if near: s.fish(f, j + 1, C2, K2, t, up, lo)
+        for e, x, y, r, v, a in s.bub:
+            u = t - e
+            if 0 < u < 7 and y - v * u > -20: q = min(1, u / .12); x += 10 * math.sin(3.1 * u + a) + 5 * u * math.sin(a); y -= v * u; dot(f, x, y, r * q, (150, 214, 255), .75, max(0, r * q - 1.7)); dot(f, x - .32 * r, y - .34 * r, .24 * r * q, WHITE, .85)
+        for e, m, k in zip(E, MEET, range(8)): rings(f, m[0], m[1], t - e - (.02 if k < 7 else .42), 52 + 22 * k, (170, 226, 255), .30, 4)
+
+
+def sim():
+    n = int(END * FPS); M = np.zeros((n, 18, 5)); S_ = np.zeros((n, 4)); V = []; prev = {}; rg = np.random.default_rng(1)
+    for f in range(n):
+        t = f / FPS; slot = 0
+        for k in range(8):
+            if not (WAYS[k].t0 <= t < E[k] + .1): continue
+            C, N, ph = spine(k, t); L = LEN[k]
+            for u, r in ((.10, .075), (.22, .115), (.34, .125), (.46, .120), (.58, .095), (.72, .060), (.86, .040)):
+                p = np.array([np.interp(u, np.arange(NC) * HC, C[:, a]) for a in (0, 1)]); q = prev.get((k, u), p); v = (p - q) * FPS
+                if slot < 18: M[f, slot] = (*p, r * L * 1.1, *v); slot += 1
+                prev[(k, u)] = p
+            a = math.floor((ph - 5.6) / math.pi); tip = C[int(1.02 / HC)]
+            if (k, "beat") in prev and prev[(k, "beat")] != a: sp = min(900, float(np.hypot(*(M[f, max(0, slot - 1), 3:]))) + 60); V.append((t, *tip, (1 if a % 2 else -1) * (.10 * L * sp + 900) * .20, .085 * L + 9))
+            prev[(k, "beat")] = a
+        for j, e in enumerate(E):
+            if -.26 < t - e < .16: L = LEN[j + 1] if j < 7 else 1500; g = math.sin(math.pi * (t - e + .26) / .42); S_[f] = (*MEET[j], 1.6 * L * L * .06 * g + 5200 * g, .32 * L)
+    P0 = np.c_[rg.uniform(620, 2050, NP), rg.uniform(-160, 1240, NP)]; rec = np.zeros((n, NP, 2), np.uint16); flow(P0, M, np.array(V), S_, rec, 3); r = Rec(); [r.shot(cnt=sum(f / FPS >= e + (SHUT if j < 7 else .46) for j, e in enumerate(E))) for f in range(n)]; print("вихрей", len(V), "длины", LEN); r.save(25, plankton=rec, eat=np.array(E))
+
+
+PAIRS = [(187, 1.2), (190, 5.9), (194, 13.5), (198, 21.0)]
+if __name__ == "__main__": main(SPEC, sim, Scene, PAIRS, __file__, 500)
