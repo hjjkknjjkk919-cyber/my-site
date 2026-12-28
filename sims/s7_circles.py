@@ -6,7 +6,10 @@ import cv2
 import numpy as np
 from s7_kit import *            # noqa: F401,F403
 from s7_kit import B, FPS, H, W, RED, WHITE, YELLOW, Fast, Rec, main, say, rings, burst, line, dot, circle, shine, hue_rgb, io
+from numba import njit
 import s7_angler as AF
+
+AF.FH = 1190; AF.maps = njit(AF.maps.py_func)                                     # окно рыбы выше кадра: бахрома подбородка не режется снизу
 
 SPEC = dict(tag="s7_circles", ref="Flag Atlas JL_fpul40XI, 200 кругов рисуют одной линией, 5:02–5:24")
 N = 1000; Z, X0, Y0 = .775, 692.0, 62.0; T0, T1, END = .25, 13.6, 19.8; JAW = 5.0; BITE = (15.35, 16.75, 18.15)                 # рисует с T0 до T1; щелчки зубов
@@ -15,13 +18,13 @@ N = 1000; Z, X0, Y0 = .775, 692.0, 62.0; T0, T1, END = .25, 13.6, 19.8; JAW = 5.
 def hero(jaw, t, sway=0.0, big=[None]):
     """Герой обложки на чёрном в размере сцены."""
     if big[0] is None: big[0] = AF.Fish()
-    g = np.zeros((1080, 1920, 3), np.float32); big[0].back(g, jaw, t); big[0].front(g, jaw, t, sway); return cv2.resize(g, None, fx=Z, fy=Z, interpolation=cv2.INTER_AREA)
+    g = np.zeros((1240, 1920, 3), np.float32); big[0].back(g, jaw, t); big[0].front(g, jaw, t, sway); return cv2.resize(g, None, fx=Z, fy=Z, interpolation=cv2.INTER_AREA)
 
 
 def outline():
     """Маска героя и его контур одной линией, по длине равномерно; начало — у хвоста снизу."""
     f = AF.Fish(); A = []
-    for bg in (0.0, 255.0): g = np.full((1080, 1920, 3), bg, np.float32); f.back(g, JAW, 0.0); f.front(g, JAW, 0.0, 0.0); A.append(cv2.resize(g, None, fx=Z, fy=Z, interpolation=cv2.INTER_AREA))
+    for bg in (0.0, 255.0): g = np.full((1240, 1920, 3), bg, np.float32); f.back(g, JAW, 0.0); f.front(g, JAW, 0.0, 0.0); A.append(cv2.resize(g, None, fx=Z, fy=Z, interpolation=cv2.INTER_AREA))
     al = np.clip(1 - (A[1] - A[0]).mean(2) / 255, 0, 1); m = cv2.resize((al > .5).astype(np.uint8), None, fx=2, fy=2, interpolation=cv2.INTER_NEAREST); m = cv2.morphologyEx(m, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8)); c, _ = cv2.findContours(m, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE); P = max(c, key=len)[:, 0].astype(float) / 2
     k = np.exp(-(np.arange(-6, 7) / 2.6) ** 2); k /= k.sum(); P = np.stack([np.convolve(np.r_[P[-6:, a], P[:, a], P[:6, a]], k, "valid") for a in (0, 1)], 1); P = np.r_[P, P[:1]]; s = np.r_[0, np.cumsum(np.hypot(*np.diff(P, axis=0).T))]; u = np.linspace(0, s[-1], 8193)[:-1]; P = np.c_[np.interp(u, s, P[:, 0]), np.interp(u, s, P[:, 1])]; a = int(np.argmin(np.hypot(P[:, 0] - .225 * 1920 * Z, P[:, 1] - .93 * 1080 * Z)))
     P = np.roll(P, -a, 0); cx, cy = P.mean(0); area = .5 * np.sum(P[:, 0] * np.roll(P[:, 1], -1) - np.roll(P[:, 0], -1) * P[:, 1])
@@ -65,7 +68,7 @@ class Scene(Fast):
         if live < 0:
             e = min(1.0, .35 + t / .4)
             for j in range(m - 1, -1, -1):
-                if rad[j] > 1.2: circle(f, A[j, 0], A[j, 1], rad[j], 2.4 if j < 6 else 1.7, s.col[j], (.62 if j < 10 else .5) * e, 0.0)
+                if rad[j] > 1.2: circle(f, A[j, 0], A[j, 1], rad[j], 3.6 if j < 6 else 2.4, s.col[j], (.90 if j < 10 else .66) * e, .16 if j < 6 else 0.0)
             line(f, A[:m + 1], 3.6, (236, 240, 250), .92 * e); dot(f, A[0, 0], A[0, 1], 6, WHITE, e)
             for j in range(1, 26): dot(f, A[j, 0], A[j, 1], max(2.0, 4.5 - .1 * j), s.col[j], e)
             x, y = A[-1]; shine(f, x, y, 78.0, np.array([255, 206, 84.0]), .62); shine(f, x, y, 30.0, np.array([255, 240, 190.0]), .8); dot(f, x, y, 9.5, (255, 244, 200)); dot(f, x, y, 6, WHITE)
@@ -75,7 +78,7 @@ class Scene(Fast):
                 vx, vy, d = rg.uniform(-190, 190), rg.uniform(-420, -60), .010 * j; q = live - d
                 if q <= 0 or q > 1.9: q = max(0.0, q)
                 x, y = A[j, 0] + vx * q, A[j, 1] + vy * q + 950 * q * q
-                if y - rad[j] < H + 10 and rad[j] > 1.2: circle(f, x, y, rad[j], 2.2, s.col[j], .55 * max(0.0, 1 - q / 1.9), 0.0)
+                if y - rad[j] < H + 10 and rad[j] > 1.2: circle(f, x, y, rad[j], 3.4 if j < 6 else 2.4, s.col[j], .8 * max(0.0, 1 - q / 1.9), 0.0)
         for b in BITE:
             v = t - b
             if 0 <= v < .5: x, y = X0 + 1290 * Z, Y0 + 600 * Z; rings(f, x, y, v, 150, WHITE, .4, 7); burst(f, x, y, v, int(b * 10), 16, 520, [(255, 240, 200), (255, 206, 84), (255, 255, 255)], .45, 4, 700)

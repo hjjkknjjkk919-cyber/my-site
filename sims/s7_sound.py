@@ -331,6 +331,24 @@ def circles(z):
     M.add("ворчит", S.BITE[2] + .62, V.growl(.8), .46, .35); return M, dict(поворотов=len(I), слышно=int(f.sum()))
 
 
+def leaf(z):
+    """№22: каждая съеденная росинка — свой влажный «бульк» (крупная ниже), большая капля накатывает на край — «уомп», коровка топочет и стрекочет крыльями; в конце капля срывается, лист пружинит, коровка садится."""
+    n = len(z["cnt"]); M = Track(n / FPS, (.45, .30, -.18)); q = z["path"]; e = z["eat"].astype(float); r = z["E"][:, 2]; fell = float(z["fell"]) / FPS; off = float(q[:, 13].max()); t_ = np.arange(n) / FPS; ride = lambda t: np.interp(t, [0, 4, 8, 12, fell], [.24, .34, .62, .98, 1.25]); T = e + rg.uniform(0, 1 / FPS, len(e)); u = np.clip((r - 3.4) / 6, 0, 1); f = front(T, .3 + u, np.interp(T, [0, 5, 9, 16], [.200, .125, .070, .052])); X = pan(z["E"][:, 0])
+    for t, a, x in zip(T[f], u[f], X[f]): M.add("росинки", float(t), V.dewy(float(a), int(rg.integers(40))), (.66 + .44 * float(a)) * float(ride(t)), float(x) * .8)
+    b = ~f; M.swarm("роса гурьбой", T[b], rg.integers(0, 48, int(b.sum())), crowd(T[b], .22 * ride(T[b]), np.interp(t_, [0, 5.5, 6.5, 9, 16], [.0, .0, .10, .20, .34]), n), X[b] * .8, dews)
+    v = q[:, 2:4]; a = np.hypot(*np.diff(v, axis=0).T); hit = []
+    for k in np.argsort(-a):
+        if a[k] < 75 or k / FPS > fell: break
+        if all(abs(k - j) > 26 for j in hit): hit.append(int(k))
+    for k in hit: M.add("край", k / FPS, V.gloop(float(min(1, a[k] / 420) * min(1, math.sqrt(q[k, 4]) / 170))), .95 * float(ride(k / FPS)), float(pan(q[k, 0])) * .8)
+    air = q[:, 8] > 0; up = [k for k in range(1, n) if air[k] and not air[k - 1]] + ([0] if air[0] else [])
+    for k in up: M.add("крылья", k / FPS, V.wings(.55 if q[k, 8] < 50 else fell + 1.5 - off), .50 * float(ride(k / FPS)), .3)
+    P = z["rim"][np.floor(q[:, 5]).astype(int) % len(z["rim"])]; d = np.cumsum(np.r_[0, np.hypot(*np.diff(P, axis=0).T)] * ~air); s = [int(np.searchsorted(d, x)) for x in np.arange(44, d[-1], 44)]
+    for i, k in enumerate(s):
+        if k < n and k / FPS < off: M.add("лапки", k / FPS, V.tiptoe(i), .050 * float(np.interp(k / FPS, [0, 6, 12], [.4, 1, 2.4])), float(pan(P[k, 0])) * .8)
+    M.add("сорвалась", fell - .02, V.lets_go(), 1.10, .1); [M.add("лист", fell + .20 + .546 * j, V.springy(j), .80, .05) for j in range(4)]; M.add("села", fell + 1.55, V.gloop(.12), .40, .1); [M.add("лапки", fell + 1.62 + .09 * j, V.tiptoe(j), .34, .1) for j in range(5)]; return M, dict(росинок=len(T), отдельно=int(f.sum()), ударов=len(hit), взлётов=len(up), шагов=len(s))
+
+
 scree = [V.rubble(k) for k in range(4) for _ in range(20)]
 cool = [V.cooled() for _ in range(40)]
 glass = [V.glassy(a, .9) for a in range(8) for _ in range(12)]
@@ -342,8 +360,9 @@ sugar = [V.crystal(700, .8) for _ in range(40)]
 pongs = [V.pong(360 * 2 ** (.17 * a), .9) for a in range(5) for _ in range(16)]
 toys = [V.maple(690 * 2 ** (-.09 * a), .8, i) for a in range(6) for i in range(24)] + [V.topple(600, .6) for _ in range(24)]
 crumbs = [V.live("crk", V.CRISP[i % 18], -4 + 3 * (i // 18), .040, 130, 5200) for i in range(54)]
+dews = [V.dewy(k % 6 / 5, k, .8) for k in range(48)]
 taps = [V.candy(262 * 2 ** (a * .20), .9, .05 + .035 * a) for a in range(8) for _ in range(20)] + [V.lip(176 * 2 ** (a * .20), .9, .06 + .03 * a) for a in range(8) for _ in range(20)]
-NAMES = dict(circles="s23", ship="s08", drip="s13", school="s10", loop="s15", jam="s07", marble="s16", strings="s14", moon="s19", magnets="s12", rails="s17", sparks="s24", hanoi="s20", angler="s01", grow="s01g", stack="s02", states="s03", pins="s05", sand="s09", drum="s21")
+NAMES = dict(leaf="s22", circles="s23", ship="s08", drip="s13", school="s10", loop="s15", jam="s07", marble="s16", strings="s14", moon="s19", magnets="s12", rails="s17", sparks="s24", hanoi="s20", angler="s01", grow="s01g", stack="s02", states="s03", pins="s05", sand="s09", drum="s21")
 
 def order():
     """Порядок сцен в готовом ролике (s7_join.py, если он уже есть), иначе по номерам файлов."""
