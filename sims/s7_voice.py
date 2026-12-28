@@ -770,7 +770,7 @@ def groan(k=0):
     n = int(.50 * SR); u = np.arange(n) / n; f = (92 + 17 * (k % 3)) * (1 + .13 * np.sin(np.pi * u) - .05 * u); p = 2 * np.pi * np.cumsum(f * (1 + .03 * np.sin(2 * np.pi * 27 * u * .5))) / SR; c = live("crankr", k % 2, -17 - k % 3, .50, 120, 1500); c = np.r_[c, np.zeros(max(0, n - len(c)))][:n]; return np.sin(np.pi * u ** .8) ** 1.8 * (.50 * np.tanh(1.6 * (np.sin(p) + .6 * np.sin(2 * p + 1) + .4 * np.sin(3 * p))) + .55 * c)
 
 
-def flutter(sec=.7, f=74.0):
+def ladywings(sec=.7, f=74.0):
     """Крылышки: мягкое бумажное «фррр»."""
     n = int(sec * SR); u = np.arange(n) / SR; a = np.abs(np.sin(np.pi * f * u * (1 + .04 * np.sin(2 * np.pi * 3.1 * u)))) ** 3; return (.70 * hiss(260, 1700, 9.0, .01, (n + 9) / SR)[:n] * a + .34 * np.sin(2 * np.pi * f * 2 * u) * a) * np.minimum(1, u / .05) * np.minimum(1, (sec - u) / .08)
 
@@ -783,4 +783,55 @@ def snapped(k=0):
     return warm(mix(1.0 * bend(420 - 60 * k, 96, .012, .040, .22, .0008, (1, .55, .28)), .62 * live("chainr", (2, 3, 4)[k % 3], -9, .09, 180, 3600), late(.85 * live("boing", 0, 4 - 3 * k, .95, 120, 3400), .012)), 1.5)
 
 
-def hop(k=0): return .8 * live("boing", 0, 2 - 2 * (k % 4), .34, 120, 2600) * np.linspace(1, 0, int(.34 * SR))[:len(live("boing", 0, 2 - 2 * (k % 4), .34, 120, 2600))] ** 1.3                                # пружина подпрыгнула по полу
+def coilhop(k=0): return .8 * live("boing", 0, 2 - 2 * (k % 4), .34, 120, 2600) * np.linspace(1, 0, int(.34 * SR))[:len(live("boing", 0, 2 - 2 * (k % 4), .34, 120, 2600))] ** 1.3                                # пружина подпрыгнула по полу
+
+
+# ---------------- №30 «Мост из муравьёв» ----------------
+def ribbit(sad=0.0, v=1.0):
+    """Лягушка: «ри-бит» — горло щёлкает пачками, пузырь на горле звенит. Грустная — один длинный вниз."""
+    def croak(sec, f0, f1, r0, r1):
+        n = int(sec * SR); u = np.arange(n) / n; p = np.cumsum(f0 + (f1 - f0) * u) / SR; b = np.zeros(n); b[np.flatnonzero(np.diff(np.floor(p), prepend=-1) > 0)] = 1.0; m = int(.045 * SR); t = np.arange(m) / SR; o = np.zeros(n + m)
+        for i in np.flatnonzero(b): q = i / n; r = r0 + (r1 - r0) * q; o[i:i + m] += (np.sin(2 * np.pi * r * t) * np.exp(-t / .010) + .50 * np.sin(2 * np.pi * r * 1.93 * t) * np.exp(-t / .006) + .55 * np.sin(2 * np.pi * r * .42 * t) * np.exp(-t / .016)) * np.sin(np.pi * min(1, q * 1.05 + .06)) ** .6
+        return fade(o)
+    return v * warm(croak(.42, 58, 40, 560, 380) if sad else mix(croak(.13, 60, 72, 520, 640), late(.95 * croak(.17, 74, 96, 660, 860), .155)), 1.2)
+
+
+def tinyfoot(k): return mix(.60 * live("icecr", (7, 11, 1, 3, 0, 9)[k % 6], -11 - k % 5, .022, 300, 3400), .42 * bend(610 + 46 * (k % 7), 380, .003, .006, .03, .0006, (1, .3, .1)))      # шажок муравья
+
+
+def linkup(q, k=0):
+    """Муравей вцепился: чистое костяное «тк», чем туже мост, тем выше."""
+    f = 330 * 2 ** (1.15 * q); return mix(.85 * bend(f * 1.5, f, .003, .017, .075, .0006, (1, .34, .16)), .40 * live("shutr", 0, -7 + 5 * q + k % 3, .028, 260, 4600), .30 * live("icecr", 1 + k % 9, -6, .02, 400, 5000))
+
+
+def jawclick(k=0): return mix(.9 * bend(760 - 60 * k, 520, .003, .010, .05, .0006, (1, .4, .2)), late(.7 * bend(690 - 60 * k, 470, .003, .010, .05, .0006, (1, .4, .2)), .062), .5 * live("shutr", 0, -4 - k, .06, 300, 4600))      # челюсти щёлкнули мимо
+
+
+def clasp():
+    """Поймали! Твёрдый щелчок хватки и тугой удар цепи-верёвки."""
+    return warm(mix(1.0 * bend(262, 88, .018, .070, .34, .0012, (1, .42, .16)), .85 * live("shutr", 0, -9, .10, 160, 3800), .60 * live("netr", 0, -17, .30, 90, 1500), late(.55 * bend(150, 70, .03, .09, .32, .006, (1, .3, .1)), .11)), 1.6)
+
+
+def barkcreak(k=0, up=0.0, sec=.42):
+    """Ветка и мост поскрипывают: редкие зацепы дерева, чаще и выше под грузом."""
+    n = int(sec * SR); u = 0.0; o = np.zeros(n + int(.08 * SR)); f = (212 + 31 * (k % 5)) * 2 ** up; i = 0
+    while u < sec: q = u / sec; g = np.sin(np.pi * min(1, q + .04)) ** 1.2 * (1 - .35 * (i % 2)); w = modes(f * (1 + .16 * q), ((1, 1, .014), (2.32, .55, .009), (3.9, .28, .005)), .0008, .06); a = int(u * SR); o[a:a + len(w)] += g * w; u += (.030 - .013 * np.sin(np.pi * q)) * (1 + .16 * (i % 3)); i += 1
+    return warm(fade(o), 1.2)
+
+
+def chainwhoom(q=.5): n = int(.26 * SR); u = np.arange(n) / n; w = np.sin(np.pi * u) ** 2.2; return w * (.62 * np.sin(2 * np.pi * np.cumsum(96 + 60 * q * np.sin(np.pi * u)) / SR) + .16 * lp(np.r_[live("netr", 1, -20, .42, 80, 900), np.zeros(n)][:n], 900))      # живая верёвка пролетела низ
+
+
+def froggulp(back=0): return warm(bend(170, 420, .05, .060, .20, .006, (1, .35, .12)) if not back else bend(390, 150, .035, .050, .20, .003, (1, .35, .12)), 1.3)      # рот открылся «блоп» / захлопнулся «бап»
+
+
+def slicedown(): return warm(mix(1.0 * bend(196, 82, .020, .060, .30, .002, (1, .38, .12)), .34 * live("netr", 0, -14, .16, 120, 1800), late(.30 * live("quack", 0, -16, .10, 90, 1100), .02)), 1.4)      # пиццу поставили
+
+
+def _own_names():
+    """Сторож: два голоса с одним именем — второй молча подменяет первый, и готовая сцена при пересборке звучит чужим голосом (так уже было дважды)."""
+    import ast, collections
+    c = collections.Counter(q.name for q in ast.parse(open(__file__, encoding="utf8").read()).body if isinstance(q, ast.FunctionDef)); d = [k for k, n in c.items() if n > 1]; assert not d, f"в s7_voice.py повторяются имена: {d}"
+
+
+_own_names()
