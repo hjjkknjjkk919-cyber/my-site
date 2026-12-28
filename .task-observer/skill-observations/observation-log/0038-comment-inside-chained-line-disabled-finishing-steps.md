@@ -9,7 +9,7 @@ target_file: []
 siblings_checked: "none — no skill family registered in this workspace"
 area: "editing build scripts written as long chained lines"
 date: 2026-12-27
-session_context: "a twenty-minute compilation cut into sixty-two cached parts; the per-part function is one long line of chained statements"
+session_context: "a twenty-minute compilation cut into sixty-two cached parts; the per-part function is one long line of chained statements; building the scenes of a long video; restoring a publishing text"
 parked_until:
 resolved:
 resolution:
@@ -25,3 +25,7 @@ escalated:
 **Suggested improvement:** After a scripted edit of a chained line, look at the diff of that line and run the changed function once on one small item, checking its return value and the file it should leave behind, before the long job starts. Put comments on their own line above. Keep finishing steps (rename, clean-up, return) on separate lines, so that an edit of a setting cannot reach them.
 
 **Principle:** Code that still parses can have lost its ending; after editing a build step, prove on one item that its last effect happened, not only that its first one did.
+
+**Third slip of the same kind, and a wider variant (2026-12-28).** (1) A scripted edit put a comment into the middle of a chained one-line statement in the check of a new scene, and the calls behind it were switched off; it was found only because the expected output line was missing. (2) An older scripted replacement in the text file with the publishing texts had silently removed the whole head of one section (title, cover, tags, pinned comment); three commits passed before anybody noticed, and the text was restored from version control. Both have one cause: the script asserted that its search text was found once, and nothing looked at what disappeared.
+
+**Barrier to build:** after every scripted edit compare the file with its last committed version and print the removed lines that have no counterpart among the added ones; removed headings, removed `def` lines and lines whose code now stands behind a `#` stop the step. For code, also compare the number of executed statements before and after with a syntax tree; a drop that the edit did not announce stops it.
