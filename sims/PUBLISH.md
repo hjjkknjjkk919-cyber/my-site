@@ -190,10 +190,58 @@
 - Проверено поиском 24.12.2026: спираль домино уже есть у маленького канала Calm Simulations («1,100 Dominoes in a Spiral», 226 просмотров за день), лабиринт, который заполняют шары, — у clippomat (2,6 тыс. за 2 дня). По остальным запросам похожих сцен в выдаче не нашлось; это не доказывает, что их нет.
 - Змея tooba (`9rIpGvxLe84`): 22,7 тыс. за 16 ч.
 
-## Лонг s2d07 «Удильщик» — в работе (28.12.2026)
-- **Герой:** настоящий удильщик, коричневый, глаза жёлтые, мёртвые, без зрачков, зубы-ножи торчат как попало; плоский рисунок тушью, вид сбоку. Рисунок — `angler.py`, краски и линии — `inkpaint.py`, обложка и первый кадр — `s7_cover.py`.
-- **Обложка:** `out/s2d07/cover_angler_v2.jpg` (синяя рыба `cover_angler.jpg` отменена). Рыба лежит поверх круга в левом нижнем углу, огонёк без лица, шарики во рту за зубами. Число 4,767 станет счётчиком сцены 1.
-- **Сцена 1 (приказ 28.12):** «нет мне нужно чтоб он стоял в статичном положении жевал шары до заполнения». Рыба стоит, двигается только челюсть; шары сами попадают в рот, жуются и вылетают, пока круг не заполнится.
+## Лонг s2d07 «Удильщик» — `out/s2d07/s2d07_full_v1.mp4` (8:30, 26 сцен, без музыки, без метаданных)
+Собран 28.12.2026 по приказу «на 8:30 минут и около 25 симуляций по качеству звука и графики слизаных у конкурентов можно 6700 шаров». Откуда какая сцена и что в ней своего — `S2D07_PLAN.md`.
+- **Герой:** настоящий удильщик, коричневый, жёлтые мёртвые глаза без зрачков, зубы-ножи торчат как попало; плоский рисунок тушью (`angler.py`, краски и линии — `inkpaint.py`). Сцена 1 (`s7_grow.py`): стоит в углу, с каждым укусом растёт, 1 → 6,700 шаров. Он же в сценах 4, 8 и 26.
+- **Кнопки SUBSCRIBE и лайк:** 0:41 (дощечка и спил бревна на пруду), 4:24 (капсулы в коже хамелеона), 8:25 (табличка на удочке удильщика).
+- **Как пересобрать:** `python3 s7_join.py make s2d07_full_vN.mp4` — номера сцен, кнопки, громкость и звук стыков ставятся при склейке; `s2d07_scene01_v1.mp4`, `s2d07_scene01_v2.mp4` отдельно не выкладывать.
+
+**Название:** `26 Satisfying simulations will CHEW your brain`
+**Обложка:** `out/s2d07/cover_angler_v6.jpg` (6,700 — ровно столько на счётчике в сцене 1; след за шаром есть только на обложке; v1–v5 не нужны).
+**Конечная заставка:** последние 5 секунд, 8:25–8:30, одна рамка «Видео» слева поверх надписи; справа рыбу и табличку SUBSCRIBE не закрывать.
+**Теги:** `satisfying simulation, satisfying simulations, satisfying video, oddly satisfying, physics simulation, ball simulation, bouncing balls, 2d simulation, marble simulation, anglerfish, deep sea fish, us states, bowling, asmr simulation, relaxing, no music`
+**Закреплённый комментарий:** `1:45 👀 Which STATE eats all the others? Write your guess before you watch!` · категория «Развлечения», язык ролика и названия — английский (США), «не для детей».
+
+**Описание:**
+```
+26 satisfying simulations. One rule each, and you can read it right on the screen.
+An anglerfish eats 1 ball and 2 come out, until the whole circle is full. The Moon comes too close to Earth. 50 states eat each other until only one is left. A school bus fixes a traffic jam, and 1 ball rolls into 1,275 pins. And at the end, every fish gets eaten by a bigger one. Who eats the last?
+
+Guess the answer before it happens! How many did you get right? Write it in the comments.
+
+No background music, only the sounds of what you see. 🎧 Headphones recommended.
+
+0:00 1 Anglerfish, 6,700 Balls
+0:20 The Moon Comes Too Close
+0:37 Ants Build a Bridge of Ants
+1:00 Every Crushed Car = Bigger Wheels
+1:22 2 Galaxies Crash, 100,000 Stars
+1:45 50 States: The Bigger Eats the Smaller
+2:02 A Pirate Ship and 130 Coins
+2:21 1,000 Circles Draw 1 Line
+2:40 Can a Stack of Balls Reach Space?
+2:59 How High for a 10 ft Loop?
+3:19 Spin It Until the Balls Stick
+3:38 3 Springs and 1 Ladybug
+4:00 100,000 Grains, 1 Rule
+4:17 It Turns Into Whatever It Eats
+4:39 0 Strings Left, You're Out
+4:59 3,000 Fish vs 1 Shark
+5:19 What Will 120 Drops of Ink Become?
+5:36 1 Ball vs 1,275 Pins
+5:53 1 Tap on the Brake = Traffic Jam
+6:12 1 Drop Eats 2,000
+6:32 10 Disks: How Many Moves?
+6:49 When Will They Touch?
+7:09 150 Magnets, Let Go
+7:26 Every Spark Bursts Into 3
+7:43 8 Sizes, How Many Mistakes?
+8:02 There Is Always a Bigger Fish
+
+Everything here is an original physics simulation, coded from scratch.
+
+#satisfying #simulation #asmr
+```
 
 ## Лонг s2d08, сборник — `out/s2d08/s2d08_full_v2.mp4` (ровно 20:00, 60 сцен, 345 МБ, без музыки, без метаданных)
 Собран 27.12.2026 по приказу «хочу какой-то 20 минутный ролик запостить типо 60 симуляций для сна или 20 минут кайфа(просто собрать самые прияьные уже существующие симуляции с хуеком и хорошой обложкой». Это спокойный ролик между двумя «шедевриками», чтобы на канале были не одни круги.

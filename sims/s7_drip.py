@@ -8,7 +8,7 @@ from s7_kit import *            # noqa: F401,F403
 from s7_kit import B, FPS, H, W, RED, WHITE, YELLOW, Fast, Rec, main, say, rings, burst, line, dot, disc, shine, shape, plate, lay, streak, cl, mixp, io
 
 SPEC = dict(tag="s7_drip", ref="Vivid xPtsWexEtdw, капли в пещере, девять пар, 7:03–7:34")
-END, LAST, YEARS = 19.6, 16.9, 20000.0; G = 1400.0                               # LAST — миг последней встречи; годы идут ровно
+END, LAST, YEARS = 19.6, 16.9, 20000.0; G = 1400.0; LATE = 1.38                               # LAST — миг последней встречи; годы идут ровно
 #        x,   верх, низ,  полширины, миг встречи, капель в секунду
 COL = [(x, 30.0, 1024.0, r, tm, q) for x, _, _, r, tm, q in [(838, 118, 962, 27, 9.6, 1.9), (946, 96, 978, 31, 12.5, 2.2), (1056, 84, 946, 28, 6.7, 2.5), (1168, 74, 984, 34, 14.6, 1.8), (1322, 66, 992, 46, LAST, 2.7), (1470, 74, 980, 32, 11.1, 2.0), (1578, 88, 950, 28, 8.1, 2.4), (1690, 100, 976, 31, 13.6, 2.1), (1808, 120, 960, 27, 15.7, 1.7)]]
 NC = len(COL); BAND, OLD = .52, 8.0                       # слой — 0,52 с (613 лет); OLD — сколько секунд отдано тому, что выросло до начала счёта
@@ -63,7 +63,7 @@ class Scene(Fast):
                 x = rg.uniform(770, 1910); up = rg.random() < .55; h = rg.uniform(14, 52); w = h * rg.uniform(.16, .24)
                 if min(abs(x - c[0]) for c in COL) < c_w: continue
                 y = top(x) - 3 if up else low(x) + 3; e = 1 if up else -1; d.polygon(m([(x - w, y), (x + w, y), (x + w * .2, y + e * h)]), (52, 44, 66)); d.line(m([(x - w, y), (x + w * .2, y + e * h), (x + w, y)]), (112, 96, 138), int(2.5 * k), joint="curve")
-        c_w = 44; s.cave = plate(paint, (740, 0, W, H), 2); s.top, s.low = top, low; s.bats = [(1002, 1.0), (1112, .8), (1246, 1.1), (1524, .9), (1634, 1.05), (1748, .85)]
+        c_w = 44; s.cave = plate(paint, (740, 0, W, H), 2); s.top, s.low = top, low; s.bats = [(1002, 1.0), (1112, .8), (1246, 1.1), (1524, .9), (1634, 1.05), (1748, .85), (1396, 1.2)]
 
     def crystals(s, f, i, t):
         """Друзы по углам: вспыхивают от каждой капли рядом."""
@@ -74,10 +74,10 @@ class Scene(Fast):
                 shape(f, [b - n, q - n, tip, b], tuple(hi)); shape(f, [b, tip, q + n, b + n], tuple(col))
 
     def bat(s, f, x, y, z, t, k):
-        """Летучая мышь: висит вниз головой, потом улетает."""
-        u = t - LAST - .25 - .10 * k; body = (112, 90, 158); wing = (82, 64, 122); eye = (255, 224, 80)
+        """Летучая мышь: висит вниз головой, потом улетает. Последняя всё проспала и догоняет остальных."""
+        u = t - LAST - (LATE if k == 6 else .25 + .10 * k); body = (112, 90, 158); wing = (82, 64, 122); eye = (255, 224, 80)
         if u < 0:
-            sw = .06 * math.sin(2.1 * t + k); shape(f, [(x - 9 * z, y), (x + 9 * z, y), (x + 12 * z + 30 * sw, y + 30 * z), (x + 30 * sw, y + 48 * z), (x - 12 * z + 30 * sw, y + 30 * z)], wing); dot(f, x + 28 * sw, y + 44 * z, 8.5 * z, body); awake = t > LAST - .4 or (t + k * 1.7) % 5.2 < 4.9
+            sw = .06 * math.sin(2.1 * t + k); shape(f, [(x - 9 * z, y), (x + 9 * z, y), (x + 12 * z + 30 * sw, y + 30 * z), (x + 30 * sw, y + 48 * z), (x - 12 * z + 30 * sw, y + 30 * z)], wing); dot(f, x + 28 * sw, y + 44 * z, 8.5 * z, body); awake = t > LAST + LATE - .30 if k == 6 else t > LAST - .4 or (t + k * 1.7) % 5.2 < 4.9
             for e in (-1, 1): shape(f, [(x + 28 * sw + e * 3 * z, y + 49 * z), (x + 28 * sw + e * 9 * z, y + 47 * z), (x + 28 * sw + e * 9 * z, y + 60 * z)], body); awake and dot(f, x + 28 * sw + e * 3.4 * z, y + 43 * z, 1.9 * z, eye)
             return
         d = 1 if x > 1330 else -1; px, py = x + d * (90 * u + 260 * u * u), y + 60 + 150 * math.sin(min(1.6, u * 2.2)) - 190 * u * u; a = math.sin(2 * math.pi * 6.5 * u + k); 

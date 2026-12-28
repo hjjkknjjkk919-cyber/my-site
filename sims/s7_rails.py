@@ -83,6 +83,9 @@ def sim(seed=17):
     rec.save(17, X=out.astype(np.float32), st=st.astype(np.int8), k=k, T=T, tin=tin, land=land, hits=hits, end=float(land.max())); print("шаров", m, "ошибок", int((~ok).sum()), "последний в трубе", round(float(land.max()), 2), "уровни", lv, "радиусы", RR.round(1).tolist(), "последний пуск", round(float(T[-1]), 2), "ударов", len(hits))
 
 
+BACK = .62                                                                       # через сколько свет бежит обратно
+
+
 class Scene(Fast):
     NO = 17; ROWS = [[("THE GAP GROWS.", WHITE)], [("8 SIZES ROLL.", WHITE)], [("HOW MANY", WHITE)], [("MISTAKES?", RED)]]; LABEL = "BALLS SORTED"; SIZE = 84; EVERY = 3
 
@@ -111,7 +114,8 @@ class Scene(Fast):
             if n: e = t - np.sort(land[k == q])[n - 1]; say(f, str(n), XC[q], YB + 42, 34 + 8 * max(0.0, 1 - e / .15), COL[q].astype(int), 1)
         if t > s.stop:
             u = t - s.stop
-            for q in range(K): e = u - .05 * q; 0 < e < .6 and shine(f, XC[q], (YT + YB) / 2 + 120, 190.0, COL[q].astype(float), .55 * (1 - e / .6))
+            for q in range(K):
+                for e in (u - .05 * q, u - BACK - .06 * (K - 1 - q)): 0 < e < .6 and shine(f, XC[q], (YT + YB) / 2 + 120, 190.0, COL[q].astype(float), .55 * (1 - e / .6))      # свет по трубам туда и обратно
 
 
 PAIRS = [(0, .9), (0, 3.4), (0, 8.0), (0, 12.0), (0, 16.6)]

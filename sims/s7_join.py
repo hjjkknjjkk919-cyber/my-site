@@ -3,7 +3,8 @@
 python3 s7_join.py sheet 1 2 …            → out/s2d07/join_sheet.jpg (по шесть кадров стыка №k → №k+1)
 python3 s7_join.py numbers                → проверить, что место номера в сценах неподвижно
 python3 s7_join.py make s2d07_full_vN.mp4 → сжатый ролик целиком, уже без метаданных"""
-import subprocess, sys
+import os, subprocess, sys
+os.environ["NUMBA_THREADING_LAYER"] = "forksafe"      # галактики, лист и Луна считают в несколько потоков: с обычным OpenMP отпочкованные процессы рендера молча умирают, и склейка висит
 import cv2
 import numpy as np
 import s3_base as B

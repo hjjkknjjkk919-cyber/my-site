@@ -238,19 +238,22 @@ def swirl(X, Y, C, S, W_, n):
     return A
 
 
+WALK = 1.86                                                                      # через сколько после падения капли коровка, отдохнув, идёт дальше
+
+
 class Scene(Fast):
     NO = 22; ROWS = [[("1 DROP EATS", WHITE)], [("EVERY LITTLE ONE.", WHITE)], [("CAN IT DRY", WHITE)], [("THE WHOLE LEAF?", RED)]]; LABEL = "DROPS LEFT"; SIZE = 70; EVERY = 4
 
     def setup(s):
         z = s.z; s.E, s.eat, s.path = z["E"], z["eat"].astype(float), z["path"]; s.fell = float(z["fell"]) / FPS; s.art = leaf_art(); n = len(s.path); u = (s.E[:, :2] - BASE) @ AX / L; v = (s.E[:, :2] - BASE) @ NX / L; h = (.02 + .86 * np.clip((u + .11) / 1.12, 0, 1) + .10 * v) % 1.0; s.C = np.array([hue_rgb(float(q)) for q in h], float); s.C = s.C * .86 + 255 * .10; s.last(float(s.eat.max()) + .15, "BONE DRY!"); s.spr = [pic_(bug(o)) for o in (0.0, .72, 1.0)]
         rim, q = z["rim"], s.path; m = len(rim); idx = lambda a: np.c_[np.interp(a % m, np.arange(m + 1), np.r_[rim[:, 0], rim[0, 0]]), np.interp(a % m, np.arange(m + 1), np.r_[rim[:, 1], rim[0, 1]])]; P = idx(q[:, 5]); fly = np.clip(1 - q[:, 8] / .55, 0, 1) * (q[:, 8] > 0) * (q[:, 8] < 50); A_, B_ = idx(q[:, 9]), idx(q[:, 10]); w = io(fly)[:, None]; P = np.where(q[:, 8:9] > 0, A_ + (B_ - A_) * w, P); s.air = np.where((q[:, 8] > 0) & (q[:, 8] < 50), np.sin(np.pi * fly), 0.0); off = float(q[:, 13].max()); k = int(off * FPS); c = PIV + AX * 95; t = np.arange(n) / FPS                                       # взлёт в развязке: круг над листом и посадка в середину
-        e = np.clip((t - off) / (s.fell + 1.55 - off), 0, 1); a = P[k - 1]; ctl = np.array([1790.0, 520.0]); w = io(e)[:, None]; fin = (1 - w) ** 2 * a + 2 * w * (1 - w) * ctl + w ** 2 * c; P[k:] = fin[k:]; s.air[k:] = np.clip(np.sin(np.pi * e[k:]) * 1.6, 0, 1) * (e[k:] < 1); g = np.gradient(P, axis=0); hd = np.zeros(n); cur = -math.pi / 2
+        e = np.clip((t - off) / (s.fell + 1.55 - off), 0, 1); a = P[k - 1]; ctl = np.array([1790.0, 520.0]); w = io(e)[:, None]; fin = (1 - w) ** 2 * a + 2 * w * (1 - w) * ctl + w ** 2 * c; P[k:] = fin[k:] + (lambda q: np.c_[26 * np.sin(np.pi * q), -132 * q * q * (3 - 2 * q)])(np.clip((t - s.fell - WALK) / 1.36, 0, 1))[k:]; s.air[k:] = np.clip(np.sin(np.pi * e[k:]) * 1.6, 0, 1) * (e[k:] < 1); g = np.gradient(P, axis=0); hd = np.zeros(n); cur = -math.pi / 2
         for i in range(n):
             if np.hypot(*g[i]) > .6: d = (math.atan2(g[i, 1], g[i, 0]) - cur + math.pi) % (2 * math.pi) - math.pi; cur += d * .22
             elif t[i] > s.fell + 1.5: d = (-math.pi / 2 - cur + math.pi) % (2 * math.pi) - math.pi; cur += d * .06
             hd[i] = cur
         s.P, s.hd, s.leg = P, hd, np.cumsum(np.hypot(*g.T)); R = np.sqrt(q[:, 4]); s.R = np.array([R[max(0, i - 7):i + 1].mean() for i in range(n)]); ln = (q[:, :2] - PIV) / 420 * (R / 246)[:, None] ** 2; k = int(z["fell"]); l0 = ln[k].copy(); u = np.maximum(0, t - s.fell); sp = (np.exp(-2.3 * u) * np.cos(11.5 * u))[:, None]; ln = np.where(t[:, None] > s.fell, l0 * sp, ln); s.rot = .022 * q[:, 6] * np.where(t > s.fell, np.exp(-3 * u), 1) + .020 * ln[:, 0]; s.sh = np.c_[9 * q[:, 6], 7 * q[:, 7]] * np.where(t > s.fell, np.exp(-3 * u), 1)[:, None] + ln * (8, 20)
-        k = 9; s.rot = np.convolve(np.pad(s.rot, k, mode="edge"), np.ones(2 * k + 1) / (2 * k + 1), "valid"); s.sh = np.stack([np.convolve(np.pad(s.sh[:, j], k, mode="edge"), np.ones(2 * k + 1) / (2 * k + 1), "valid") for j in (0, 1)], 1)
+        k = 9; s.rot = np.convolve(np.pad(s.rot, k, mode="edge"), np.ones(2 * k + 1) / (2 * k + 1), "valid"); s.sh = np.stack([np.convolve(np.pad(s.sh[:, j], k, mode="edge"), np.ones(2 * k + 1) / (2 * k + 1), "valid") for j in (0, 1)], 1); u = np.maximum(0, t - s.fell - 1.55); s.rot = s.rot + .0065 * np.sin(7.4 * u) * np.exp(-1.15 * u); s.sh[:, 1] += 4.5 * np.sin(8.6 * u) * np.exp(-1.3 * u)      # коровка села: лист качнулся под ней
         va = np.unwrap(np.arctan2(q[:, 3], q[:, 2])); om = np.convolve(np.gradient(va) * FPS, np.ones(25) / 25, "same").clip(-5, 5); s.Th = np.cumsum(.55 * om + .75) / FPS; rg = np.random.default_rng(7); s.rt = np.sqrt(rg.uniform(.02, .92, N)); i = np.minimum((s.eat * FPS).astype(int), n - 1); s.ei = i; d = s.E[:, :2] - q[i, :2]; s.a0 = np.arctan2(d[:, 1], d[:, 0]); s.va = va; s.sp = np.hypot(q[:, 2], q[:, 3])
         hit = np.bincount(i, weights=s.E[:, 2] ** 2, minlength=n)[:n] / np.maximum(R, 1) ** 2; w = np.zeros(n); x = v_ = 0.0                                    # каждая проглоченная капля чуть встряхивает большую
         for j in range(n): v_ += hit[j] * 13 - x * 900 / 60 - v_ * 5.5 / 60; x += v_ / 60; w[j] = x

@@ -148,7 +148,8 @@ class Scene(Fast):
             q, st = copies(p, WAVES[k][0]); acc = np.zeros((2 * e, 2 * e + 2), np.float32); edges(acc, q + e, st, 2 * e, 2 * e + 2); paint(img, acc, np.array(WAVES[k][3], np.float32))
         for k, (w, *_q) in enumerate(WAVES):
             u = t - T_[k]; big = k == len(WAVES) - 1
-            if w == 0 and .02 < u < (1.5 if big else .8): ripple(img, float(e), (430.0 if big else 520.0) * u, (5.0 if big else 2.4) * (1 - u / (1.5 if big else .8)) ** .8)
+            if w == 0 and .02 < u < (R / 430 if big else .8): ripple(img, float(e), (430.0 if big else 520.0) * u, (5.0 if big else 2.4) * (1 - u / (1.5 if big else .8)) ** .8)
+            if big and R / 430 <= u: r_ = max(4.0, 2 * R - 430.0 * u); ripple(img, float(e), r_, min(4.2, 1.45 * math.sqrt(R / r_)))      # волна отразилась от края и сходится обратно в середину
         yy, xx = np.ogrid[:2 * e, :2 * e]; m = np.clip(R + .5 - np.hypot(xx + .5 - e, yy + .5 - e), 0, 1)[..., None]; a, b = max(0, y0), min(H, y0 + 2 * e); v = slice(a - y0, b - y0); f[a:b, x0:x0 + 2 * e] = f[a:b, x0:x0 + 2 * e] * (1 - m[v]) + img[v] * m[v]; circle(f, CX, CY, R, 8.0, np.array(WHITE, float))
         for k, (w, rr, rad, c) in enumerate(WAVES):                              # капля коснулась воды: блик и тонкий круг по поверхности
             u = t - T_[k]

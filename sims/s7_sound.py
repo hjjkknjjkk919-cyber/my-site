@@ -113,6 +113,7 @@ def states(z):
     M.add("карта", .02, V.tear(1, 1.0), .52); area = A[0] / A[0].max(); f_ = front(tr, area ** .4, .042)
     for i in np.argsort(tr): M.add("отрыв" if f_[i] else "отрывы", float(tr[i]), V.tear(int(i), float(area[i] ** .5)), (.46 if f_[i] else .16) * (.55 + .45 * float(area[i]) ** .4), float(X[0, i, 0]) / 520)
     for j, (t, a, b, x, y) in enumerate(e): f = min(n - 1, int(t * FPS)); s = float(np.clip((A[f, int(a)] / big) ** .5, 0, 1)); w = float(np.clip((A[max(0, f - 1), int(b)] / big) ** .5, 0, 1)); last = j == len(e) - 1; M.add("глоток", t - .02, V.crumple(j, 1.0 if last else s * .92), (.60 + .42 * s + .30 * w) * ride(t) * (1.25 if last else 1), x / 520); last and M.add("глоток", t + .20, V.bend(84, 46, .05, .13, .55, .012, (1, .45, .18)), .80)
+    [M.add("картон", t, V.card(q, .8), g, .15) for t, q, g in ((16.02, 128, .34), (16.40, 142, .25), (16.74, 134, .19))]      # последний штат остался один и углом трётся о круг
     o = []; near = lambda t, i: any(abs(t - q[0]) < .09 and i in (int(q[1]), int(q[2])) for q in e)
     for f in range(1, n - 1):
         d = (X[f + 1] - 2 * X[f] + X[f - 1]) * FPS; v = np.hypot(d[:, 0], d[:, 1]); g = np.where((v > 34) & (on[f - 1] > .5) & (on[f + 1] > .5) & (f / FPS > tr + .12))[0]; o += [(f / FPS + rg.uniform(0, 1 / FPS), X[f, i, 0], float(v[i]), float(A[f, i])) for i in g if not near(f / FPS, i)]
@@ -185,7 +186,7 @@ def rails(z):
     f = front(tin, big(k), np.interp(tin, [0, 4, 10, 18], [.03, .05, .085, .10])); [M.add("щель", float(tin[i]), V.through(k[i]), (.42 if f[i] else .13) * big(k[i]) * float(ride(tin[i])), float(pan(S.XD[k[i]]))) for i in range(len(k))]
     q = h[:, 4].astype(int); g = np.minimum(h[:, 3] / 1100, 1.1) ** .9 * big(q) * np.choose(h[:, 5].astype(int) - 1, (.80, .62, 1.0)); down = (h[:, 5] == 3) & (h[:, 3] > 700); [M.add("донышко", t, V.thud(int(a)), .80 * v * float(ride(t)), float(pan(x))) for t, x, a, v in zip(h[down, 0], h[down, 1], q[down], g[down])]
     h, q, g = h[~down], q[~down], g[~down]; m = g > .05; h, q, g = h[m], q[m], g[m]; f = front(h[:, 0], g, np.interp(h[:, 0], [0, 3, 8, 14, 18], [.055, .050, .042, .040, .050])); K = q * 12 + rg.integers(0, 12, len(q)); M.swarm("стекло", h[f, 0], K[f], .66 * g[f] * ride(h[f, 0]), pan(h[f, 1]), glass)
-    top = np.interp(np.arange(n) / FPS, [0, 4, 9, 14, 18.4, 19], [.03, .06, .14, .28, .34, .06]); M.swarm("мелочь", h[~f, 0], K[~f], crowd(h[~f, 0], .34 * g[~f], top, n), pan(h[~f, 1]), glass); M.add("собрано", float(z["end"]) + .02, V.topped(), .82, .2); return M, dict(шаров=len(k), ударов=len(h) + int(down.sum()), слышно_отдельно=int(f.sum()))
+    top = np.interp(np.arange(n) / FPS, [0, 4, 9, 14, 18.4, 19], [.03, .06, .14, .28, .34, .06]); M.swarm("мелочь", h[~f, 0], K[~f], crowd(h[~f, 0], .34 * g[~f], top, n), pan(h[~f, 1]), glass); M.add("собрано", float(z["end"]) + .02, V.topped(), .82, .2); [M.add("собрано", float(z["end"]) + S.BACK + .06 * (7 - q), V.glassy(q, .5), .24, float(pan(S.XC[q]))) for q in range(8)]; return M, dict(шаров=len(k), ударов=len(h) + int(down.sum()), слышно_отдельно=int(f.sum()))
 
 
 def magnets(z):
@@ -212,7 +213,8 @@ def moon(z):
     M.add("разлом", b - .01, V.split(), 1.10, .1); go = s.go; o = np.flatnonzero((go > b - .3) & (go < 90)); T = np.sort(go[o] + rg.uniform(0, 1 / FPS, len(o))); q = rg.uniform(.35, 1, len(T)) ** 1.3; f = front(T, q, np.interp(T, [b, b + .5, b + 1.5, b + 3], [.030, .034, .050, .08])); K = np.clip(np.interp(T, [b, b + 1.4], [0, 3]) + rg.normal(0, .6, len(T)), 0, 3).astype(int) * 20 + rg.integers(0, 20, len(T)); u = np.interp(T, [b, b + .6, b + 2], [.80, .62, .40]); ang = rg.uniform(-.5, .5, len(T)); M.swarm("лавина", T[f], K[f], .88 * q[f] * u[f], ang[f], scree); M.swarm("лавина", T[~f], K[~f], crowd(T[~f], .22 * q[~f], np.interp(np.arange(n) / FPS, [b, b + .3, b + 1.2, b + 3], [.42, .46, .28, .06]), n), ang[~f], scree)
     h = z["hits"]; g = rg.uniform(.55, 1, len(h)); f = front(h[:, 0], g, np.interp(h[:, 0], [b, b + 1, b + 3, 17], [.060, .075, .10, .16])); [M.add("на Землю", float(t), V.crater(float(np.clip((t - b) / 3, 0, 1))), (.52 if m else .12) * v * float(np.interp(t, [b, b + 1.5, 12, 17], [1.0, .80, .55, .45])), float(x) / 400) for (t, x, y, _), v, m in zip(h, g, f)]
     e = go[o] + s.cool[o] * 1.35; m = e < n / FPS - .1; e = np.sort(e[m]); q = rg.uniform(.35, 1, len(e)) ** 1.2; f = front(e, q, np.interp(e, [b + 2, b + 4, 13, 17], [.050, .060, .10, .26])); M.swarm("остыл", e[f], rg.integers(0, 40, f.sum()), .74 * q[f] * np.interp(e[f], [b + 2, 11, 14, 17], [.55, .95, .85, .6]), rg.uniform(-.8, .8, f.sum()), cool); M.swarm("остыл", e[~f], rg.integers(0, 40, (~f).sum()), crowd(e[~f], .14 * q[~f], np.full(n, .10), n), rg.uniform(-.8, .8, (~f).sum()), cool)
-    for t in (11.2, 13.1, 15.0): M.add("кольцо", t, V.ringed(), .30 if t < 14 else .42)
+    for t, g in ((11.2, .30), (12.9, .30), (14.6, .40), (16.05, .44)): M.add("кольцо", t, V.ringed(), g)
+    [M.add("остыл", t, V.cooled(), g, x) for t, g, x in ((15.62, .42, -.5), (15.90, .34, .4), (16.13, .38, .1), (16.47, .30, -.3), (16.74, .26, .6))]
     return M, dict(витков=len(P) + 1, обломков=len(o), упало=len(h))
 
 
@@ -236,7 +238,7 @@ def marble(z):
     n = len(z["cnt"]); M = Track(n / FPS, (0.50, 0.30, 0.10)); L = len(S.WAVES)
     for k, (w, rr, rad, _) in enumerate(S.WAVES):
         t = S.DROP[k]; q = float(np.clip(1 - math.log2(rad / 13) / math.log2(190 / 13), 0, 1)); up = .52 + .40 * k / L
-        if k == L - 1: M.add("круги", t - .01, V.spread(), 1.10); continue
+        if k == L - 1: M.add("круги", t - .01, V.spread(), 1.10); M.add("круги", t + .98, V.gather(), .62); continue
         if w == 0: M.add("капля", t - .01, V.blot(q * .9), .95 * up + (.12 if k > 8 else 0)); continue
         for j in rg.permutation(12): b = (0, 0, S.SEC)[w] + 2 * S.SEC * j; M.add("венок", t - .015 + .085 * rg.random(), V.blot(q, .9), .34 * up * rg.uniform(.75, 1.1), .8 * math.cos(b))
         M.add("венок", t - .012, V.blot(q * .8), .42 * up)
@@ -306,7 +308,7 @@ def drip(z):
     n = len(z["cnt"]); M = Track(n / FPS, (.10, .20, .05)); D = z["D"]; fall = D[:, 1] - D[:, 0]; h = np.clip(fall / .95, 0, 1); tm = np.array([S.COL[int(c)][4] for c in D[:, 2]]); left = np.clip((tm - D[:, 1]) / 3.0, 0, 1); ride = np.interp(D[:, 1], [0, 3, 8, 13, 17], [.40, .46, .62, .80, .95]); w = (.45 + .55 * (1 - left)) * rg.uniform(.8, 1, len(D)); f = front(D[:, 1], w, .135)
     for i in range(len(D)): x = float((D[i, 3] - 1319) / 520); M.add("капли", float(D[i, 1]), V.plip(float(h[i]), i, 1.0 if f[i] else .4), (.95 if f[i] else .20) * float(w[i] * ride[i]), x)
     for c, (x, _, _, _, t, _) in enumerate(S.COL): big = c == 4; M.add("срослись", t, V.grown(1.0 if big else .2 + .05 * c), 1.35 if big else .62 + .035 * t, float((x - 1319) / 520))
-    M.add("крылья", S.LAST + .28, V.flutter(1.9), .62, .2); [M.add("кристаллы", S.LAST + .16 + .10 * k, V.mix(.5 * V.live("chime", k % 2, -6 + 3 * k, .9, 400, 5000)), .16 - .018 * k, .6 * math.sin(k * 2.2)) for k in range(6)]; m = [S.LAST + .75 + .31 * k + .06 * math.sin(k * 5) for k in range(6)]; [M.add("капли", t, V.plip(.35, k, .8), .30 * .86 ** k, .6 * math.sin(k * 1.7)) for k, t in enumerate(m)]
+    M.add("крылья", S.LAST + .28, V.flutter(1.9), .62, .2); M.add("крылья", S.LAST + S.LATE, V.flutter(1.25), .50, .35); [M.add("кристаллы", S.LAST + .16 + .10 * k, V.mix(.5 * V.live("chime", k % 2, -6 + 3 * k, .9, 400, 5000)), .16 - .018 * k, .6 * math.sin(k * 2.2)) for k in range(6)]; m = [S.LAST + .75 + .31 * k + .06 * math.sin(k * 5) for k in range(6)]; [M.add("капли", t, V.plip(.35, k, .8), .30 * .86 ** k, .6 * math.sin(k * 1.7)) for k, t in enumerate(m)]
     return M, dict(капель=len(D), встреч=S.NC)
 
 
@@ -346,7 +348,7 @@ def leaf(z):
     P = z["rim"][np.floor(q[:, 5]).astype(int) % len(z["rim"])]; d = np.cumsum(np.r_[0, np.hypot(*np.diff(P, axis=0).T)] * ~air); s = [int(np.searchsorted(d, x)) for x in np.arange(44, d[-1], 44)]
     for i, k in enumerate(s):
         if k < n and k / FPS < off: M.add("лапки", k / FPS, V.tiptoe(i), .050 * float(np.interp(k / FPS, [0, 6, 11, 12.6, 14], [.4, 1, 4.0, 4.0, 2.4])), float(pan(P[k, 0])) * .8)
-    M.add("сорвалась", fell - .02, V.lets_go(), 1.10, .1); [M.add("лист", fell + .20 + .546 * j, V.springy(j), .80, .05) for j in range(4)]; M.add("села", fell + 1.55, V.gloop(.12), .40, .1); [M.add("лапки", fell + 1.62 + .09 * j, V.tiptoe(j), .34, .1) for j in range(5)]; return M, dict(росинок=len(T), отдельно=int(f.sum()), ударов=len(hit), взлётов=len(up), шагов=len(s))
+    M.add("сорвалась", fell - .02, V.lets_go(), 1.10, .1); [M.add("лист", fell + .20 + .546 * j, V.springy(j), .80, .05) for j in range(4)]; M.add("села", fell + 1.55, V.gloop(.12), .40, .1); [M.add("лапки", fell + 1.62 + .09 * j, V.tiptoe(j), .34, .1) for j in range(3)]; import s7_leaf as S; w = np.linspace(0, 1, 400); y = 132 * w * w * (3 - 2 * w); [M.add("лапки", fell + S.WALK + 1.36 * float(np.interp(d_, y, w)), V.tiptoe(j), .40 - .012 * j, .08) for j, d_ in enumerate(np.arange(4, 130, 13.0))]; return M, dict(росинок=len(T), отдельно=int(f.sum()), ударов=len(hit), взлётов=len(up), шагов=len(s))
 
 
 def truck(z):
