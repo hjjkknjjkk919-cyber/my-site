@@ -11,7 +11,7 @@ SPEC = dict(tag="s7_drum", ref="Physics Dial HDJOnfM6O9c, при каких об
 CX, CY, R = 1290.0, 540.0, 500.0; RB, M, G, RIB, NR = 24.0, 156, 2600.0, 15.0, 10; SPIN, HOLD = 14.2, 2.9; STOP = SPIN + HOLD; END = STOP + 1.55
 
 
-def omega(t): return float(np.interp(t, [0, 2.0, 10.0, 12.6, SPIN, 16.6, STOP, STOP + .16], [.80, 1.20, 2.80, 3.80, 4.7, 5.3, 5.3, 0.0]))
+def omega(t): return float(np.interp(t, [0, 2.0, 10.0, 12.6, SPIN, 16.0, STOP, STOP + .16], [.80, 1.20, 2.80, 3.80, 4.8, 5.6, 5.6, 0.0]))
 
 
 @njit(cache=True)
@@ -60,7 +60,7 @@ def run(P, V, S, W_, n, sub, R, r, G, rib, NR, mu, muw, rest, out, spin, hits, s
                 if LR[i, z] > 0:
                     a = ang + 6.283185307 * z / NR; x, y = (R - 2) * math.cos(a), (R - 2) * math.sin(a); dx, dy = P[i, 0] - x, P[i, 1] - y; d = math.sqrt(dx * dx + dy * dy) + 1e-9; nx, ny = dx / d, dy / d; tx, ty = -ny, nx; ux, uy = -o * y, o * x; vt = (V[i, 0] - ux) * tx + (V[i, 1] - uy) * ty - S[i] * r; lim = muw * LR[i, z] / h; q = max(-lim, min(lim, vt / 3.0)); V[i, 0] -= q * tx; V[i, 1] -= q * ty; S[i] += 2 * q / r
             v = math.sqrt(V[i, 0] ** 2 + V[i, 1] ** 2)
-            if v > 2600: V[i, 0] *= 2600 / v; V[i, 1] *= 2600 / v
+            if v > 5200: V[i, 0] *= 5200 / v; V[i, 1] *= 5200 / v                      # стенка сама едет до 2 700 px/с: потолок ниже срывал шары
             S[i] *= 1 - .6 * h
     return nh
 
@@ -73,13 +73,15 @@ def play(seed=1, secs=END):
     k = run(Q, V, S, W_, n, sub, R, RB, G, RIB, NR, .45, .70, .2, out, spin, hits, 1); return P, out, spin + s2[-1], hits[:k]
 
 
-def stuck(out, spin, i):
-    """Сколько шаров едет вместе с барабаном: их угол за полсекунды сдвинулся так же, как стенка."""
-    j = max(0, i - 24); a, b = out[j], out[i]; d = np.angle(np.exp(1j * (np.arctan2(b[:, 1], b[:, 0]) - np.arctan2(a[:, 1], a[:, 0]) - (spin[i] - spin[j])))); return int(((np.abs(d) < .10) & (np.hypot(b[:, 0], b[:, 1]) > .5 * R)).sum())
+def stuck(out, spin):
+    """Сколько шаров прилипло на каждом кадре: шар .4 с едет вместе со стенкой и проехал так верхнюю часть барабана; сорвался — не считается. Число сглажено, чтобы не прыгало туда-обратно на один кадр."""
+    n, m, _ = out.shape; A = np.unwrap(np.arctan2(out[..., 1], out[..., 0]), axis=0) - spin[:, None]; r = np.hypot(out[..., 0], out[..., 1]); st = np.zeros(m, bool); c = np.zeros(n, int)
+    for i in range(n): co = (np.abs(A[i] - A[max(0, i - 24)]) < .10) & (r[i] > .5 * R); st = (st | co & (out[i, :, 1] < -.3 * R)) & co; c[i] = st.sum()
+    e = int(STOP * FPS); g = lambda q: np.array([np.median(q[max(0, i - 7):i + 8]) for i in range(len(q))]).astype(int); return np.r_[g(c[:e]), g(c[e:])]
 
 
 def sim(seed=3):
-    P, out, spin, hits = play(seed); n = len(out); st = np.array([stuck(out, spin, i) for i in range(n)]); rec = Rec(); w = np.array([omega(i / FPS) for i in range(n)]) * 60 / (2 * math.pi)
+    P, out, spin, hits = play(seed); n = len(out); st = stuck(out, spin); rec = Rec(); w = np.array([omega(i / FPS) for i in range(n)]) * 60 / (2 * math.pi)
     for i in range(n): rec.shot(cnt=round(w[i] * 10), stuck=st[i], spin=spin[i])
     f = np.flatnonzero((st >= M) & (np.arange(n) < STOP * FPS)); g = next((i for i in range(n) if st[i:int(STOP * FPS)].size and st[i:int(STOP * FPS)].min() >= M), None); rec.save(21, X=out.astype(np.float32), y0=P[:, 1], hits=hits, all=-1 if g is None else g / FPS); print("прилипли все на", None if g is None else round(g / FPS, 2), "обороты", None if g is None else round(w[g], 1), "прилипших по секундам", st[::60].tolist(), "ударов", len(hits), "в самом конце", st[int(STOP * FPS) - 2])
 
