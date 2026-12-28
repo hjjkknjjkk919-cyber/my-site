@@ -8,15 +8,7 @@ from s7_kit import *            # noqa: F401,F403
 from s7_kit import B, FPS, H, W, RED, WHITE, YELLOW, GREY, DIM, Fast, Rec, main, say, rings, burst, line, dot, circle, shine, hue_rgb, io, shape, disc
 
 SPEC = dict(tag="s7_moon", ref="Neon Clash VExo1T82HAM, как близко может подойти луна, 4:45–4:59")
-CX, CY, RP = 1318.0, 540.0, 118.0; M, RB = 1200, 1.9; RM = RB * math.sqrt(M / .84); GM = 1.62e8; D0 = 452.0; KM = 6371 / RP; END = 17.6; A0 = -2.35
-
-
-def pack():
-    """Луна — плотная кучка шаров."""
-    P = []; y = -RM - 4
-    k = 0
-    while y < RM + 4: P += [(x + (k % 2) * RB, y) for x in np.arange(-RM - 4, RM + 4, 2 * RB * 1.002)]; y += RB * 1.737; k += 1
-    P = np.array(P); return P[np.argsort(np.hypot(*P.T))[:M]]
+CX, CY, RP = 1318.0, 540.0, 118.0; M, RB = 1200, 1.9; RM = RB * math.sqrt(M / .84); GM = 1.62e8; D0 = 520.0; KM = 6371 / RP; END = 17.1; A0 = -2.35; Z = .80                       # Z — масштаб рисунка: внешнее кольцо помещается в кадр
 
 
 @njit(cache=True, parallel=True, fastmath=True)
@@ -31,7 +23,7 @@ def pull(P, on, A, gm, e2):
 
 
 @njit(cache=True)
-def contact(P, on, r, it):
+def contact(P, on, R_, r, it):
     n = len(P); c = 2 * r; x0, y0 = P[:, 0].min() - c, P[:, 1].min() - c; nx, ny = int((P[:, 0].max() - x0) / c) + 3, int((P[:, 1].max() - y0) / c) + 3; head = np.full(nx * ny, -1); nxt = np.full(n, -1); I = np.empty(n * 10, np.int64); J = np.empty(n * 10, np.int64); m = 0
     for i in range(n):
         if on[i]: g = int((P[i, 0] - x0) / c) + nx * int((P[i, 1] - y0) / c); nxt[i] = head[g]; head[g] = i
@@ -47,28 +39,38 @@ def contact(P, on, r, it):
     for _ in range(it):
         for q in range(m):
             i, j = I[q], J[q]; dx, dy = P[i, 0] - P[j, 0], P[i, 1] - P[j, 1]; d = dx * dx + dy * dy
-            if d < c * c and d > 1e-9: d = math.sqrt(d); w = .5 * (c - d) / d; P[i, 0] += dx * w; P[i, 1] += dy * w; P[j, 0] -= dx * w; P[j, 1] -= dy * w
+            e = R_[i] + R_[j]
+            if d < e * e and d > 1e-9: d = math.sqrt(d); w = .5 * (e - d) / d; P[i, 0] += dx * w; P[i, 1] += dy * w; P[j, 0] -= dx * w; P[j, 1] -= dy * w
 
 
-def play(gs=900.0, decay=.0185, late=1.0, sub=6, secs=END, seed=0):
-    P0 = pack(); gm = gs * RM * RM / M; h = 1 / (60.0 * sub); w = math.sqrt(GM / D0 ** 3); c = np.array([math.cos(A0), math.sin(A0)]) * D0; P = P0 + c; V = np.c_[-P[:, 1], P[:, 0]] * w; on = np.ones(M); A = np.zeros((M, 2)); n = int(secs * FPS); out = np.zeros((n, M, 2), np.float32); ON = np.zeros((n, M), bool); hits = []; brk = None; core = c.copy(); dist = np.zeros(n); off = np.zeros(n)
+def pack(gm, seed=5):
+    """Луна — рыхлая куча шаров чуть разного размера: сама собралась своей тяжестью, поэтому рвётся струями, а не по прямой трещине."""
+    q = np.random.default_rng(seed); R_ = RB * q.uniform(.80, 1.18, M); a = q.uniform(0, 6.2832, M); r = RM * 1.25 * np.sqrt(q.uniform(0, 1, M)); P = np.c_[r * np.cos(a), r * np.sin(a)]; on = np.ones(M); A = np.zeros((M, 2)); V = np.zeros((M, 2)); h = 1 / 240
+    for k in range(900): pull(P, on, A, gm, 9.0); Q = P.copy(); V = (V + A * h) * .985; P += V * h; contact(P, on, R_, 1.18 * RB, 5); V = (P - Q) / h
+    return P - P.mean(0), R_
+
+
+def play(gs=1400.0, decay=.0240, late=1.0, calm=1.1, fade=1.2, sub=6, secs=END, seed=0):
+    gm = gs * RM * RM / M; P0, R_ = pack(gm); h = 1 / (60.0 * sub); w = math.sqrt(GM / D0 ** 3); c = np.array([math.cos(A0), math.sin(A0)]) * D0; P = P0 + c; V = np.tile([[-c[1] * w, c[0] * w]], (M, 1)); gm0 = gm; on = np.ones(M); A = np.zeros((M, 2)); n = int(secs * FPS); out = np.zeros((n, M, 2), np.float32); ON = np.zeros((n, M), bool); hits = []; brk = None; core = c.copy(); dist = np.zeros(n); off = np.zeros(n)
     for f in range(n):
         out[f] = P; ON[f] = on > 0; d = np.hypot(*(P - core).T); k = d < 1.4 * RM
         for _ in range(3): core = np.median(P[k & (on > 0)], 0) if (k & (on > 0)).sum() > 20 else core; k = np.hypot(*(P - core).T) < 1.4 * RM
         off[f] = float((np.hypot(*(P - core).T)[on > 0] > 1.45 * RM).mean()); dist[f] = math.hypot(*core)
         if brk is None and off[f] > .035: brk = f
+        if brk is not None: gm = gm0 * max(0.0, 1 - (f - brk) / 60 / fade)                 # расплавленная куча себя больше не держит
         for s in range(sub):
             pull(P, on, A, gm, 9.0); r = np.hypot(*P.T); A -= P * (GM / r ** 3)[:, None]
             if off[f] < .55: A -= V * (decay if brk is None else decay * late)
-            Q = P.copy(); V += A * h; P += V * h; contact(P, on, RB, 4); V = (P - Q) / h; r = np.hypot(*P.T); g = np.flatnonzero((on > 0) & (r < RP + RB))
+            if brk is not None: e = P / r[:, None]; V -= e * ((V * e).sum(1) * (np.hypot(*(P - core).T) > 1.45 * RM) * calm * h)[:, None]              # обломки трутся друг о друга: орбиты понемногу скругляются, момент вращения сохраняется
+            Q = P.copy(); V += A * h; P += V * h; contact(P, on, R_, 1.18 * RB, 4); V = (P - Q) / h; r = np.hypot(*P.T); g = np.flatnonzero((on > 0) & (r < RP + RB))
             for i in g: hits.append((f / FPS + s * h, P[i, 0], P[i, 1], float(np.hypot(*V[i])))); on[i] = 0; P[i] = P[i] / r[i] * 3000; V[i] = 0
-    return P0, out, ON, np.array(hits).reshape(-1, 4), brk, dist, off
+    global LASTR; LASTR = R_; return P0, out, ON, np.array(hits).reshape(-1, 4), brk, dist, off
 
 
-def sim(gs=900.0, decay=.0185):
+def sim(gs=1400.0, decay=.0240):
     P0, out, ON, hits, brk, dist, off = play(gs, decay); n = len(out); b = n - 1 if brk is None else brk; d = np.minimum.accumulate(dist); d[b:] = d[b]; rec = Rec(); [rec.shot(cnt=round(d[i] * KM / 10) * 10) for i in range(n)]; cov = []
     for f in range(0, n, 60): p = out[f][ON[f]]; a = np.sort(np.arctan2(p[:, 1], p[:, 0])); cov.append(round(float(np.degrees(np.diff(np.r_[a, a[0] + 2 * np.pi]).max()))))
-    far = np.hypot(*(out - np.array([np.median(out[f][ON[f]], 0) for f in range(n)])[:, None]).transpose(2, 0, 1)); rec.save(19, X=out, on=ON, P0=P0, hits=hits, brk=b / FPS, off=off, dist=dist); print("рвётся на", round(b / FPS, 2), "с, расстояние", round(d[b] * KM), "км =", round(d[b] / RP, 2), "радиуса; дыра в кольце по секундам, °", cov, "упало на Землю", len(hits), "расстояние по секундам", dist[::60].round().astype(int).tolist())
+    far = np.hypot(*(out - np.array([np.median(out[f][ON[f]], 0) for f in range(n)])[:, None]).transpose(2, 0, 1)); rec.save(19, R0=LASTR, X=out, on=ON, P0=P0, hits=hits, brk=b / FPS, off=off, dist=dist); print("рвётся на", round(b / FPS, 2), "с, расстояние", round(d[b] * KM), "км =", round(d[b] / RP, 2), "радиуса; дыра в кольце по секундам, °", cov, "упало на Землю", len(hits), "расстояние по секундам", dist[::60].round().astype(int).tolist())
 
 
 LAND = [[(-168, 66), (-160, 71), (-140, 70), (-128, 70), (-115, 68), (-95, 68), (-85, 70), (-82, 63), (-87, 64), (-94, 59), (-88, 56.5), (-82, 55), (-80, 51.5), (-78, 55), (-77, 60), (-73, 62), (-70, 60), (-65, 59), (-57, 53), (-60, 48), (-66, 44.5), (-70, 42), (-74, 40), (-76, 35), (-81, 31), (-80, 25.5), (-82.5, 28), (-84, 30), (-90, 29.5), (-97, 27.5), (-97.5, 22), (-95, 18.5), (-91, 18.5), (-90, 21), (-87, 21.3), (-88.5, 16), (-83.5, 15), (-83.5, 10.5), (-79.5, 9), (-77.5, 8), (-81, 7.5), (-85.5, 10), (-94, 16), (-105, 20), (-109, 25), (-113, 31), (-114.8, 31), (-110, 23), (-115, 28), (-117, 32.5), (-121, 35), (-124, 40), (-124, 47), (-130, 54), (-138, 59), (-150, 60), (-158, 57), (-165, 61)],
@@ -79,7 +81,7 @@ LAND = [[(-168, 66), (-160, 71), (-140, 70), (-128, 70), (-115, 68), (-95, 68), 
 def earth(k=3):
     """Земля плоским рисунком: океан, Америка, льды, тонкая кромка воздуха. → RGBA с умноженной прозрачностью и слой облаков."""
     import cv2
-    n = int((2 * RP + 8) * k); c = n / 2; im = np.zeros((n, n, 3), np.float32); yy, xx = np.mgrid[:n, :n]; r = np.hypot(xx + .5 - c, yy + .5 - c) / (RP * k); im[:] = (30, 104, 206); im[r > .80] = (22, 84, 180); la, lo = math.radians(20), math.radians(-84)
+    RP = globals()['RP'] * Z; n = int((2 * RP + 8) * k); c = n / 2; im = np.zeros((n, n, 3), np.float32); yy, xx = np.mgrid[:n, :n]; r = np.hypot(xx + .5 - c, yy + .5 - c) / (RP * k); im[:] = (30, 104, 206); im[r > .80] = (22, 84, 180); la, lo = math.radians(20), math.radians(-84)
     def proj(P):
         P = np.array(P, float); Q = np.vstack([np.linspace(a, b, 12, endpoint=False) for a, b in zip(P, np.roll(P, -1, 0))]); f, l = np.radians(Q[:, 1]), np.radians(Q[:, 0]) - lo; z = math.sin(la) * np.sin(f) + math.cos(la) * np.cos(f) * np.cos(l); x = np.cos(f) * np.sin(l); y = math.cos(la) * np.sin(f) - math.sin(la) * np.cos(f) * np.cos(l); h = np.hypot(x, y); w = np.where(z < 0, 1.02 / np.maximum(h, 1e-6), 1.0); return np.c_[c + x * w * RP * k, c - y * w * RP * k]
     for i, P in enumerate(LAND):
@@ -99,10 +101,10 @@ def earth(k=3):
 
 
 @njit(cache=True)
-def grains(f, X, Y, U, V, C_, K, r):
+def grains(f, X, Y, U, V, C_, K, S):
     """Обломки с размытием по движению: каждый шар размазан по пути за полкадра."""
     for i in range(len(X)):
-        L = math.hypot(U[i], V[i]); n = 1 + int(L / 1.3)
+        r = S[i]; L = math.hypot(U[i], V[i]); n = 1 + int(L / 1.3)
         for q in range(n):
             e = q / max(1, n - 1) if n > 1 else 0.0; x, y = X[i] - U[i] * e, Y[i] - V[i] * e; a = (1 - .82 * e) if n > 1 else 1.0
             for py in range(max(0, int(y - r - 1)), min(f.shape[0], int(y + r + 2))):
@@ -131,10 +133,10 @@ class Scene(Fast):
         a = s.stars; disc(f, a[:, 0], a[:, 1], np.zeros(90), a[:, 2], np.full((90, 3), 220.0), a[:, 3] * (.75 + .25 * np.sin(1.7 * t + a[:, 4])))
         X, ON = s.z["X"], s.z["on"][i]; P = X[i].astype(float); u = t - s.go; heat = np.clip((t - s.b + 1.3) / 1.3, 0, 1) * np.clip(1 - np.hypot(*s.z["P0"].T) / (RM * 1.05), 0, 1) * .85                    # перед разрывом середина раскаляется
         hot = np.where(u > 0, np.exp(-np.maximum(u, 0) / s.cool * 1.6), heat); H1, H2, H3 = np.array([255, 246, 196.0]), np.array([255, 158, 48.0]), np.array([206, 52, 30.0]); base = np.where((u > 0)[:, None], s.tint, s.face); k = hot[:, None]; g = np.where(k > .66, H2 + (H1 - H2) * (k - .66) / .34, np.where(k > .28, H3 + (H2 - H3) * (k - .28) / .38, base + (H3 - base) * k / .28)); w = np.where((u > 0)[:, None], 1.0, np.clip(k * 1.6, 0, 1)); C_ = base + (g - base) * w
-        shine(f, CX, CY, RP * 1.42, np.array([60, 130, 230.0]), .55); n = self_n = s.E.shape[0]; x0, y0 = int(CX - n / 2), int(CY - n / 2); e = s.E; f[y0:y0 + n, x0:x0 + n] = f[y0:y0 + n, x0:x0 + n] * (1 - e[..., 3:]) + e[..., :3] * 255; j = (t * 7) % n; i0 = int(j); q = j - i0; c = s.cl[:, i0:i0 + n] * (1 - q) + s.cl[:, i0 + 1:i0 + n + 1] * q; v = np.hypot(*np.mgrid[-n / 2 + .5:n / 2, -n / 2 + .5:n / 2]); c = c * np.clip(RP - 3 - v, 0, 1) * .80; f[y0:y0 + n, x0:x0 + n] += (np.array([240, 247, 255.0]) - f[y0:y0 + n, x0:x0 + n]) * c[..., None]
+        RP = globals()['RP'] * Z; shine(f, CX, CY, RP * 1.42, np.array([60, 130, 230.0]), .55); n = self_n = s.E.shape[0]; x0, y0 = int(CX - n / 2), int(CY - n / 2); e = s.E; f[y0:y0 + n, x0:x0 + n] = f[y0:y0 + n, x0:x0 + n] * (1 - e[..., 3:]) + e[..., :3] * 255; j = (t * 7) % n; i0 = int(j); q = j - i0; c = s.cl[:, i0:i0 + n] * (1 - q) + s.cl[:, i0 + 1:i0 + n + 1] * q; v = np.hypot(*np.mgrid[-n / 2 + .5:n / 2, -n / 2 + .5:n / 2]); c = c * np.clip(RP - 3 - v, 0, 1) * .80; f[y0:y0 + n, x0:x0 + n] += (np.array([240, 247, 255.0]) - f[y0:y0 + n, x0:x0 + n]) * c[..., None]
         if t < s.b + .9:                                                         # тёплый ореол вокруг Луны, когда она трещит
-            k = float(np.clip((t - s.b + 1.1) / 1.1, 0, 1)) * float(np.clip((s.b + .9 - t) / .5, 0, 1)); c = P[ON].mean(0) if ON.any() else (0, 0); k > 0 and shine(f, CX + c[0], CY + c[1], 150.0, np.array([255, 120, 40.0]), .55 * k)
-        d = (P - X[max(0, i - 1)]) if i else P * 0; d[np.hypot(*d.T) > 60] = 0; o = np.flatnonzero(ON); grains(f, CX + P[o, 0], CY + P[o, 1], d[o, 0] * .55, d[o, 1] * .55, C_[o], hot[o], RB + .35)
+            k = float(np.clip((t - s.b + 1.1) / 1.1, 0, 1)) * float(np.clip((s.b + .9 - t) / .5, 0, 1)); c = P[ON].mean(0) if ON.any() else (0, 0); k > 0 and shine(f, CX + Z * c[0], CY + Z * c[1], 140.0, np.array([255, 120, 40.0]), .55 * k)
+        d = (P - X[max(0, i - 1)]) if i else P * 0; d[np.hypot(*d.T) > 60] = 0; o = np.flatnonzero(ON); grains(f, CX + Z * P[o, 0], CY + Z * P[o, 1], Z * d[o, 0] * .55, Z * d[o, 1] * .55, C_[o], hot[o], np.where(u[o] > 0, 1.95, 1.72))
         for h in s.z["hits"]:
             u = t - h[0]
             if 0 <= u < .5: r = math.hypot(h[1], h[2]); x, y = CX + h[1] / r * RP, CY + h[2] / r * RP; k = 1 - u / .5; dot(f, x, y, 2 + 6 * k, (255, 190, 90), .55 * k); dot(f, x, y, 1 + 2.6 * k, (255, 250, 220), k)

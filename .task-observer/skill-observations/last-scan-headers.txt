@@ -9,7 +9,7 @@ target_file: []
 siblings_checked: "none — no skill family registered in this workspace"
 area: "Session Start Protocol, turn after a compaction"
 date: 2026-12-22
-session_context: "resuming a long build task right after a context compaction; answering a bare reference link right after a compaction; finishing a video scene right after a compaction; reviewing frames of a scene right after a compaction; s2d03 whole video build; building the third scene of a long video right after a compaction; building the last scenes of a long video right after a compaction; closing old videos of a channel right after a worker restart; sound of a long video right after a compaction; searching sound recordings right after a compaction"
+session_context: "resuming a long build task right after a context compaction; answering a bare reference link right after a compaction; finishing a video scene right after a compaction; reviewing frames of a scene right after a compaction; s2d03 whole video build; building the third scene of a long video right after a compaction; building the last scenes of a long video right after a compaction; closing old videos of a channel right after a worker restart; sound of a long video right after a compaction; searching sound recordings right after a compaction; writing a new scene of a long video right after a compaction"
 parked_until:
 resolved:
 resolution:
@@ -706,7 +706,7 @@ target_file: []
 siblings_checked: "none — no skill family registered in this workspace"
 area: "editing build scripts written as long chained lines"
 date: 2026-12-27
-session_context: "a twenty-minute compilation cut into sixty-two cached parts; the per-part function is one long line of chained statements"
+session_context: "a twenty-minute compilation cut into sixty-two cached parts; the per-part function is one long line of chained statements; building the scenes of a long video; restoring a publishing text"
 parked_until:
 resolved:
 resolution:

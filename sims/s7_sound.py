@@ -200,6 +200,52 @@ def magnets(z):
     M.add("один", one + .03, V.whole(), .92); return M, dict(щелчков=int(k.sum()), слияний=int(big.sum()))
 
 
+def moon(z):
+    """№19: каждый виток — низкое «вуум», каждая тысяча километров — камешек. Перед разрывом куча скрежещет, потом разлом, лавина гальки, удары о Землю. Обломки остывают и щёлкают всё реже, кольцо смыкается."""
+    import s7_moon as S
+    n = len(z["cnt"]); M = Track(n / FPS, (1.5, 1.2, -.50)); b = float(z["brk"]); X, ON = z["X"], z["on"]; s = S.Scene(); d = z["cnt"]; c = X[0].mean(0); a = []
+    for f in range(int((b + .5) * FPS)): k = np.hypot(*(X[f] - c).T) < 1.3 * S.RM; c = X[f][k].mean(0) if k.sum() > 30 else c; a.append(math.atan2(c[1], c[0]))
+    a = np.unwrap(a); k = np.floor((a - .25 * math.pi) / (math.pi / 2)); P = (np.flatnonzero(np.diff(k) != 0) + 1) / FPS; P = [t for t in P if t < b - .15]; [M.add("виток", max(0.0, float(t) - .45), V.pass_by(float(t / b)), .40 + .22 * float(t / b), .55 * math.cos(a[int(t * FPS)])) for t in P]; M.add("виток", .0, V.pass_by(0), .34, -.3)
+    k = np.floor(d / 1000); T = (np.flatnonzero(np.diff(k) < 0) + 1) / FPS; [M.add("километры", float(t), V.step_down(i), .66 + .030 * i, .55 * math.cos(a[min(len(a) - 1, int(t * FPS))])) for i, t in enumerate(T) if t < b - .1]
+    t = 4.35
+    for i in range(9): M.add("скрежет", t, V.strainrock(i), .16 + .062 * i, .4 * math.cos(a[min(len(a) - 1, int(t * FPS))])); t += .46 - .032 * i
+    M.add("разлом", b - .01, V.split(), 1.10, .1); go = s.go; o = np.flatnonzero((go > b - .3) & (go < 90)); T = np.sort(go[o] + rg.uniform(0, 1 / FPS, len(o))); q = rg.uniform(.35, 1, len(T)) ** 1.3; f = front(T, q, np.interp(T, [b, b + .5, b + 1.5, b + 3], [.030, .034, .050, .08])); K = np.clip(np.interp(T, [b, b + 1.4], [0, 3]) + rg.normal(0, .6, len(T)), 0, 3).astype(int) * 20 + rg.integers(0, 20, len(T)); u = np.interp(T, [b, b + .6, b + 2], [.80, .62, .40]); ang = rg.uniform(-.5, .5, len(T)); M.swarm("лавина", T[f], K[f], .88 * q[f] * u[f], ang[f], scree); M.swarm("лавина", T[~f], K[~f], crowd(T[~f], .22 * q[~f], np.interp(np.arange(n) / FPS, [b, b + .3, b + 1.2, b + 3], [.42, .46, .28, .06]), n), ang[~f], scree)
+    h = z["hits"]; g = rg.uniform(.55, 1, len(h)); f = front(h[:, 0], g, np.interp(h[:, 0], [b, b + 1, b + 3, 17], [.060, .075, .10, .16])); [M.add("на Землю", float(t), V.crater(float(np.clip((t - b) / 3, 0, 1))), (.52 if m else .12) * v * float(np.interp(t, [b, b + 1.5, 12, 17], [1.0, .80, .55, .45])), float(x) / 400) for (t, x, y, _), v, m in zip(h, g, f)]
+    e = go[o] + s.cool[o] * 1.35; m = e < n / FPS - .1; e = np.sort(e[m]); q = rg.uniform(.35, 1, len(e)) ** 1.2; f = front(e, q, np.interp(e, [b + 2, b + 4, 13, 17], [.050, .060, .10, .26])); M.swarm("остыл", e[f], rg.integers(0, 40, f.sum()), .74 * q[f] * np.interp(e[f], [b + 2, 11, 14, 17], [.55, .95, .85, .6]), rg.uniform(-.8, .8, f.sum()), cool); M.swarm("остыл", e[~f], rg.integers(0, 40, (~f).sum()), crowd(e[~f], .14 * q[~f], np.full(n, .10), n), rg.uniform(-.8, .8, (~f).sum()), cool)
+    for t in (11.2, 13.1, 15.0): M.add("кольцо", t, V.ringed(), .30 if t < 14 else .42)
+    return M, dict(витков=len(P) + 1, обломков=len(o), упало=len(h))
+
+
+def strings(z):
+    """№14: удар о круг — низкая струна под пальцем, порванная нитка — сухой щипок (короткая выше), шар о шар — глухо. Вылет — удар и россыпь обрывков; круг краснеет — два тяжёлых удара; победитель перебирает по три струны."""
+    import s7_strings as S
+    n = len(z["cnt"]); M = Track(n / FPS, (.55, .45, -.25)); H, Q, win, X = z["hits"], z["S"], float(z["win"]), z["X"]; px = lambda x: np.asarray(x) / 520; ride = lambda t: float(np.interp(t, [0, 3, 8, S.STOP, 12, win], [.34, .40, .60, .80, 1.05, 1.25])); w = H[H[:, 4] == 1]; g = np.full(len(w), .8); f = front(w[:, 0], g, np.interp(w[:, 0], [0, 6, 9], [.20, .16, .10]))
+    for j, (h, m) in enumerate(zip(w, f)):
+        if h[0] < win: M.add("узел", float(h[0]) - .002, V.knot(.5 + .5 * h[2] / 490, 1.0), (.58 if m else .10) * ride(h[0]) * (.55 if h[0] > S.STOP else 1.0), float(px(h[1])))
+    T = Q[Q[:, 3] < 90]; T = T[np.argsort(T[:, 3])]; g = rg.uniform(.75, 1, len(T)); f = front(T[:, 3], g, np.interp(T[:, 3], [0, 3, 8], [.110, .100, .060])); L = np.hypot(np.cos(T[:, 1]) * 490 - T[:, 4], np.sin(T[:, 1]) * 490 - T[:, 5]) / 900
+    for q, m, v, l in zip(T, f, g, L): M.add("щипок", float(q[3]) - .002, V.twang(float(np.clip(l, 0, 1)), 1.0, not m), (.86 if m else .16) * v * ride(q[3]), float(px(q[4])))
+    b = H[(H[:, 4] == 2) & (H[:, 0] < win)]; [M.add("шар о шар", float(h[0]), V.bump(), .46 * ride(h[0]), float(px(h[1]))) for h, m in zip(b, front(b[:, 0], np.ones(len(b)), .12)) if m]
+    for t in np.sort(z["out"])[:5]: j = int(np.argmin(np.abs(z["out"] - t))); M.add("вылет", float(t) + .012, V.unstrung(), .98, float(px(X[min(n - 1, int(t * FPS)), j, 0])))
+    M.add("последний раунд", S.STOP, V.last_round(), .92); e = w[w[:, 0] >= win]; [M.add("перебор", float(h[0]) - .002, V.strum(i / max(1, len(e) - 1)), .80 + .24 * i / len(e), float(px(h[1]))) for i, h in enumerate(e)]
+    return M, dict(порвано=len(T), ударов=len(w), перебор=len(e))
+
+
+def marble(z):
+    """№16: большая капля — низкий «бульп», чем меньше, тем выше; венок из двенадцати — короткая гроздь по кругу. Иглы — мягкий плеск, который разгоняется вместе с ними. В конце круги по всей воде."""
+    import s7_marble as S
+    n = len(z["cnt"]); M = Track(n / FPS, (.80, .60, -.20)); L = len(S.WAVES)
+    for k, (w, rr, rad, _) in enumerate(S.WAVES):
+        t = S.DROP[k]; q = float(np.clip(1 - math.log2(rad / 13) / math.log2(190 / 13), 0, 1)); up = .52 + .40 * k / L
+        if k == L - 1: M.add("круги", t - .01, V.spread(), 1.10); continue
+        if w == 0: M.add("капля", t - .01, V.blot(q * .9), .95 * up + (.12 if k > 8 else 0)); continue
+        for j in rg.permutation(12): b = (0, 0, S.SEC)[w] + 2 * S.SEC * j; M.add("венок", t - .015 + .085 * rg.random(), V.blot(q, .9), .34 * up * rg.uniform(.75, 1.1), .8 * math.cos(b))
+        M.add("венок", t - .012, V.blot(q * .8), .42 * up)
+    for i, (ax, r0, r1, t0, d, wd) in enumerate(S.PULLS): M.add("иглы", t0, V.swirl(d, .3 * i), .50 + .07 * i, (-.25, .25, -.15, .15)[i])
+    return M, dict(капель=int(z["cnt"][-1]))
+
+
+scree = [V.rubble(k) for k in range(4) for _ in range(20)]
+cool = [V.cooled() for _ in range(40)]
 glass = [V.glassy(a, .9) for a in range(8) for _ in range(12)]
 blooms = [V.bloom(4) for _ in range(24)]
 pops = [V.spark(k) for k in range(3) for _ in range(24)]
@@ -210,7 +256,7 @@ pongs = [V.pong(360 * 2 ** (.17 * a), .9) for a in range(5) for _ in range(16)]
 toys = [V.maple(690 * 2 ** (-.09 * a), .8, i) for a in range(6) for i in range(24)] + [V.topple(600, .6) for _ in range(24)]
 crumbs = [V.live("crk", V.CRISP[i % 18], -4 + 3 * (i // 18), .040, 130, 5200) for i in range(54)]
 taps = [V.candy(262 * 2 ** (a * .20), .9, .05 + .035 * a) for a in range(8) for _ in range(20)] + [V.lip(176 * 2 ** (a * .20), .9, .06 + .03 * a) for a in range(8) for _ in range(20)]
-NAMES = dict(magnets="s12", rails="s17", sparks="s24", hanoi="s20", angler="s01", grow="s01g", stack="s02", states="s03", pins="s05", sand="s09", drum="s21")
+NAMES = dict(marble="s16", strings="s14", moon="s19", magnets="s12", rails="s17", sparks="s24", hanoi="s20", angler="s01", grow="s01g", stack="s02", states="s03", pins="s05", sand="s09", drum="s21")
 
 def order():
     """Порядок сцен в готовом ролике (s7_join.py, если он уже есть), иначе по номерам файлов."""

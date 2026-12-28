@@ -9,7 +9,7 @@ target_file: []
 siblings_checked: "none — no skill family registered in this workspace"
 area: "on-screen percentages and ranking tables of rendered scenes"
 date: 2026-12-25
-session_context: "final checks of a 25-scene simulation video; final checks of a rebuilt first scene; new scene with a synchronisation percentage"
+session_context: "final checks of a 25-scene simulation video; final checks of a rebuilt first scene; new scene with a synchronisation percentage; building the scenes of a long video, night of 28.12.2026"
 parked_until:
 resolved:
 resolution:
@@ -29,3 +29,6 @@ escalated:
 **Second kind (2026-12-26).** The shared counter helper already held every number for at least four frames, but it had an exception: a value that has settled is let through at once. A regular update fell one frame before the final value, so 9,087 stood for a single frame between 8,613 and 9,161. The steadying was in place, and the exception was the hole. The helper now skips every number that would stand for fewer frames than the limit and keeps the previous one instead. A steadying helper is tested on the property itself ("every shown value stands at least k frames") over a real recording, not only on its main rule.
 
 **Third time (2026-12-26).** A new scene showed a percentage computed by its own code path and not by the shared helper, and 43, 42, 43 appeared within three frames. Found by an own frame check before delivery, not by the user. The helper only helps when a new scene cannot draw a live number without it: the drawing call for the counter should take the raw series and do the steadying itself, so that no scene can hand it a ready-made flickering value.
+
+
+**Again (2026-12-28): the counter of a new scene jumped 110, 111, 110.** The number of balls "stuck to the wall" of a spinning drum was read straight from the simulation: a ball counted as stuck in every frame in which it touched the wall, so resting balls at the bottom counted too and single balls dropped in and out. The motion check found it as a flash at the counter. Fixed by a stricter definition (a ball counts after it has ridden with the wall through the upper part) and a median over time. The definition of a displayed number has to be written before the scene is drawn, together with the statement that it may only grow (or only fall).
