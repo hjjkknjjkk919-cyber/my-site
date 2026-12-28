@@ -9,7 +9,7 @@ target_file: []
 siblings_checked: "none — no skill family registered in this workspace"
 area: "Session Start Protocol, turn after a compaction"
 date: 2026-12-22
-session_context: "resuming a long build task right after a context compaction; answering a bare reference link right after a compaction; finishing a video scene right after a compaction; reviewing frames of a scene right after a compaction; s2d03 whole video build; building the third scene of a long video right after a compaction; building the last scenes of a long video right after a compaction; closing old videos of a channel right after a worker restart; sound of a long video right after a compaction; searching sound recordings right after a compaction; writing a new scene of a long video right after a compaction"
+session_context: "resuming a long build task right after a context compaction; answering a bare reference link right after a compaction; finishing a video scene right after a compaction; reviewing frames of a scene right after a compaction; s2d03 whole video build; building the third scene of a long video right after a compaction; building the last scenes of a long video right after a compaction; closing old videos of a channel right after a worker restart; sound of a long video right after a compaction; searching sound recordings right after a compaction; writing a new scene of a long video right after a compaction; building the scenes of a long video, night of 28.12.2026"
 parked_until:
 resolved:
 resolution:
@@ -30,7 +30,7 @@ target_file: ["CLAUDE.md"]
 siblings_checked: "none — no skill family registered in this workspace"
 area: "CLAUDE.md, section on the simulation videos (Sims)"
 date: 2026-12-22
-session_context: "adding a standing person and a sunset background to a physics simulation video, then correcting its sound; user asked for more ideas and narrowed autonomy to propose-first; user asked how to make real 3D water in Blender; user asked to fit the water mechanic into the episode theme and capped it at 20 seconds; user repeated for the third time that knocks and pops drown in the music and asked that the balls knock out the music themselves; user ordered that every ball sounds and that every delivered video is compressed without visible loss; correction of the first scene of the black-background simulation video; user stated the physics rule for all simulation scenes; user set the pace for the next long video and froze the delivered one; user ordered that every finished file is delivered without metadata; cover of the compilation video: the user had to repeat two older wishes"
+session_context: "adding a standing person and a sunset background to a physics simulation video, then correcting its sound; user asked for more ideas and narrowed autonomy to propose-first; user asked how to make real 3D water in Blender; user asked to fit the water mechanic into the episode theme and capped it at 20 seconds; user repeated for the third time that knocks and pops drown in the music and asked that the balls knock out the music themselves; user ordered that every ball sounds and that every delivered video is compressed without visible loss; correction of the first scene of the black-background simulation video; user stated the physics rule for all simulation scenes; user set the pace for the next long video and froze the delivered one; user ordered that every finished file is delivered without metadata; cover of the compilation video: the user had to repeat two older wishes; building the scenes of a long video, night of 28.12.2026"
 parked_until:
 resolved:
 resolution:
@@ -177,7 +177,7 @@ target_file: [CLAUDE.md]
 siblings_checked: "none — no skill family registered in this workspace"
 area: "reading a question as an order"
 date: 2026-12-22
-session_context: "the user asked how to upload several covers and when that is available, while waiting for a video"
+session_context: "the user asked how to upload several covers and when that is available, while waiting for a video; building the scenes of a long video, night of 28.12.2026"
 parked_until:
 resolved:
 resolution:
@@ -475,7 +475,7 @@ target_file: []
 siblings_checked: "none — no skill family registered in this workspace"
 area: "on-screen percentages and ranking tables of rendered scenes"
 date: 2026-12-25
-session_context: "final checks of a 25-scene simulation video; final checks of a rebuilt first scene; new scene with a synchronisation percentage"
+session_context: "final checks of a 25-scene simulation video; final checks of a rebuilt first scene; new scene with a synchronisation percentage; building the scenes of a long video, night of 28.12.2026"
 parked_until:
 resolved:
 resolution:

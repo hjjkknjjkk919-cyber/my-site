@@ -244,6 +244,27 @@ def marble(z):
     return M, dict(капель=int(z["cnt"][-1]))
 
 
+def jam(z):
+    """№7: игрушечные машинки. Кто-то тронул тормоз — визг, и по кругу назад бежит «ток… ток…»: встаёт одна за другой. Впереди трогаются — «врум». В пробке гудят. Автобус вздыхает и держит скорость; стук всё реже, последняя тронулась — всё едет."""
+    import s7_jam as S
+    n = len(z["cnt"]); M = Track(n / FPS, (1.2, .9, -.45)); V_, X, ln = z["V"], z["X"], z["ln"]; Sc = S.Scene(); at = lambda j, f: float((Sc.where(X[f, j] - ln[j] / 2)[0][0] - 1319) / 520); st = []; go = []
+    for j in range(S.N):
+        stood = False
+        for f in range(n):
+            if not stood and V_[f, j] < S.STOP: stood = True; st.append((f / FPS, j))
+            elif stood and V_[f, j] > 75: stood = False; go.append((f / FPS, j))
+    st, go = np.array(sorted(st)), np.array(sorted(go)); ride = lambda t: float(np.interp(t, [0, 2, 5, 7.5, 10, 13, 16.6], [.34, .36, .50, .66, .80, 1.0, 1.15])); M.add("поток", .0, V.cruise(.9), .34); M.add("тормоз", S.TAP, V.skid(), .92, at(19, int(S.TAP * FPS)))
+    for q, v, bus_, g in ((st, V.halt, "встала", .90), (go, V.pull_off, "тронулась", .40)):
+        f = front(q[:, 0], np.ones(len(q)), .15); [M.add(bus_, float(t), v(), (g if m else .12 * g) * ride(t), at(int(j), int(t * FPS))) for (t, j), m in zip(q, f)]
+    t = 4.4; k = 0
+    while t < 13.6:                                                              # гудят те, кто стоит
+        f = int(t * FPS); w = np.flatnonzero(V_[f] < S.STOP)
+        if len(w) and abs(t - S.BUS - .3) > .7: j = int(rg.choice(w)); two = k % 3 == 1; M.add("гудок", t, V.honk(k, .09 if two else .15), .30 * ride(t), at(j, f)); two and M.add("гудок", t + .15, V.honk(k, .11), .30 * ride(t), at(j, f)); k += 1
+        t += rg.uniform(.75, 1.25)
+    M.add("автобус", S.BUS, V.bus_horn(), .66, at(Sc.bus, int(S.BUS * FPS))); e = float(z["free"]); M.add("поехали", e + .05, V.cruise(1.5), .60); [M.add("поехали", e + .18 + d, V.honk(a, .10), .42, x) for d, a, x in ((0, 0, -.5), (.16, 0, -.5), (.44, 2, .5), (.60, 2, .5))]
+    return M, dict(остановок=len(st), стартов=len(go), гудков=k)
+
+
 scree = [V.rubble(k) for k in range(4) for _ in range(20)]
 cool = [V.cooled() for _ in range(40)]
 glass = [V.glassy(a, .9) for a in range(8) for _ in range(12)]
@@ -256,7 +277,7 @@ pongs = [V.pong(360 * 2 ** (.17 * a), .9) for a in range(5) for _ in range(16)]
 toys = [V.maple(690 * 2 ** (-.09 * a), .8, i) for a in range(6) for i in range(24)] + [V.topple(600, .6) for _ in range(24)]
 crumbs = [V.live("crk", V.CRISP[i % 18], -4 + 3 * (i // 18), .040, 130, 5200) for i in range(54)]
 taps = [V.candy(262 * 2 ** (a * .20), .9, .05 + .035 * a) for a in range(8) for _ in range(20)] + [V.lip(176 * 2 ** (a * .20), .9, .06 + .03 * a) for a in range(8) for _ in range(20)]
-NAMES = dict(marble="s16", strings="s14", moon="s19", magnets="s12", rails="s17", sparks="s24", hanoi="s20", angler="s01", grow="s01g", stack="s02", states="s03", pins="s05", sand="s09", drum="s21")
+NAMES = dict(jam="s07", marble="s16", strings="s14", moon="s19", magnets="s12", rails="s17", sparks="s24", hanoi="s20", angler="s01", grow="s01g", stack="s02", states="s03", pins="s05", sand="s09", drum="s21")
 
 def order():
     """Порядок сцен в готовом ролике (s7_join.py, если он уже есть), иначе по номерам файлов."""

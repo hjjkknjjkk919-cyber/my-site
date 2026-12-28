@@ -238,3 +238,5 @@
 2026-12-28 01:44 [sims] session start 4-5: activation=late (CLAUDE.md block v3.12.0 present; the first batch after the compaction was the interrupted work, the protocol ran in the second batch) concurrency=ok (single session)
 2026-12-28 02:27 [sims] session start: 1 storage=ok 2 scan=files 39 parsed 39 3 review=last 2026-12-21, marker completed 6 staged=no manifest, 1 dirs 7 log=39 entries 4 stamp=not compared (no activation file named); 4-5 appended by the session
 2026-12-28 02:28 [sims] session start 4-5: activation=late (CLAUDE.md block v3.12.0 present; the first batch after the compaction was the interrupted work, the protocol ran in the second batch) concurrency=ok (single session)
+2026-12-28 14:09 [my-site] session start: 1 storage=ok 2 scan=files 39 parsed 39 3 review=last 2026-12-21, marker completed 6 staged=no manifest, 1 dirs 7 log=39 entries 4 stamp=not compared (no activation file named); 4-5 appended by the session
+2026-12-28 14:12 [sims] session start 4-5: activation=ok (the protocol opened the turn after the compaction; the block is in CLAUDE.md) concurrency=ok (single session)

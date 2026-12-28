@@ -383,3 +383,34 @@ def swirl(sec, q=0.0):
 def spread():
     """Последняя капля: круги расходятся по всей воде — глубокое медленное «бумм»."""
     return warm(mix(1.0 * bend(92, 50, .06, .20, .95, .006, (1, .40, .14)), .50 * blot(.1), late(.26 * blot(.5), .16), late(.16 * blot(.8), .30)), 1.6)
+
+
+# ---------------- №7 «Пробка вокруг США»: игрушечные машинки ----------------
+def halt(v=1.0):
+    """Машинка встала: мягкий тормоз и глухой «ток» бампера."""
+    f = rg.uniform(128, 160); return mix(.40 * bend(f * 1.5, f * .75, .008, .018, .09, .0016, (1, .36, .12)), .72 * modes(rg.uniform(380, 480), ((1, 1, .014), (1.8, .4, .008), (3.1, .2, .004)), .001, .07), .80 * v * live("key_", (0, 4, 6)[int(rg.integers(3))], -1 + rg.uniform(-2, 2), .045, 220, 3600))
+
+
+def pull_off(v=1.0):
+    """Машинка тронулась: короткое низкое «врум» вверх."""
+    n = int(rg.uniform(.10, .13) * SR); u = np.arange(n) / n; f = rg.uniform(96, 116) * (1 + .85 * u); p = 2 * np.pi * np.cumsum(f) / SR; s = np.tanh(1.7 * (np.sin(p) + .5 * np.sin(2 * p) + .32 * np.sin(3 * p) + .2 * np.sin(5 * p))); return v * lp(s, 1300) * np.sin(np.pi * u) ** .8 * (1 - .35 * u) * .62
+
+
+def honk(k, sec=.13):
+    """Гудок игрушечной машинки: тёплый, без писка."""
+    f = (311, 277, 349, 262, 330)[k % 5] * math.exp(rg.normal(0, .01)); n = int(sec * SR); t = np.arange(n) / SR; s = np.tanh(1.5 * (np.sin(2 * np.pi * f * t) + .8 * np.sin(2 * np.pi * f * 1.26 * t) + .3 * np.sin(4 * np.pi * f * t))); e = np.minimum(1, t / .012) * np.minimum(1, (t[-1] - t) / .03); return fade(lp(s, 1500) * e * .5)
+
+
+def skid():
+    """Кто-то тронул тормоз: короткий визг шин внизу и толчок."""
+    n = int(.24 * SR); u = np.arange(n) / n; f = 620 - 210 * u + 26 * np.sin(2 * np.pi * 31 * u); p = 2 * np.pi * np.cumsum(f) / SR; return warm(mix(.34 * np.sin(p) * np.sin(np.pi * u) ** .7, .22 * hiss(420, 1500, .09, .01, .24)[:n] * np.sin(np.pi * u), .95 * bend(130, 62, .014, .06, .30, .003, (1, .4, .15))), 1.5)
+
+
+def bus_horn():
+    """Автобус включил огни: пневматический вздох и низкий двойной гудок."""
+    a = honk(3, .16); b = pluck(131, .10, .6, .30); return warm(mix(.42 * hiss(180, 900, .07, .004, .26), late(mix(1.1 * np.interp(np.arange(int(len(a) * 1.5)) / 1.5, np.arange(len(a)), a), .5 * b), .10), late(1.0 * np.interp(np.arange(int(len(a) * 1.5)) / 1.5, np.arange(len(a)), a), .42)), 1.4)
+
+
+def cruise(sec):
+    """Поток едет ровно: один мягкий общий гул и стихает."""
+    n = int(sec * SR); u = np.arange(n) / n; f = 66 + 10 * np.sin(2 * np.pi * 1.5 * u); p = 2 * np.pi * np.cumsum(f) / SR; return np.sin(np.pi * u) ** 1.1 * lp(np.tanh(1.4 * (np.sin(p) + .45 * np.sin(2 * p) + .25 * np.sin(3 * p))), 600) * .55
