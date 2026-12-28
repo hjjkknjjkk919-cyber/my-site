@@ -9,7 +9,7 @@ target_file: []
 siblings_checked: "none — no skill family registered in this workspace"
 area: "assembly of the parts; checks before delivery"
 date: 2026-12-23
-session_context: "eighteen-scene simulation video; user ordered instant joins and the strongest scene first for the next one; 25-scene video with instant joins: silence and frozen pictures added up across joins"
+session_context: "eighteen-scene simulation video; user ordered instant joins and the strongest scene first for the next one; 25-scene video with instant joins: silence and frozen pictures added up across joins; a 26-scene video: silent and motionless last seconds were found at the assembly, not at the scene"
 parked_until:
 resolved:
 resolution:
@@ -27,3 +27,7 @@ escalated:
 **Principle:** A pause that is harmless in one part is multiplied by the number of parts. Measure slack on the assembled whole, before the expensive step.
 
 **Second occurrence (2026-12-25, a 25-scene video with instant joins).** The pictures already overlapped at every join, so the joins counted as solved and only their images were checked. Measured on the assembled sound track, the quiet end of one scene and the quiet start of the next added up to 0.6-1.9 s of silence at 11 of 24 joins, and three payoffs stood completely still for 1.0-1.4 s. No single scene showed it: each scene's own silence test passed. Found by the agent before delivery, in the sound of the whole reel, not by the user. This time the limit went into the tools instead of a rule: the assembly prints every silence longer than 0.9 s and the motion check prints every stretch longer than 0.9 s in which the picture does not change.
+
+**Third occurrence (2026-12-28, a 26-scene video).** The assembly barrier did its work: it stopped the build and named four silences of 1.0-1.3 s, all at scene ends. A measurement made then of the last seconds of every scene also found three pictures that stood still for 0.7-1.3 s, all of them after the payoff. Both faults were older than the assembly by hours. The sound check of a single scene had an exception written into it, so a silence that reached the last frame was not reported; and no check looked at the picture of a single scene for stillness.
+
+**What closes it.** The exception is gone from the sound check, and the command that renders a scene now ends with a stillness test of its last three seconds, so the fault is named while the scene is still open. The assembly barrier stays as the second line.

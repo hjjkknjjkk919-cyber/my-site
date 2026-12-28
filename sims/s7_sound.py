@@ -500,7 +500,7 @@ if __name__ == "__main__":
     for k in sys.argv[1:]:
         z = np.load(D / f"{NAMES[k]}.npz"); z = {q: z[q] for q in z.files}; M, info = globals()[k](z); lu = -16.0; o = M.out(lu)
         while M.red < -4.5 and lu > -19.5: lu -= .5; o = M.out(lu)                      # редкие короткие удары: лучше на пару децибел тише, чем задавить им атаку
-        print(info); q = look(o, M, k); d = [(round(i / SR, 1), round(w / SR, 2)) for i, w in runs(np.sqrt(np.convolve((o ** 2).max(1), np.ones(960) / 960, "same")) < .01, .9 * SR) if i + w < len(o) - SR // 10]
+        print(info); q = look(o, M, k); d = [(round(i / SR, 1), round(w / SR, 2)) for i, w in runs(np.sqrt(np.convolve((o ** 2).max(1), np.ones(960) / 960, "same")) < .01, .9 * SR)]
         if d: print("пусто дольше 0,9 с:", d); q = q + ["дыра в звуке"]
         bad += q; save(D / f"{NAMES[k]}.wav", o)
     sys.exit(bool(bad))

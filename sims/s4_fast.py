@@ -272,5 +272,5 @@ def main(spec, sim, Scene, pairs, file, dur=None):
     if c == "sheet": S = Scene(); ts = [float(v) for v in sys.argv[2:]]; sheet(S, ts or np.linspace(0, S.n / FPS - .05, 20), OUT / f"{name}_sheet.jpg", 4 if len(ts) != 1 else 1, 300 if len(ts) != 1 else 1200)
     if c == "ref": compare(Scene(), sys.argv[2], pairs, spec["tag"], dur)
     if c == "check": smooth(Scene())
-    if c == "render": import refgate; refgate.check(spec, file); S = Scene(); B.render(S, OUT / f"{name}_master.mp4", S.n)
+    if c == "render": import refgate; refgate.check(spec, file); S = Scene(); B.render(S, OUT / f"{name}_master.mp4", S.n); subprocess.run([sys.executable, str(HERE / "still_ends.py"), str(OUT), name])      # не замерла ли последняя секунда
     print(c, round(time.time() - t0, 1), "с")
