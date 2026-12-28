@@ -9,7 +9,7 @@ from s7_kit import B, FPS, H, W, RED, WHITE, YELLOW, GREY, Fast, Rec, main, stam
 
 SPEC = dict(tag="s7_pins", ref="Neon Clash VExo1T82HAM, 1 шар против 1 275 кеглей, 1:31–1:43")
 LEN, RAD, G = 1.25, np.array([.17, .20, .115]), 32.2; SK = np.array([0.0, .36, 1.0]); WK = np.array([.34, .44, .22]); SC = float((SK * WK).sum())
-ROUND = [dict(rows=4, mb=11.0, d=150.0, x=1110.0, v=17.0, z=1.0, top=15.0, wall=9.0, sec=2.85), dict(rows=15, mb=11.0, d=62.0, x=1010.0, v=15.0, z=1.40, top=7.5, wall=9.0, sec=4.35), dict(rows=50, mb=11.0, d=20.4, x=978.0, v=15.0, z=1.55, top=5.0, wall=.62, sec=12.4)]          # z — размер кегли и шара к шагу: в больших треугольниках кегли стоят теснее, иначе волна гаснет
+ROUND = [dict(rows=4, mb=60.0, d=150.0, x=1110.0, v=17.0, z=1.0, top=15.0, wall=9.0, sec=2.85), dict(rows=15, mb=60.0, d=62.0, x=1010.0, v=15.0, z=1.40, top=7.5, wall=9.0, sec=4.35), dict(rows=50, mb=60.0, d=20.4, x=978.0, v=15.0, z=1.55, top=5.0, wall=.62, sec=12.4)]          # z — размер кегли и шара к шагу: в больших треугольниках кегли стоят теснее, иначе волна гаснет
 
 
 MU, SLIP = .16, .0035
@@ -101,7 +101,7 @@ def search(r=2, a=0, b=8):
     for sd in range(int(a), int(b)): t0 = time.time(); k, o, bo, tf = play(int(r), sd); q = np.sort(tf[np.isfinite(tf)]); print("заход", r, "зерно", sd, "упало", k, "из", len(tf), "последние на", q[-4:].round(2), "половина к", round(float(q[len(q) // 2]), 2), round(time.time() - t0, 1), "с", flush=True)
 
 
-CUT = [dict(seed=34, a=.20, tail=.62, sp=.74), dict(seed=9, a=.06, tail=.55, sp=.66), dict(seed=26, a=0.0, tail=.30, sp=.52)]             # какой заход, с какой секунды, сколько после последней кегли, во сколько раз медленнее
+CUT = [dict(seed=9, a=.255, tail=.46, sp=.60), dict(seed=46, a=.10, tail=.42, sp=.64), dict(seed=47, a=0.0, tail=.29, sp=.46)]             # какой заход, с какой секунды, сколько после последней кегли, во сколько раз медленнее
 AT = [(1290.0, 700.0), (1290.0, 912.0), (1296.0, 966.0)]; TILT = 14; PS = np.array([0, .02, .05, .15, .30, .40, .483, .575, .667, .72, .80, .90, .95, .98, 1.0]); PR = np.array([.80, 1.0, 1.1, 1.95, 2.39, 2.28, 1.78, 1.24, .92, .95, 1.13, 1.27, 1.13, .80, .15]) / 12
 
 

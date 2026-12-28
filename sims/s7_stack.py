@@ -25,7 +25,12 @@ def balls(t):
     for n in range(1, N + 1):
         t0 = REL[n - 1]; r = RB[:n]; b = np.r_[0, np.cumsum(2 * r)][:n] + r                    # центры в стопке над полочкой
         if t < t0 - .42: continue
-        if t < t0 + FALL: d = DROP * (1 - max(0.0, (t - t0) / FALL) ** 2) + 520 * (1 - float(back((t - t0 + .42) / .34, .8))) * (t < t0); [o.append((X0, GY - 6 - b[k] - d, r[k], k, n)) for k in range(n)]; continue
+        if t < t0 + FALL:                                                              # стопка собирается по одному шару снизу вверх, висит миг и падает
+            d = DROP * (1 - max(0.0, (t - t0) / FALL) ** 2)
+            for k in range(n):
+                g = float(back((t - t0 + .42 - .026 * k) / .15, 1.4))
+                if g > .03: o.append((X0, GY - 6 - b[k] - d, r[k] * g, k, n))
+            continue
         for k in range(n):
             u = t - t0 - FALL - .017 * k
             if u < 0: o.append((X0, GY - 6 - b[k], r[k], k, n)); continue
