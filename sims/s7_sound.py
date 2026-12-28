@@ -405,6 +405,23 @@ def galaxy(z):
     return M, dict(вспышек=len(E))
 
 
+def spring(z):
+    """№29: каждая вещь падает своим материалом, пружины «боинг» на дне каждой качки. Потом тишина, крылышки, два крошечных «тк» — и всё рушится."""
+    import s7_spring as S
+    n = len(z["cnt"]); M = Track(n / FPS, (1.35, 1.10, -.40)); land, fail = z["land"], z["fail"]; c = z["comp"][:, 1] - (S.FY - S.FREE); v = np.gradient(c); ride = lambda t: float(np.interp(t, [0, 4, 8, 13.4, 18], [.50, .62, .78, 1.02, .90])); ups = 0
+    for a, voice, g in zip(land, (V.plap, V.iron, V.jangle, V.stomp, V.homefall, V.bronze), (.95, 1.02, 1.0, 1.05, 1.05, 1.15)): M.add("удар", float(a) - .004, voice(), g * ride(a), -.1)
+    for f in np.flatnonzero((v[:-1] > 0) & (v[1:] <= 0)):
+        t = f / FPS; amp = float(c[f] - c[max(0, f - 40):f + 1].min())
+        if t < fail.min() and amp > 3.0: q = float(np.clip(c[f] / 195, 0, 1)); M.add("пружина", t - .05, V.boingy(q, 1.0), min(1.0, .30 + amp / 90) * .92 * ride(t), (.35, -.35)[ups % 2]); ups += 1
+    [M.add("витки", float(land[5]) + .02 + .021 * i, V.shutcoil(i), .62, .5 * (-1) ** i) for i in range(9)]; [M.add("слон", float(t) + .06, V.toot(q), .52, .3) for t, q in ((land[4], 0), (land[5], .6))]
+    [M.add("стонет", t, V.groan(i), g, .4 * (-1) ** i) for i, (t, g) in enumerate(((14.30, .62), (15.12, .54), (16.02, .46), (16.95, .38)))]; [M.add("крылья", t, V.flutter(.62, 70 + 5 * (i % 3)), .34 + .03 * i, x) for i, (t, x) in enumerate(zip(np.arange(14.55, 17.9, .72), (.9, .6, .35, .1, -.1)))]; M.add("лапки", S.LAND, V.sixlegs(), .85, -.1)
+    for k, j in enumerate((2, 1, 0)):
+        M.add("лопнула", float(fail[j]) - .004, V.snapped(k), (1.25, 1.10, .95)[k], (.4, .1, -.4)[k])
+    h = z["hits"]; H = [(float(a), int(i), float(w), float(x)) for a, i, j, w, x, y in h if a > fail.min() and w > 110]
+    for a, i, w, x in H: g = min(1.25, .45 + w / 1500); M.add("крах", a - .004, {1: V.iron, 3: V.iron, 4: V.jangle, 5: V.stomp, 6: V.homefall, 7: lambda: V.bronze(.8, .5)}.get(i, V.stomp)(), g, float(np.clip((x - 1330) / 600, -.8, .8)))
+    M.add("слон", 20.80, V.toot(.3, .55), .74, .2); [M.add("скачет", t, V.hop(i), g, x) for i, (t, g, x) in enumerate(S.hops())]; [M.add("крылья", t, V.flutter(.60, 72), .36, -.1) for t in (19.30, 21.98 - .62)]; return M, dict(качек=ups, ударов=len(H))
+
+
 def quarters():
     """Когда каждая галактика проворачивается на четверть: по положению звёзд внутри, а не на глаз → [(секунда, какая)]."""
     X = np.load(D / "galaxy_X.npy", mmap_mode="r"); own = np.load(D / "galaxy_stars.npz")["own"]; C = np.load(D / "s28.npz")["core"]; g = np.random.default_rng(1); O = []
@@ -431,7 +448,7 @@ toys = [V.maple(690 * 2 ** (-.09 * a), .8, i) for a in range(6) for i in range(2
 crumbs = [V.live("crk", V.CRISP[i % 18], -4 + 3 * (i // 18), .040, 130, 5200) for i in range(54)]
 dews = [V.dewy(k % 6 / 5, k, .8) for k in range(48)]
 taps = [V.candy(262 * 2 ** (a * .20), .9, .05 + .035 * a) for a in range(8) for _ in range(20)] + [V.lip(176 * 2 ** (a * .20), .9, .06 + .03 * a) for a in range(8) for _ in range(20)]
-NAMES = dict(galaxy="s28", bigger="s25", cham="s06", truck="s18", leaf="s22", circles="s23", ship="s08", drip="s13", school="s10", loop="s15", jam="s07", marble="s16", strings="s14", moon="s19", magnets="s12", rails="s17", sparks="s24", hanoi="s20", angler="s01", grow="s01g", stack="s02", states="s03", pins="s05", sand="s09", drum="s21")
+NAMES = dict(spring="s29", galaxy="s28", bigger="s25", cham="s06", truck="s18", leaf="s22", circles="s23", ship="s08", drip="s13", school="s10", loop="s15", jam="s07", marble="s16", strings="s14", moon="s19", magnets="s12", rails="s17", sparks="s24", hanoi="s20", angler="s01", grow="s01g", stack="s02", states="s03", pins="s05", sand="s09", drum="s21")
 
 def order():
     """Порядок сцен в готовом ролике (s7_join.py, если он уже есть), иначе по номерам файлов."""

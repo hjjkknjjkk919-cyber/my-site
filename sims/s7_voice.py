@@ -716,3 +716,71 @@ def united():
     o = [1.15 * tide(1.0)[int(.10 * SR):]]
     for i in range(16): o.append(late((.40 - .016 * i) * newborn(rg.uniform(0, .8), i), .26 + .050 * i + rg.uniform(0, .02)))
     return mix(*o)
+
+
+# ---------------- №29 «Последняя капля»: пружины, железо, струны, бронза — и крошечные лапки ----------------
+def plap(): return warm(mix(.95 * bend(176, 92, .022, .040, .22, .003, (1, .34, .10)), .30 * live("snow", 1, -7, .11, 120, 1500), .20 * live("fallb", 0, 2, .10, 90, 900)), 1.4)      # бургер шлёпнулся на плиту
+
+
+def boingy(q=.5, v=1.0):
+    """Пружины сжались до дна и пошли обратно: чем больше груз, тем ниже «бо-о-инг»."""
+    s = live("boing", 0, 1 - 11 * q, .62 + .25 * q, 60, 2600); n = len(s); u = np.arange(n) / SR; f = (104 - 40 * q) * (1 + .20 * np.exp(-u / .09)); return v * mix(.62 * s * np.exp(-u / .30), .55 * np.sin(2 * np.pi * np.cumsum(f) / SR) * np.minimum(1, u / .012) * np.exp(-u / (.12 + .10 * q)))
+
+
+def iron():
+    """Наковальня: глухой удар железа по бургеру, внизу мокрое «чвак»."""
+    o = [1.05 * bend(128, 54, .018, .075, .34, .002, (1, .5, .2)), .55 * modes(386, ((1, 1, .17), (1.59, .62, .12), (2.31, .42, .08), (3.07, .24, .05), (4.4, .12, .03)), .0012, .60)]
+    for i in range(7): f = rg.uniform(300, 620); o.append(late(rg.uniform(.22, .45) * bend(f, f * .52, .007, .013, .06, .0015, (1, .3)), .008 + .015 * i + rg.uniform(0, .008)))
+    return warm(mix(*o), 1.6)
+
+
+def jangle(q=1.0):
+    """Пианино грохнулось: деревянный ящик и все струны разом, вразнобой."""
+    o = [1.0 * bend(112, 48, .02, .085, .40, .002, (1, .46, .2)), .42 * live("unlockp", 0, -9, .16, 90, 1500)]
+    for i in range(13): f = 98 * 2 ** rg.uniform(0, 2.6); o.append(late(rg.uniform(.05, .13) * q * modes(f, ((1, 1, .34), (2.003, .55, .22), (3.01, .34, .14), (4.03, .20, .09)), .0025, 1.0), rg.uniform(0, .05)))
+    return warm(mix(*o), 1.4)
+
+
+def toot(q=0.0, sec=.42):
+    """Слон охнул в хобот: коротко и негромко."""
+    n = int(sec * SR); u = np.arange(n) / n; f = (236 - 40 * q) * (1 + .42 * np.sin(np.pi * np.minimum(1, u * 1.25)) ** 1.4 - .16 * u); p = 2 * np.pi * np.cumsum(f * (1 + .012 * np.sin(2 * np.pi * 31 * u * sec))) / SR; s = sum(np.sin(k * p + .4 * k) / k ** .75 for k in range(1, 9)); return lp(np.tanh(.9 * s), 1700) * np.minimum(1, u / .07) * (1 - u) ** .8 * .55
+
+
+def stomp(q=.7): return warm(mix(1.15 * bend(98 - 14 * q, 38, .024, .105, .48, .003, (1, .44, .15)), .46 * live("fallb", 0, -7, .28, 60, 700)), 1.7)                          # тяжёлое встало сверху
+
+
+def homefall(q=1.0):
+    """Дом упал: балки, половицы и стёкла в рамах."""
+    o = [1.1 * stomp(.9), .52 * live("fallb", 0, -3, .40, 80, 1600)]
+    for i in range(9): o.append(late(rg.uniform(.10, .26) * q * live("unlockp", 0, rg.uniform(-9, -2), .07, 160, 2600), .03 + .032 * i + rg.uniform(0, .02)))
+    for i in range(6): o.append(late(rg.uniform(.05, .10) * q * modes(rg.uniform(900, 1700), ((1, 1, .030), (2.7, .3, .014)), .001, .10), .05 + .045 * i + rg.uniform(0, .02)))
+    return mix(*o)
+
+
+def bronze(q=1.0, tail=.95):
+    """Статуя: огромная пустая бронза."""
+    return warm(mix(1.1 * bend(86, 33, .028, .15, .70, .003, (1, .5, .2)), .60 * q * modes(104, ((1, 1, tail), (2.03, .62, tail * .72), (2.72, .50, tail * .50), (3.81, .32, tail * .34), (5.3, .18, tail * .2), (7.1, .08, tail * .12)), .004, 1.9)), 1.5)
+
+
+def shutcoil(k=0): return mix(.62 * live("chainr", k % 5, -15 + k % 3, .045, 200, 2600), .5 * bend(232 - 12 * (k % 7), 150, .006, .014, .06, .001, (1, .4)))                      # виток лёг на виток
+
+
+def groan(k=0):
+    """Сжатая до конца сталь стонет."""
+    n = int(.50 * SR); u = np.arange(n) / n; f = (92 + 17 * (k % 3)) * (1 + .13 * np.sin(np.pi * u) - .05 * u); p = 2 * np.pi * np.cumsum(f * (1 + .03 * np.sin(2 * np.pi * 27 * u * .5))) / SR; c = live("crankr", k % 2, -17 - k % 3, .50, 120, 1500); c = np.r_[c, np.zeros(max(0, n - len(c)))][:n]; return np.sin(np.pi * u ** .8) ** 1.8 * (.50 * np.tanh(1.6 * (np.sin(p) + .6 * np.sin(2 * p + 1) + .4 * np.sin(3 * p))) + .55 * c)
+
+
+def flutter(sec=.7, f=74.0):
+    """Крылышки: мягкое бумажное «фррр»."""
+    n = int(sec * SR); u = np.arange(n) / SR; a = np.abs(np.sin(np.pi * f * u * (1 + .04 * np.sin(2 * np.pi * 3.1 * u)))) ** 3; return (.70 * hiss(260, 1700, 9.0, .01, (n + 9) / SR)[:n] * a + .34 * np.sin(2 * np.pi * f * 2 * u) * a) * np.minimum(1, u / .05) * np.minimum(1, (sec - u) / .08)
+
+
+def sixlegs(): return mix(.9 * live("metro", 0, -4, .03, 200, 4200), late(.45 * live("metro", 0, -2, .025, 260, 4200), .045))                                          # села: два крошечных «тк»
+
+
+def snapped(k=0):
+    """Пружина лопнула и улетела: треск стали и звонкое «бдзо-о-инг»."""
+    return warm(mix(1.0 * bend(420 - 60 * k, 96, .012, .040, .22, .0008, (1, .55, .28)), .62 * live("chainr", (2, 3, 4)[k % 3], -9, .09, 180, 3600), late(.85 * live("boing", 0, 4 - 3 * k, .95, 120, 3400), .012)), 1.5)
+
+
+def hop(k=0): return .8 * live("boing", 0, 2 - 2 * (k % 4), .34, 120, 2600) * np.linspace(1, 0, int(.34 * SR))[:len(live("boing", 0, 2 - 2 * (k % 4), .34, 120, 2600))] ** 1.3                                # пружина подпрыгнула по полу
