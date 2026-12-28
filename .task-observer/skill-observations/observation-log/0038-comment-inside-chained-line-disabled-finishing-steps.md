@@ -9,7 +9,7 @@ target_file: []
 siblings_checked: "none — no skill family registered in this workspace"
 area: "editing build scripts written as long chained lines"
 date: 2026-12-27
-session_context: "a twenty-minute compilation cut into sixty-two cached parts; the per-part function is one long line of chained statements; building the scenes of a long video; restoring a publishing text"
+session_context: "a twenty-minute compilation cut into sixty-two cached parts; the per-part function is one long line of chained statements; building the scenes of a long video; restoring a publishing text; join of a 26-scene video; a comment switched off the limiter in the loudness step"
 parked_until:
 resolved:
 resolution:
@@ -29,3 +29,7 @@ escalated:
 **Third slip of the same kind, and a wider variant (2026-12-28).** (1) A scripted edit put a comment into the middle of a chained one-line statement in the check of a new scene, and the calls behind it were switched off; it was found only because the expected output line was missing. (2) An older scripted replacement in the text file with the publishing texts had silently removed the whole head of one section (title, cover, tags, pinned comment); three commits passed before anybody noticed, and the text was restored from version control. Both have one cause: the script asserted that its search text was found once, and nothing looked at what disappeared.
 
 **Barrier to build:** after every scripted edit compare the file with its last committed version and print the removed lines that have no counterpart among the added ones; removed headings, removed `def` lines and lines whose code now stands behind a `#` stop the step. For code, also compare the number of executed statements before and after with a syntax tree; a drop that the edit did not announce stops it.
+
+**Third occurrence (2026-12-28).** The rule "never put a comment in the middle of a chained one-line statement" had been written into the working notes after the second slip and was in context. The same edit was made again: a comment went into the middle of a long line and switched off the loudness limiter that stood after it. It cost one minute, only because the function was run on all scenes right after the edit; the compiler had accepted the file.
+
+**Barrier now in place (project level).** Edits by exact replacement go through one small helper that refuses to write the file when the inserted text ends in a comment and code of the old line still follows it, when the old text is not found exactly once, or when the result does not compile. It was tested on a case that must fail before it was used. The remaining gap: an editor used without the helper has no such check.
