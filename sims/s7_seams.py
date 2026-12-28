@@ -368,4 +368,76 @@ def dive(s, a, z, k, u):
     return o
 
 
+# ---------------- вторая версия ролика (28.12.2026): четыре новых стыка ----------------
+# многоугольники → калейдоскоп: кадр распался на зеркальные треугольники, каждый перевернулся
+@njit(cache=True, parallel=True)
+def _facets(o, a, z, u, S, cx, cy):
+    q3 = math.sqrt(3.0); H_, W_ = o.shape[0], o.shape[1]
+    for y in prange(H_):
+        for x in range(W_):
+            X, Y = x + .5 - cx, y + .5 - cy; v = 2 * Y / (q3 * S); w = X / S - v / 2; i, j = math.floor(w), math.floor(v); up = (w - i) + (v - j) < 1; e = 1 / 3 if up else 2 / 3; vc = j + e; mx, my = S * (i + e + vc / 2), S * vc * q3 / 2; t = min(1.0, max(0.0, (u * 1.5 - math.hypot(mx, my) / 1350.0 * .62) / .80)); c = math.cos(math.pi * t); g = abs(c)
+            if t <= 0:
+                for q in range(3): o[y, x, q] = a[y, x, q]
+                continue
+            if t >= 1:
+                for q in range(3): o[y, x, q] = z[y, x, q]
+                continue
+            U = mx + (X - mx) / max(g, .02); w2 = U / S - v / 2; same = math.floor(w2) == i and ((w2 - i) + (v - j) < 1) == up
+            if same:
+                P = int(U + cx); P = min(W_ - 1, max(0, P)); sh = .50 + .50 * g; k = 95 * math.exp(-((g - .45) / .16) ** 2)
+                for q in range(3): r = a[y, P, q] if c > 0 else z[y, P, q]; o[y, x, q] = min(255.0, r * sh + k * (.72, .90, 1.0)[q])
+            else:
+                for q in range(3): o[y, x, q] = z[y, x, q] * .22
+
+
+def facets(s, a, z, k, u): o = np.empty_like(a); _facets(o, a, z, u, 235.0, CX, CY); return o
+
+
+# треугольник в квадрат → корабль: кадр раскрылся, как конверт из бумаги, на петлях у краёв
+@njit(cache=True, parallel=True)
+def _envelope(o, a, z, s0, s1):
+    H_, W_ = o.shape[0], o.shape[1]
+    for y in prange(H_):
+        for x in range(W_):
+            X, Y = (x + .5) / W_, (y + .5) / H_; on = False
+            for side in range(4):
+                s = s0 if side < 2 else s1
+                if s < .004: continue
+                p = X if side < 2 else Y; d = (Y, 1 - Y, X, 1 - X)[side] / s; b = min(p, 1 - p) - d
+                if b > 0:
+                    j = int(d * H_) if side == 0 else int((1 - d) * H_) if side == 1 else np.int64(y); i = int(d * W_) if side == 2 else int((1 - d) * W_) if side == 3 else int(x)
+                    i, j = min(W_ - 1, max(0, i)), min(H_ - 1, max(0, j)); g = .40 + .60 * s; e = math.exp(-b * s * (H_ if side < 2 else W_) / 5.0) * (1 - s) * 210
+                    for q in range(3): o[y, x, q] = min(255.0, a[j, i, q] * g + e)
+                    on = True; break
+            if not on:
+                for q in range(3): o[y, x, q] = z[y, x, q]
+
+
+def envelope(s, a, z, k, u): o = np.empty_like(a); _envelope(o, a, z, math.cos(math.pi / 2 * io(u / .74)), math.cos(math.pi / 2 * io((u - .20) / .76))); return o
+
+
+# таблица умножения → квадратные колёса: по кадру, как по ковру, прошла волна — первая волна новой дороги
+@njit(cache=True, parallel=True)
+def _hump(o, a, z, x0, A, w):
+    H_, W_ = o.shape[0], o.shape[1]
+    for y in prange(H_):
+        for x in range(W_):
+            d = (x + .5 - x0) / w; b = A * math.exp(-d * d); g = 1 + .62 * d * math.exp(-d * d); Y = y + b
+            if Y >= H_ - 1:
+                e = math.exp(-(Y - H_) / 5.0)
+                for q in range(3): v = (150.0, 34.0, 40.0)[q] * (1 - .55 * min(1.0, (Y - H_) / 160)); o[y, x, q] = v + ((255.0, 120.0, 112.0)[q] - v) * e
+                continue
+            j = int(Y); f = Y - j; h = 105 * math.exp(-(d / .10) ** 2)
+            for q in range(3): r = (z[j, x, q] * (1 - f) + z[j + 1, x, q] * f) if d < 0 else (a[j, x, q] * (1 - f) + a[j + 1, x, q] * f); o[y, x, q] = min(255.0, max(0.0, r * g + h * (1 - Y / H_ * .6)))
+
+
+def hump(s, a, z, k, u): o = np.empty_like(a); _hump(o, a, z, -330 + (W + 660) * (.35 * u + .65 * io(u)), 205.0, 175.0); return o
+
+
+# песочная мандала → тысяча кругов: песчинки собрались в точки, точки выросли в круги
+def dots(s, a, z, k, u, c=62.0):
+    if s.mem is None: h = c * math.sqrt(3) / 2; j = np.round((YY - CY) / h); q = np.round((XX - CX) / c - .5 * (j % 2)); x, y = (q + .5 * (j % 2)) * c, j * h; d = np.hypot(XX - CX - x, YY - CY - y); s.mem = d, np.hypot(x, y) / 1380
+    d, r = s.mem; t = np.clip((u * 1.5 - r * .62) / .80, 0, 1); R_ = c * .66 * t ** 1.3; return mix(a, z, np.clip(R_ - d + .5, 0, 1), np.clip(2.6 - np.abs(d - R_), 0, 1) * ((t > .02) & (t < .96)), (255, 214, 130))
+
+
 OVER_TEXT = {swallow, rollin, tongue}

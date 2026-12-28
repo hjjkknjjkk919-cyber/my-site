@@ -1,4 +1,4 @@
-"""Звук стыков ролика s2d07: у каждого перехода свой короткий голос, ровно под движение картинки (s7_seams.py). Фона и мелодии нет; голоса сцен (s7_voice.py) и стыков прошлых роликов сюда не берутся.
+"""Звук стыков ролика s2d07 (порядок второй версии): у каждого перехода свой короткий голос, ровно под движение картинки (s7_seams.py). Фона и мелодии нет; голоса сцен (s7_voice.py) и стыков прошлых роликов сюда не берутся.
 python3 s7_bridge.py          → громкость, центр и длина каждого перехода
 python3 s7_bridge.py listen   → out/s2d07/bridge.wav: все подряд через секунду"""
 import math, sys
@@ -48,7 +48,13 @@ def gates(): return [(-.01, mix(.8 * modes(300, ((1, 1, .022), (2.13, .5, .012))
 def under(): return [(t, bend(U(120, 190) * 2 ** (i / 13), U(300, 420) * 2 ** (i / 13), .036, .030, .15, att=.010, up=(1, .40, .15)), .82 - .028 * i, U(-.8, .8)) for i, t in enumerate(line(15, .43, .82))] + [(-.03, wind(.46, 190, 780, .62, .7), .55, 0)]      # вода поднялась над головой
 
 
-HOW = dict(enumerate((jaws, gulped, tread, vortex, stripes, parchment, circles, zipper, fireball, rolls, press, pebbles, lick, comb, fishes, drops, planks, signal, squeegee, well, slabs, magnet, kindle, gates, under), 1))
+def mirrors(): return [(float(t), modes(U(760, 1580), ((1, 1, U(.016, .030)), (2.76, .34, .009)), .0006, .12), (.34 + .30 * math.sin(math.pi * (i + 1) / 23)) * U(.7, 1), (-1) ** i * (.15 + .75 * i / 22)) for i, t in enumerate(line(22, .40, .72))] + [(-.02, wind(.46, 300, 1100, .55, .6), .34, 0)]      # зеркальца перевернулись волной от середины
+def paper(): return [(.00, mix(.80 * hiss(520, 2300, .0150, .0050), .55 * bend(196, 112, .010, .028, .12, att=.002)), .95, 0), (.055, wind(.17, 420, 1300, .7, .6), .50, -.4), (.215, mix(.80 * hiss(600, 2500, .0130, .0040), .50 * bend(220, 128, .010, .026, .12, att=.002)), .85, 0), (.27, wind(.15, 520, 1500, .7, .6), .42, .5), (.415, mix(bend(150, 92, .008, .030, .13, att=.0012), .3 * hiss(300, 1100, .0070, .0008)), .80, 0)]      # верх и низ раскрылись, за ними бока, стенки легли
+def carpet(): return [(-.02, wind(.48, 170, 520, .52, .7), .95, 0), (.150, bend(84, 132, .060, .080, .30, att=.040, up=(1, .50, .22)), .85, .1), (.395, mix(bend(140, 74, .012, .050, .22, att=.0015, up=(1, .5, .2)), .30 * hiss(180, 800, .0100, .0010)), .95, .8)]      # волна прокатилась под ковром и ушла за край
+def bubbles(): return [(float(t), bend(262 * 2 ** (i / 17), 400 * 2 ** (i / 17), .012, .014, .07, att=.0016, up=(1, .20, .06)), .34 + .30 * math.sin(math.pi * (i + 1) / 27), (-1) ** i * (.1 + .8 * i / 25)) for i, t in enumerate(line(26, .42, .66))]      # точки выросли в круги
+
+
+HOW = dict(enumerate((jaws, mirrors, tread, vortex, stripes, parchment, paper, circles, zipper, comb, rolls, press, carpet, pebbles, bubbles, fishes, drops, planks, signal, squeegee, well, slabs, magnet, kindle, gates, under), 1))
 
 
 def sound(k):

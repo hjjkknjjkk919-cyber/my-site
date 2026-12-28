@@ -9,7 +9,7 @@ target_file: []
 siblings_checked: "none — no skill family registered in this workspace"
 area: "Session Start Protocol, turn after a compaction"
 date: 2026-12-22
-session_context: "resuming a long build task right after a context compaction; answering a bare reference link right after a compaction; finishing a video scene right after a compaction; reviewing frames of a scene right after a compaction; s2d03 whole video build; building the third scene of a long video right after a compaction; building the last scenes of a long video right after a compaction; closing old videos of a channel right after a worker restart; sound of a long video right after a compaction; searching sound recordings right after a compaction; writing a new scene of a long video right after a compaction; building the scenes of a long video, night of 28.12.2026; reading retention curves of published videos right after a compaction; reading retention curves right after a compaction, evening of 28.12.2026; building two replacement scenes right after a compaction, night of 28.12.2026"
+session_context: "resuming a long build task right after a context compaction; answering a bare reference link right after a compaction; finishing a video scene right after a compaction; reviewing frames of a scene right after a compaction; s2d03 whole video build; building the third scene of a long video right after a compaction; building the last scenes of a long video right after a compaction; closing old videos of a channel right after a worker restart; sound of a long video right after a compaction; searching sound recordings right after a compaction; writing a new scene of a long video right after a compaction; building the scenes of a long video, night of 28.12.2026; reading retention curves of published videos right after a compaction; reading retention curves right after a compaction, evening of 28.12.2026; building two replacement scenes right after a compaction, night of 28.12.2026; 2026-12-28 turn after a compaction, building new simulation scenes"
 parked_until:
 resolved:
 resolution:
@@ -904,4 +904,23 @@ commands_verified: "none"
 next_actor: review
 use_evidence:
 escalated:
+---
+# 0048-scene-rule-not-true-in-real-life.md
+id: 48
+title: "Scene ideas were checked for novelty and spectacle, and nobody asked whether the rule of the scene is true in real life"
+status: open
+type: open-source
+skill: []
+proposes_skill: [multi-scene-render-pipeline, niche-pattern-research]
+target_file: []
+siblings_checked: "none exists as an installed skill; the open entries naming the same proposals were read by title, 0045 (share of the core object) is the nearest and names another test, so it is not extended"
+area: "choice of scenes, acceptance test of an idea"
+date: 2026-12-28
+session_context: "long video of 26 physics scenes for a channel; the user stopped the second version and asked for other scenes"
+parked_until:
+resolved:
+resolution:
+reference:
+commands_verified: none
+next_actor: review
 ---

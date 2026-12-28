@@ -52,4 +52,6 @@ def apply(src, dst, box=BOX, warm=None, extra=()):
     o.stdin.close(); o.wait(); assert o.returncode == 0; return n
 
 
-if __name__ == "__main__": t = time.time(); n = apply(sys.argv[1], sys.argv[2]); print(sys.argv[2], "кадров", n, "за", round(time.time() - t, 1), "с")
+if __name__ == "__main__":                                                        # вход выход [box=x0,y0,x1,y1] [warm=файл,с какого кадра,по какой] [stitch]
+    t = time.time(); q = dict(a.split("=", 1) for a in sys.argv[3:] if "=" in a); w = q["warm"].rsplit(",", 2) if "warm" in q else None
+    n = apply(sys.argv[1], sys.argv[2], tuple(map(int, q["box"].split(","))) if "box" in q else BOX, (w[0], int(w[1]), int(w[2])) if w else None, ("-x264-params", "stitchable=1") if "stitch" in sys.argv else ()); print(sys.argv[2], "кадров", n, "за", round(time.time() - t, 1), "с")

@@ -500,7 +500,79 @@ def lines(z):
 
 
 teeth = [V.comb_tooth((a + .5) / 24, .7 + .1 * i, a * 4 + i) for a in range(24) for i in range(4)]
-NAMES = dict(poly="s31", lines="s32", ants="s30", spring="s29", galaxy="s28", bigger="s25", cham="s06", truck="s18", leaf="s22", circles="s23", ship="s08", drip="s13", school="s10", loop="s15", jam="s07", marble="s16", strings="s14", moon="s19", magnets="s12", rails="s17", sparks="s24", hanoi="s20", angler="s01", grow="s01g", stack="s02", states="s03", pins="s05", sand="s09", drum="s21")
+rattle = [V.traybead(k, j) for k in range(3) for j in range(18)]
+road = [V.roadtock(k, j) for k in range(3) for j in range(14)]
+dunes = [V.sandgrain(j) for j in range(52)]
+gems = [V.bauble(k, .9, j) for k in range(4) for j in range(16)]
+strands = [V.strung((a + .5) / 24, .72 + .08 * i, a * 4 + i) for a in range(24) for i in range(4)]
+smalls = [V.clap4(2.0 ** -k, .8, 7 * k + j) for k in range(2, 6) for j in range(14)]
+pivots = [V.hinge(j / 23, j) for j in range(24)]
+hammers = [V.nodule((a + .5) / 16, a * 3 + i) for a in range(16) for i in range(3)]
+
+
+def wheels(z):
+    """№33: на волнах каждое колесо шагает своим деревянным «ток» — квадрат реже и ниже, шестиугольник чаще и выше, вместе выходит ровный перестук. Дорога стала плоской — колесо валится на грань тяжёлой доской, шары гремят и сыплются на дорогу. Вернулись волны — снова мягкий перестук."""
+    n = len(z["cnt"]); M = Track(n / FPS, (.42, .30, -.20)); T, H = z["tick"], z["hit"]; seen = {}
+    for t, x, y, l, fl, v in T: seen.setdefault((round(float(t), 3), int(l)), []).append((x, fl, v))
+    for j, ((t, l), q) in enumerate(sorted(seen.items())):
+        x = float(np.mean([a[0] for a in q])); w = float(pan(x)) * .5 + (l - 1) * .38; fl = q[0][1]; v = min(1.0, max(a[2] for a in q) / 430)
+        if fl: M.add("доска", t - .002, V.plankslap(l, .8 + .4 * v, j), (.62, .56, .50)[l] * (.72 + .45 * v), w)
+        else: M.add("шаг", t - .002, V.woodstep(l, .7 + .5 * v), (.58, .52, .46)[l] * (.70 + .45 * v), w)
+    a = H[H[:, 5] == 0]; g = np.minimum(1.2, a[:, 3] / 420) ** .9; top = np.full(n, .46); M.swarm("шары в тележке", a[:, 0] + rg.uniform(0, 1 / FPS, len(a)), a[:, 4].astype(int) * 18 + rg.integers(0, 18, len(a)), crowd(a[:, 0], .40 * g, top, n), pan(a[:, 1]) * .9 + (a[:, 4] - 1) * .2, rattle)
+    b = H[H[:, 5] == 1]; g = np.minimum(1.2, b[:, 3] / 500) ** .8; f = front(b[:, 0], g, .05); M.swarm("на дорогу", b[:, 0], b[:, 4].astype(int) * 14 + rg.integers(0, 14, len(b)), np.where(f, .62, .22) * g, pan(b[:, 1]), road); return M, dict(шагов=len(seen), плашмя=sum(1 for q in seen.values() if q[0][1]), упало=len(b))
+
+
+def plate(z):
+    """№34: пластина поёт ту самую высоту, что на экране: 140 Гц … 2 044 Гц. Между нотами песок вскипает и шуршит, нашёл новый узор — лёг, и пластина звучит полнее. Песок слышно ровно столько, сколько его летит."""
+    import s7_plate as S
+    n = len(z["cnt"]); M = Track(n / FPS, (.18, .10, .30)); L = int(n / FPS * SR); tt = np.arange(L) / SR; fr = np.arange(0, n / FPS + .01, .005); F = np.interp(tt, fr, [S.tone(float(t)) for t in fr]); mv = np.convolve(np.pad(z["move"].astype(float), 3, mode="edge"), np.ones(7) / 7, "valid"); mv = np.sqrt(np.clip(mv / np.percentile(mv, 98), 0, 1.1)); A = []
+    for t in fr:
+        k = min(S.K - 1, max(0, int((t - S.START) / S.STEP))); u = t - S.beg(k); up = .20 + .80 * S.ease((u - S.GLIDE * .6) / .75); A.append(up * (.15 + .092 * k) * (1 - .15 * S.ease((u - 1.35) / .45)) if t > S.START else .06)
+    A = np.interp(tt, fr, A); o = M.bus.setdefault("поёт", np.zeros((M.n, 2))); s, a, b = [V.singing(F, A, d) for d in (0.0, -.0011, .0011)]; o[:L, 0] += .30 * (.88 * s + .24 * a); o[:L, 1] += .30 * (.88 * s + .24 * b); g = np.interp(tt, np.arange(n) / FPS, mv); q = M.bus.setdefault("песок", np.zeros((M.n, 2)))
+    e = [np.resize(V.desert(-9, 170, 2800, u), L) for u in (.13, .53, .83)]; w = np.interp(tt, [0, 8, 19], [.46, .80, 1.25])
+    for c in (0, 1): q[:L, c] += (.80 * e[0] + .42 * e[1 + c]) * g ** 1.25 * .50 * w
+    J = np.repeat(np.arange(n), np.maximum(0, np.round(mv ** 2 * 5)).astype(int)); T = J / FPS + rg.uniform(0, 1 / FPS, len(J)); M.swarm("песчинки", T, rg.integers(0, 52, len(T)), .13 * mv[J] * rg.uniform(.4, 1, len(T)), rg.uniform(-.9, .9, len(T)), dunes); [M.add("узор лёг", S.beg(k) + S.GLIDE + .22, V.locked(float(S.HZ[k])), .36 + .105 * k, .25 * math.sin(k * 2.1)) for k in range(S.K)]; return M, dict(нот=S.K, песчинок=len(T))
+
+
+def kaleido(z):
+    """№35: стёклышки стучат о зеркала картонной трубы, крупные ниже, мелкие звонче; отражение отвечает тише с другой стороны. Каждый новый шар вылетает из середины со своим «плип». Потом отражения гаснут по одному, и остаётся один настоящий кусочек."""
+    n = len(z["cnt"]); M = Track(n / FPS, (.46, .50, -.05)); H = z["hit"]; H = H[H[:, 0] > .02]; k = np.searchsorted([7.5, 10, 13], H[:, 4]); k = 3 - k; g = np.minimum(1.0, H[:, 3] / 900) ** .62; f = front(H[:, 0], g, .055); K = k * 16 + rg.integers(0, 16, len(H)); G = np.where(f, .60, .22) * g * np.interp(H[:, 0], [0, 3, 8, 13, 16], [.46, .52, .78, 1.0, 1.05]); x = H[:, 1] / 480; m = np.interp(H[:, 0], [0, 14, 16.6], [1, 1, 0]); M.swarm("стёклышки", H[:, 0], K, G, x, gems); M.swarm("отражение", H[:, 0] + .019, K, G * .42 * m, -x, gems)
+    B = np.sort(z["born"][z["born"] > .02]); [M.add("новый", float(t) - .002, V.petal(j / max(1, len(B) - 1)), .30 + .30 * j / len(B), .55 * math.sin(j * 2.4)) for j, t in enumerate(B)]; Z = z["gone"]; [M.add("погасло", float(t) - .004, V.mirror_off(j), .62 + .045 * j, .8 * math.sin(math.radians(30 * (j + 1)))) for j, t in enumerate(Z)]; M.add("настоящий", float(Z[-1]) + .10, V.onlyone(), .95); return M, dict(ударов=len(H), новых=len(B), погасло=len(Z))
+
+
+def thread(z):
+    """№36: нитка натягивается от гвоздя к гвоздю — каждая прямая звенит щипком, длинная ниже, короткая выше. Сначала слышно каждую, потом тысячи сливаются в мурчащий перебор. Готово — в глазницы вкатываются стеклянные глаза, и лев тихо урчит."""
+    import s7_thread as S
+    n = len(z["cnt"]); M = Track(n / FPS, (.34, .42, .05)); P, T = z["path"], z["t1"]; A, B = S.NAIL[P[:, 0]], S.NAIL[P[:, 1]]; u = np.clip(np.hypot(*(B - A).T) / (2 * S.RI), .02, .999); K = (u * 24).astype(int) * 4 + rg.integers(0, 4, len(T)); done = float(T[-1]); g = rg.uniform(.72, 1, len(T)); f = front(T, g, .062); top = np.interp(np.arange(n) / FPS, [0, 4, 8, 12, done], [.24, .25, .32, .50, .82]); G = crowd(T, np.where(f, .50, .20) * g * np.interp(T, [0, 4, 9, done], [.50, .56, .80, 1.1]), top, n); M.swarm("струны", T, K, G, (B[:, 0] - S.CX) / S.RI * .85, strands); M.add("последняя", done, V.strung(.93, 1.2, 1), .95, .1)
+    for i, d in enumerate((.66, .94)): M.add("катится", done + d - .56, V.eyeroll(.56, i), .60, (-.35, .35)[i]); M.add("глаз", done + d - .004, V.socket(i), .92, (-.35, .35)[i])
+    M.add("моргнул", done + 1.25, V.blinked(), .42); M.add("урчит", done + 1.42, V.purring(1.25), .62); return M, dict(прямых=len(T), конец=round(done, 2))
+
+
+def folds(z):
+    """№37: куски раскрываются с шелестом, и четыре плитки смыкаются «кл-клак» — один большой низко, 1,024 маленьких рассыпным каскадом от середины к краям. Разрез — три быстрых надреза. В конце блик проходит по ровному квадрату."""
+    n = len(z["cnt"]); M = Track(n / FPS, (.40, .42, .10)); C = z["close"]; k = C[:, 3].astype(int); sz = np.array([400, 262, 150, 82, 43, 22])
+    for i in range(6):
+        a, b, c = float(z["beg"][i]), float(z["fold"][i]), float(z["back"][i]); q = i / 5
+        if i: M.add("разрез", a - .01, V.cutin4(i), .56, 0)
+        M.add("летят", a + .06, V.pieces(q, b - a - .10, i), .34 + .10 * q); m = int(np.interp(i, [0, 1, 2, 5], [3, 9, 20, 60])); T = np.sort(rg.uniform(a + .04, a + .58 * (b - a), m)); M.swarm("петли", T, np.clip((q * 20 + rg.integers(-3, 4, m)), 0, 23).astype(int), rg.uniform(.16, .36, m), rg.uniform(-.7, .7, m), pivots)
+        if i < 5: M.add("раскрылись", c + .02, V.pieces(q, .62, i + 7), .26 + .06 * q); m = int(np.interp(i, [0, 1, 2, 4], [3, 8, 16, 34])); M.swarm("петли", np.sort(rg.uniform(c, c + .5, m)), np.clip((q * 20 + rg.integers(-3, 4, m)), 0, 23).astype(int), rg.uniform(.14, .30, m), rg.uniform(-.7, .7, m), pivots)
+    [M.add("сомкнулись", float(t) - .002 + .012 * j * (kk == 1), V.clap4(sz[int(kk)] / 400, 1.0, j), (1.0, .66)[int(kk)], float(pan(x))) for j, (t, x, y, kk) in enumerate(C[k < 2])]; c = C[k >= 2]; q = k[k >= 2] - 2; g = np.array([.42, .30, .20, .15])[q] * rg.uniform(.75, 1, len(c)); T = c[:, 0] + rg.uniform(0, 1 / FPS, len(c)); f = front(T, g, .040); top = np.interp(np.arange(n) / FPS, [0, 8, 12, 16], [.62, .56, .60, .74]); M.swarm("каскад", T, q * 14 + rg.integers(0, 14, len(c)), crowd(T, np.where(f, 1.25, .7) * g, top, n), pan(c[:, 1]), smalls); e = float(z["fold"][5]); M.add("ровный", e + .02, V.clap4(1.0, 1.1, 5), .85); M.add("блик", e + .22, V.glazed(), .50); M.add("блик", e + 1.45, V.glazed(), .32); return M, dict(сомкнулись=len(C))
+
+
+def times(z):
+    """№38: 360 шаров летят по прямым через весь круг — каждый задевает войлочным молоточком середину, поэтому перелёт переливается. Все нитки натянулись разом — глубокий мягкий аккорд, у каждого числа свой. Блик обегает круг с еле слышным «тц». В конце листья клевера."""
+    import s7_times as S
+    n = len(z["cnt"]); M = Track(n / FPS, (.30, .36, .12)); E = []
+    for k in range(S.K):
+        a = S.HOME if k == 0 else S.spot(S.I_ * S.MUL[k - 1] % S.N); b = S.spot(S.I_ * S.MUL[k] % S.N); u = np.linspace(0, 1, 240); e = np.array([S.ease(v) for v in u])
+        for ax, c in ((0, S.CX), (1, S.CY)):
+            d = b[:, ax] - a[:, ax]; ok = np.abs(d) > 40; q = np.where(ok, (c - a[:, ax]) / np.where(ok, d, 1), -1); i = np.where(ok & (q > .03) & (q < .97))[0]; p = a[i] + (b[i] - a[i]) * q[i, None]; E += [(S.BEG[k] + S.FLY[k] * float(np.interp(v, e, u)), x, y, k) for v, (x, y) in zip(q[i], p)]
+    E = np.array(E); E = E[np.argsort(E[:, 0])]; near = 1 - np.clip(np.hypot(E[:, 1] - S.CX, E[:, 2] - S.CY) / S.RI, .001, .999); g = rg.uniform(.6, 1, len(E)); f = front(E[:, 0], g, .034); top = np.interp(np.arange(n) / FPS, [0, 6, 12, 17.3, 19], [.24, .34, .52, .76, .6]); M.swarm("перелёт", E[:, 0], (near * 16).astype(int) * 3 + rg.integers(0, 3, len(E)), crowd(E[:, 0], np.where(f, .44, .17) * g * np.interp(E[:, 0], [0, 6, 12, 17], [.50, .66, .88, 1.1]), top, n), (E[:, 1] - S.CX) / S.RI * .9, hammers)
+    for k in range(S.K): t = float(z["land"][k]); M.add("натянулись", t - .010, V.tautened(k), .40 + .058 * k, .3 * math.sin(k * 1.9)); w = np.arange(t + .10, t + S.STAY[k] - .04, .062); [M.add("блик", float(v), V.glintick(((.55 * v) % 1)), .15 + .012 * k, -math.sin(2 * math.pi * ((.55 * v) % 1)) * .8) for v in w]
+    t = float(z["land"][-1]); [M.add("клевер", t + .16 + .19 * j, V.cloverleaf(j), .40, (-.5, .5, 0)[j]) for j in range(3)]; return M, dict(пролётов=len(E), узоров=S.K)
+
+
+NAMES = dict(wheels="s33", plate="s34", kaleido="s35", thread="s36", folds="s37", times="s38", poly="s31", lines="s32", ants="s30", spring="s29", galaxy="s28", bigger="s25", cham="s06", truck="s18", leaf="s22", circles="s23", ship="s08", drip="s13", school="s10", loop="s15", jam="s07", marble="s16", strings="s14", moon="s19", magnets="s12", rails="s17", sparks="s24", hanoi="s20", angler="s01", grow="s01g", stack="s02", states="s03", pins="s05", sand="s09", drum="s21")
 
 def order():
     """Порядок сцен в готовом ролике (s7_join.py, если он уже есть), иначе по номерам файлов."""

@@ -17,8 +17,8 @@ from s3_sound import SR
 from sound_kit import loudness
 
 D = HERE / "out" / "s2d07"; end = lambda c: (lambda S: S.n / FPS - c)
-PLAN = [("s01g", "s7_grow", .04, X.chomp, 32), ("s19", "s7_moon", .05, X.swallow, 28), ("s30", "s7_ants", .05, X.wheel, 28), ("s18", "s7_truck", .05, X.twirl, 26), ("s28", "s7_galaxy", .05, X.star, 24), ("s03", "s7_states", .05, X.scroll, 26), ("s08", "s7_ship", .05, X.rings, 24), ("s23", "s7_circles", .05, X.unravel, 28), ("s02", "s7_stack", .05, X.meteor, 28),
-        ("s15", "s7_loop", .05, X.rollin, 26), ("s21", "s7_drum", .05, X.squash, 24), ("s29", "s7_spring", .05, X.crumble, 28), ("s09", "s7_sand", .05, X.tongue, 26), ("s06", "s7_cham", .05, X.harp, 26), ("s14", "s7_strings", .05, X.shoal, 30), ("s10", "s7_school", .05, X.ink, 26), ("s16", "s7_marble", .05, X.topple, 26), ("s05", "s7_pins", .05, X.lights, 30),
+PLAN = [("s01g", "s7_grow", .04, X.chomp, 32), ("s31", "s7_poly", .05, X.facets, 28), ("s35", "s7_kaleido", .05, X.wheel, 28), ("s18", "s7_truck", .05, X.twirl, 26), ("s32", "s7_lines", .05, X.star, 24), ("s03", "s7_states", .05, X.scroll, 26), ("s37", "s7_folds", .05, X.envelope, 26), ("s08", "s7_ship", .05, X.rings, 24), ("s34", "s7_plate", .05, X.unravel, 28),
+        ("s36", "s7_thread", .05, X.harp, 26), ("s15", "s7_loop", .05, X.rollin, 26), ("s21", "s7_drum", .05, X.squash, 24), ("s38", "s7_times", .05, X.hump, 28), ("s33", "s7_wheels", .05, X.crumble, 28), ("s09", "s7_sand", .05, X.dots, 26), ("s23", "s7_circles", .05, X.shoal, 30), ("s10", "s7_school", .05, X.ink, 26), ("s16", "s7_marble", .05, X.topple, 26), ("s05", "s7_pins", .05, X.lights, 30),
         ("s07", "s7_jam", .05, X.wiper, 26), ("s22", "s7_leaf", .05, X.ripple, 28), ("s20", "s7_hanoi", .05, X.discs, 26), ("s13", "s7_drip", .05, X.pull, 26), ("s12", "s7_magnets", .05, X.tri, 26), ("s24", "s7_sparks", .05, X.gap, 24), ("s17", "s7_rails", .05, X.dive, 30), ("s25", "s7_bigger", 0.0, None, 0)]      # файл, модуль, за сколько до конца уже идёт следующая, переход, кадров
 ORDER = [k for k, *_ in PLAN]
 J.D, J.SEAMS, J.X, J.SOUND = D, HERE / "s7_seams.py", X, s7_bridge.sound; J.SC = [(f, m, end(c), (h, n) if h else None) for f, m, c, h, n in PLAN]
@@ -58,7 +58,7 @@ def patch(k, s):
     return [(o, x, y, None)] + cta
 
 
-def level(a, f, lo=-18.3, hi=-16.8):
+def level(a, f, lo=-16.6, hi=-15.4):
     """Сцены одной громкости: тихие подняты, громкие опущены; острые удары придержаны ограничителем на пару децибел, не больше; первый удар новой сцены на стыке не громче соседних."""
     v = loudness(a); d = float(np.clip(v, lo, hi)) - v; o = a * 10 ** (d / 20); q = np.sqrt(np.convolve((o[:SR] ** 2).max(1), np.ones(960) / 960, "same"))[:int(.45 * SR)].max(); t = np.arange(len(o)) / SR; soft = f != ORDER[0] and q > .36; o = o * np.interp(t, [.45, .80], [.36 / q, 1.0])[:, None] if soft else o; w = int(.003 * SR); pk = np.abs(o).max(1); e = np.maximum.reduceat(pk, np.arange(0, len(pk), w)); g = np.minimum(1, .84 / np.maximum(e, 1e-9)); g = np.minimum(np.minimum(g, np.r_[g[1:], 1]), np.r_[1, g[:-1]])
     for i in range(1, len(g)): g[i] = min(g[i], g[i - 1] + (1 - g[i - 1]) * .06)
@@ -67,7 +67,14 @@ def level(a, f, lo=-18.3, hi=-16.8):
     return o
 
 
-J.PATCH, J.LEVEL = patch, level
+def shine(k, p, cut):
+    """Мягкое свечение фона (приказ 28.12.2026): светящаяся копия куска. Свет разогрет концом прошлой сцены, поэтому на стыке не прыгает; надпись и кнопки в нём не участвуют."""
+    o = p.with_name("g" + p.name[1:]); f = PLAN[k][0]; prev = D / f"{PLAN[k - 1][0]}_master.mp4"
+    if not J.fresh(o, p, *([prev] if k else []), HERE / "s7_glow.py", HERE / "glow_view.py"): t = o.with_suffix(".tmp.mp4"); subprocess.run([sys.executable, str(HERE / "s7_glow.py"), str(p), str(t), "box=" + ("0,0,52,24" if f == "s01g" else "0,12,46,66"), *([f"warm={prev},{cut[k - 1] - 90},{cut[k - 1]}"] if k else []), "stitch"], check=True, stdout=subprocess.DEVNULL); t.rename(o)
+    return o
+
+
+J.PATCH, J.LEVEL, J.GLOW = patch, level, shine
 
 
 def numbers():

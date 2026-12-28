@@ -1,8 +1,9 @@
 """Подписка и лайк внутри «Удильщика» (приказ пользователя: «добавь но не так часто можно одну на на начале другую в середине третью в конце где нибудь»).
 Размер, место под счётчиком и прыгающий шарик — как в «Акуле» и «Драконе» (s3_cta.py), рисунок — из самой сцены, звук нажатий свой.
-  №3  (s30) — по пруду приплывают дощечка на верёвках и спил бревна; удар топит их на миг, по воде круги, дерево заливает красная краска;
-  №14 (s06) — две капсулы в коже хамелеона, глаз следит за шариком; шарик — божья коровка, и кожа волной становится такой же;
-  №26 (s25) — табличка на удочке самого удильщика, она нарисована в сцене (s7_bigger.py).
+  №3  (s35) — два куска калейдоскопа: цветные стёклышки; от удара стекло поворачивается и узор меняется;
+  №14 (s33) — две тележки на квадратных колёсиках приезжают по своей волнистой дорожке; удар прижимает их к дороге, и краска заливает борт;
+  №27 (s25) — табличка на удочке самого удильщика, она нарисована в сцене (s7_bigger.py).
+  Из первой версии остались рисунки s30 (дощечка на пруду) и s06 (кожа хамелеона): этих сцен в ролике больше нет.
 python3 s7_cta.py look → out/s2d07/cta_look.jpg;   сами вставки собирает s7_join.py"""
 import math, subprocess, sys
 from functools import lru_cache
@@ -13,8 +14,8 @@ import s3_cta as A
 from s3_cta import BH, BW, FPS, K, LEN, P, WHITE, X0, Y0, bead, canvas, dip, dot, ease, hit, like, mix, pill, word
 from s3_base import HERE
 
-OUT = HERE / "out" / "s2d07"; WHERE = {"s30": 4.40, "s06": 6.22}; HITS = {"s30": (1.24, 1.98), "s06": (1.22, 1.93)}      # файл сцены: с какой секунды идёт вставка (4 с); когда шарик нажимает
-BIG, SMALL = (188.0, 122, 28), (353.0, 28, 28); YB = {"s30": 946.0, "s06": 985.0}; R = 10.0; WL, SPLASH = 963.0, .685             # кнопки: середина, полуширина, полувысота; WL — вода пруда
+OUT = HERE / "out" / "s2d07"; WHERE = {"s35": 5.20, "s33": 2.10}; HITS = {"s30": (1.24, 1.98), "s06": (1.22, 1.93), "s35": (1.24, 1.95), "s33": (1.32, 1.92)}      # файл сцены: с какой секунды идёт вставка (4 с); когда шарик нажимает
+BIG, SMALL = (188.0, 122, 28), (353.0, 28, 28); YB = {"s30": 946.0, "s06": 985.0, "s35": 985.0, "s33": 958.0}; R = 10.0; WL, SPLASH = 963.0, .685             # кнопки: середина, полуширина, полувысота; WL — вода пруда
 
 
 def bold(im, t, size, x, y, ink, a=1.0, w=1.6, rot=0.0):
@@ -29,7 +30,7 @@ def yy(k, j, u):
 
 
 @lru_cache(None)
-def path(k): T = HITS[k]; X = [BIG[0], SMALL[0]]; g, vi, vo = (1050, 330, 285) if k == "s30" else (1000, 325, 275); return T, X, [yy(k, j, T[j]) - 28 - (1 if k == "s30" else .4) - R for j in (0, 1)], g, vi, vo, R, (X[1] - X[0]) / (T[1] - T[0])
+def path(k): T = HITS[k]; X = [BIG[0], SMALL[0]]; g, vi, vo = {"s30": (1050, 330, 285), "s33": (1000, 296, 270)}.get(k, (1000, 325, 275)); return T, X, [yy(k, j, T[j]) - 28 - {"s30": 1, "s33": 1.4, "s35": 1.2}.get(k, .4) - R for j in (0, 1)], g, vi, vo, R, (X[1] - X[0]) / (T[1] - T[0])
 
 
 # ---------- №3: дощечка и спил бревна на пруду ----------
@@ -109,7 +110,46 @@ def capsule(u, i):
     return im
 
 
-THEME = {"s30": raft, "s06": capsule}
+# ---------- №3: стёклышки калейдоскопа ----------
+@lru_cache(None)
+def shards(big):
+    """Капсула, выложенная треугольными стёклами: номер стекла в каждой точке, его тон и яркость, свет у края."""
+    cx, hw, hh = BIG if big else SMALL; w, h = int(2 * (hw + 6)), int(2 * (hh + 6)); Y, X = (np.mgrid[0:h * K, 0:w * K].astype(np.float32) + .5) / K; X -= w / 2; Y -= h / 2; ex = X - np.clip(X, -(hw - hh), hw - hh); D = np.hypot(ex, Y); S = 25.5; v = 2 * (Y + 4) / (math.sqrt(3) * S); q = (X + 5) / S - v / 2; i, j = np.floor(q), np.floor(v); a, b = q - i, v - j; up = a + b < 1; e = np.minimum(np.minimum(np.where(up, a, 1 - a), np.where(up, b, 1 - b)), np.abs(1 - a - b)) * S * math.sqrt(3) / 2; n = i * 12.9898 + j * 78.233 + up * 37.719; h1, h2 = np.modf(np.abs(np.sin(n) * 43758.5453))[0], np.modf(np.abs(np.sin(n * 1.7 + 1) * 24634.6345))[0]; g = np.where(up, .80 + .30 * b, 1.08 - .30 * b); return D, e, h1, h2, g
+
+
+def glasses(u, i):
+    im = canvas(); T = HITS["s35"]
+    for big, t in ((True, T[0]), (False, T[1])):
+        cx, hw, hh = BIG if big else SMALL; D, e, h1, h2, g = shards(big); w = u - t; y = yy("s35", 0 if big else 1, u); turn = ease(min(1.0, max(0.0, w) / .55)) if w >= 0 else 0.0; H1 = (h1 + (.18 + .64 * h2) * turn) % 1; hue = (.47 + .53 * H1) % 1; p = np.stack([np.clip(np.abs((hue * 6 + o) % 6 - 3) - 1, 0, 1) for o in (0, 4, 2)], 2); c = (p * .72 + .12) * (.62 + .34 * h2)[..., None] * g[..., None] * 255; c = c + (255 - c) * (np.clip(1.5 - e, 0, 1) * .42)[..., None]; f = .62 * hit(w); c = c + (255 - c) * f
+        c = c * (1 - .20 * np.clip((hh - 4 - D) / hh, 0, 1)[..., None] * (1 if big else .4)); k = np.clip((3.2 - (hh - D)) * 1.6, 0, 1)[..., None]; c = c * (1 - k) + np.array([246.0, 249, 255]) * k; al = np.clip((hh + .5 - D) * K / 2 + .5, 0, 1) * 255; q = np.dstack([np.clip(c, 0, 255), al]).astype(np.uint8); im.alpha_composite(Image.fromarray(q), (round((cx - X0) * K - q.shape[1] / 2), round((y - Y0) * K - q.shape[0] / 2)))
+        if big: bold(im, "SUBSCRIBE", 32, cx, y + 1.2, (12, 16, 40), w=2.1)
+        else: like(im, cx, y, .30, w, WHITE, edge=(12, 16, 40, 255))
+    return im
+
+
+# ---------- №14: тележки на квадратных колёсиках ----------
+RW, AX = 10.0, 1004.0; PER = 2 * RW * math.asinh(1.0)                              # полусторона колеса, высота оси, шаг волны дороги
+
+
+def tray(u, i):
+    """Дорога — цепная линия, как в самой сцене: ось едет ровно, квадрат перекатывается с грани на грань."""
+    im = canvas(); T = HITS["s33"]; dx = drift(u); L = canvas(); d = ImageDraw.Draw(L); xs = np.arange(-24, 500, 1.0); rel = (xs + PER / 2) % PER - PER / 2; ry = AX + RW * np.cosh(rel / RW); q = list(zip(xs, ry)); d.polygon(P([*q, (500, AX + 27), (-24, AX + 27)]), fill=(96, 22, 28, 255)); d.line(P(q), fill=(255, 98, 92, 255), width=round(3.0 * K), joint="curve"); m = np.clip((455 - (np.arange(L.width) + .5) / K) / 130, 0, 1) * min(1.0, u / .35, (LEN / FPS - u) / .35); a = np.asarray(L).copy(); a[..., 3] = (a[..., 3] * m[None]).astype(np.uint8); im.alpha_composite(Image.fromarray(a)); d = ImageDraw.Draw(im); INK_ = (10, 10, 16, 255)
+    for j, ((cx, hw, hh), body) in enumerate(((BIG, (226, 40, 46)), (SMALL, (44, 122, 240)))):
+        w = u - T[j]; y = yy("s33", j, u); cx = cx + dx; ax = (cx - hw + 26, cx + hw - 26) if j == 0 else (cx - 15, cx + 15)
+        if j: d.line(P([(cx - hw - 4, AX - 13), (BIG[0] + dx + BIG[1] + 4, AX - 13)]), fill=(150, 156, 172, 255), width=round(3.4 * K))      # сцепка
+        d.line(P([(ax[0], AX), (ax[1], AX)]), fill=(150, 156, 172, 255), width=round(3.0 * K))
+        for x in ax:
+            d.line(P([(x, AX), (x, y + 10)]), fill=(150, 156, 172, 255), width=round(4.0 * K)); n = math.floor((x + PER / 2) / PER); th = n * math.pi / 2 + math.atan(math.sinh((x - n * PER) / RW)); q = [(x + RW * math.sqrt(2) * math.cos(th + math.pi / 4 + p * math.pi / 2), AX + RW * math.sqrt(2) * math.sin(th + math.pi / 4 + p * math.pi / 2)) for p in range(4)]; d.polygon(P(q), fill=(*body, 255)); d.line([*P(q), *P(q)[:2]], fill=(*mix(body, WHITE, .55), 255), width=round(2.2 * K), joint="curve"); dot(d, x, AX, 2.4, (255, 255, 255, 255))
+        box = lambda g_: (*P([(cx - hw + g_, y - hh + g_)])[0], *P([(cx + hw - g_, y + hh - g_)])[0]); r_ = (12 if j == 0 else 11) * K; d.rounded_rectangle(box(-1.4), r_ + 2, fill=(236, 239, 247, 255)); d.rounded_rectangle(box(2.2), r_ - 8, fill=(52, 56, 70, 255))
+        if w >= 0:
+            q = canvas(); qd = ImageDraw.Draw(q); qd.rounded_rectangle(box(2.2), r_ - 8, fill=(*mix(body, WHITE, .5 * hit(w)), 255)); M_ = Image.new("L", q.size, 0); rr = (12 + 330 * ease(min(1, w / .40))) * K; x_, y_ = P([(cx, y - hh)])[0]; ImageDraw.Draw(M_).ellipse((x_ - rr, y_ - rr, x_ + rr, y_ + rr), fill=255); im.paste(q, (0, 0), ImageChops.multiply(M_, q.split()[3])); d = ImageDraw.Draw(im)
+        if j == 0: bold(im, "SUBSCRIBE", 31, cx, y + 1.0, INK_[:3])
+        else: like(im, cx, y, .30, w, WHITE, edge=INK_)
+        d = ImageDraw.Draw(im)
+    return im
+
+
+THEME = {"s35": glasses, "s33": tray}
 
 
 def ball(k, u):
@@ -120,6 +160,7 @@ def ball(k, u):
         bead(d, x, y, R, (255, 206, 58)); w = u - HITS[k][1]                          # упал в воду: ниже поверхности он уже синий
         if w > SPLASH: return None
         return im
+    if k in ("s35", "s33"): bead(d, x, y, R, {"s35": (74, 226, 255), "s33": (255, 206, 58)}[k]); return im
     a = 5.2 * u; dot(d, x, y, R, (70, 6, 10, 255)); dot(d, x, y, R * .88, (238, 40, 38, 255))
     for q in (.4, 2.5, 4.6): dot(d, x + R * .50 * math.cos(q + a), y + R * .50 * math.sin(q + a), R * .24, (22, 8, 12, 255))
     dot(d, x - R * .28, y - R * .34, R * .20, WHITE); return im
@@ -129,7 +170,7 @@ def frame(a):
     """Кадр n вставки: RGBA с обычной прозрачностью, BW×BH."""
     k, n = a; A.path = path; u = n / FPS
     def flat(im): q = np.asarray(im, np.float32); al = q[..., 3:] / 255; return np.concatenate([q[..., :3] * al, al], 2).reshape(BH, K, BW, K, 4).mean((1, 3))
-    q = flat(THEME[k](u, n)) * (1.0 if k == "s30" else ease(A.fade(u))); b = ball(k, u)
+    q = flat(THEME[k](u, n)) * (1.0 if k in ("s30", "s33") else ease(A.fade(u))); b = ball(k, u)
     if b is not None: b = flat(b); q = b + q * (1 - b[..., 3:])
     al = q[..., 3:]; return np.concatenate([np.clip(q[..., :3] / np.maximum(al, 1e-6), 0, 255), al * 255], 2).round().astype(np.uint8)
 
@@ -145,10 +186,19 @@ def clip(k):
 
 
 def sound(k):
-    """Звук нажатий: [(секунда сцены, моно, громкость, сторона)]. Доска на воде: «ток» и всплеск; капсула: мягкий «пук» и дробь чешуек."""
+    """Звук нажатий: [(секунда сцены, моно, громкость, сторона)]. Стёклышки: круглый «динь» и перебор граней; тележка: деревянный «ток», рессора и мелкий перестук колёс."""
     from s4_voice import hiss, mix as blend, modes
     from s6_voice import bend
     T = [WHERE[k] + t for t in HITS[k]]; o = []; g = np.random.default_rng(3)
+    if k == "s35":
+        for j, t in enumerate(T): o += [(t, blend(.62 * modes((988, 1319)[j], ((1, 1, .11), (2.41, .26, .04), (4.6, .07, .02)), .0012, .5), .60 * bend(250, 150, .010, .026, .12, att=.001, up=(1, .3, .1))), .17, -.55 + .2 * j)] + [(t + .045 + .034 * i, modes(1180 * 2 ** (g.uniform(-.2, .5)), ((1, 1, .014), (2.7, .3, .006)), .0006, .06), .050 - .004 * i, -.75 + .07 * i) for i in range(9 - 4 * j)]
+        return o
+    if k == "s33":
+        for j, t in enumerate(T): o += [(t, blend(.85 * modes((236, 312)[j], ((1, 1, .034), (2.57, .42, .016), (4.95, .16, .007)), .0008, .18), .40 * hiss(320, 1500, .0050, .0004)), .22, -.55 + .2 * j), (t + .05, bend(150, 232 + 40 * j, .030, .040, .16, att=.005, up=(1, .4, .15)), .13, -.5 + .2 * j)]
+        for v in np.arange(.10, 3.95, .001):                                         # колёсики шагают, пока тележка едет: по «ток» на каждую грань
+            a, b = drift(v), drift(v + .001)
+            if math.floor((188 + a) / PER) != math.floor((188 + b) / PER) and (not o or v + WHERE[k] - o[-1][0] > .030 or o[-1][2] > .1): o.append((v + WHERE[k], modes(g.uniform(470, 560), ((1, 1, .010), (2.57, .4, .005)), .0007, .05), .040, -.8 + .5 * min(1, v / .95) - .5 * max(0, v - 3)))
+        return o
     if k == "s30":
         for j, t in enumerate(T): o += [(t, blend(.9 * modes((262, 344)[j], ((1, 1, .030), (2.6, .5, .014), (4.9, .2, .006)), .0007, .16), .35 * hiss(260, 1100, .0055, .0004)), .22, -.55 + .2 * j), (t + .035, bend(210, 520 + 90 * j, .030, .034, .15, att=.004, up=(1, .3, .1)), .15, -.5 + .2 * j)] + [(t + .16 + .055 * i + g.uniform(0, .02), bend(g.uniform(420, 640), g.uniform(800, 1100), .010, .012, .06, att=.001, up=(1, .2, .05)), .06 - .008 * i, g.uniform(-.8, -.1)) for i in range(5)]
         o.append((T[1] + SPLASH, bend(240, 640, .022, .036, .16, att=.002, up=(1, .2, .05)), .13, -.2))
@@ -158,7 +208,7 @@ def sound(k):
 
 
 def look():
-    s = Image.new("RGB", (1200, 2 * 2 * 175), (90, 90, 96)); M = {"s30": "s30_master.mp4", "s06": "s06_master.mp4"}; A.path = path
+    s = Image.new("RGB", (1200, 2 * 2 * 175), (90, 90, 96)); M = {k: f"{k}_master.mp4" for k in THEME}; A.path = path
     for a, k in enumerate(THEME):
         T = HITS[k]
         for b, u in enumerate((.55, T[0] - .06, T[0] + .06, T[0] + .30, T[1] + .08, T[1] + .45, 3.0, 3.6)):
