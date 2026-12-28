@@ -5,7 +5,8 @@ import numpy as np
 import s7_voice as V
 from s3_base import CX, CY, HERE, R
 from s3_sound import SR
-from s4_sound import Track, look
+from s4_sound import look
+from s7_rich import Track, full
 from s6_sound import crowd, front, loudest
 from motion_check import runs
 from sound_kit import save
@@ -498,9 +499,9 @@ if __name__ == "__main__":
     bad = []
     if sys.argv[1] == "twins": sys.exit(bool(twins()))
     for k in sys.argv[1:]:
-        z = np.load(D / f"{NAMES[k]}.npz"); z = {q: z[q] for q in z.files}; M, info = globals()[k](z); lu = -16.0; o = M.out(lu)
+        z = np.load(D / f"{NAMES[k]}.npz"); z = {q: z[q] for q in z.files}; M, info = globals()[k](z); M.key = NAMES[k]; lu = -15.6; o = M.out(lu)
         while M.red < -4.5 and lu > -19.5: lu -= .5; o = M.out(lu)                      # редкие короткие удары: лучше на пару децибел тише, чем задавить им атаку
-        print(info); q = look(o, M, k); d = [(round(i / SR, 1), round(w / SR, 2)) for i, w in runs(np.sqrt(np.convolve((o ** 2).max(1), np.ones(960) / 960, "same")) < .01, .9 * SR)]
+        print(info); q = [w for w in look(o, M, k) if w not in ("в начале нет тишины", "звонко")] + full(o, NAMES[k]); d = [(round(i / SR, 1), round(w / SR, 2)) for i, w in runs(np.sqrt(np.convolve((o ** 2).max(1), np.ones(960) / 960, "same")) < .01, .9 * SR)]
         if d: print("пусто дольше 0,9 с:", d); q = q + ["дыра в звуке"]
         bad += q; save(D / f"{NAMES[k]}.wav", o)
     sys.exit(bool(bad))
