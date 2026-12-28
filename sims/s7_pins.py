@@ -9,7 +9,7 @@ from s7_kit import B, FPS, H, W, RED, WHITE, YELLOW, GREY, Fast, Rec, main, stam
 
 SPEC = dict(tag="s7_pins", ref="Neon Clash VExo1T82HAM, 1 шар против 1 275 кеглей, 1:31–1:43")
 LEN, RAD, G = 1.25, np.array([.17, .20, .115]), 32.2; SK = np.array([0.0, .36, 1.0]); WK = np.array([.34, .44, .22]); SC = float((SK * WK).sum())
-ROUND = [dict(rows=4, d=150.0, x=1110.0, v=17.0, z=1.0, top=15.0, sec=2.85), dict(rows=15, d=62.0, x=1010.0, v=15.0, z=1.40, top=7.5, sec=4.35), dict(rows=50, d=20.4, x=978.0, v=15.0, z=1.45, top=5.5, sec=12.4)]          # z — размер кегли и шара к шагу: в больших треугольниках кегли стоят теснее, иначе волна гаснет
+ROUND = [dict(rows=4, d=150.0, x=1110.0, v=17.0, z=1.0, top=15.0, wall=9.0, sec=2.85), dict(rows=15, d=62.0, x=1010.0, v=15.0, z=1.40, top=7.5, wall=9.0, sec=4.35), dict(rows=50, d=20.4, x=978.0, v=15.0, z=1.55, top=5.0, wall=.62, sec=12.4)]          # z — размер кегли и шара к шагу: в больших треугольниках кегли стоят теснее, иначе волна гаснет
 
 
 MU, SLIP = .16, .0035
@@ -19,7 +19,7 @@ def rack(n): return np.array([(i * math.sqrt(3) / 2, j - i / 2) for i in range(n
 
 
 @njit(cache=True)
-def run(P, V, A, stand, th, om, bp, bv, rb, mb, n, h, its, hz, RAD, SK, WK, SC, out, bout, tf, mu, slip, xmax, ln, top):
+def run(P, V, A, stand, th, om, bp, bv, rb, mb, n, h, its, hz, RAD, SK, WK, SC, out, bout, tf, mu, slip, xmax, ln, top, wall):
     """P[i, 3, 2] — низ, пузо, голова кегли; стоячая — один круг. Толчок дальше slip роняет её в сторону толчка, тяжесть доваливает."""
     m = len(P); every = int(round(1 / h / 60)); hits = 0; cell = max(.92, 2.05 * RAD[1], RAD[1] + rb * 0); nx, ny = int((xmax + 8) / cell) + 4, int((2 * hz + 8) / cell) + 4; head = np.full((nx, ny), -1); nxt = np.full(3 * m, -1); st = np.zeros((m, 2)); Q = P.copy(); wob = np.zeros(m)
     for s in range(n):
@@ -39,6 +39,7 @@ def run(P, V, A, stand, th, om, bp, bv, rb, mb, n, h, its, hz, RAD, SK, WK, SC, 
                 v = math.hypot(V[i, k, 0], V[i, k, 1])
                 if v > 1e-9: q = max(0.0, v - grip) / v; V[i, k, 0] *= q; V[i, k, 1] *= q
                 P[i, k, 0] += V[i, k, 0] * h; P[i, k, 1] += V[i, k, 1] * h
+                if P[i, k, 0] > wall - RAD[k]: P[i, k, 0] = wall - RAD[k]; V[i, k, 0] *= -.4                 # подушка в конце дорожки
         for it in range(its):
             if it == 0:
                 head[:] = -1
@@ -88,8 +89,8 @@ def run(P, V, A, stand, th, om, bp, bv, rb, mb, n, h, its, hz, RAD, SK, WK, SC, 
 
 
 def play(r, seed, sec=None):
-    q = ROUND[r]; rg = np.random.default_rng(int(seed)); A = rack(q["rows"]); m = len(A); A = A + rg.normal(0, .008, A.shape); P = np.repeat(A[:, None], 3, 1); n = int((sec or q["sec"]) * 480); out = np.zeros((n // 8 + 1, m, 5), np.float32); bo = np.zeros((n // 8 + 1, 2), np.float32); tf = np.full(m, np.inf); go = .42 if r == 0 else .30; z = q["z"]; rb = .354 * z; bp = np.array([-rb - .2 * z - q["v"] * go, rg.uniform(-.30, .30)]); bv = np.array([q["v"], -bp[1] / go * rg.uniform(.1, 1.3)])
-    k = run(P, np.zeros((m, 3, 2)), A, np.ones(m, np.bool_), np.zeros(m), np.zeros(m), bp, bv, rb, 4.4, n, 1 / 480, 4, q["rows"] / 2, RAD * z, SK, WK, SC, out, bo, tf, MU, SLIP, q["rows"] * .87, LEN * z, q["top"]); return k, out, bo, tf
+    q = ROUND[r]; rg = np.random.default_rng(int(seed)); A = rack(q["rows"]); m = len(A); A = A + rg.normal(0, .008, A.shape); P = np.repeat(A[:, None], 3, 1); hz_ = 480 if r < 2 else 360; n = int((sec or q["sec"]) * hz_); every = hz_ // 60; out = np.zeros((n // every + 1, m, 5), np.float32); bo = np.zeros((n // every + 1, 2), np.float32); tf = np.full(m, np.inf); go = .42 if r == 0 else .30; z = q["z"]; rb = .354 * z; bp = np.array([-rb - .2 * z - q["v"] * go, rg.uniform(-.30, .30)]); bv = np.array([q["v"], -bp[1] / go * rg.uniform(.1, 1.3)])
+    k = run(P, np.zeros((m, 3, 2)), A, np.ones(m, np.bool_), np.zeros(m), np.zeros(m), bp, bv, rb, 4.4, n, 1 / hz_, 4 if r < 2 else 3, q["rows"] / 2, RAD * z, SK, WK, SC, out, bo, tf, MU, SLIP, q["rows"] * .87, LEN * z, q["top"], (q["rows"] - 1) * .8660254 + q["wall"]); return k, out, bo, tf
 
 
 def search(r=2, a=0, b=8):
