@@ -365,6 +365,21 @@ def truck(z):
     e = float(np.argmax(x - w / 2 > xc + S.GAP)) / FPS; M.add("выехал", e - .10, V.plunge(.55), .80, -.2); [M.add("мотор", e + .24 + .27 * j, V.rev(.5 + .25 * j, .34), .70 + .12 * j) for j in range(2)]; return M, dict(складок=len(K), провалы=[round(d / FPS, 2) for d in (D1, D2)], выехал=round(e, 2))
 
 
+def cham(z):
+    """№6: взмахи каждого гостя, выстрел языка, шлепок, глоток; потом волна листает чешую от пасти до кончика хвоста. Последний жучок зажигает свет."""
+    import s7_cham as S
+    n = len(z["cnt"]); M = Track(n / FPS, (.45, .34, .02)); E = z["eat"]; ride = lambda t: float(np.interp(t, [0, 5, 10, 15, 18.2, 22], [.40, .50, .66, .84, 1.06, 1.06])); rg = np.random.default_rng(6); m = 0
+    for k, e in enumerate(E):
+        v = ride(e); w = {1: 60, 2: 13, 3: 17, 4: 12, 5: 14}.get(k + 1, 0); a = max(.10, e - 1.02)
+        if k + 1 in (2, 3, 4, 5):
+            for j in range(int(np.ceil(a * w / np.pi)), int(np.floor((e - .16) * w / np.pi)) + 1): M.add("крылья", j * np.pi / w - .01, V.flap(j), .52 * v * (.55 + .45 * min(1, (j * np.pi / w - a) / .4)), .5)
+        elif k < 7: M.add("жужжит", a, V.buzz({0: 204, 5: 150, 6: 128}[k], e - .24 - a), .46 * v, .5); M.add("жужжит", a + .30, V.buzz({0: 224, 5: 168, 6: 140}[k], .34), .22 * v, .6)
+        else: [M.add("огонёк", t, V.wink(.35), .60 * v, .5) for t in ((np.pi / 2 + 2 * np.pi * j) / 9 for j in range(int(9 * a / 2 / np.pi), 40)) if a < t < e - .1]
+        M.add("язык", e - .115, V.thwip(k), .66 * v, .30); M.add("шлёп", e - .008, V.smack(k), .98 * v, .55); M.add("тянет", e + .05, V.slurp(.23), .56 * v, .35); M.add("глоток", e + S.REEL + .015, V.swallow(k), .92 * v, .12); q = 15 + 1.6 * k; J = int(.95 * q)
+        for j in range(J + 1): u = j / J; M.add("чешуя", e + S.WAVE + .95 * u, V.flip(u, m, k / 7), (.60 + .30 * np.sin(np.pi * min(1, u * 1.4))) * v * (1 - .35 * u), .22 - .5 * u); m += 1
+    t0 = E[-1] + S.WAVE + .10; M.add("свет", t0, V.alight(), 1.10, .0); T = np.sort(np.r_[t0 + 1.30 + np.cumsum(rg.uniform(.10, .26, 11))]); [M.add("огоньки", t, V.wink(rg.uniform(.1, 1)), .62 * (1 - .4 * i / 11), rg.uniform(-.6, .8)) for i, t in enumerate(T) if t < n / FPS - .12]; return M, dict(чешуек=m, свет=round(t0, 2))
+
+
 scree = [V.rubble(k) for k in range(4) for _ in range(20)]
 cool = [V.cooled() for _ in range(40)]
 glass = [V.glassy(a, .9) for a in range(8) for _ in range(12)]
@@ -378,7 +393,7 @@ toys = [V.maple(690 * 2 ** (-.09 * a), .8, i) for a in range(6) for i in range(2
 crumbs = [V.live("crk", V.CRISP[i % 18], -4 + 3 * (i // 18), .040, 130, 5200) for i in range(54)]
 dews = [V.dewy(k % 6 / 5, k, .8) for k in range(48)]
 taps = [V.candy(262 * 2 ** (a * .20), .9, .05 + .035 * a) for a in range(8) for _ in range(20)] + [V.lip(176 * 2 ** (a * .20), .9, .06 + .03 * a) for a in range(8) for _ in range(20)]
-NAMES = dict(truck="s18", leaf="s22", circles="s23", ship="s08", drip="s13", school="s10", loop="s15", jam="s07", marble="s16", strings="s14", moon="s19", magnets="s12", rails="s17", sparks="s24", hanoi="s20", angler="s01", grow="s01g", stack="s02", states="s03", pins="s05", sand="s09", drum="s21")
+NAMES = dict(cham="s06", truck="s18", leaf="s22", circles="s23", ship="s08", drip="s13", school="s10", loop="s15", jam="s07", marble="s16", strings="s14", moon="s19", magnets="s12", rails="s17", sparks="s24", hanoi="s20", angler="s01", grow="s01g", stack="s02", states="s03", pins="s05", sand="s09", drum="s21")
 
 def order():
     """Порядок сцен в готовом ролике (s7_join.py, если он уже есть), иначе по номерам файлов."""

@@ -32,9 +32,9 @@ LIMBS = dict(farf=[(1196, 520, 34), (1256, 600, 25), (1300, 668, 21)], farr=[(10
 
 def field(k, seed):
     """Узор кожи растёт из шума: ближняя краска усиливает себя, дальняя гасит. → снимки роста (IT, NT, NS), 0…1."""
-    rg = np.random.default_rng(seed); near, far, bias, gain = {1: ((7.0, 4.2), (13, 7.6), .0, 9), 2: ((3.1, 3.1), (5.6, 5.6), .0, 9), 3: ((3.4, 3.4), (6.2, 6.2), -.075, 9), 4: ((3.2, 3.9), (5.6, 7.0), .0, 10), 5: ((5.2, 5.2), (9.4, 9.4), -.080, 9), 6: ((2.4, 5.0), (4.4, 9), .0, 9), 7: ((2, 2), (4, 4), 0, 9), 8: ((2.9, 2.9), (5.2, 5.2), .0, 10), 0: ((3.6, 3.6), (6.6, 6.6), -.05, 6)}[k]; u = rg.uniform(.42, .58, (NT, NS)); o = []
-    for i in range(IT): d = gaussian_filter(u, near, mode="reflect") - gaussian_filter(u, far, mode="reflect") + bias * min(1, i / 5); d /= max(.02, np.abs(d).max()); u = 1 / (1 + np.exp(-gain * d * 1.35)); o.append(gaussian_filter(u, .7))
-    return np.stack(o).astype(np.float32)
+    rg = np.random.default_rng(seed); near, far, bias, gain = {1: ((7.0, 4.2), (13, 7.6), .0, 9), 2: ((3.1, 3.1), (5.6, 5.6), .0, 9), 3: ((3.4, 3.4), (6.2, 6.2), -.075, 9), 4: ((3.2, 3.9), (5.6, 7.0), .0, 10), 5: ((4.8, 4.8), (8.6, 8.6), -.112, 9), 6: ((2.4, 5.0), (4.4, 9), .0, 9), 7: ((2, 2), (4, 4), 0, 9), 8: ((3.3, 3.3), (5.9, 5.9), .015, 10), 0: ((3.6, 3.6), (6.6, 6.6), -.05, 6)}[k]; u = rg.uniform(.42, .58, (NT, NS)); o = []
+    for i in range(IT): d = gaussian_filter(u, near, mode="reflect") - gaussian_filter(u, far, mode="reflect") + bias * min(1, i / 5); d /= max(.02, np.abs(d).max()); u = 1 / (1 + np.exp(-gain * d * 1.35)); o.append(gaussian_filter(u, 3.1 if k == 5 else .7))
+    o = np.stack(o); return (np.clip(o / np.percentile(o[-1], 99.3), 0, 1) if k == 5 else o).astype(np.float32)
 
 
 def maps():
@@ -85,7 +85,8 @@ def tint(k, s, t, v, tm, o):
         if s < 360:
             r, g, b = 24.0, 44.0, 134.0; a, c = s / 38.0, (t + 400) / 33.0; j = math.floor(c); a += .5 * (j % 2); dx, dy = (a - math.floor(a) - .5) * 38, (c - j - .5) * 33; d = math.hypot(dx, dy); an = math.atan2(dx, -dy); m = 2 * math.pi / 5; p = abs((an + m / 2) % m - m / 2); R_ = 11.5 * .40 / max(.2, math.cos(p) * .40 + math.sin(p) * .86 * 1.05); q = cl(R_ - d + .5); r, g, b = r + (252 - r) * q, g + (252 - g) * q, b + (255 - b) * q
         else: w = 17.0 if s < 900 else max(5.6, 17.0 - (s - 900) * .0105); q = cl((math.sin((t + w / 2) * math.pi / w)) * w * .30 + .5); r, g, b = 214 + 38 * q, 26 + 226 * q, 44 + 208 * q
-    else: q = cl(1 - abs(v - .5) * 5.2); p = .72 + .28 * math.sin(tm * 5.2 - s * .011); r, g, b = 16 + 214 * q * p, 24 + 231 * q * p, 20 + 60 * q * p
+    else:                                                                             # светлячок: полосы горят изнутри, край бирюзовый, свет бежит от носа к хвосту
+        q = cl((v - .54) * 7); w = cl(1 - abs(v - .47) * 6.0); p = .74 + .26 * math.sin(tm * 5.2 - s * .011); r, g, b = 9 + 211 * q * p, 20 + 235 * q * p, 26 + 44 * q * p; r, g, b = r * (1 - w) + 22 * p * w, g * (1 - w) + 214 * p * w, b * (1 - w) + 176 * p * w
     o[0], o[1], o[2] = r, g, b
 
 
@@ -117,7 +118,7 @@ def paint(dst, M, inv, F, k0, k1, tw, speed, tm, dark):
                 q = (A[c] if e < 1 else 0.0) * (1 - e) + (B_[c] if e > 0 else 0.0) * e; q = q * (sh * (1 - neon) + neon * (.62 + .38 * sh)) * dark; q += (255 - q) * .72 * glow; q += (10.0 + 3 * c - q) * ink * (.93 - .30 * neon); dst[y, x, c] += (min(255.0, q) - dst[y, x, c]) * a
 
 
-EAT = [1.75, 4.05, 6.40, 8.75, 11.10, 13.45, 15.80, 18.25]; END = 21.9; SHOT, REEL, WAVE = .10, .27, .36; TOTAL = 2560.0; SPEED = TOTAL / .95
+EAT = [1.75, 4.05, 6.40, 8.75, 11.10, 13.45, 15.80, 18.25]; END = 21.9; SHOT, REEL, WAVE = .10, .27, .36; TOTAL = 2060.0; SPEED = TOTAL / .95
 SPOT = np.array([(1690, 330), (1800, 500), (1650, 190), (1838, 610), (1720, 130), (1850, 350), (1700, 600), (1800, 230)], float)
 FROM = np.array([(1560, 60), (1990, 300), (1500, -90), (1990, 800), (1980, -60), (1990, 560), (1960, 760), (1990, 60)], float)
 
@@ -197,7 +198,7 @@ class Scene(Fast):
     NO = 6; ROWS = [[("IT TURNS INTO", WHITE)], [("WHATEVER IT EATS.", WHITE)], [("WHAT WILL THE", WHITE)], [("LAST BUG DO?", RED)]]; LABEL = "BUGS EATEN"; SIZE = 74; EVERY = 1
 
     def setup(s):
-        s.M = maps(); s.F = np.stack([field(k, 40 + k) for k in range(9)]); s.wg = {k: wing(k) for k in (2, 3, 4, 5)}; s.bd = {k: body(k) for k in range(1, 9)}; s.el = {k: elytron(k) for k in (6, 7)}; s.last(EAT[-1] + WAVE + .55, "IT GLOWS!"); s.sp = spine(); rg = np.random.default_rng(6); s.fl = rg.uniform(0, 1, (46, 6))
+        s.M = maps(); s.F = np.stack([field(k, 46 if k == 5 else 40 + k) for k in range(9)]); s.wg = {k: wing(k) for k in (2, 3, 4, 5)}; s.bd = {k: body(k) for k in range(1, 9)}; s.el = {k: elytron(k) for k in (6, 7)}; s.last(EAT[-1] + WAVE + .55, "IT GLOWS!"); s.sp = spine(); rg = np.random.default_rng(6); s.fl = rg.uniform(0, 1, (46, 6))
 
     def swayed(s, t, k=0):
         a = .010 * math.sin(t * 2.3) + .006 * math.sin(t * 5.1 + 1); dx = 4.5 * math.sin(t * 2.3 + .4)
@@ -236,8 +237,8 @@ class Scene(Fast):
             u = t - e
             if -.36 < u < REEL + .10: jw = 17 * io((u + .36) / .22) * (1 - io((u - REEL + .02) / .12))
         if night > 0:
-            P, hw, S = s.sp; q = 1 - np.clip((tw - S[::36] / SPEED) * -4, 0, 1)
-            for (x, y), v, r in zip(P[::36], q * (tw > S[::36] / SPEED), hw[::36]): x, y = T((x, y)); shine(f, x, y, 150 + 2.0 * r, np.array([150, 230, 40.0]), .16 * night * v * (.85 + .15 * math.sin(5.2 * t)))
+            P, hw, S = s.sp
+            for (x, y), v, r in [((1440, 420), 60, 70), ((1330, 380), 130, 100), ((1262, 290), 170, 70)] + list(zip(P[::36], S[::36], hw[::36])): x, y = T((x, y)); shine(f, x, y, 170 + 2.0 * r, np.array([120, 235, 70.0]), .20 * float(io((tw - v / SPEED) / .35)) * (.80 + .20 * math.sin(5.2 * t - v * .011)))
         for nm in ("farf", "farr"): paint(f, s.M[nm], inv, s.F, k0, k1, tw, SPEED, t, 1.0)
         s.branch(f, 1 - .72 * night, .22 * night); paint(f, s.M["body"], inv, s.F, k0, k1, tw, SPEED, t, 1.0); lip = T(LIP); hg = T(HINGE)
         if jw > .4: a = math.radians(jw); c_, n_ = math.cos(a), math.sin(a); d = np.array([1490.0, 474.0]) - HINGE; e = T(HINGE + np.array([d[0] * c_ - d[1] * n_, d[0] * n_ + d[1] * c_])); shape(f, [hg + (0, -8), T((1420, 462)), lip, e, hg + (6, 8)], (150, 34, 58), (90, 14, 34))
