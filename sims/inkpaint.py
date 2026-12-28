@@ -134,5 +134,6 @@ def cached(name, src, u, seed, draw, keys, keep=True):
     if keep and f.exists(): z = np.load(f); return {k: z[k].astype(np.float32) for k in keys}
     L = {}
     for k in keys: p = draw(k); L[k] = np.dstack([np.clip(p.c, 0, 255), p.a * 255])
-    if keep: f.parent.mkdir(exist_ok=True); [g.unlink() for g in f.parent.glob(f"{name}_{u}_*.npz")]; np.savez(f, **{k: np.clip(v + .5, 0, 255).astype(np.uint8) for k, v in L.items()})
-    return L
+    L = {k: np.clip(v + .5, 0, 255).astype(np.uint8) for k, v in L.items()}          # и в первый раз те же целые числа, что потом из кэша: иначе контур рыбы (преграда для шаров) чуть другой и симуляция не повторяется
+    if keep: f.parent.mkdir(exist_ok=True); [g.unlink() for g in f.parent.glob(f"{name}_{u}_*.npz")]; np.savez(f, **L)
+    return {k: v.astype(np.float32) for k, v in L.items()}

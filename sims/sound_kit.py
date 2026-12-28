@@ -32,7 +32,7 @@ def foley():
     if not _F:
         z = np.load(Path(__file__).parent / "foley" / "foley.npz")
         for k in z.files: a, b = k.rsplit("_", 1); _F.setdefault(a, []).append(z[k].astype(np.float32) / 32000) if a != "bed" else _F.setdefault("bed_" + b, z[k].astype(np.float32) / 30000)
-        for more in ("foley2.npz", "foley3.npz"):                                         # второй и третий наборы: только новые виды, старые голоса не меняются
+        for more in ("foley2.npz", "foley3.npz", "foley4.npz"):                           # второй, третий и четвёртый наборы: только новые виды, старые голоса не меняются
             z = np.load(Path(__file__).parent / "foley" / more); have = set(_F)
             for k in z.files: a = k.rsplit("_", 1)[0]; assert a not in have, a; _F.setdefault(a, []).append(z[k].astype(np.float32) / 32000)
     return _F

@@ -262,3 +262,18 @@
 | 414671 | short pigeon wing flap | zouzmusic | wingr |
 | 689998 | Pigeon, Flies Away, Flapping Wings | Kinoton | wingr |
 | 520720 | Wood Break.boaay | BOAAY | woodx |
+
+## Четвёртый набор (foley4.npz)
+
+| № | Название | Автор | Где |
+|---|---|---|---|
+| 106392 | carrotnom.wav | j1987 | bitef |
+| 250106 | Apple Bite | phatcorns | bitef |
+| 853426 | EarlyFiles-TSR-Chew-Chewing Ice 2 | CAT-FOX_ALEX | chew |
+| 187331 | Crunching and Chewing Ice Cubes.wav | baidonovan | crk |
+| 192146 | Bone Crunch Fast.wav | BrassKnucklesFilms | crk |
+| 355052 | Bone Crunch.wav | GreatNate98 | crk |
+| 392883 | Hard Candy / Bone Crunch | clif_creates | crk |
+| 688679 | chewing hard candy.wav | digital.arts.MA | crk |
+| 398893 | jelly beans 02.wav | Anthousai | skit |
+| 707335 | Skittles rapidly hitting polysterene cup.wav | mht23SD | skit |

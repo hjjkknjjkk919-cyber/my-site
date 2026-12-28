@@ -1,5 +1,5 @@
 """s2d07 «Удильщик»: обложка (слева 1 шарик у пасти, справа круг полон). Рыба — angler.py, первый кадр сцены — s7_angler.py still 0.
-python3 s7_cover.py [сколько шаров] → out/s2d07/cover_angler_v3.jpg (без метаданных)"""
+python3 s7_cover.py [сколько шаров] → out/s2d07/cover_angler_v4.jpg (без метаданных)"""
 import sys
 import cv2
 import numpy as np
@@ -33,10 +33,10 @@ def half(n, jaw, nod, sway, ball=None):
     [A.stamp(f, q, u, C0, RC) for q in front]; return f
 
 
-def cover(n=4767, name="cover_angler_v3.jpg"):
+def cover(n=6700, name="cover_angler_v4.jpg"):
     im = Image.new("RGB", (W, H), WHITE)
     for f, x in ((half(0, -3, 0, 0, BALL), 0), (half(n, 9, 1.5, 3), W - HW)): im.paste(Image.fromarray(np.clip(f, 0, 255).astype(np.uint8)), (x, 0))
     fat(im, C0[0], 32, "1 BALL", 150, WHITE); fat(im, W - C0[0], 34, f"{n:,} BALLS", 128, YEL); im.save(OUT / name, quality=93); clean_meta.check(OUT / name); print(OUT / name, n)
 
 
-if __name__ == "__main__": cover(int(sys.argv[1]) if len(sys.argv) > 1 else 4767)
+if __name__ == "__main__": cover(int(sys.argv[1]) if len(sys.argv) > 1 else 6700)

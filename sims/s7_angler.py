@@ -1,5 +1,5 @@
 """s2d07, сцена 1 «Удильщик». Приказ 28.12.2026: «мне нужно чтоб он стоял в статичном положении жевал шары до заполнения».
-Рыба стоит в левом нижнем углу круга и только жуёт: каждый шар, попавший под зубы, делится надвое, лишние высыпаются изо рта, круг наполняется до 4 767. Начало и конец — картинки обложки.
+Рыба стоит в левом нижнем углу круга и только жуёт: каждый шар, попавший под зубы, делится надвое, лишние высыпаются изо рта, круг наполняется до 6 700 (приказ 28.12). Начало и конец — картинки обложки.
 Преграда для шаров — сам рисунок рыбы (поле расстояний до её контура для каждого угла челюсти), поэтому шары лежат ровно на губах, голове и спине.
 python3 s7_angler.py sim [зерно] | sheet [сек…] | check | render"""
 import hashlib, math, sys, time
@@ -12,7 +12,7 @@ import inkpaint as K
 import s3_base as B
 from s3_base import CX, CY, FPS, H, R, W
 
-OUT = B.HERE / "out" / "s2d07"; SIM = OUT / "s01.npz"; N = 4767; SUB = 4; G = 1500.0; X0, Y0, NX, NY = 720, 28, 516, 513; J0, J1 = -4, 23      # окно поля расстояний (половинный размер) и углы челюсти, градусы
+OUT = B.HERE / "out" / "s2d07"; SIM = OUT / "s01.npz"; N = 6700; SUB = 4; G = 1500.0; X0, Y0, NX, NY = 720, 28, 516, 513; J0, J1 = -4, 23      # окно поля расстояний (половинный размер) и углы челюсти, градусы
 OPEN, SHUT, STUCK = -3.0, 21.0, 9.0                                              # рот открыт / сомкнут / набит до отказа (как справа на обложке)
 R1 = 40.0; START = (CX + .470 * R, CY - .115 * R); V0 = (-180.0, -200.0)         # первый шар: под огоньком, уже летит в рот
 
@@ -89,13 +89,13 @@ def room(T, M, j):
     y, x = np.mgrid[0:NY, 0:NX]; c = np.hypot(x * 2 + X0 - CX, y * 2 + Y0 - CY) < R; f = (T[int(j) - J0] > 0) & c; return int(f.sum()) * 4, int((f & (M[int(j) - J0] > 0)).sum()) * 4
 
 
-GAP = ([0, 3, 7, 12, 30], [1.00, .94, .84, .72, .68]); AIM = np.array([CX - .10 * R, CY + .17 * R])                             # ритм жевания: сначала медленно и видно каждый укус, к концу чаще
+GAP = ([0, 3, 7, 12, 30], [.84, .82, .78, .72, .68]); AIM = np.array([CX - .10 * R, CY + .17 * R])                             # ритм жевания: сначала медленно и видно каждый укус, к концу чаще
 TC, TH, TO = .15, .07, .24                                                        # сомкнуть, прижать, открыть
 
 
-def sim(seed=3, out=SIM, end=26.0, fill=.915, show=True):
+def sim(seed=1180, out=SIM, end=26.0, fill=.915, show=True):
     T, M = table(); rg = np.random.default_rng(seed); free, mouth = room(T, M, STUCK); RF = math.sqrt(free * fill / (math.pi * N)); kn = np.log([1, 8, 32, 128, 512, N]), np.log([R1, 35, 26, 16.5, 10.6, RF]); rad = lambda n: float(np.exp(np.interp(math.log(n), *kn)))      # сначала шары крупные: их видно за зубами
-    P, V = np.zeros((N, 2)), np.zeros((N, 2)); st = np.zeros(N, np.int64); born = np.full(N, -9.0); hue = np.zeros(N); hue[0] = .055; P[0], V[0] = START, V0; n = 1; r = R1; hits = np.zeros((600000, 6)); nh = 0; h = 1 / FPS / SUB; a = OPEN; ph = 0; tb = 0.0; nxt = .82; due = []; bites = []; splits = []; F = []; ang = []; cnt = []; done = 0.0; k_ = 0; shut = SHUT; opn = OPEN
+    P, V = np.zeros((N, 2)), np.zeros((N, 2)); st = np.zeros(N, np.int64); born = np.full(N, -9.0); hue = np.zeros(N); hue[0] = .055; P[0], V[0] = START, V0; n = 1; r = R1; hits = np.zeros((600000, 6)); nh = 0; h = 1 / FPS / SUB; a = OPEN; ph = 0; tb = 0.0; nxt = .56; due = []; bites = []; splits = []; F = []; ang = []; cnt = []; done = 0.0; k_ = 0; shut = SHUT; opn = OPEN
     for fi in range(int(end * FPS)):
         for sb in range(SUB):
             t = fi / FPS + sb * h; a0 = a
@@ -115,12 +115,12 @@ def sim(seed=3, out=SIM, end=26.0, fill=.915, show=True):
                 k = min(1, (t - tb - TC - TH) / TO); a = af + (opn - af) * (.5 - .5 * math.cos(math.pi * k))
                 if k >= 1 and not due: ph = 0; nxt = tb + float(np.interp(k_, *GAP))
             while due and t >= due[0][0]:                                         # раскушен: из одного шара два, сразу рядом
-                _, i = due.pop(0); g = rg.uniform(0, 2 * math.pi); e = np.array([math.cos(g), math.sin(g)]); kick = float(np.interp(n, [1, 32, 150, 400, 1500], [420, 380, 260, 150, 60])); c = AIM - P[i]; c = c / max(np.hypot(*c), 1) + (0, -.35); j = n; n += 1; P[j] = P[i] + e * r * .33; P[i] = P[i] - e * r * .33; u = c * kick * .8; V[j] = V[i] * .3 + e * kick * .55 + u; V[i] = V[i] * .3 - e * kick * .55 + u; born[i] = born[j] = t; hue[j] = (hue[i] + rg.choice([-1, 1]) * rg.uniform(.06, .16)) % 1; splits.append((t, P[i, 0], P[i, 1], k_, i, j))
+                _, i = due.pop(0); g = rg.uniform(0, 2 * math.pi); e = np.array([math.cos(g), math.sin(g)]); kick = float(np.interp(n, [1, 32, 150, 400, 1500], [420, 380, 260, 150, 60])); c = AIM - P[i]; c = c / max(np.hypot(*c), 1) + (0, -.35); j = n; n += 1; P[j] = P[i] + e * r * .33; P[i] = P[i] - e * r * .33; u = c * kick * .8; V[j] = V[i] * .3 + e * kick * .55 + u; V[i] = V[i] * .3 - e * kick * .55 + u; born[i] = born[j] = t; side, dh = rg.choice([-1, 1]), rg.uniform(.06, .16); hue[j] = (hue[i] + (side * dh if n > 16 else .07 + dh)) % 1; splits.append((t, P[i, 0], P[i, 1], k_, i, j))
                 if n == N: done = t
             r += (rad(n) - r) * (1 - math.exp(-h / .07)); w = np.clip((t - born[:n]) / .18, 0, 1); Rr = r * (.60 + .40 * (1 - (1 - w) ** 2)); late = n > 2500
             nh = step(T, P, V, Rr, st, n, a0, a, h, t, .52 if n < 60 else .34 if n < 600 else .12, .9992 if n < 300 else .996 if not done else .97, 5 if n < 900 else 8, hits, nh, G)
         F.append((P[:n].astype(np.float32).copy(), np.round(255 * Rr / r).astype(np.uint8), r)); ang.append(a); cnt.append(n)
-        if done and t > done + 1.6: break
+        if done and t > done + .95: break                                 # круг полон, рот не закрывается — сразу следующая сцена
     m = [len(f[0]) for f in F]; np.savez(out, P=np.concatenate([f[0] for f in F]), w=np.concatenate([f[1] for f in F]), m=m, r=[f[2] for f in F], cnt=cnt, ang=ang, hue=hue, hits=hits[:nh], splits=np.array(splits), bites=np.array(bites), done=done)
     if show: print("место", free, "рот", mouth, "радиус в конце", round(RF, 2), "| зерно", seed, "кадров", len(F), "укусов", len(bites), "готово", round(done, 2)); print([(round(b[0], 2), int(b[1]), round(b[2], 1), cnt[min(len(cnt) - 1, int(b[0] * FPS) + 9)]) for b in bites]); print("на 8-й секунде", cnt[min(len(cnt) - 1, 480)], "ударов", nh)
 
@@ -176,10 +176,10 @@ class Scene:
         y += 14; B.over(s.bg, B.text("BALLS", B.F2, 40, (190, 196, 210)), 66, y); s.cy = y + 58; c = np.array(s.z["cnt"], float); g = np.clip((np.log2(c) - 9.2) / 2.2, 0, 1); k = np.exp(-np.arange(40) / 9); s.mix = np.convolve(np.r_[np.zeros(39), g], k / k.sum(), "valid")
         v = s.z["cnt"].copy(); last, lc = v[0], -9; s.bump = []; b = 0.0
         for i in range(s.n):                                                    # цифры меняются не чаще раза в 3 кадра: читается, а не мельтешит
-            if v[i] != last and (i - lc >= 3 or v[i] < 64): b = min(1, b + .5); last, lc = v[i], i
+            if v[i] != last and (i - lc >= 3 or v[i] < 9): b = min(1, b + .5); last, lc = v[i], i
             else: b *= .84
             v[i] = last; s.bump.append(b)
-        s.show = v; a = s.z["ang"]; w = np.gradient(a) * FPS; x = v_ = 0.0; s.sway = []                                     # удочка — маятник на пружине: её качает каждое сжатие челюсти
+        s.show = v; a = s.z["ang"]; w = np.gradient(a) * FPS; x, v_ = 0.0, 60.0; s.sway = []                                     # удочка — маятник на пружине: в начале рыба подманивает огоньком, потом её качает каждое сжатие челюсти
         for i in range(s.n):
             for _ in range(4): v_ += (-170 * x - 5.0 * v_ + .55 * (w[i] - (w[i - 1] if i else 0)) * FPS / 4 * .18) / 240; x += v_ / 240
             s.sway.append(float(np.clip(x, -6, 6)) + .7 * math.sin(2 * math.pi * .31 * i / FPS))
@@ -209,6 +209,19 @@ DIG = B.MID
 def probe(v): f = OUT / f"s01_p{v}.npz"; sim(v, f, 9.0, show=False); z = np.load(f); c, b = z["cnt"], z["bites"]; q = [int(c[min(len(c) - 1, int(x * FPS) + 9)]) for x in b[:, 0]]; f.unlink(); return v, sum(np.log2(q[:8])), q, round(float(b[-1, 0]), 2)
 
 
+def check():
+    """Барьер сцены: никто не прыгает, шары рождаются только во рту, все внутри круга и снаружи рыбы, число в конце — как на обложке, рыба стоит на месте."""
+    T, M = table(); z = np.load(SIM); z = {k: z[k] for k in z.files}; off = np.r_[0, np.cumsum(z["m"])]; F = len(z["m"]); jump = out_ = into = 0.0; bad = []; s = z["splits"]
+    for f in range(1, F):
+        n = z["m"][f - 1]; a, b = z["P"][off[f - 1]:off[f - 1] + n], z["P"][off[f]:off[f + 1]]; new = np.unique(s[(s[:, 0] > (f - 1.5) / FPS) & (s[:, 0] < (f + 1.5) / FPS)][:, 4:6].astype(int)); d = np.hypot(*(b[:n] - a).T); d[new[new < n]] = 0; jump = max(jump, float(d.max())); rr = z["r"][f] * z["w"][off[f]:off[f + 1]] / 255.0; out_ = max(out_, float((np.hypot(b[:, 0] - CX, b[:, 1] - CY) + rr).max() - R))
+        if f % 6 == 0: j = float(z["ang"][f]); free = np.where((np.hypot(b[:, 0] - CX, b[:, 1] - CY) + rr < R - 3) & ~((b[:, 1] > CY + .86 * R) & (b[:, 0] < CX + .33 * R)))[0]; into = max([into] + [float(rr[i] - sd(T, j, float(b[i, 0]), float(b[i, 1]))[0]) for i in free[::1 if len(b) < 900 else 3]])      # под подбородком между рыбой и кругом шару тесно: там он лежит за челюстью
+    k = (s[:, 0] * FPS).astype(int).clip(0, F - 1); born = np.array([inmouth(M, z["ang"][a], p[None])[0] for a, p in zip(k, s[:, 1:3])]).mean(); c = z["cnt"]
+    S = Scene(); q = [S.frame(i)[330:470, 900:1080] for i in (0, F // 2, F - 1)]; still = max(float(np.abs(v - q[0]).mean()) for v in q[1:])                         # глаз и лоб: рыба не сдвинулась
+    r_ = dict(прыжок_за_кадр=round(jump, 1), за_круг=round(out_, 1), в_рыбу=round(into, 1), родились_во_рту=round(float(born), 3), число=int(c[-1]), число_растёт=bool((np.diff(c) >= 0).all()), сдвиг_рыбы=round(still, 2), секунд=round(F / FPS, 2))
+    for n, ok in (("прыжок", jump <= 37), ("вылез за круг", out_ < 2), ("залез в рыбу", into < 4), ("родился не во рту", born > .995), ("число", c[-1] == N and (np.diff(c) >= 0).all()), ("рыба сдвинулась", still < 1.0), ("длина", 17 <= F / FPS <= 23)): ok or bad.append(n)
+    print(r_, "| барьер:", bad or "пройден"); return bad
+
+
 def rough(ts, f="s01_rough.jpg", cols=5):
     """Черновой лист: шары и контур рыбы."""
     T, _ = table(); z = np.load(SIM); off = np.r_[0, np.cumsum(z["m"])]; w = 1240 // cols; im = Image.new("RGB", (w * cols, w * math.ceil(len(ts) / cols)))
@@ -229,6 +242,7 @@ if __name__ == "__main__":
         im.save(OUT / "s01_sheet.jpg", quality=80)
     if c == "still":
         S = Scene(); [Image.fromarray(np.clip(S.frame(min(S.n - 1, int(float(t) * FPS))), 0, 255).astype(np.uint8)).save(OUT / f"s01_{float(t):05.2f}.jpg", quality=92) for t in sys.argv[2:]]
+    if c == "check": sys.exit(bool(check()))
     if c == "render": S = Scene(); B.render(S, OUT / "s01_master.mp4", S.n)
     if c == "rough": rough([float(v) for v in sys.argv[2:]])
     print(c, round(time.time() - t0, 1), "с")

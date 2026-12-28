@@ -163,4 +163,38 @@ def third(src, dst):
     old = open(dst + "/CREDITS.md").read().split("\n## Третий набор")[0].rstrip("\n"); open(dst + "/CREDITS.md", "w").write(old + "\n\n## Третий набор (foley3.npz)\n\n| № | Название | Автор | Где |\n|---|---|---|---|\n" + "".join(rows)); print("всего", len(out), "звуков из", len(used), "записей")
 
 
-if __name__ == "__main__": {"more": more, "third": third}[sys.argv[1]](*sys.argv[2:4]) if sys.argv[1] in ("more", "third") else main(sys.argv[1], sys.argv[2])
+# четвёртый набор (28.12, foley4.npz): «Удильщик» жуёт леденцы. вид: ((запись, какие удары по порядку или None — все чистые), …), наибольшая длина мс, срез низа Гц, наименьший шаг мс
+SEL4 = dict(crk=((("392883", None), ("355052", None), ("688679", None), ("187331", None), ("192146", None)), 46, 26, 130, 38), skit=((("707335", None), ("398893", None)), 70, 26, 120, 60))
+# жевки и укусы целиком: (запись, с какой секунды, сколько, срез низа)
+WIN4 = dict(bitef=[("392883", .0, .13, 60), ("392883", .135, .16, 60), ("392883", .415, .20, 60), ("106392", .0, .40, 60), ("250106", .69, .34, 60), ("192146", .11, .42, 60), ("688679", 1.40, .16, 60)],
+            chew=[("853426", a, d, 70) for a, d in ((.43, .42), (1.05, .24), (1.40, .38), (2.06, .24), (2.56, .20), (3.06, .28), (3.48, .22), (3.96, .20), (5.42, .16), (6.48, .16))] + [("187331", a, d, 70) for a, d in ((.20, .30), (.74, .34), (1.72, .32), (2.56, .26), (3.26, .32), (4.04, .50), (5.48, .46), (7.00, .26), (7.84, .32), (8.44, .28), (9.04, .22), (9.68, .28), (10.46, .30), (11.14, .32), (12.70, .36))])
+
+
+def fourth(src, dst):
+    """python3 -I foley_build.py fourth <папка с wav/ и page/> <папка вывода> → foley4.npz и строки в CREDITS.md. Лицензия читается со страницы записи: не CC0 — стоп."""
+    import html, re
+    out, used = {}, {}
+    for kind, (lst, ms, cnt, hp, gap) in SEL4.items():
+        by = {}
+        for i, pick in lst:
+            x = load(f"{src}/wav/{i}.wav"); on = onsets(x, gap) + [len(x)]; g = []
+            for j, (a, b) in enumerate(zip(on, on[1:])):
+                s = cut(x, a, b - 60 if b < len(x) else b, ms, hp) if pick is None or j in pick else None
+                if s is not None and len(s) > 480: e = env(x[max(0, a - 720):a + 1], 48); g.append((float(np.median(e) / (np.abs(x[a:a + 960]).max() + 1e-9)), len(g), s))
+            if g: by[i] = [s for _, _, s in sorted(g, key=lambda q: (round(q[0], 3), q[1]))]
+        o = []
+        while len(o) < cnt and any(by.values()):
+            for i in list(by):
+                if by[i] and len(o) < cnt: o.append((i, by[i].pop(0)))
+        for k, (i, s) in enumerate(o): out[f"{kind}_{k}"] = (np.clip(s, -1, 1) * 32000).astype(np.int16); used[i] = kind
+        print(f"{kind:8s} {len(o):2d}:", [(i, round(len(s) / 48)) for i, s in o])
+    for kind, lst in WIN4.items():
+        for k, (i, t0, d, hp) in enumerate(lst): v = gesture(load(f"{src}/wav/{i}.wav"), t0, d, hp); out[f"{kind}_{k}"] = (np.clip(v, -1, 1) * 32000).astype(np.int16); used.setdefault(i, kind)
+        print(f"{kind:8s} {len(lst):2d} жестов:", [round(len(out[f"{kind}_{k}"]) / 48) for k in range(len(lst))])
+    np.savez_compressed(dst + "/foley4.npz", **out); rows = []
+    for i in sorted(used, key=lambda q: (used[q], int(q))):
+        p = open(f"{src}/page/{i}.html", errors="replace").read(); assert set(re.findall(r"creativecommons\.org/(publicdomain/zero|licenses/[a-z-]+)", p)) == {"publicdomain/zero"}, i; t = html.unescape(re.search(r"<title>(.*?)</title>", p, re.S)[1]).strip().removeprefix("Freesound - "); a, b = t.rsplit(" by ", 1); rows.append(f"| {i} | {a.replace('|', '/')} | {b.replace('|', '/')} | {used[i]} |\n")
+    old = open(dst + "/CREDITS.md").read().split("\n## Четвёртый набор")[0].rstrip("\n"); open(dst + "/CREDITS.md", "w").write(old + "\n\n## Четвёртый набор (foley4.npz)\n\n| № | Название | Автор | Где |\n|---|---|---|---|\n" + "".join(rows)); print("всего", len(out), "звуков из", len(used), "записей")
+
+
+if __name__ == "__main__": {"more": more, "third": third, "fourth": fourth}[sys.argv[1]](*sys.argv[2:4]) if sys.argv[1] in ("more", "third", "fourth") else main(sys.argv[1], sys.argv[2])

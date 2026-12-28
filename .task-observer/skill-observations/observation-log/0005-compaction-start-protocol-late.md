@@ -9,7 +9,7 @@ target_file: []
 siblings_checked: "none — no skill family registered in this workspace"
 area: "Session Start Protocol, turn after a compaction"
 date: 2026-12-22
-session_context: "resuming a long build task right after a context compaction; answering a bare reference link right after a compaction; finishing a video scene right after a compaction; reviewing frames of a scene right after a compaction; s2d03 whole video build; building the third scene of a long video right after a compaction; building the last scenes of a long video right after a compaction; closing old videos of a channel right after a worker restart; sound of a long video right after a compaction"
+session_context: "resuming a long build task right after a context compaction; answering a bare reference link right after a compaction; finishing a video scene right after a compaction; reviewing frames of a scene right after a compaction; s2d03 whole video build; building the third scene of a long video right after a compaction; building the last scenes of a long video right after a compaction; closing old videos of a channel right after a worker restart; sound of a long video right after a compaction; searching sound recordings right after a compaction"
 parked_until:
 resolved:
 resolution:
@@ -41,3 +41,5 @@ Fifth occurrence on 2026-12-23: after a compaction the first batch was again the
 **Eighth occurrence (2026-12-26, turn after a worker restart, not a compaction).** The session's worker was restarted in the middle of a row of external writes. The first batch was again the interrupted work; the protocol ran in the second batch, together with a check of which writes had really gone through. The restart event carried the session-start hook's text, so the reminder was in context once more. The barrier proposed above should also cover a restart, not only a compaction.
 
 **Ninth occurrence (2026-12-27, turn after a compaction).** The first batch was again the interrupted work, a sound measurement; the protocol ran in the second batch and was logged as late. After the next compaction the same night the protocol did open the turn: the hand-over summary carried it as the first line of the next step and the turn began with it. One good start proves nothing about the next one. The barrier proposed above is still not built.
+
+**Tenth occurrence (2026-12-28, turn after a compaction).** The first call was again the interrupted work, a search for sound recordings; the protocol ran in the second batch and was logged as late. After the next compaction, twenty minutes later, the protocol opened the turn: again the turn began with it only because the hand-over summary carried the exact three calls as its first next step. The written-out calls help more than the named duty, but the count of late starts keeps growing. The barrier proposed above is still not built.
