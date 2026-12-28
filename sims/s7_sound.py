@@ -265,6 +265,26 @@ def jam(z):
     return M, dict(остановок=len(st), стартов=len(go), гудков=k)
 
 
+def loop(z):
+    """№15: стеклянный шар считает шпалы — «так-так-так», всё быстрее вниз и всё медленнее к верху петли. Сорвался — тишина полёта и звон осколков. Домик щёлкает по рейке на фут выше. В финале радуга шаров отбивает ровную дробь."""
+    import s7_loop as S
+    n = len(z["cnt"]); M = Track(n / FPS, (.35, .35, -.10)); T = z["T"]; st = 104.0; ride = lambda t: float(np.interp(t, [0, 3, 8, 11.4, 14, 20], [.34, .40, .56, .72, .84, 1.12]))
+    def run(o, t0, g, until=99.0, gap=.0):
+        q = o[:, 3] - o[0, 3]; k = np.arange(1, int(q[o[:, 4] > .5].max() / st)); i = np.array([int(np.argmax(q >= v * st)) for v in k]); i = i[(i > 0) & (o[i, 4] > .5) & (o[i, 0] < S.W) & (t0 + i / FPS < until)]
+        for j in i: v = float(np.hypot(*(o[j, :2] - o[j - 1, :2])) * FPS / 1050); M.add("шпалы", t0 + j / FPS, V.sleeper(min(1.0, v), .5 + .5 * v), g * (.45 + .6 * v) * ride(t0 + j / FPS), float((o[j, 0] - 1319) / 520))
+    for k, t0 in enumerate(T):
+        h = [q for q in z["hits"] if q[4] == k]; end = h[0][0] if h else 99.0; M.add("щиток", t0 - .01, V.let_go(), .52 * ride(t0), -.6); run(z["runs"][k], t0, .82, end)
+        if h: M.add("разбился", end - .004, V.smash(k), 1.0 * ride(t0 + 2) + .12, float((h[0][1] - 1319) / 520)); [M.add("осколки", end + .22 + .5 * rg.random(), V.shard(i, .5), .20 * ride(t0), rg.uniform(-.1, .5)) for i in range(7)]
+        if k + 1 < len(T): [M.add("рейка", t0 + .75 + 1.1 * (.12 + .76 * (i + .5) / 7), V.cog(i), .40 * ride(t0), -.6) for i in range(7)]
+    ok = float(T[-1]) + float(np.argmax(z["runs"][-1][:, 3] > 2 * math.pi * S.A) / FPS); M.add("прошёл", ok, V.made_it(), .66, .3); o = z["runs"][-1]; i0 = int(np.argmax(o[:, 3] > 0)); i1 = int(np.argmax(o[:, 3] > math.pi * S.A)); i2 = int(np.argmax(o[:, 3] > 2 * math.pi * S.A)); M.add("щиток", S.TRAIN - .01, V.let_go(), .7, -.6)
+    for j in range(S.NT):
+        t = S.TRAIN + S.STEP * j
+        for i, g, q, x in ((i0, .74, .9, .15), (i1, .40, .15, .3), (i2, .52, .6, .3)):
+            if t + i / FPS < n / FPS - .06: M.add("радуга", t + i / FPS + rg.uniform(-.006, .006), V.sleeper(q + .12 * math.sin(j * .33), .9), g * ride(t + i / FPS) * rg.uniform(.85, 1), x)
+        if t + 1.2 < n / FPS and j % 3 == 0: M.add("блеск", t + i1 / FPS, V.shard(j, .4), .14 * ride(t), .3)
+    return M, dict(попыток=len(T), шаров_в_потоке=S.NT)
+
+
 scree = [V.rubble(k) for k in range(4) for _ in range(20)]
 cool = [V.cooled() for _ in range(40)]
 glass = [V.glassy(a, .9) for a in range(8) for _ in range(12)]
@@ -277,7 +297,7 @@ pongs = [V.pong(360 * 2 ** (.17 * a), .9) for a in range(5) for _ in range(16)]
 toys = [V.maple(690 * 2 ** (-.09 * a), .8, i) for a in range(6) for i in range(24)] + [V.topple(600, .6) for _ in range(24)]
 crumbs = [V.live("crk", V.CRISP[i % 18], -4 + 3 * (i // 18), .040, 130, 5200) for i in range(54)]
 taps = [V.candy(262 * 2 ** (a * .20), .9, .05 + .035 * a) for a in range(8) for _ in range(20)] + [V.lip(176 * 2 ** (a * .20), .9, .06 + .03 * a) for a in range(8) for _ in range(20)]
-NAMES = dict(jam="s07", marble="s16", strings="s14", moon="s19", magnets="s12", rails="s17", sparks="s24", hanoi="s20", angler="s01", grow="s01g", stack="s02", states="s03", pins="s05", sand="s09", drum="s21")
+NAMES = dict(loop="s15", jam="s07", marble="s16", strings="s14", moon="s19", magnets="s12", rails="s17", sparks="s24", hanoi="s20", angler="s01", grow="s01g", stack="s02", states="s03", pins="s05", sand="s09", drum="s21")
 
 def order():
     """Порядок сцен в готовом ролике (s7_join.py, если он уже есть), иначе по номерам файлов."""
