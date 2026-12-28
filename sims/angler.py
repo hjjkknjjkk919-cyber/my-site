@@ -151,9 +151,8 @@ def teeth(q, side, U, seed, spread, lens, lean, k0=.42, wk=.055, w0=.0135):
 
 
 NEAR_U = teeth(UP, 1, (.055, .11, .165, .215, .28, .335, .39, .455, .51, .575, .63, .69, .755, .80, .865, .92, .97), 21, 24, (.14, .20, .09, .34, .15, .24, .42, .11, .29, .15, .46, .13, .22, .40, .12, .34, .20), .42)
-NEAR_L = teeth(LO, -1, (.05, .105, .155, .215, .265, .325, .385, .44, .50, .565, .615, .68, .735, .80, .855, .915, .975), 34, 24, (.12, .24, .10, .30, .15, .40, .12, .27, .16, .46, .20, .33, .14, .52, .18, .42, .50), .40)
+NEAR_L = teeth(LO, -1, (.05, .105, .155, .215, .265, .325, .385, .44, .50, .565, .615, .68, .735, .80, .855, .915, .975), 34, 24, (.12, .24, .10, .30, .15, .40, .12, .27, .16, .46, .20, .33, .14, .52, .18, .28, .29), .40)
 MID_U = teeth(UP, 1, np.linspace(.10, .95, 11), 5, 26, (.12, .18, .10, .22, .15), .5); MID_L = teeth(LO, -1, np.linspace(.08, .94, 11), 6, 26, (.14, .20, .11, .24, .16), .5); FAR_U = teeth(UP, 1, np.linspace(.13, .90, 12), 8, 18, (.10, .15, .08, .13), .6); FAR_L = teeth(LO, -1, np.linspace(.12, .90, 12), 9, 18, (.12, .17, .10, .15), .6)
-STRAY = (((.462, .372), -58, .20, .0190, .16), ((.300, .560), -118, .15, .0165, -.14), ((-.180, .690), -74, .13, .0150, .12), ((.196, -.090), 52, .15, .0165, -.12), ((-.330, .012), 122, .12, .0145, .12))            # выросли куда попало, мимо десны
 
 
 def gums(p, q, side, T):
@@ -171,12 +170,8 @@ def gums(p, q, side, T):
 def jaw(p, q, side, near, mid): p.clip = side_of(p, q, side); [knife(p, b, g, L, w, c, .66, True) for b, g, L, w, c, n in mid]; o = sorted(near, key=lambda t: t[2]); R = [knife(p, b, g, L, w, c, 1.0, n) for b, g, L, w, c, n in o]; p.clip = None; gums(p, q, side, R)
 
 
-def stray(p, I):
-    for i in I: b, g, L, w, c = STRAY[i]; b_, d, e, w = knife(p, b, g, L, w, c); a = np.linspace(0, 2 * math.pi, 26); q = b_ + (np.cos(a) * w * 1.7)[:, None] * e + (np.sin(a) * w * 1.0)[:, None] * d - d * w * .25; low_ = q[(q - b_) @ d < w * .55]; p.ink(np.vstack([q[14:], q[:1]]), .013, (.1, .1)); p.fill(np.vstack([b_ + e * w * 1.6 + d * w * .2, q[13:], b_ + e * w * 1.6 + d * w * .2]), GUM); p.ink(q[16:23] + d * w * .18, w * .22, (.4, .5), GUML, .8, 10)
-
-
-def up(p): jaw(p, UP, 1, NEAR_U, MID_U); stray(p, (3, 4)); warm(p, .14)
-def low(p): jaw(p, LO, -1, NEAR_L, MID_L); stray(p, (0, 1, 2)); warm(p, .14)
+def up(p): jaw(p, UP, 1, NEAR_U, MID_U); warm(p, .14)
+def low(p): jaw(p, LO, -1, NEAR_L, MID_L); warm(p, .14)
 
 
 def inside(p):

@@ -1,12 +1,12 @@
-"""s2d07 «Удильщик»: обложка (слева 1 шарик у пасти, справа круг полон) и первый кадр сцены 1 с подписью. Рыба — angler.py.
-python3 s7_cover.py cover [сколько шаров] | scene → out/s2d07/cover_angler_v2.jpg, scene_angler_v2.jpg (без метаданных)"""
+"""s2d07 «Удильщик»: обложка (слева 1 шарик у пасти, справа круг полон). Рыба — angler.py, первый кадр сцены — s7_angler.py still 0.
+python3 s7_cover.py [сколько шаров] → out/s2d07/cover_angler_v3.jpg (без метаданных)"""
 import sys
 import cv2
 import numpy as np
 from PIL import Image
 import angler as A
 import clean_meta
-from s3_base import CX, CY, F1, F2, HERE, R, RED, H, W, font, hue_rgb, over, splat, text
+from s3_base import HERE, H, W, hue_rgb, splat
 from thumbs_trap import C0, HW, RC, fat, heap
 
 OUT = HERE / "out" / "s2d07"; WHITE = (255, 255, 255); YEL = (255, 219, 74); BALL = (.470, -.115)      # первый шарик: под огоньком, над передним клыком
@@ -33,20 +33,10 @@ def half(n, jaw, nod, sway, ball=None):
     [A.stamp(f, q, u, C0, RC) for q in front]; return f
 
 
-def cover(n=4767, name="cover_angler_v2.jpg"):
+def cover(n=4767, name="cover_angler_v3.jpg"):
     im = Image.new("RGB", (W, H), WHITE)
     for f, x in ((half(0, -3, 0, 0, BALL), 0), (half(n, 9, 1.5, 3), W - HW)): im.paste(Image.fromarray(np.clip(f, 0, 255).astype(np.uint8)), (x, 0))
     fat(im, C0[0], 32, "1 BALL", 150, WHITE); fat(im, W - C0[0], 34, f"{n:,} BALLS", 128, YEL); im.save(OUT / name, quality=93); clean_meta.check(OUT / name); print(OUT / name, n)
 
 
-def scene(name="scene_angler_v2.jpg", jaw=-3, rule=((("IT BITES ", WHITE), ("1.", RED)), (("2", RED), ("COME OUT.", WHITE)), (("HOW MANY", WHITE),), (("CAN IT CHEW?", WHITE),))):
-    u = 2 * int(R); L = A.layers(u); back, front = A.pose(L, u, jaw, 0, 0); f = ringed(W, H, (CX, CY), R + 2.5, 5.0); [A.stamp(f, q, u, (CX, CY), R) for q in back]; splat(f, np.array([CX + BALL[0] * R]), np.array([CY + BALL[1] * R]), np.array([40.0]), hue_rgb([.055]).astype(np.float32)); [A.stamp(f, q, u, (CX, CY), R) for q in front]
-    y = 40; a = text("01", F2, 54, RED); over(f, a, 66, y); f[y + 25:y + 32, 66 + a.shape[1] + 12:66 + a.shape[1] + 66] = RED; y += 82
-    for row in rule:
-        x = 66; ft = font(F1, 62 * 3); cap = ft.getbbox("H")[1]
-        for t, col in row: a = text(t.strip(), F1, 62, col); over(f, a, int(x + ft.getbbox(t)[0] / 3), int(y + (ft.getbbox(t)[1] - cap) / 3)); x += ft.getlength(t.strip() + " ") / 3
-        y += 71
-    y += 14; over(f, text("BALLS", F2, 40, (190, 196, 210)), 66, y); over(f, text("1", F2, 150, YEL), 66, y + 58); im = Image.fromarray(np.clip(f, 0, 255).astype(np.uint8)); im.save(OUT / name, quality=93); clean_meta.check(OUT / name); print(OUT / name)
-
-
-if __name__ == "__main__": cover(int(sys.argv[2]) if len(sys.argv) > 2 else 4767) if sys.argv[1] == "cover" else scene()
+if __name__ == "__main__": cover(int(sys.argv[1]) if len(sys.argv) > 1 else 4767)

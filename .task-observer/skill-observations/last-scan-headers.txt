@@ -93,7 +93,7 @@ target_file: []
 siblings_checked: "none — no skill family registered in this workspace"
 area: "visual redesign of already accepted work"
 date: 2026-12-22
-session_context: "restyling scene backgrounds and choosing between flat and 3D drawing"
+session_context: "restyling scene backgrounds and choosing between flat and 3D drawing; hero of a new simulation video drawn with relief that looked three-dimensional"
 parked_until:
 resolved:
 resolution:
@@ -775,6 +775,48 @@ resolved:
 resolution:
 reference: "VIRAL_PLAYBOOK.md, section on compilations of 27.12.2026"
 commands_verified: "descriptions of 13 long compilations read again — videos of 18 to 21 minutes have 15, 20 or 50 time codes, two big ones have none, so there is no norm"
+next_actor: review
+use_evidence:
+escalated:
+---
+# 0042-polished-before-rough-drafts.md
+id: 42
+title: "Polished pictures were made before rough drafts, and most of them were thrown away on points a line sketch would have settled"
+status: open
+type: open-source
+skill: []
+proposes_skill: [visual-change-approval]
+target_file: ["CLAUDE.md"]
+siblings_checked: "none — no skill family registered in this workspace"
+area: "order of work for a new character, scene or cover"
+date: 2026-12-28
+session_context: "designing the monster hero of a new simulation video from a short spoken-style request; choosing how the hero eats: three drafts, none of them the literal reading"
+parked_until:
+resolved:
+resolution:
+reference: "/home/user/my-site/PROMPT_JOURNAL.md"
+commands_verified: none
+next_actor: review
+use_evidence:
+escalated:
+---
+# 0043-real-animal-drawn-from-memory.md
+id: 43
+title: "A real animal named by the user was drawn from memory and came out as another species"
+status: open
+type: open-source
+skill: []
+proposes_skill: [video-thumbnail-from-references]
+target_file: []
+siblings_checked: "none — no skill family registered in this workspace"
+area: "drawing a character that is a real animal or object"
+date: 2026-12-28
+session_context: "drawing an anglerfish as the hero of a simulation video"
+parked_until:
+resolved:
+resolution:
+reference: "/home/user/my-site/sims/angler.py"
+commands_verified: none
 next_actor: review
 use_evidence:
 escalated:
