@@ -215,28 +215,28 @@ No background music, only the sounds of what you see. 🎧 Headphones recommende
 0:20 The Moon Comes Too Close
 0:37 Ants Build a Bridge of Ants
 1:00 Every Crushed Car = Bigger Wheels
-1:22 2 Galaxies Crash, 100,000 Stars
+1:23 2 Galaxies Crash, 100,000 Stars
 1:45 50 States: The Bigger Eats the Smaller
 2:02 A Pirate Ship and 130 Coins
 2:21 1,000 Circles Draw 1 Line
-2:40 Can a Stack of Balls Reach Space?
-2:59 How High for a 10 ft Loop?
-3:19 Spin It Until the Balls Stick
-3:38 3 Springs and 1 Ladybug
-4:00 100,000 Grains, 1 Rule
-4:17 It Turns Into Whatever It Eats
-4:39 0 Strings Left, You're Out
-4:59 3,000 Fish vs 1 Shark
+2:41 Can a Stack of Balls Reach Space?
+3:00 How High for a 10 ft Loop?
+3:20 Spin It Until the Balls Stick
+3:39 3 Springs and 1 Ladybug
+4:01 100,000 Grains, 1 Rule
+4:18 It Turns Into Whatever It Eats
+4:40 0 Strings Left, You're Out
+5:00 3,000 Fish vs 1 Shark
 5:19 What Will 120 Drops of Ink Become?
 5:36 1 Ball vs 1,275 Pins
-5:53 1 Tap on the Brake = Traffic Jam
+5:54 1 Tap on the Brake = Traffic Jam
 6:12 1 Drop Eats 2,000
 6:32 10 Disks: How Many Moves?
-6:49 When Will They Touch?
+6:50 When Will They Touch?
 7:09 150 Magnets, Let Go
 7:26 Every Spark Bursts Into 3
 7:43 8 Sizes, How Many Mistakes?
-8:02 There Is Always a Bigger Fish
+8:03 There Is Always a Bigger Fish
 
 Everything here is an original physics simulation, coded from scratch.
 

@@ -327,7 +327,7 @@ target_file: []
 siblings_checked: "none — no skill family registered in this workspace"
 area: "assembly of the parts; checks before delivery"
 date: 2026-12-23
-session_context: "eighteen-scene simulation video; user ordered instant joins and the strongest scene first for the next one; 25-scene video with instant joins: silence and frozen pictures added up across joins"
+session_context: "eighteen-scene simulation video; user ordered instant joins and the strongest scene first for the next one; 25-scene video with instant joins: silence and frozen pictures added up across joins; a 26-scene video: silent and motionless last seconds were found at the assembly, not at the scene"
 parked_until:
 resolved:
 resolution:
@@ -433,7 +433,7 @@ target_file: []
 siblings_checked: "none — no skill family registered in this workspace"
 area: "shared library of small named functions that grows with every scene"
 date: 2026-12-25
-session_context: "a video of 24 scenes, each with its own sound material; the library of voices grew by appending functions for every new scene"
+session_context: "a video of 24 scenes, each with its own sound material; the library of voices grew by appending functions for every new scene; a video of 26 scenes; voices for scene 29 replaced those of scenes 2 and 13 until the set-wide check named them"
 parked_until:
 resolved:
 resolution:
@@ -706,7 +706,7 @@ target_file: []
 siblings_checked: "none — no skill family registered in this workspace"
 area: "editing build scripts written as long chained lines"
 date: 2026-12-27
-session_context: "a twenty-minute compilation cut into sixty-two cached parts; the per-part function is one long line of chained statements; building the scenes of a long video; restoring a publishing text"
+session_context: "a twenty-minute compilation cut into sixty-two cached parts; the per-part function is one long line of chained statements; building the scenes of a long video; restoring a publishing text; join of a 26-scene video; a comment switched off the limiter in the loudness step"
 parked_until:
 resolved:
 resolution:
@@ -817,6 +817,27 @@ resolved:
 resolution:
 reference: "/home/user/my-site/sims/angler.py"
 commands_verified: none
+next_actor: review
+use_evidence:
+escalated:
+---
+# 0044-mix-of-items-reversed-group-comparison.md
+id: 44
+title: "An average over a mix of short and long videos was read as the behaviour of one country, and the cut by a single video reversed it"
+status: open
+type: open-source
+skill: []
+proposes_skill: [niche-pattern-research]
+target_file: []
+siblings_checked: "none — no skill family registered in this workspace"
+area: "comparing audience groups by an average that is taken over several videos at once"
+date: 2026-12-28
+session_context: "planning a video for viewers of one country from the channel's own statistics"
+parked_until:
+resolved:
+resolution:
+reference: "/home/user/my-site/VIRAL_PLAYBOOK.md"
+commands_verified: "none"
 next_actor: review
 use_evidence:
 escalated:
