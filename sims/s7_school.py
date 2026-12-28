@@ -40,15 +40,14 @@ def flock_shape(n, L):
     def grid(h):
         yy = np.arange(-.23, .21, h * .87); P = np.array([(x + (h / 2 if k % 2 else 0), y) for k, y in enumerate(yy) for x in np.arange(-.01, 1.02, h)]); m = inside(P, body)
         for q in PARTS: m |= inside(P, q)
-        gap = (P[:, 0] < HINGE[0]) & (np.abs(P[:, 1] - (LIP + (HINGE[1] - LIP) * P[:, 0] / HINGE[0])) < .0045); eye = np.hypot(P[:, 0] - .105, P[:, 1] + .026) < .0125; return P[m & ~gap & ~eye]
-    lip = lambda u: LIP + (HINGE[1] - LIP) * u / HINGE[0]; Z = np.array([(u + dx * w, lip(u) + sg * (.004 + .0085 * r), sg) for e in range(8) for sg in (1, -1) for u in [.014 + .0165 * e + (.008 if sg < 0 else 0)] for r, w in ((0, 1), (1, .6), (2, .25), (3, 0)) for dx in ((-.0055, 0, .0055) if r < 2 else (-.004, .004) if r == 2 else (0,))]); n -= len(Z)
+        gap = (P[:, 0] < HINGE[0]) & (np.abs(P[:, 1] - (LIP + (HINGE[1] - LIP) * P[:, 0] / HINGE[0])) < .0045); eye = np.hypot(P[:, 0] - .105, P[:, 1] + .026) < .0275; return P[m & ~gap & ~eye]
+    lip = lambda u: LIP + (HINGE[1] - LIP) * u / HINGE[0]; Z = np.array([(u + dx * w, lip(u) + sg * (.004 + .0085 * r), sg) for e in range(8) for sg in (1, -1) for u in [.014 + .0165 * e + (.008 if sg < 0 else 0)] for r, w in ((0, 1), (1, .6), (2, .25), (3, 0)) for dx in ((-.0055, 0, .0055) if r < 2 else (-.004, .004) if r == 2 else (0,))]); q = np.arange(13) * 2 * np.pi / 13; E = np.c_[.105 + .0185 * np.cos(q), -.026 + .0185 * np.sin(q)]; n -= len(Z) + len(E)
     a, b = .002, .03
     for _ in range(40):
         c = (a + b) / 2
         if len(grid(c)) > n: a = c
         else: b = c
-    P = grid(a); rg = np.random.default_rng(3); P = P[np.sort(rg.permutation(len(P))[:n])]; kind = np.where(P[:, 1] > np.interp(P[:, 0], BOT_[:, 0], BOT_[:, 1]) * .42, 1, 0); e = np.hypot(P[:, 0] - .105, P[:, 1] + .026); kind[e < .021] = 3
-    j = (P[:, 0] < HINGE[0] - .012) & (np.abs(P[:, 1] - (LIP + (HINGE[1] - LIP) * P[:, 0] / HINGE[0])) < .0105); kind[j] = 0; return np.r_[P, Z[:, :2]], np.r_[kind, np.where(Z[:, 2] > 0, 2, 4)]
+    P = grid(a); rg = np.random.default_rng(3); P = P[np.sort(rg.permutation(len(P))[:n])]; kind = np.where(P[:, 1] > np.interp(P[:, 0], BOT_[:, 0], BOT_[:, 1]) * .42, 1, 0); return np.r_[P, Z[:, :2], E], np.r_[kind, np.where(Z[:, 2] > 0, 2, 4), np.full(len(E), 3)], np.r_[np.zeros(len(P)), np.where(Z[:, 2] > 0, np.pi / 2, -np.pi / 2), np.pi / 2 - q]
 
 
 @njit(cache=True)
@@ -102,7 +101,7 @@ def pose(p, ang, L, bend, jaw, side):
     return go
 
 
-def sim(seed=5.0, rad=135.0, push=4700.0, dash=420.0, quick=0.0):
+def sim(seed=9.0, rad=130.0, push=4500.0, dash=440.0, quick=0.0):
     rg = np.random.default_rng(int(seed)); n = int((FORM if quick else END) * FPS); th = rg.uniform(0, 2 * np.pi, N); r = 330 * np.sqrt(rg.uniform(.10, 1, N)); P = np.c_[CX + 40 + 1.15 * r * np.cos(th), CY + r * np.sin(th)]; V = 200 * np.c_[-np.sin(th), np.cos(th)]; on = np.ones(N, bool); L = SL
     np.random.seed(int(seed)); _seed(int(seed)); s = np.array([800.0, 700.0]); v = np.array([300.0, -60.0]); jaw = .0; O = np.zeros((n, N, 2), np.float32); U = np.zeros((n, N, 2), np.float32); A = np.zeros((n, N), bool); K = np.zeros((n, 6)); G = np.zeros((n, 4)); eat = []; goal = None; tgt = None; g = np.array([CX, CY]); big = 0.0; rec = Rec(); phase = 0.0; hold = 0.0
     for f in range(n):
@@ -117,7 +116,7 @@ def sim(seed=5.0, rad=135.0, push=4700.0, dash=420.0, quick=0.0):
                     if s[ax] < lo: want[ax] += (lo - s[ax]) / 60
                     if s[ax] > hi: want[ax] -= (s[ax] - hi) / 60
                 turn = 4.2
-            elif tt < CHASE: e = np.array([1795.0, 590.0]) - s; want = e / (np.hypot(*e) + 1e-6); sp = min(300, 50 + 1.6 * np.hypot(*e)); turn = 2.6      # стая ушла: акула осматривается справа
+            elif tt < CHASE: e = np.array([1690.0, 628.0]) - s; want = e / (np.hypot(*e) + 1e-6); sp = min(300, 50 + 1.6 * np.hypot(*e)); turn = 2.6      # стая ушла: акула осматривается справа
             else: want = np.array([1.0, -.10]); sp = 60 + 760 * min(1.0, (tt - CHASE - .75) / .7) if tt > CHASE + .75 else 30.0; turn = 9.0
             a = math.atan2(v[1], v[0]); b = math.atan2(want[1], want[0]); e = (b - a + math.pi) % (2 * math.pi) - math.pi; a += max(-turn * h, min(turn * h, e)); c = np.hypot(*v); c += (sp - c) * min(1.0, 4 * h); v = c * np.array([math.cos(a), math.sin(a)]); s = s + v * h; phase += h * (5 + c / 42)
             m = s + np.array([math.cos(a), math.sin(a)]) * L * .085; I = on & (np.hypot(*(P - m - np.array([math.cos(a), math.sin(a)]) * 34).T) < 62); near = I.sum(); jaw += ((.62 if near and tt < FORM else .0) - jaw) * min(1.0, 14 * h)
@@ -125,8 +124,8 @@ def sim(seed=5.0, rad=135.0, push=4700.0, dash=420.0, quick=0.0):
             elif tt > FREE: swim(P, V, on, s, v, np.array([0, 0, 0.0]), h, rad, push, 0, CX, CY, False); g = np.array([gx, gy])                       # победа: снова живая стая
             else:
                 if tgt is None:                                                   # каждой рыбке своё место в большой акуле: столбик к столбику, чтобы пути не путались
-                    I = np.flatnonzero(on); Q, kind = flock_shape(len(I), 1.0); big = BIG; at = pose((0, 0), 0.0, 1.0, 0.0, 0.0, 1); X = at(Q); a_ = np.argsort(X[:, 0]); b_ = np.argsort(P[I, 0]); c_ = max(1, int(math.sqrt(len(I)) * 1.4)); tgt = np.zeros(N, int); kd = np.zeros(N, int); slot = np.full((N, 2), .5)
-                    for k in range(0, len(I), c_): u, w = a_[k:k + c_], b_[k:k + c_]; u, w = u[np.argsort(X[u, 1])], w[np.argsort(P[I[w], 1])]; slot[I[w]] = Q[u]; kd[I[w]] = kind[u]
+                    I = np.flatnonzero(on); Q, kind, rot = flock_shape(len(I), 1.0); ro = np.zeros(N); big = BIG; at = pose((0, 0), 0.0, 1.0, 0.0, 0.0, 1); X = at(Q); a_ = np.argsort(X[:, 0]); b_ = np.argsort(P[I, 0]); c_ = max(1, int(math.sqrt(len(I)) * 1.4)); tgt = np.zeros(N, int); kd = np.zeros(N, int); slot = np.full((N, 2), .5)
+                    for k in range(0, len(I), c_): u, w = a_[k:k + c_], b_[k:k + c_]; u, w = u[np.argsort(X[u, 1])], w[np.argsort(P[I[w], 1])]; slot[I[w]] = Q[u]; kd[I[w]] = kind[u]; ro[I[w]] = rot[u]
                 e = min(1.0, (tt - FORM) / (READY - FORM)); gx = 1478.0 + 10 * math.sin(1.3 * (tt - FORM)); gy = CY + 14 * math.sin(1.7 * (tt - FORM)); ja = .10 + .05 * math.sin(3 * tt)
                 if tt > CHASE: z = min(1.0, (tt - CHASE) / (SNAP - CHASE)); ja = .15 + .62 * min(1.0, (tt - CHASE) / .7) if tt < SNAP - .10 else max(.0, .77 * (1 - (tt - SNAP + .10) / .12)); gx += 230 * z * z * (3 - 2 * z); gy += 14 * z
                 g = np.array([gx, gy]); T = pose(g, 0.0, big, 2 * math.pi * .85 * (tt - FORM), 0.0, 1)(slot); lowjaw = ((slot[:, 0] < HINGE[0]) & (slot[:, 1] > LIP + (HINGE[1] - LIP) * slot[:, 0] / HINGE[0]) & (kd != 2)) | (kd == 4); T[lowjaw] = pose(g, 0.0, big, 2 * math.pi * .85 * (tt - FORM), ja, 1)(slot[lowjaw], True); up = (slot[:, 0] < HINGE[0]) & ~lowjaw; T[up] = pose(g, 0.0, big, 2 * math.pi * .85 * (tt - FORM), -ja * .45, 1)(slot[up], True)
@@ -134,7 +133,7 @@ def sim(seed=5.0, rad=135.0, push=4700.0, dash=420.0, quick=0.0):
         rec.shot(cnt=int(on.sum()))
     eat = np.array(eat)
     if quick: print(int(seed), rad, push, dash, "съедено", int(N - on.sum()), np.histogram(eat[:, 0], np.arange(0, FORM + 1), weights=eat[:, 1])[0].astype(int).tolist()); return
-    print("съедено", int(N - on.sum()), "осталось", int(on.sum()), "укусов по секундам", np.histogram(eat[:, 0], np.arange(0, FORM + 1), weights=eat[:, 1])[0].astype(int).tolist()); rec.save(10, X=O, U=U, on=A, K=K, G=G, eat=eat, kind=kd)
+    print("съедено", int(N - on.sum()), "осталось", int(on.sum()), "укусов по секундам", np.histogram(eat[:, 0], np.arange(0, FORM + 1), weights=eat[:, 1])[0].astype(int).tolist()); rec.save(10, X=O, U=U, on=A, K=K, G=G, eat=eat, kind=kd, rot=ro)
 
 
 @njit(cache=True)
@@ -161,7 +160,7 @@ class Scene(Fast):
     NO = 10; ROWS = [[("3,000 FISH", WHITE)], [("VS 1 SHARK.", WHITE)], [("WHO WINS?", RED)]]; LABEL = "FISH LEFT"; SIZE = 88; EVERY = 4
 
     def setup(s):
-        z = s.z; s.X, s.U, s.on, s.K, s.G, s.eat, s.kind = (z[k] for k in ("X", "U", "on", "K", "G", "eat", "kind")); rg = np.random.default_rng(4); s.len = rg.uniform(19, 25, N); s.ph = rg.uniform(0, 6.28, N); s.sh = rg.uniform(.86, 1.12, N); s.last(SNAP, "THE FISH WIN!"); s.key = np.array([(255, 176, 40), (255, 112, 60), (246, 66, 120), (188, 74, 220), (84, 110, 255), (40, 178, 255), (60, 230, 200), (180, 232, 90), (255, 176, 40)], float)
+        z = s.z; s.X, s.U, s.on, s.K, s.G, s.eat, s.kind, s.rot = (z[k] for k in ("X", "U", "on", "K", "G", "eat", "kind", "rot")); rg = np.random.default_rng(4); s.len = rg.uniform(19, 25, N); s.ph = rg.uniform(0, 6.28, N); s.sh = rg.uniform(.86, 1.12, N); s.last(SNAP, "THE FISH WIN!"); s.key = np.array([(255, 176, 40), (255, 112, 60), (246, 66, 120), (188, 74, 220), (84, 110, 255), (40, 178, 255), (60, 230, 200), (180, 232, 90), (255, 176, 40)], float)
         c = np.cos(s.K[:, 2]); q = np.ones(len(c)); k = 1.0
         for j in range(len(c)):                                                  # спина всегда сверху: переворот с запасом, чтобы не дрожал
             if c[j] * k < -.28: k = -k
@@ -172,7 +171,7 @@ class Scene(Fast):
         k = i; U = s.U[max(0, i - 2):i + 3].astype(float).mean(0); a = np.arctan2(U[:, 1], U[:, 0]); form = float(np.clip((t - FORM - .7) / 1.7, 0, 1) * np.clip(1 - (t - FREE) / .8, 0, 1)); on = s.on[i]
         if t > FORM: a = np.arctan2(np.sin(a) * (1 - form), np.cos(a) * (1 - form) + 1.25 * form + 1e-6)
         u = (a / (2 * math.pi) + .30) % 1.0 * 8; j = np.minimum(u.astype(int), 7); C = s.key[j] + (s.key[j + 1] - s.key[j]) * (u - j)[:, None]
-        if form > 0: T = np.array([(64, 132, 214), (196, 224, 244), (255, 255, 255), (255, 214, 60), (255, 255, 255)], float)[s.kind]; C = C + (T - C) * form; z = np.where(s.kind == 2, 1.0, np.where(s.kind == 4, -1.0, 0.0)) * form * math.pi / 2; a = a + z
+        if form > 0: T = np.array([(64, 132, 214), (196, 224, 244), (255, 255, 255), (255, 214, 60), (255, 255, 255)], float)[s.kind]; C = C + (T - C) * form; a = a + s.rot * form
         C = C * s.sh[:, None]; sp = np.hypot(*U.T); fishes(f, s.X[i].astype(float), np.c_[np.cos(a), np.sin(a)], s.len * (1 - .06 * form), np.minimum(C, 255), on, s.ph + 2 * math.pi * 6.0 * t)
         s.shark(f, i, t)
         for q in s.eat:

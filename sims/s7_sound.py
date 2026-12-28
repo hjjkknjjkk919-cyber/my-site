@@ -285,6 +285,52 @@ def loop(z):
     return M, dict(попыток=len(T), шаров_в_потоке=S.NT)
 
 
+def school(z):
+    """№10: слышен только хвост акулы и укусы — глухие взмахи под водой, на рывке чаще и ближе; каждая схваченная рыбка чмокает. Стая собирается — тысячи пузырьков густеют в тишину. Пасть открывается низким подъёмом и щёлкает разом."""
+    import s7_school as S
+    n = len(z["cnt"]); M = Track(n / FPS, (1.5, 1.1, -.62)); K, e = z["K"], z["eat"]; ride = lambda t: float(np.interp(t, [0, 4, 9.8, 13, 15, 19], [.14, .21, .48, .80, 1.5, 1.7])); ph = np.floor(K[:, 4] / (2 * np.pi)); on = np.flatnonzero(np.diff(ph) > 0); near = lambda f: float((K[f, 0] - 1319) / 520); last = -1.0
+    for f in on:
+        t = f / FPS; v = min(1.0, K[f, 5] / 640)
+        if t > 14.8 or t - last < .20 or v < .32: continue
+        last = t; M.add("хвост", t - .10, V.sweep(v), (.20 + .50 * v) * ride(t), near(f))
+    T = np.repeat(e[:, 0], e[:, 1].astype(int)); X = np.repeat(e[:, 2], e[:, 1].astype(int)); T = np.sort(T + rg.uniform(0, .05, len(T))); f = front(T, rg.uniform(.5, 1, len(T)), .075); [M.add("укус", float(t), V.nip(int(rg.integers(8))), 1.0 * ride(t) * rg.uniform(.7, 1), float((x - 1319) / 520)) for t, x, g in zip(T, X, f) if g]; g = ~f; M.swarm("мелочь", T[g], rg.integers(0, 40, g.sum()), crowd(T[g], .30 * np.ones(g.sum()), np.full(n, .20), n), (X[g] - 1319) / 520, bubbles)
+    m = 900; q = S.FORM + .25 + (S.READY - S.FORM - .5) * rg.beta(2.2, 1.7, m); f = front(q, rg.uniform(.4, 1, m), .034); M.swarm("сборка", q[f], rg.integers(0, 40, f.sum()), .34 * rg.uniform(.6, 1, f.sum()), rg.uniform(-.6, .7, f.sum()), bubbles); M.swarm("сборка", q[~f], rg.integers(0, 40, (~f).sum()), crowd(q[~f], .20 * np.ones((~f).sum()), np.full(n, .22), n), rg.uniform(-.6, .7, (~f).sum()), bubbles)
+    M.add("пасть", S.CHASE + .02, V.maw(), .50, .4); M.add("щелчок", S.SNAP - .02, V.clap_(), .66, .5); [M.add("хвост", S.CHASE + .78 + .13 * i, V.sweep(.9), .62, .7) for i in range(6)]; M.add("рассыпались", S.FREE, V.freed(1.5), 1.05, .2)
+    [M.add("стая", S.FREE + 1.35 + .42 * i, V.sweep(.25 + .1 * (i % 2)), .42, .5 * math.sin(i)) for i in range(5)]; return M, dict(укусов=len(e), рыбок=int(e[:, 1].sum()), взмахов=len(on))
+
+
+bubbles = [V.in_place() for _ in range(40)]
+def drip(z):
+    """№13: каждая капля слышна; чем ближе сосулька к сталагмиту, тем короче полёт — капли звонче и чаще. Пара срослась — глухой «ток» камня и тихий звон. В самом конце — тишина, гулкий удар и крылья летучих мышей."""
+    import s7_drip as S
+    n = len(z["cnt"]); M = Track(n / FPS, (.10, .20, .05)); D = z["D"]; fall = D[:, 1] - D[:, 0]; h = np.clip(fall / .95, 0, 1); tm = np.array([S.COL[int(c)][4] for c in D[:, 2]]); left = np.clip((tm - D[:, 1]) / 3.0, 0, 1); ride = np.interp(D[:, 1], [0, 3, 8, 13, 17], [.40, .46, .62, .80, .95]); w = (.45 + .55 * (1 - left)) * rg.uniform(.8, 1, len(D)); f = front(D[:, 1], w, .135)
+    for i in range(len(D)): x = float((D[i, 3] - 1319) / 520); M.add("капли", float(D[i, 1]), V.plip(float(h[i]), i, 1.0 if f[i] else .4), (.95 if f[i] else .20) * float(w[i] * ride[i]), x)
+    for c, (x, _, _, _, t, _) in enumerate(S.COL): big = c == 4; M.add("срослись", t, V.grown(1.0 if big else .2 + .05 * c), 1.35 if big else .62 + .035 * t, float((x - 1319) / 520))
+    M.add("крылья", S.LAST + .28, V.flutter(1.9), .62, .2); [M.add("кристаллы", S.LAST + .16 + .10 * k, V.mix(.5 * V.live("chime", k % 2, -6 + 3 * k, .9, 400, 5000)), .16 - .018 * k, .6 * math.sin(k * 2.2)) for k in range(6)]; m = [S.LAST + .75 + .31 * k + .06 * math.sin(k * 5) for k in range(6)]; [M.add("капли", t, V.plip(.35, k, .8), .30 * .86 ** k, .6 * math.sin(k * 1.7)) for k, t in enumerate(m)]
+    return M, dict(капель=len(D), встреч=S.NC)
+
+
+def ship(z):
+    """№8: мах — «вжух» внизу, скрип мачты наверху, врр колеса. Монеты в трюме перекатываются тихо; за девяносто градусов — первые звонкие удары, потом золотой дождь и редкие монетки вдогонку."""
+    n = len(z["cnt"]); M = Track(n / FPS, (.55, .45, -.15)); th, om, h = z["th"], z["om"], z["hits"]; e = th - 2 * np.pi * np.round(th / (2 * np.pi)); low = [i for i in range(1, n) if e[i - 1] * e[i] <= 0 and abs(e[i]) < .5]; ride = lambda t: float(np.interp(t, [0, 4, 8.5, 11, 14, 18], [.42, .50, .66, .84, 1.0, 1.0])); X = lambda x: (x - 1319) / 520
+    for i in low: v = min(1.0, abs(float(om[i])) / 7.0); M.add("мах", i / FPS - .22, V.swing(v), (.42 + .60 * v) * ride(i / FPS)); i / FPS < 15 and M.add("колесо", i / FPS - .02, V.tyre(), .30 * ride(i / FPS))
+    for k, i in enumerate(z["pk"]): M.add("скрип", i / FPS - .12, V.timber(k, k / 11), .46 * ride(i / FPS), .75 * (1 if th[i] < 0 else -1))
+    v = np.clip(h[:, 3] / 1500, .12, 1.0); kind = h[:, 4].astype(int); g = v ** .8 * np.choose(kind - 1, (.55, 1.0, .40)); T = h[:, 0]; f = front(T, g, np.interp(T, [0, 9, 11, 15, 18], [.13, .12, .075, .060, .11])); K = np.where(kind == 2, 24, 0) + rg.integers(0, 24, len(T))
+    M.swarm("золото", T[f], K[f], 1.05 * g[f] * np.array([ride(t) for t in T[f]]), X(h[f, 1]), gold); M.swarm("золото", T[~f], K[~f], crowd(T[~f], .26 * g[~f], np.interp(np.arange(n) / FPS, [0, 9, 12, 15, 18], [.05, .07, .30, .34, .10]), n), X(h[~f, 1]), gold)
+    [M.add("монетка", t, V.doubloon(k * 7 + 3, .8, .4), .34 * .93 ** k, .6 * math.sin(k * 2.3)) for k, t in enumerate((16.72, 17.18, 17.41, 17.92, 18.16, 18.55))]; t0 = float(np.sort(z["out"])[8]); [M.add("первые", t0 + .02 + .16 * k, V.doubloon(k * 5, 1.0), .55 - .06 * k, .4) for k in range(3)]; return M, dict(махов=len(low), ударов=len(h))
+
+
+gold = [V.doubloon(k, .9, 0.0) for k in range(24)] + [V.doubloon(k, 1.0, 1.0) for k in range(24)]
+def circles(z):
+    """№23: часовой механизм рисует. Тикает только на поворотах линии: у зубцов хвоста и бахромы — частая дробь, на гладкой спине — тишина. Замкнул — большая пружина бьёт, рыба ворчит и трижды клацает зубами."""
+    import s7_circles as S
+    n = len(z["cnt"]); M = Track(n / FPS, (.55, .45, -.12)); P = z["P"]; m = len(P); q = 11; a = P - np.roll(P, q, 0); b = np.roll(P, -q, 0) - P; g = np.abs(np.angle(np.exp(1j * (np.arctan2(b[:, 1], b[:, 0]) - np.arctan2(a[:, 1], a[:, 0]))))); I = [i for i in range(q, m - q) if g[i] > .62 and g[i] == g[i - q:i + q + 1].max()]; T = S.T0 + (S.T1 - S.T0) * np.array(I) / m; v = np.clip(g[I] / 2.6, 0, 1); ride = np.interp(T, [0, 4, 9, 13.6], [.52, .60, .78, 1.0]); f = front(T, v, .062)
+    for t, u, r, on, i in zip(T, v, ride, f, I): M.add("колёсики", float(t), V.gear(float(u), int(rg.integers(36))), (.92 if on else .22) * (.35 + .65 * float(u)) * float(r), float((P[i, 0] - 1319) / 520))
+    M.add("замкнул", S.T1, V.closed(), .95, .1); M.add("ворчит", S.T1 + .55, V.growl(.9), .62, .3)
+    for k, b_ in enumerate(S.BITE): M.add("клац", b_ - .012, V.snap_shut(k), 1.08 + .08 * k, .55); M.add("ворчит", b_ - .62, V.growl(.5), .30, .4)
+    M.add("ворчит", S.BITE[2] + .62, V.growl(.8), .46, .35); return M, dict(поворотов=len(I), слышно=int(f.sum()))
+
+
 scree = [V.rubble(k) for k in range(4) for _ in range(20)]
 cool = [V.cooled() for _ in range(40)]
 glass = [V.glassy(a, .9) for a in range(8) for _ in range(12)]
@@ -297,7 +343,7 @@ pongs = [V.pong(360 * 2 ** (.17 * a), .9) for a in range(5) for _ in range(16)]
 toys = [V.maple(690 * 2 ** (-.09 * a), .8, i) for a in range(6) for i in range(24)] + [V.topple(600, .6) for _ in range(24)]
 crumbs = [V.live("crk", V.CRISP[i % 18], -4 + 3 * (i // 18), .040, 130, 5200) for i in range(54)]
 taps = [V.candy(262 * 2 ** (a * .20), .9, .05 + .035 * a) for a in range(8) for _ in range(20)] + [V.lip(176 * 2 ** (a * .20), .9, .06 + .03 * a) for a in range(8) for _ in range(20)]
-NAMES = dict(loop="s15", jam="s07", marble="s16", strings="s14", moon="s19", magnets="s12", rails="s17", sparks="s24", hanoi="s20", angler="s01", grow="s01g", stack="s02", states="s03", pins="s05", sand="s09", drum="s21")
+NAMES = dict(circles="s23", ship="s08", drip="s13", school="s10", loop="s15", jam="s07", marble="s16", strings="s14", moon="s19", magnets="s12", rails="s17", sparks="s24", hanoi="s20", angler="s01", grow="s01g", stack="s02", states="s03", pins="s05", sand="s09", drum="s21")
 
 def order():
     """Порядок сцен в готовом ролике (s7_join.py, если он уже есть), иначе по номерам файлов."""
