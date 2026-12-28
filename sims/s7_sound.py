@@ -394,6 +394,30 @@ def bigger(z):
     e = float(E[7]); [M.add("лампа", t, V.lantern(s), g, .55) for t, s, g in ((17.32, 1.2, .62), (18.45, .9, .46))]; M.add("рывок", e - .68, V.ambush(), 1.0, .3); M.add("глом", e - .02, V.glomp(1.12, 1), 1.20, .1); M.add("зубы", e + .47, V.guillotine(), 1.25, 0); [M.add("жуёт", e + c + .20, V.gnaw(i), .92 - .10 * i, .1) for i, c in enumerate((1.02, 1.62))]; M.add("пузыри", e + .75, V.bubbles(14, .8, 1.1), .72, 0); M.add("пузыри", e + 2.25, V.bubbles(8, .6, .5), .66, .1); return M, dict(взмахов=beats)
 
 
+def galaxy(z):
+    """№28: каждая вспышка новой звезды — стеклянная искра, четверть оборота галактики — дыхание, проход ядер — глубокая волна; волны всё чаще и сильнее, пока два ядра не станут одним."""
+    n = len(z["cnt"]); M = Track(n / FPS, (.95, .85, -.35)); E, C, N = z["nova"], z["core"], z["near"] / FPS; ride = lambda t: float(np.interp(t, [0, 5, 9, 14, 17.6, 22.6], [.34, .52, .52, .80, 1.12, 1.05])); st = np.load(D / "galaxy_stars.npz")["own"]; X = np.load(D / "galaxy_X.npy", mmap_mode="r")
+    t, k = E[:, 0] / FPS, E[:, 1].astype(int); q = E[:, 2]; f = front(t, q, np.full(len(t), .13)); [M.add("звезда", float(a), V.newborn(float(b), i), (.40 + .62 * b) * (1.0 if m else .42) * ride(a), float(np.clip(X[min(len(X) - 1, int(a * 30)), j, 0] / 8 / 560, -.85, .85))) for i, (a, j, b, m) in enumerate(zip(t, k, q, f))]
+    big = {0: .55, 1: .62, 2: .74, 3: .86, 4: .95}; [M.add("волна", float(a) - .34, V.tide(big.get(i, .5)), (.82, .84, .92, 1.0, 1.06)[i] * ride(a) ** .55, 0) for i, a in enumerate(N[:5])]; M.add("слились", float(N[5]) - .24, V.united(), 1.30, 0); M.add("хвосты", float(N[0]) + .35, V.flung(1.5), .74 * ride(6), -.3); M.add("хвосты", float(N[1]) + .30, V.flung(1.3), .62 * ride(13), .35)
+    for i, (a, j) in enumerate(quarters()):
+        if min(abs(a - N)) > .55 and a < N[5]: M.add("оборот", a - .40, V.turned(float(np.clip(a / 18, 0, 1)), i), .78 * ride(a) ** .8, float((C[int(a * FPS), j, 0] - 1330) / 420))
+    for i, a in enumerate(np.arange(float(N[5]) + 1.25, n / FPS - .5, .98)): M.add("оборот", a - .40, V.turned(1.0, i), .95, 0)
+    return M, dict(вспышек=len(E))
+
+
+def quarters():
+    """Когда каждая галактика проворачивается на четверть: по положению звёзд внутри, а не на глаз → [(секунда, какая)]."""
+    X = np.load(D / "galaxy_X.npy", mmap_mode="r"); own = np.load(D / "galaxy_stars.npz")["own"]; C = np.load(D / "s28.npz")["core"]; g = np.random.default_rng(1); O = []
+    for j in (0, 1):
+        k = g.choice(np.where(own == j)[0], 6000, replace=False); a = []
+        for f in range(len(X)): P = np.asarray(X[f][k]) / 8.0 + (1330, 540) - C[f * 2, j]; r2 = (P ** 2).sum(1); P, r2 = P[(r2 > 36) & (r2 < (95, 74)[j] ** 2)], r2[(r2 > 36) & (r2 < (95, 74)[j] ** 2)]; a.append(.5 * math.atan2(np.mean(2 * P[:, 0] * P[:, 1] / r2), np.mean((P[:, 0] ** 2 - P[:, 1] ** 2) / r2)))
+        t = np.unwrap(np.array(a) * 2) / 2; O += [((i + 1) / 30, j) for i in np.flatnonzero(np.diff(np.floor(t / (math.pi / 2))) != 0)]
+    o = []
+    for a, j in sorted(O):
+        if a > .5 and (not o or a - o[-1][0] > .40): o.append((float(a), j))
+    return o
+
+
 scree = [V.rubble(k) for k in range(4) for _ in range(20)]
 cool = [V.cooled() for _ in range(40)]
 glass = [V.glassy(a, .9) for a in range(8) for _ in range(12)]
@@ -407,7 +431,7 @@ toys = [V.maple(690 * 2 ** (-.09 * a), .8, i) for a in range(6) for i in range(2
 crumbs = [V.live("crk", V.CRISP[i % 18], -4 + 3 * (i // 18), .040, 130, 5200) for i in range(54)]
 dews = [V.dewy(k % 6 / 5, k, .8) for k in range(48)]
 taps = [V.candy(262 * 2 ** (a * .20), .9, .05 + .035 * a) for a in range(8) for _ in range(20)] + [V.lip(176 * 2 ** (a * .20), .9, .06 + .03 * a) for a in range(8) for _ in range(20)]
-NAMES = dict(bigger="s25", cham="s06", truck="s18", leaf="s22", circles="s23", ship="s08", drip="s13", school="s10", loop="s15", jam="s07", marble="s16", strings="s14", moon="s19", magnets="s12", rails="s17", sparks="s24", hanoi="s20", angler="s01", grow="s01g", stack="s02", states="s03", pins="s05", sand="s09", drum="s21")
+NAMES = dict(galaxy="s28", bigger="s25", cham="s06", truck="s18", leaf="s22", circles="s23", ship="s08", drip="s13", school="s10", loop="s15", jam="s07", marble="s16", strings="s14", moon="s19", magnets="s12", rails="s17", sparks="s24", hanoi="s20", angler="s01", grow="s01g", stack="s02", states="s03", pins="s05", sand="s09", drum="s21")
 
 def order():
     """Порядок сцен в готовом ролике (s7_join.py, если он уже есть), иначе по номерам файлов."""
