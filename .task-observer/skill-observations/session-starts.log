@@ -256,3 +256,9 @@
 2026-12-28 17:25 [my-site] session start 4-5: activation=ok (first batch after a compaction) concurrency=ok (single session)
 2026-12-28 17:57 [sims] session start: 1 storage=ok 2 scan=files 40 parsed 40 3 review=last 2026-12-21, marker completed 6 staged=no manifest, 1 dirs 7 log=40 entries 4 stamp=not compared (no activation file named); 4-5 appended by the session
 2026-12-28 17:57 [my-site] session start 4-5: activation=ok (first batch after a compaction) concurrency=ok (single session)
+2026-12-28 20:29 [my-site] session start: 1 storage=ok 2 scan=files 41 parsed 41 3 review=last 2026-12-21, marker completed 6 staged=no manifest, 1 dirs 7 log=41 entries 4 stamp=not compared (no activation file named); 4-5 appended by the session
+2026-12-28 20:29 [my-site] session start 4-5: activation=ok (first batch after a worker restart) concurrency=ok (single session)
+2026-12-28 20:32 [my-site] session start: 1 storage=ok 2 scan=files 41 parsed 41 3 review=last 2026-12-21, marker completed 6 staged=no manifest, 1 dirs 7 log=41 entries 4 stamp=not compared (no activation file named); 4-5 appended by the session
+2026-12-28 20:33 [my-site] session start 4-5: activation=late (first batch was the interrupted retention query, 14th occurrence of 0005) concurrency=ok (single session)
+2026-12-28 20:51 [my-site] session start: 1 storage=ok 2 scan=files 41 parsed 41 3 review=last 2026-12-21, marker completed 6 staged=no manifest, 1 dirs 7 log=41 entries 4 stamp=not compared (no activation file named); 4-5 appended by the session
+2026-12-28 20:51 [my-site] session start 4-5: activation=late (worker restart in the middle of a turn, first batch was the interrupted work) concurrency=ok (single session)

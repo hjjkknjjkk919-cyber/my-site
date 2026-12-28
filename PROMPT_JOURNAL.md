@@ -59,8 +59,9 @@
 | **s2d01** | https://youtu.be/Ew9cwJQ1iio «Satisfying Simulations Mochi Therapy: Physics That Quiets Your Brain» | 16.12 | 8:15 | 947 | 2:39 (27 %) | 1:01 |
 | lz01 | https://youtu.be/kPStDO--ges «Satisfying Physics Saw vs LASER SAW: Can It Cut a DIAMOND?» | 18.12 | 8:39 | 110 | 1:35 (16 %) | 0:44 |
 | s2d02 | https://youtu.be/djGwHDM2Pdg «These Satisfying Simulations Will Hug Your Brain» | 23.12 | 9:10 | 478 | 1:38 (первые часы) | — |
-| **s2d04** | https://youtu.be/gDzGNryKCQE «24 Satisfying simulations will EAT your brain» («Монстр», «Зубастый») | 25.12 | 8:04 | **132 тыс. за 35 часов** (26.12, Studio), лучший длинный; клик 12,6 % при 630 тыс. показов | 3:07 (38,7 %) | 2:19 |
-| **s2d03** | https://youtu.be/YVzTU5bDUjQ «18 Satisfying simulations will RELAX your brain.» («Акула» v6) | 26.12 | 8:15 | **49 тыс. за 9,8 часа** (26.12) | — | — |
+| **s2d04** | https://youtu.be/gDzGNryKCQE «24 Satisfying simulations will EAT your brain» («Монстр», «Зубастый») | 25.12 | 8:04 | **219 тыс.** (28.12), лучший длинный; 132 тыс. за 35 часов, клик 12,6 % при 630 тыс. показов | 36,2 % | 2:03 |
+| **s2d03** | https://youtu.be/YVzTU5bDUjQ «18 Satisfying simulations will RELAX your brain.» («Акула» v6) | 26.12 | 8:15 | **190 тыс.** (28.12); 49 тыс. за 9,8 часа | 33,5 % | 1:46 |
+| **s2d06** | https://youtu.be/HfoTfTAR1_c «25 Satisfying simulations WILL COOK your brain» («Дракон» v4) | 28.12 | 8:06 | 12,2 тыс. за 19 часов (28.12) | графика ещё нет | — |
 | **s2d08** | https://youtu.be/_u2N0c3pzvM «60 Satisfying simulations will PUT YOU TO SLEEP (20 minutes)» (сборник) | 27.12 | 20:00 | 2,1 тыс. за 7 часов (27.12) | — | — |
 | Short 1 | https://youtu.be/-pIy1ODj9TY «This trap doubles every ball it bites 😈 1 → 8,000» | 23.12 | 0:31 | 1 195 | — | — |
 | Short 2 | https://youtu.be/g9bVSzzNGxQ «Every slice makes one more ⚔️ How many fill the screen?» | 23.12 | 0:31 | 1 245 | — | — |
@@ -83,7 +84,7 @@
 | Что | Длина | Состояние |
 |---|---|---|
 | s2d03 «Акула», 18 сцен, `sims/out/s2d03/s2d03_full_v6.mp4` (без метаданных; чёрная акула, первая сцена до 6,767, как на обложке; SUBSCRIBE и лайк в механиках 2, 4, 10, 15; v1–v5 не нужны) | 8:15 | «мы прям повторили видос бро». **На канале с 26.12, 11:55 UTC:** https://youtu.be/YVzTU5bDUjQ |
-| **s2d06 «Дракон», 25 сцен, `sims/out/s2d06/s2d06_full_v4.mp4`** (без метаданных; детальный дракон, первая сцена в темпе «Змеи» до 3,767, как на обложке; новые сцены 2 и 3; звук на настоящих записях; SUBSCRIBE и лайк: 0:47, 4:11, 7:32; v1–v3 не нужны) | 8:06 | готов 27.12, ждёт выкладки |
+| **s2d06 «Дракон», 25 сцен, `sims/out/s2d06/s2d06_full_v4.mp4`** (без метаданных; детальный дракон, первая сцена в темпе «Змеи» до 3,767, как на обложке; новые сцены 2 и 3; звук на настоящих записях; SUBSCRIBE и лайк: 0:47, 4:11, 7:32; v1–v3 не нужны) | 8:06 | **на канале с 28.12, 01:31 UTC:** https://youtu.be/HfoTfTAR1_c |
 | **s2d07 «Удильщик», 26 сцен, `sims/out/s2d07/s2d07_full_v1.mp4`** (без метаданных, 212 МБ; рыба растёт с каждым шаром, 1 → 6,700, как на обложке `cover_angler_v6.jpg`; SUBSCRIBE и лайк: 0:41, 4:24, 8:25; отдельные `s2d07_scene01_*` не нужны) | 8:30 | отправлен 28.12, ждёт выкладки |
 | **s2d08, сборник для сна: 60 сцен, `sims/out/s2d08/s2d08_full_v2.mp4`** (без метаданных, 345 МБ; 24 сцены «Монстра», 17 «Акулы», 19 старых в новом виде; SUBSCRIBE и лайк в сценах 4, 30, 56) | 20:00 | готов 27.12, обложка выбрана и поправлена (`cover_5.jpg`) |
 | «Ножницы», первая сцена, `sims/out/s2d05/nozhnitsy_scene1_v1.mp4` | 0:20 | отдельный ролик, на потом. Звук переделать |

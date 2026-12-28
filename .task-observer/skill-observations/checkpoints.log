@@ -433,3 +433,10 @@
 2026-12-28 17:57 [sims] session-start scan: files=40 parsed=40 principles=0
 2026-12-28 18:32 [my-site] checkpoint, delivery of scene 1 v3 (swimming fish, shake, richer sound): listing shows 41 open files, ids 0005-0045. Written this stretch: 0045 "Scene ideas were judged one by one for novelty, and nobody counted how many of them still held the object the whole genre is about" (new); 0041 extended by a second occurrence (sound norm read off two videos, ten showed the opposite).
   Incidents, each with why it is not a new record: false contacts of a flipped shape outside its distance table pushed balls (found by the scene's own check, fixed in s7_grow.sd); a shake that started at full swing showed as one-frame jumps (found by motion_check, now starts from zero); a text replacement guard refused two edits that would have cut a line comment (the guard of 0038 working as meant).
+2026-12-28 20:29 loaded task-observer — 1 open observations
+2026-12-28 20:29 [my-site] session-start scan: files=41 parsed=41 principles=0
+2026-12-28 20:32 loaded task-observer — 1 open observations
+2026-12-28 20:32 [my-site] session-start scan: files=41 parsed=41 principles=0
+2026-12-28 20:51 loaded task-observer — 1 open observations
+2026-12-28 20:51 [my-site] session-start scan: files=41 parsed=41 principles=0
+2026-12-28 20:56 [my-site] checkpoint (own retention curves by scene): extended 0021 (own curve readable, video planned from competitors, third time) and 0005 (late start, 14th); no new record. Corrections by the user in this task: none. Incidents: one source query timed out twice (single-day curve) - skipped, not needed for the answer.

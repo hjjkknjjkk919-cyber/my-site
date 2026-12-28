@@ -9,7 +9,7 @@ target_file: []
 siblings_checked: "none — no skill family registered in this workspace"
 area: "Session Start Protocol, turn after a compaction"
 date: 2026-12-22
-session_context: "resuming a long build task right after a context compaction; answering a bare reference link right after a compaction; finishing a video scene right after a compaction; reviewing frames of a scene right after a compaction; s2d03 whole video build; building the third scene of a long video right after a compaction; building the last scenes of a long video right after a compaction; closing old videos of a channel right after a worker restart; sound of a long video right after a compaction; searching sound recordings right after a compaction; writing a new scene of a long video right after a compaction; building the scenes of a long video, night of 28.12.2026"
+session_context: "resuming a long build task right after a context compaction; answering a bare reference link right after a compaction; finishing a video scene right after a compaction; reviewing frames of a scene right after a compaction; s2d03 whole video build; building the third scene of a long video right after a compaction; building the last scenes of a long video right after a compaction; closing old videos of a channel right after a worker restart; sound of a long video right after a compaction; searching sound recordings right after a compaction; writing a new scene of a long video right after a compaction; building the scenes of a long video, night of 28.12.2026; reading retention curves of published videos right after a compaction"
 parked_until:
 resolved:
 resolution:
@@ -48,3 +48,5 @@ Fifth occurrence on 2026-12-23: after a compaction the first batch was again the
 
 
 **Thirteenth occurrence (2026-12-28, turn after a compaction).** The first batch was again the interrupted work (a parameter edit and a new test run of a scene); the protocol ran in the second batch and was logged as late. The hand-over summary carried the three exact calls in bold capitals. No new cause; the count only confirms that the barrier is the one remaining fix.
+
+**Fourteenth occurrence (2026-12-28, turn after a compaction, and once more after a worker restart in the same turn).** Both times the first batch was the interrupted query; the protocol ran in the second batch and was logged as late. No new cause.

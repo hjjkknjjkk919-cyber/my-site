@@ -769,7 +769,7 @@ target_file: ["VIRAL_PLAYBOOK.md"]
 siblings_checked: "none — no skill family registered in this workspace; compared with 0028 (winners only, no losers looked at), a different fault"
 area: "research of examples before a decision, weighing of the evidence"
 date: 2026-12-27
-session_context: "time codes in the description of a 20-minute compilation video"
+session_context: "time codes in the description of a 20-minute compilation video; sound of a 26-scene video, 28.12.2026"
 parked_until:
 resolved:
 resolution:
@@ -837,6 +837,27 @@ parked_until:
 resolved:
 resolution:
 reference: "/home/user/my-site/VIRAL_PLAYBOOK.md"
+commands_verified: "none"
+next_actor: review
+use_evidence:
+escalated:
+---
+# 0045-core-object-share-never-counted.md
+id: 45
+title: "Scene ideas were judged one by one for novelty, and nobody counted how many of them still held the object the whole genre is about"
+status: open
+type: open-source
+skill: []
+proposes_skill: [multi-scene-render-pipeline]
+target_file: ["sims/PUBLISH.md"]
+siblings_checked: "none — no skill family registered in this workspace; compared with 0036 (scenes too alike) and 0022 (ideas without a scan), a different fault: here the set is varied and scanned, but left its genre"
+area: "plan of a video made of many scenes, check of the whole set"
+date: 2026-12-28
+session_context: "26-scene simulation video, plan and first version"
+parked_until:
+resolved:
+resolution:
+reference: "sims/S2D07_PLAN.md and the scene list in sims/PUBLISH.md"
 commands_verified: "none"
 next_actor: review
 use_evidence:
