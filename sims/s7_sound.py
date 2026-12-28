@@ -97,7 +97,7 @@ def grow(z):
 
 def stack(z):
     """№2: стопка каучуковых шаров бьёт о полочку, толчок бежит по ней вверх быстрой лесенкой, верхний улетает. Чего он достиг, то и отзывается: дверь, листва, бронза, лифт, парашют, снег, самолёт, горелка. В космосе тихо, только звёзды."""
-    n = len(z["cnt"]); M = Track(n / FPS, (2.20, 2.80, 0.07)); rel, ap, lit = z["rel"], z["ap"], z["lit"]; ox = float(pan(930.0))
+    n = len(z["cnt"]); M = Track(n / FPS, (2.20, 2.80, 0.22)); rel, ap, lit = z["rel"], z["ap"], z["lit"]; ox = float(pan(930.0))
     for k, t in enumerate(rel):
         m = k + 1; q = k / 8; t0 = t + .30; [M.add("стопка", t - .42 + .026 * i + .05, V.place(i), .13 + .11 * q, ox) for i in range(m if k else 0)]
         M.add("удар", t0, V.dribble(m), .30 + .85 * q ** 1.25, ox); [M.add("лесенка", t0 + .017 * i * 1.35 + .012, V.hop(i), (.26 + .52 * q) * (.72 + .28 * i / max(1, k)), ox + .12 * i / 9) for i in range(1, m)]; up = float(ap[k] - t0); M.add("полёт", t0 + .06, V.climb(up * .92, m), .050 + .085 * q, ox)
@@ -138,7 +138,7 @@ def pins(z):
 
 def sand(z):
     """№9: гора песка осела, край ползёт клетка за клеткой — каждая клетка шуршит; потом узор застывает кристаллами, их всё меньше и слышно каждый; в конце глубокий удар и тишина."""
-    n = len(z["cnt"]); M = Track(n / FPS, (0.70, 0.95, 0.00)); rad, hot, stop = z["rad"], z["hot"], float(z["stop"]); M.add("оседает", .02, V.slump(), .62); up = np.flatnonzero(np.diff(rad) > 0) + 1; T = up / FPS + rg.uniform(0, 1 / FPS, len(up)); k = front(T, np.ones(len(T)), .058)
+    n = len(z["cnt"]); M = Track(n / FPS, (0.00, 0.72, 0.42)); rad, hot, stop = z["rad"], z["hot"], float(z["stop"]); M.add("оседает", .02, V.slump(), .62); up = np.flatnonzero(np.diff(rad) > 0) + 1; T = up / FPS + rg.uniform(0, 1 / FPS, len(up)); k = front(T, np.ones(len(T)), .058)
     for j, t in enumerate(T[k]): q = float(np.clip(t / 8, 0, 1)); M.add("край", t, V.trickle(j, 1.0 - .25 * q), .17 + .24 * q, .75 * math.sin(j * 2.4))
     t = 7.7
     while t < stop - .05: q = (t - 7.7) / (stop - 7.7); M.add("кристалл", t, V.crystal(float(rg.choice((392, 466, 523, 622))) * (1 - .30 * q), 1.0), (.34 + .62 * q) * rg.uniform(.6, 1), rg.uniform(-.7, .7) * (1 - .7 * q)); t += float(np.interp(q, [0, .35, .75, 1], [.052, .070, .13, .30])) * rg.uniform(.6, 1.5)
@@ -391,7 +391,8 @@ def bigger(z):
         if k is None: break
         a, b = (math.floor((S.spine(k, u)[2] - 5.6) / math.pi) for u in (t - 1 / FPS, t))
         if a != b and t - last > .30 and not any(p < t < q for p, q in busy): last = t; q = k / 7; M.add("хвост", t - .02, V.fluke(q, f), (.34 + .22 * q) * ride(t), -.3 * S.DIR[k]); beats += 1
-    e = float(E[7]); [M.add("лампа", t, V.lantern(s), g, .55) for t, s, g in ((17.32, 1.2, .62), (18.45, .9, .46))]; M.add("рывок", e - .68, V.ambush(), 1.0, .3); M.add("глом", e - .02, V.glomp(1.12, 1), 1.20, .1); M.add("зубы", e + .47, V.guillotine(), 1.25, 0); [M.add("жуёт", e + c + .20, V.gnaw(i), .92 - .10 * i, .1) for i, c in enumerate((1.02, 1.62))]; M.add("пузыри", e + .75, V.bubbles(14, .8, 1.1), .72, 0); M.add("пузыри", e + 2.25, V.bubbles(8, .6, .5), .66, .1); return M, dict(взмахов=beats)
+    e = float(E[7]); [M.add("лампа", t, V.lantern(s), g, .55) for t, s, g in ((17.32, 1.2, .62), (18.45, .9, .46))]; M.add("рывок", e - .68, V.ambush(), 1.0, .3); M.add("глом", e - .02, V.glomp(1.12, 1), 1.20, .1); M.add("зубы", e + .47, V.guillotine(), 1.25, 0); [M.add("жуёт", e + c + .20, V.gnaw(i), .92 - .10 * i, .1) for i, c in enumerate((1.02, 1.62))]; M.add("пузыри", e + .75, V.bubbles(14, .8, 1.1), .72, 0); M.add("пузыри", e + 2.05, V.bubbles(8, .6, .5), .62, .1)
+    M.add("табличка", S.TB - .02, V.signrope(), .92, -.4); M.add("доска", S.T1 - .003, V.signhit(0), .98, -.5); M.add("доска", S.T2 - .003, V.signhit(1), 1.10, -.35); M.add("вода", S.TS - .66, V.rush(.72, .74), .66, .1); M.add("зубы", S.TS - .02, V.guillotine(), 1.20, .05); M.add("пузыри", S.TS + .10, V.bubbles(12, .7, .9), .66, 0); [M.add("жуёт", S.TS + c + .20, V.gnaw(i + 2), .88 - .12 * i, .1) for i, c in enumerate((.66, 1.26))]; return M, dict(взмахов=beats)
 
 
 def galaxy(z):
@@ -408,7 +409,7 @@ def galaxy(z):
 def spring(z):
     """№29: каждая вещь падает своим материалом, пружины «боинг» на дне каждой качки. Потом тишина, крылышки, два крошечных «тк» — и всё рушится."""
     import s7_spring as S
-    n = len(z["cnt"]); M = Track(n / FPS, (1.70, 1.10, -0.80)); land, fail = z["land"], z["fail"]; c = z["comp"][:, 1] - (S.FY - S.FREE); v = np.gradient(c); ride = lambda t: float(np.interp(t, [0, 4, 8, 13.4, 18], [.50, .62, .78, 1.02, .90])); ups = 0
+    n = len(z["cnt"]); M = Track(n / FPS, (1.00, 1.35, -0.80)); land, fail = z["land"], z["fail"]; c = z["comp"][:, 1] - (S.FY - S.FREE); v = np.gradient(c); ride = lambda t: float(np.interp(t, [0, 4, 8, 13.4, 18], [.50, .62, .78, 1.02, .90])); ups = 0
     for a, voice, g in zip(land, (V.plap, V.iron, V.jangle, V.stomp, V.homefall, V.bronze), (.95, 1.02, 1.0, 1.05, 1.05, 1.15)): M.add("удар", float(a) - .004, voice(), g * ride(a), -.1)
     for f in np.flatnonzero((v[:-1] > 0) & (v[1:] <= 0)):
         t = f / FPS; amp = float(c[f] - c[max(0, f - 40):f + 1].min())

@@ -41,6 +41,8 @@ STITCH = ("-x264-params", "stitchable=1")                                       
 
 
 SOUND = None                                                                      # звук стыка: SOUND(№) → (начало от стыка, с; стерео) или None
+PATCH = None                                                                      # накладки на готовые кадры сцены: PATCH(№ с нуля, сцена) → [(файл с прозрачностью, x, y, кадр сцены или None — вся сцена)]
+LEVEL = None                                                                      # громкость сцены: LEVEL(стерео, файл) → стерео
 
 
 def make(name, only=()):
@@ -53,7 +55,7 @@ def make(name, only=()):
     for k, (f, *_) in enumerate(SC):
         over = J[k - 1].n if k and J[k - 1] else 0; j, m = D / f"j{k:02d}.mp4", D / f"{f}_master.mp4"      # столько первых кадров сцены показано в нахлёсте
         if over and not fresh(j, m, D / f"{SC[k - 1][0]}_master.mp4", SEAMS): B.render(J[k - 1], j, over)
-        jobs.append((k, f, over, cut[k], j, m)); r, a = wavfile.read(D / f"{f}.wav"); assert r == SR; a = a.astype(float) / (32768 if a.dtype == np.int16 else 1); i = int(at[k] / FPS * SR); e = int(cut[k] / FPS * SR); g = np.ones(len(a)); t = np.arange(len(a) - e); g[e:] = np.clip(1 - t / (.9 * SR), 0, 1) ** 1.5 if len(t) else g[e:]; a = (a * g[:, None])[: len(L) - i]; L[i:i + len(a)] += a
+        jobs.append((k, f, over, cut[k], j, m, PATCH(k, S[k]) if PATCH else [])); r, a = wavfile.read(D / f"{f}.wav"); assert r == SR; a = a.astype(float) / (32768 if a.dtype == np.int16 else 1); a = LEVEL(a, f) if LEVEL else a; i = int(at[k] / FPS * SR); e = int(cut[k] / FPS * SR); g = np.ones(len(a)); t = np.arange(len(a) - e); g[e:] = np.clip(1 - t / (.9 * SR), 0, 1) ** 1.5 if len(t) else g[e:]; a = (a * g[:, None])[: len(L) - i]; L[i:i + len(a)] += a
     for k in range(1, len(SC)):
         q = SOUND(k) if SOUND else None
         if q: i = int((at[k] / FPS + q[0]) * SR); L[i:i + len(q[1])] += q[1]
@@ -61,9 +63,9 @@ def make(name, only=()):
     assert not hush, "в звуке дыры"; assert np.abs(L).max() < .99, "звук упёрся в потолок"; save(D / "reel.wav", L[: int(n / FPS * SR)])
 
     def part(q):
-        k, f, over, b, j, m = q; p, o = D / f"p{k + 1:02d}_{over}_{b}.mp4", D / f"f{k + 1:02d}_{over}_{b}.mp4"
-        if not fresh(p, m, *([j] if over else [])):
-            v = f"[0:v]trim=start_frame={over}:end_frame={b},setpts=PTS-STARTPTS" + ("[b];[1:v]setpts=PTS-STARTPTS[a];[a][b]concat=n=2:v=1[v]" if over else "[v]"); subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(m), *(["-i", str(j)] if over else []), "-filter_complex", v, "-map", "[v]", "-r", str(FPS), "-c:v", "libx264", "-preset", "veryfast", "-crf", "11", "-pix_fmt", "yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-video_track_timescale", "15360", *STITCH, str(p)], check=True)
+        k, f, over, b, j, m, n = q; p, o = D / f"p{k + 1:02d}_{over}_{b}.mp4", D / f"f{k + 1:02d}_{over}_{b}.mp4"
+        if not fresh(p, m, *([j] if over else []), *[v[0] for v in n]):
+            w = 2 if over else 1; lay = "".join(f"[c{i}];[{w + i}:v]{'' if a is None else f'setpts=(N+{a - over})/({FPS}*TB),'}scale=out_color_matrix=bt709:out_range=tv,format=yuva420p[n{i}];[c{i}][n{i}]overlay={x}:{y}:format=yuv420:eof_action={'repeat' if a is None else 'pass'},format=yuv420p" for i, (_, x, y, a) in enumerate(n)); assert all(a is None or a >= over for *_, a in n); v = f"[0:v]trim=start_frame={over}:end_frame={b},setpts=PTS-STARTPTS" + lay + ("[b];[1:v]setpts=PTS-STARTPTS,format=yuv420p[a];[a][b]concat=n=2:v=1[v]" if over else "[v]"); subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(m), *(["-i", str(j)] if over else []), *[e for v_ in n for e in ("-i", str(v_[0]))], "-filter_complex", v, "-map", "[v]", "-r", str(FPS), "-c:v", "libx264", "-preset", "veryfast", "-crf", "11", "-pix_fmt", "yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-video_track_timescale", "15360", *STITCH, str(p)], check=True)
         assert int(shrink.probe(p)["streams"][0]["nb_frames"]) == b, (f, "не то число кадров")
         if not fresh(o, p): t = o.with_suffix(".tmp.mp4"); shrink.shrink(p, t, extra=STITCH); t.rename(o)
         return o

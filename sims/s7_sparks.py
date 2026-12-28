@@ -8,7 +8,7 @@ from s7_kit import *            # noqa: F401,F403
 from s7_kit import B, FPS, H, W, RED, WHITE, YELLOW, Fast, Rec, main, hue_rgb, io
 
 SPEC = dict(tag="s7_sparks", idea="Satisfying Physics dcLT3myk7UY, салют из одной искры, 7:25–7:50: взята только тема, кадров примера нет")
-C = np.array([1322.0, 628.0]); RO = 575.0; G = 8; BASE = [1.05, 2.20, 3.62, 5.10, 6.50, 7.90, 9.30, 10.70]; WAVE = [0, .26, .46, .56, .62, .64, .66, .66]; FLY = [0, 1.05, .96, .90, .84, .80, .78, .76, .76]; FULL = BASE[-1] + WAVE[-1] + FLY[-1]; BOOM = FULL + 1.05; END = BOOM + 3.95
+C = np.array([1322.0, 628.0]); RO = 575.0; G = 8; BASE = [1.05, 2.20, 3.62, 5.10, 6.50, 7.90, 9.30, 10.70]; WAVE = [0, .26, .46, .56, .62, .64, .66, .66]; FLY = [0, 1.05, .96, .90, .84, .80, .78, .76, .76]; FULL = BASE[-1] + WAVE[-1] + FLY[-1]; BOOM = FULL + 1.30; END = BOOM + 3.72
 DIR = np.array([[math.cos(a), math.sin(a)] for a in (-math.pi / 2, math.pi / 6, 5 * math.pi / 6)])
 
 
@@ -94,7 +94,7 @@ class Scene(Fast):
     NO = 24; ROWS = [[("EVERY SPARK", WHITE)], [("BURSTS INTO 3.", WHITE)], [("WHAT WILL", WHITE)], [("THEY DRAW?", RED)]]; LABEL = "SPARKS"; SIZE = 82; EVERY = 3
 
     def setup(s):
-        A = s.z["A"]; s.A = A; d = A[:, 3:5] - C; hue = (np.arctan2(d[:, 1], d[:, 0]) / (2 * math.pi) + .30) % 1; far = np.clip(np.hypot(*d.T) / (.5 * RO), 0, 1); c = hue_rgb(hue).astype(float); s.C = c * (.55 + .45 * far)[:, None] + np.array([255, 214, 120.0]) * (1 - far)[:, None] * .45; s.last(float(s.z["full"]) - .05, "A PERFECT TRIANGLE!"); q = np.random.default_rng(24); F = A[A[:, 0] == G]; m = len(F); a = np.repeat(q.uniform(0, 6.283, m), 3) + np.tile([0, 2.0944, 4.1888], m) + q.normal(0, .25, 3 * m); v = 330 * q.uniform(.25, 1.25, 3 * m) ** .8; out = np.repeat(F[:, 3:5] - C, 3, 0); s.P = np.repeat(F[:, 3:5], 3, 0); s.V = np.c_[np.cos(a) * v, np.sin(a) * v] + out * .85 + (0, -150); s.L = q.uniform(2.0, 4.1, 3 * m); s.T = np.repeat(F[:, 6], 3) + q.uniform(0, .03, 3 * m); s.RC = np.repeat(s.C[A[:, 0] == G], 3, 0); s.S = q.uniform(0, 6.28, 3 * m)
+        A = s.z["A"]; s.A = A; d = A[:, 3:5] - C; hue = (np.arctan2(d[:, 1], d[:, 0]) / (2 * math.pi) + .30) % 1; far = np.clip(np.hypot(*d.T) / (.5 * RO), 0, 1); c = hue_rgb(hue).astype(float); s.C = c * (.55 + .45 * far)[:, None] + np.array([255, 214, 120.0]) * (1 - far)[:, None] * .45; s.last(float(s.z["full"]) - .05, "A PERFECT TRIANGLE!"); q = np.random.default_rng(24); F = A[A[:, 0] == G]; m = len(F); a = np.repeat(q.uniform(0, 6.283, m), 3) + np.tile([0, 2.0944, 4.1888], m) + q.normal(0, .25, 3 * m); v = 330 * q.uniform(.25, 1.25, 3 * m) ** .8; out = np.repeat(F[:, 3:5] - C, 3, 0); s.P = np.repeat(F[:, 3:5], 3, 0); s.V = np.c_[np.cos(a) * v, np.sin(a) * v] + out * .85 + (0, -150); s.L = q.uniform(3.3, 6.0, 3 * m); s.T = np.repeat(F[:, 6], 3) + q.uniform(0, .03, 3 * m); s.RC = np.repeat(s.C[A[:, 0] == G], 3, 0); s.S = q.uniform(0, 6.28, 3 * m)
         b = np.vstack([[0, *C, *C, 0, BASE[0]], A[A[:, 0] <= 5]]); bc = np.vstack([[255, 206, 110.0], s.C[A[:, 0] <= 5]]); K = []                      # пышный бутон вокруг каждого взрыва первых поколений
         for w, c0 in zip(b, bc): g = int(w[0]); k = (150, 84, 44, 22, 10, 5)[g]; a = q.uniform(0, 6.283, k); v = RO / 2 ** (g + 1) * 2.9 * q.uniform(.45, 1.1, k) ** .5; K.append(np.c_[np.tile(w[3:5], (k, 1)), np.cos(a) * v, np.sin(a) * v, q.uniform(.45, 1.05, k), np.full(k, w[6]), np.tile(c0, (k, 1)) * q.uniform(.7, 1, (k, 1)), q.uniform(0, 6.28, k)])
         s.K = np.vstack(K); D = []
@@ -113,7 +113,7 @@ class Scene(Fast):
         n = [(C[0], C[1], (t - BASE[0]) / .34, 260.0, (255, 214, 130))] if 0 <= t - BASE[0] < .34 else []; b = A[(A[:, 0] < G) & (t >= A[:, 6]) & (t < A[:, 6] + .26)]; g = b[:, 0].astype(int); X = np.r_[[q[0] for q in n], b[:, 3]]; Y = np.r_[[q[1] for q in n], b[:, 4]]; U = np.r_[[q[2] for q in n], (t - b[:, 6]) / .26]; r = np.r_[[q[3] for q in n], np.array([0, 150, 100, 66, 42, 27, 17, 11.0])[g]]; c = np.vstack([np.array([q[4] for q in n], float).reshape(-1, 3), s.C[(A[:, 0] < G) & (t >= A[:, 6]) & (t < A[:, 6] + .26)]])
         if len(X): flashes(f, X.astype(float), Y.astype(float), U.astype(float), r.astype(float), c)
         u = t - BOOM
-        if u > 0: rain(f, s.P, s.V, s.L, s.T, s.RC, s.S, t, 1.55, 250.0, 1.35, .017, .75); 0 < u < .55 and glow(f, C[0], C[1], 900.0, 255.0, 225.0, 170.0, .50 * (1 - u / .55) ** 2)
+        if u > 0: rain(f, s.P, s.V, s.L, s.T, s.RC, s.S, t, 1.55, 205.0, 1.35, .017, .75); 0 < u < .55 and glow(f, C[0], C[1], 900.0, 255.0, 225.0, 170.0, .50 * (1 - u / .55) ** 2)
         np.minimum(f, 255, out=f)
 
 
