@@ -9,7 +9,7 @@ target_file: []
 siblings_checked: "none — no skill family registered in this workspace"
 area: "Session Start Protocol, turn after a compaction"
 date: 2026-12-22
-session_context: "resuming a long build task right after a context compaction; answering a bare reference link right after a compaction; finishing a video scene right after a compaction; reviewing frames of a scene right after a compaction; s2d03 whole video build; building the third scene of a long video right after a compaction; building the last scenes of a long video right after a compaction; closing old videos of a channel right after a worker restart; sound of a long video right after a compaction; searching sound recordings right after a compaction; writing a new scene of a long video right after a compaction; building the scenes of a long video, night of 28.12.2026; reading retention curves of published videos right after a compaction"
+session_context: "resuming a long build task right after a context compaction; answering a bare reference link right after a compaction; finishing a video scene right after a compaction; reviewing frames of a scene right after a compaction; s2d03 whole video build; building the third scene of a long video right after a compaction; building the last scenes of a long video right after a compaction; closing old videos of a channel right after a worker restart; sound of a long video right after a compaction; searching sound recordings right after a compaction; writing a new scene of a long video right after a compaction; building the scenes of a long video, night of 28.12.2026; reading retention curves of published videos right after a compaction; reading retention curves right after a compaction, evening of 28.12.2026"
 parked_until:
 resolved:
 resolution:
@@ -858,6 +858,48 @@ parked_until:
 resolved:
 resolution:
 reference: "sims/S2D07_PLAN.md and the scene list in sims/PUBLISH.md"
+commands_verified: "none"
+next_actor: review
+use_evidence:
+escalated:
+---
+# 0046-empty-source-reported-as-missing-data.md
+id: 46
+title: "Data missing in one connected source was reported to the user as data that does not exist yet"
+status: open
+type: open-source
+skill: []
+proposes_skill: []
+target_file: ["/home/user/my-site/sims/PUBLISH.md"]
+siblings_checked: "none — no skill family registered in this workspace"
+area: "reading the user's own statistics through a connected tool"
+date: 2026-12-28
+session_context: "answering which parts of a freshly published video were watched and where viewers left"
+parked_until:
+resolved:
+resolution:
+reference: "/home/user/my-site/sims/PUBLISH.md"
+commands_verified: "none"
+next_actor: review
+use_evidence:
+escalated:
+---
+# 0047-total-match-taken-as-rule-confirmed.md
+id: 47
+title: "A forecast that came true in total was taken as proof of the rule behind it, and the check part by part reversed it"
+status: open
+type: open-source
+skill: []
+proposes_skill: [niche-pattern-research]
+target_file: []
+siblings_checked: "none — no skill family registered in this workspace"
+area: "testing a rule found in statistics on a new case"
+date: 2026-12-28
+session_context: "comparing the retention curve of a new video with the forecast made from two older ones"
+parked_until:
+resolved:
+resolution:
+reference: "/home/user/my-site/sims/PUBLISH.md"
 commands_verified: "none"
 next_actor: review
 use_evidence:
