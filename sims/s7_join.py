@@ -58,11 +58,16 @@ def patch(k, s):
     return [(o, x, y, None)] + cta
 
 
+def lift(a, v, under=5.0, q=.72, top=10.0):
+    """Тихое начало сцены слышно и в телефоне: места, которые тише сцены больше чем на under дБ, медленно (за пару секунд) подняты; рост к концу остаётся."""
+    w, s = int(1.2 * SR), int(.4 * SR); T = np.arange(0, len(a), s); L = np.array([max(-46.0, float(np.nan_to_num(loudness(a[max(0, i - w):i + w]), neginf=-46.0))) for i in T]); g = np.clip(q * (v - under - L), 0, top); g = np.convolve(np.pad(g, 3, mode="edge"), np.hanning(9)[1:-1] / np.hanning(9)[1:-1].sum(), "valid"); return a * 10 ** (np.interp(np.arange(len(a)), T, g) / 20)[:, None], float(g.max())
+
+
 def level(a, f, lo=-16.6, hi=-15.4):
     """Сцены одной громкости: тихие подняты, громкие опущены; острые удары придержаны ограничителем на пару децибел, не больше; первый удар новой сцены на стыке не громче соседних."""
-    v = loudness(a); d = float(np.clip(v, lo, hi)) - v; o = a * 10 ** (d / 20); q = np.sqrt(np.convolve((o[:SR] ** 2).max(1), np.ones(960) / 960, "same"))[:int(.45 * SR)].max(); t = np.arange(len(o)) / SR; soft = f != ORDER[0] and q > .36; o = o * np.interp(t, [.45, .80], [.36 / q, 1.0])[:, None] if soft else o; w = int(.003 * SR); pk = np.abs(o).max(1); e = np.maximum.reduceat(pk, np.arange(0, len(pk), w)); g = np.minimum(1, .84 / np.maximum(e, 1e-9)); g = np.minimum(np.minimum(g, np.r_[g[1:], 1]), np.r_[1, g[:-1]])
+    v0 = loudness(a); a, up = lift(a, v0); v = loudness(a); d = float(np.clip(v, lo, hi)) - v; o = a * 10 ** (d / 20); q = np.sqrt(np.convolve((o[:SR] ** 2).max(1), np.ones(960) / 960, "same"))[:int(.45 * SR)].max(); t = np.arange(len(o)) / SR; soft = f != ORDER[0] and q > .36; o = o * np.interp(t, [.45, .80], [.36 / q, 1.0])[:, None] if soft else o; w = int(.003 * SR); pk = np.abs(o).max(1); e = np.maximum.reduceat(pk, np.arange(0, len(pk), w)); g = np.minimum(1, .84 / np.maximum(e, 1e-9)); g = np.minimum(np.minimum(g, np.r_[g[1:], 1]), np.r_[1, g[:-1]])
     for i in range(1, len(g)): g[i] = min(g[i], g[i - 1] + (1 - g[i - 1]) * .06)
-    o = np.clip(o * np.interp(np.arange(len(o)), (np.arange(len(g)) + .5) * w, g)[:, None], -.88, .88); c = s7_cta.sound(f) if f in s7_cta.WHERE else []; print(f"  {f}: {v:.1f} → {v + d:.1f} LUFS, удары придержаны на {-20 * np.log10(g.min()):.1f} дБ", "+ нажатия кнопок" if c else "", f"первый удар × {.36 / q:.2f}" if soft else "")
+    o = np.clip(o * np.interp(np.arange(len(o)), (np.arange(len(g)) + .5) * w, g)[:, None], -.88, .88); c = s7_cta.sound(f) if f in s7_cta.WHERE else []; print(f"  {f}: {v0:.1f} → {v + d:.1f} LUFS, тихие места подняты до {up:.1f} дБ, удары придержаны на {-20 * np.log10(g.min()):.1f} дБ", "+ нажатия кнопок" if c else "", f"первый удар × {.36 / q:.2f}" if soft else "")
     for t, q, m, x in c: i = int(t * SR); th = (x * .8 + 1) * np.pi / 4; o[i:i + len(q)] += np.outer(q * m, (np.cos(th), np.sin(th)))
     return o
 
