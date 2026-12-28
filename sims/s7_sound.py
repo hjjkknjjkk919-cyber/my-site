@@ -349,6 +349,22 @@ def leaf(z):
     M.add("сорвалась", fell - .02, V.lets_go(), 1.10, .1); [M.add("лист", fell + .20 + .546 * j, V.springy(j), .80, .05) for j in range(4)]; M.add("села", fell + 1.55, V.gloop(.12), .40, .1); [M.add("лапки", fell + 1.62 + .09 * j, V.tiptoe(j), .34, .1) for j in range(5)]; return M, dict(росинок=len(T), отдельно=int(f.sum()), ударов=len(hit), взлётов=len(up), шагов=len(s))
 
 
+def truck(z):
+    """№18: железо складывается там, где колесо на самом деле давит (по потере высоты кузовов); каждая машина кончается рыком мотора — колёса выросли; в каньоне два провала, стон рамы и выезд."""
+    import s7_truck as S
+    n = len(z["cnt"]); M = Track(n / FPS, (.45, .35, -.12)); o, hs, ev, xc = z["out"], z["hs"].astype(float), z["ev"], float(z["xc"]); loss = np.r_[0, np.maximum(0, -np.diff(hs.sum(1)))]; sm = np.convolve(loss, np.ones(3) / 3, "same"); t_ = np.arange(n) / FPS; ride = lambda t: float(np.interp(t, [0, 5, 10, 15, 18.7], [.30, .44, .66, .92, 1.15])); K = []; top = np.interp(t_, [0, 6, 12, 18], [sm[:360].max(), sm[:720].max(), sm[:900].max(), sm.max()])
+    for f in np.argsort(-sm / top):
+        if sm[f] / top[f] < .16: break
+        if all(abs(f - g) >= (12 if f > 400 else 15) for g in K): K.append(int(f))
+    for j, f in enumerate(sorted(K)): q = float(np.clip(sm[f] / top[f], 0, 1)); M.add("железо", f / FPS - .012, V.crunch(q, j), (.50 + .55 * q) * ride(f / FPS), .12)
+    for k, (a, b) in enumerate(ev): M.add("мотор", b, V.rev(k / 13), .62 * ride(b) * (1.0 if k else .8), .05)
+    x, w, y1, y2 = o[:, 0], o[:, 8], o[:, 3], o[:, 4]; low = lambda y, a, b: a + int(np.argmax(y[a:b])); a1 = int(np.argmax(x + w / 2 > xc)); a2 = int(np.argmax(x - w / 2 > xc)); D1, D2 = low(y1, a1, a1 + 70), low(y2, a2, a2 + 70)
+    for i, d in enumerate((D1, D2)): M.add("провал", d / FPS - .03, V.plunge(1.0), 1.15 + .1 * i, .25 - .5 * i); M.add("рама", d / FPS + .16, V.frame_creak(i), .62, .1); M.add("мотор", d / FPS + .30, V.rev(1.0, .72), .84, .0)
+    an = o[:, 7] * 24 / (2 * np.pi); N_ = np.floor(an).astype(int); U = [f for f in np.where(np.diff(N_) > 0)[0] + 1 if f / FPS > ev[-1, 1] + .25 and not xc - 60 < x[f] - w[f] / 2 < xc + S.GAP + 60 and not xc - 60 < x[f] + w[f] / 2 < xc + S.GAP + 60]
+    for j, f in enumerate(U): M.add("шины", f / FPS, V.lug(j), .34, -.2 + .4 * (j % 2))
+    e = float(np.argmax(x - w / 2 > xc + S.GAP)) / FPS; M.add("выехал", e - .10, V.plunge(.55), .80, -.2); [M.add("мотор", e + .24 + .27 * j, V.rev(.5 + .25 * j, .34), .70 + .12 * j) for j in range(2)]; return M, dict(складок=len(K), провалы=[round(d / FPS, 2) for d in (D1, D2)], выехал=round(e, 2))
+
+
 scree = [V.rubble(k) for k in range(4) for _ in range(20)]
 cool = [V.cooled() for _ in range(40)]
 glass = [V.glassy(a, .9) for a in range(8) for _ in range(12)]
@@ -362,7 +378,7 @@ toys = [V.maple(690 * 2 ** (-.09 * a), .8, i) for a in range(6) for i in range(2
 crumbs = [V.live("crk", V.CRISP[i % 18], -4 + 3 * (i // 18), .040, 130, 5200) for i in range(54)]
 dews = [V.dewy(k % 6 / 5, k, .8) for k in range(48)]
 taps = [V.candy(262 * 2 ** (a * .20), .9, .05 + .035 * a) for a in range(8) for _ in range(20)] + [V.lip(176 * 2 ** (a * .20), .9, .06 + .03 * a) for a in range(8) for _ in range(20)]
-NAMES = dict(leaf="s22", circles="s23", ship="s08", drip="s13", school="s10", loop="s15", jam="s07", marble="s16", strings="s14", moon="s19", magnets="s12", rails="s17", sparks="s24", hanoi="s20", angler="s01", grow="s01g", stack="s02", states="s03", pins="s05", sand="s09", drum="s21")
+NAMES = dict(truck="s18", leaf="s22", circles="s23", ship="s08", drip="s13", school="s10", loop="s15", jam="s07", marble="s16", strings="s14", moon="s19", magnets="s12", rails="s17", sparks="s24", hanoi="s20", angler="s01", grow="s01g", stack="s02", states="s03", pins="s05", sand="s09", drum="s21")
 
 def order():
     """Порядок сцен в готовом ролике (s7_join.py, если он уже есть), иначе по номерам файлов."""
