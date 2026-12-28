@@ -58,7 +58,7 @@ def contacts(z, S, T, thr=130.0, G=1500.0):
     for f in range(1, len(m) - 1):
         if amp[f - 1] or amp[f] or amp[f + 1]: continue
         n = m[f - 1]; a, b, c = P[off[f - 1]:off[f - 1] + n], P[off[f]:off[f] + n], P[off[f + 1]:off[f + 1] + n]; d = (c - 2 * b + a) * FPS; d[:, 1] -= G / FPS; v = np.hypot(d[:, 0], d[:, 1]); i = np.where(v > thr)[0]
-        if len(i): p = b[i].astype(float); r = float(z["r"][f]); k = (np.hypot(p[:, 0] - CX, p[:, 1] - CY) < R - r - 6) & (S.cells(T, float(z["ang"][f]), p, z["pose"][f][:6]) * z["pose"][f][0] > r + 6); i, p = i[k], p[k]; o.append(np.c_[np.full(len(i), f / FPS) + rg.uniform(0, 1 / FPS, len(i)), p, v[i], np.full(len(i), 3), i])
+        if len(i): p = b[i].astype(float); r = float(z["r"][f]); k = (np.hypot(p[:, 0] - CX, p[:, 1] - CY) < R - r - 6) & (S.cells(T, float(z["ang"][f]), p, z["pose"][f][:8]) * z["pose"][f][0] > r + 6); i, p = i[k], p[k]; o.append(np.c_[np.full(len(i), f / FPS) + rg.uniform(0, 1 / FPS, len(i)), p, v[i], np.full(len(i), 3), i])
     h = np.vstack(o); return h[np.argsort(h[:, 0])]
 
 
@@ -81,10 +81,14 @@ def grow(z):
             if k < 8: M.add("второй жевок", t + S.TH + .055, V.snap(sz, .5, .4), .26 * ride(t))
             i = [q_ for q_ in ex if q_ / FPS > t]
             if i: M.add("выдох", i[0] / FPS + .01, V.spit(sz), .52 * ride(t), .12)
-    M.add("огонёк", .02, V.bulb(392, 1), .22, float(pan(S.screen(S.LAMP, z["pose"][0][:6])[0])))
+    M.add("огонёк", .02, V.bulb(392, 1), .22, float(pan(S.screen(S.LAMP, z["pose"][0][:8])[0])))
+    ce = np.array([S.screen((S.EX, S.EY), q[:8]) for q in z["pose"]]); pz = z["pose"]; sp = np.hypot(np.gradient(ce[:, 0]), np.gradient(ce[:, 1])) * FPS * (pz[:, 7] > 0); sp = np.convolve(sp, np.ones(5) / 5, "same"); on = sp > 170; e = np.flatnonzero(np.diff(np.r_[0, on.astype(int), 0])); swims = [(a, b_) for a, b_ in zip(e[::2], e[1::2]) if b_ - a > 7]; turns = np.flatnonzero(np.diff(np.sign(pz[:, 6])) != 0)
+    for a, b_ in swims: M.add("взмах", max(0, a / FPS - .04), V.stroke(float(pz[a, 0]), float(np.clip((b_ - a) / FPS + .16, .30, .75))), .60 * ride(a / FPS) * min(1.0, sp[a:b_].max() / 900), float(pan(ce[a:b_, 0].mean())))
+    for f in turns: M.add("разворот", f / FPS - .13, V.stroke(float(pz[f, 0]), .27, 1.0), .74 * ride(f / FPS), float(pan(ce[f, 0])))
+    print("заплывы:", [(round(a / FPS, 2), round(b_ / FPS, 2), int(sp[a:b_].max())) for a, b_ in swims], "развороты:", [round(f / FPS, 2) for f in turns])
     h = contacts(z, S, T); last = np.full(int(z["cnt"].max()), -9.0); j = np.minimum(np.floor(h[:, 0] * FPS).astype(int), n - 1); busy = np.zeros(n + 8, bool)
     for t, *_ in b: busy[int((t - S.TC) * FPS):int((t + S.TH) * FPS) + 2] = True
-    mouth = np.concatenate([S.cells(M_, float(z["ang"][f]), h[j == f][:, 1:3], z["pose"][f][:6]) > 0 for f in np.unique(j)]); h = h[~(busy[j] & mouth)]; bt = np.r_[s[:, 0], s[:, 0]]; bi = np.r_[s[:, 4], s[:, 5]].astype(int); o = np.argsort(bt); bt, bi = bt[o], bi[o]; k = 0; ok = np.ones(len(h), bool)
+    mouth = np.concatenate([S.cells(M_, float(z["ang"][f]), h[j == f][:, 1:3], z["pose"][f][:8]) > 0 for f in np.unique(j)]); h = h[~(busy[j] & mouth)]; bt = np.r_[s[:, 0], s[:, 0]]; bi = np.r_[s[:, 4], s[:, 5]].astype(int); o = np.argsort(bt); bt, bi = bt[o], bi[o]; k = 0; ok = np.ones(len(h), bool)
     for a, (t, i) in enumerate(zip(h[:, 0], h[:, 5].astype(int))):                       # миг рождения — это укус, а не удар
         while k < len(bt) and bt[k] <= t + .02: last[bi[k]] = bt[k]; k += 1
         ok[a] = t - last[i] > .075

@@ -71,6 +71,11 @@ def spit(z):
     k = low(z); return mix(.80 * bend(205 * k, 92 * k, .030, .036, .16, .003, (1, .35, .12)), .26 * hiss(180, 1300, .030, .004, .14))
 
 
+def stroke(z, sec, turn=0.0):
+    """Взмах хвоста: рыба проплыла — мягкий толчок воды, волной вверх и вниз; на развороте короче и выше. Всё ниже 900 Гц, без шипения."""
+    n = int(sec * SR); t = np.arange(n) / SR; u = t / sec; k = low(z) * (1 + .35 * turn); e = np.sin(np.pi * u ** .72) ** 2; f = 88 * k * (1 + .85 * np.sin(np.pi * u ** .8)); p = 2 * np.pi * np.cumsum(f) / SR; w = hiss(150, 640 + 260 * turn, 9.0, .01, sec)[:n]; return e * (.46 * np.sin(p) + .20 * np.sin(2 * p + .7) + .62 * w * (1 + .35 * np.sin(2 * np.pi * (5.5 + 3 * turn) * t)))
+
+
 def swell(z):
     """Рыба надулась: тугая резина растянулась и один раз качнулась."""
     k = low(z); t = np.arange(int(.30 * SR)) / SR; f = 96 * k * (1 + .42 * (1 - np.exp(-t / .045)) + .11 * np.exp(-t / .10) * np.sin(2 * np.pi * 9 * t)); p = 2 * np.pi * np.cumsum(f) / SR; return np.sin(np.minimum(t / .012, 1) * np.pi / 2) ** 2 * np.exp(-t / .075) * (np.sin(p) + .42 * np.sin(2 * p) + .20 * np.sin(3 * p)) * np.clip((.30 - t) / .03, 0, 1) * .62
