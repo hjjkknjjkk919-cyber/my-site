@@ -380,6 +380,20 @@ def cham(z):
     t0 = E[-1] + S.WAVE + .10; M.add("свет", t0, V.alight(), 1.10, .0); T = np.sort(np.r_[t0 + 1.30 + np.cumsum(rg.uniform(.10, .26, 11))]); [M.add("огоньки", t, V.wink(rg.uniform(.1, 1)), .62 * (1 - .4 * i / 11), rg.uniform(-.6, .8)) for i, t in enumerate(T) if t < n / FPS - .12]; return M, dict(чешуек=m, свет=round(t0, 2))
 
 
+def bigger(z):
+    """№25: вода перед охотником, «глом», щелчок челюстей, пузыри; взмахи хвоста держат паузы. Чем больше рыба, тем ниже. В конце лампа, рывок и зубы удильщика."""
+    import s7_bigger as S
+    n = len(z["cnt"]); M = Track(n / FPS, (.62, .50, -.16)); E = z["eat"]; ride = lambda t: float(np.interp(t, [0, 5, 10, 15, 19.9, 23], [.40, .52, .68, .88, 1.10, 1.10])); beats = 0; last = -1; busy = [(e - .30, e + .75) for e in E]
+    for j, e in enumerate(E[:7]):
+        q = (j + 1) / 7; v = ride(e); x = .35 * S.DIR[j + 1] * -1; M.add("вода", e - .74, V.rush(q, .76), .46 * v, x); M.add("глом", e - .075, V.glomp(q, j), 1.0 * v, 0); M.add("челюсти", e + S.SHUT - .03, V.bony(q, j), .90 * v, -x * .4); M.add("пузыри", e + .46, V.bubbles(5 + j, q, .50 + .03 * j), .74 * v, .1)
+    for f in range(12, n):
+        t = f / FPS; k = next((j for j, e in enumerate(E) if t < e - .2), None)
+        if k is None: break
+        a, b = (math.floor((S.spine(k, u)[2] - 5.6) / math.pi) for u in (t - 1 / FPS, t))
+        if a != b and t - last > .30 and not any(p < t < q for p, q in busy): last = t; q = k / 7; M.add("хвост", t - .02, V.fluke(q, f), (.34 + .22 * q) * ride(t), -.3 * S.DIR[k]); beats += 1
+    e = float(E[7]); [M.add("лампа", t, V.lantern(s), g, .55) for t, s, g in ((17.32, 1.2, .62), (18.45, .9, .46))]; M.add("рывок", e - .68, V.ambush(), 1.0, .3); M.add("глом", e - .02, V.glomp(1.12, 1), 1.20, .1); M.add("зубы", e + .47, V.guillotine(), 1.25, 0); [M.add("жуёт", e + c + .20, V.gnaw(i), .92 - .10 * i, .1) for i, c in enumerate((1.02, 1.62))]; M.add("пузыри", e + .75, V.bubbles(14, .8, 1.1), .72, 0); M.add("пузыри", e + 2.25, V.bubbles(8, .6, .5), .66, .1); return M, dict(взмахов=beats)
+
+
 scree = [V.rubble(k) for k in range(4) for _ in range(20)]
 cool = [V.cooled() for _ in range(40)]
 glass = [V.glassy(a, .9) for a in range(8) for _ in range(12)]
@@ -393,7 +407,7 @@ toys = [V.maple(690 * 2 ** (-.09 * a), .8, i) for a in range(6) for i in range(2
 crumbs = [V.live("crk", V.CRISP[i % 18], -4 + 3 * (i // 18), .040, 130, 5200) for i in range(54)]
 dews = [V.dewy(k % 6 / 5, k, .8) for k in range(48)]
 taps = [V.candy(262 * 2 ** (a * .20), .9, .05 + .035 * a) for a in range(8) for _ in range(20)] + [V.lip(176 * 2 ** (a * .20), .9, .06 + .03 * a) for a in range(8) for _ in range(20)]
-NAMES = dict(cham="s06", truck="s18", leaf="s22", circles="s23", ship="s08", drip="s13", school="s10", loop="s15", jam="s07", marble="s16", strings="s14", moon="s19", magnets="s12", rails="s17", sparks="s24", hanoi="s20", angler="s01", grow="s01g", stack="s02", states="s03", pins="s05", sand="s09", drum="s21")
+NAMES = dict(bigger="s25", cham="s06", truck="s18", leaf="s22", circles="s23", ship="s08", drip="s13", school="s10", loop="s15", jam="s07", marble="s16", strings="s14", moon="s19", magnets="s12", rails="s17", sparks="s24", hanoi="s20", angler="s01", grow="s01g", stack="s02", states="s03", pins="s05", sand="s09", drum="s21")
 
 def order():
     """Порядок сцен в готовом ролике (s7_join.py, если он уже есть), иначе по номерам файлов."""

@@ -206,7 +206,7 @@ class Scene(Fast):
         s.S, s.F = Z7.zoo(); HERO = s.hero = Hero(); s.P = s.z["plankton"].astype(np.float32) / 16 - 200; rg = np.random.default_rng(4); n = s.P.shape[1]; s.pr = np.exp(rg.uniform(math.log(1.0), math.log(2.9), n)).astype(np.float32); s.pc = (np.array([[70, 150, 200], [90, 200, 190], [150, 190, 235], [60, 110, 180]], np.float32)[rg.integers(4, size=n)] * rg.uniform(.6, 1.0, (n, 1))).astype(np.float32); s.last(E[7] + .55, "THE ANGLERFISH!")
         s.bub = []                                                                 # пузыри после каждого глотка: (t, x, y, r, скорость, качание)
         for j, e in enumerate(E):
-            for i in range(10 + 5 * j): r = math.exp(rg.uniform(math.log(2.4), math.log(5.0 + 1.6 * j))); s.bub.append((e + rg.uniform(.02, .55), MEET[j][0] + rg.normal(0, 10 + 7 * j), MEET[j][1] + rg.normal(0, 6 + 4 * j), r, 62 + 26 * math.sqrt(r) + rg.uniform(-10, 10), rg.uniform(0, 6.3)))
+            for i in range(10 + 5 * j): r = math.exp(rg.uniform(math.log(2.4), math.log(5.0 + 1.6 * j))); s.bub.append((e + rg.uniform(.02, .55) + (.44 if j == 7 else 0), (MEET[j][0] if j < 7 else 985) + rg.normal(0, 10 + 7 * j), (MEET[j][1] if j < 7 else 600) + rg.normal(0, 6 + 4 * j), r, 62 + 26 * math.sqrt(r) + rg.uniform(-10, 10), rg.uniform(0, 6.3)))
 
     def fish(s, f, k, C, K, t, up=0.0, lo=0.0, fear=0.0):
         """Рыба k целиком: грудной плавник, тело с челюстями, зубы, глаз."""
@@ -241,7 +241,7 @@ class Scene(Fast):
         for e, x, y, r, v, a in s.bub:
             u = t - e
             if 0 < u < 7 and y - v * u > -20: q = min(1, u / .12); x += 10 * math.sin(3.1 * u + a) + 5 * u * math.sin(a); y -= v * u; dot(f, x, y, r * q, (150, 214, 255), .75, max(0, r * q - 1.7)); dot(f, x - .32 * r, y - .34 * r, .24 * r * q, WHITE, .85)
-        for e, m, k in zip(E, MEET, range(8)): rings(f, m[0], m[1], t - e - (.02 if k < 7 else .42), 52 + 22 * k, (170, 226, 255), .30, 4)
+        for e, m, k in zip(E, MEET, range(7)): rings(f, m[0], m[1], t - e - .02, 52 + 22 * k, (170, 226, 255), .30, 4)
 
 
 def sim():
