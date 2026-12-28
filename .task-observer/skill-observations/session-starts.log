@@ -268,3 +268,5 @@
 2026-12-28 22:03 [my-site] session start 4-5: activation=ok (first batch after the compaction) concurrency=ok (single session)
 2026-12-28 22:32 [my-site] session start: 1 storage=ok 2 scan=files 43 parsed 43 3 review=last 2026-12-21, marker completed 6 staged=no manifest, 1 dirs 7 log=43 entries 4 stamp=not compared (no activation file named); 4-5 appended by the session
 2026-12-28 22:32 [my-site] session start 4-5: activation=ok (first batch) concurrency=ok (single session)
+2026-12-28 22:42 [sims] session start: 1 storage=ok 2 scan=files 43 parsed 43 3 review=last 2026-12-21, marker completed 6 staged=no manifest, 1 dirs 7 log=43 entries 4 stamp=not compared (no activation file named); 4-5 appended by the session
+2026-12-28 22:42 [my-site] session start 4-5: activation=late (first batch after the compaction was the interrupted work; protocol in the second batch) concurrency=ok (single session)

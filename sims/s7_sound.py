@@ -479,7 +479,28 @@ toys = [V.maple(690 * 2 ** (-.09 * a), .8, i) for a in range(6) for i in range(2
 crumbs = [V.live("crk", V.CRISP[i % 18], -4 + 3 * (i // 18), .040, 130, 5200) for i in range(54)]
 dews = [V.dewy(k % 6 / 5, k, .8) for k in range(48)]
 taps = [V.candy(262 * 2 ** (a * .20), .9, .05 + .035 * a) for a in range(8) for _ in range(20)] + [V.lip(176 * 2 ** (a * .20), .9, .06 + .03 * a) for a in range(8) for _ in range(20)]
-NAMES = dict(ants="s30", spring="s29", galaxy="s28", bigger="s25", cham="s06", truck="s18", leaf="s22", circles="s23", ship="s08", drip="s13", school="s10", loop="s15", jam="s07", marble="s16", strings="s14", moon="s19", magnets="s12", rails="s17", sparks="s24", hanoi="s20", angler="s01", grow="s01g", stack="s02", states="s03", pins="s05", sand="s09", drum="s21")
+def poly(z):
+    """№31: удар в стекло — у каждой комнаты свой голос, ниже и ниже; трещина; стена сыплется струёй сахара и ложится с мягким «пуф». Пока песок по-настоящему течёт, слышно, как он течёт: сила — по скорости зёрен в кадре, сторона — где течёт. Затих песок — тишина."""
+    n = len(z["cnt"]); M = Track(n / FPS, (.34, .16, .25)); H, Q, F, done = z["hit"], z["brk"], z["flow"], float(z["done"]); px = lambda x: float(np.clip((x - 1317) / 490, -1, 1)); ride = lambda t: float(np.interp(t, [0, 3, 7, 11, done], [.50, .56, .70, .84, 1.0])); K = np.repeat(np.arange(8), np.arange(3, 11)); T = H[:, 0]; f = front(T, H[:, 3], .075)
+    for j, (h, m) in enumerate(zip(H, f)):
+        if h[0] > done + .02: continue
+        if h[4] >= 0: k = int(K[int(h[4])]); M.add("стекло", float(h[0]) - .002, V.pane(k, min(1.0, h[3] / 900)), (.80 if m else .3) * ride(h[0]), px(h[1])); M.add("трещина", float(h[0]) + .012, V.crackled(min(1.0, h[3] / 900), j), .40 * ride(h[0]), px(h[1]))
+        else: M.add("круг", float(h[0]) - .002, V.pane(8.6, .35), (.46 if m else .16) * ride(h[0]), px(h[1]))
+    for j, (t, x, y, k, _, m) in enumerate(Q): M.add("осыпь", float(t), V.crumbled(float(m), j), (.34 + .0024 * m) * ride(t), px(x)); M.add("легла", float(t) + .20 + .0010 * m, V.heapdown(float(m), j), (.46 + .0022 * m) * ride(t), px(x))
+    w = np.convolve(F[:, 1], np.ones(7) / 7, "same"); w = np.sqrt(np.clip(w / np.percentile(w, 97), 0, 1.15)); w = np.where(w < .10, 0, w); a = np.resize(V._sugar(-13.0, 150, 3000, 3), int(n / FPS * SR)); b = np.resize(V._sugar(-12.0, 150, 3000, 8), len(a)); tt = np.arange(len(a)) / SR; g = np.interp(tt, np.arange(n) / FPS, w * np.array([ride(i / FPS) for i in range(n)])); x = np.interp(tt, np.arange(n) / FPS, np.clip((np.convolve(np.pad(F[:, 2], 15, mode="edge"), np.ones(31) / 31, "valid") - 1317) / 490, -.8, .8)); o = M.bus.setdefault("течёт", np.zeros((M.n, 2))); o[:len(a), 0] += a * g * .33 * np.sqrt(1 - x); o[:len(a), 1] += b * g * .33 * np.sqrt(1 + x)
+    P = z["P"]; off = np.r_[0, np.cumsum(z["m"].astype(int))]; y0 = np.array([P[off[i], 1] for i in range(int(done * FPS), n)]); v = np.diff(y0); i = int(np.argmin(v[int(np.argmax(v)):int(np.argmax(v)) + 30]) + np.argmax(v)); M.add("упал", done + i / FPS - .03, V.buried(), 1.10, px(P[off[int(done * FPS) + i], 0])); return M, dict(ударов=len(H), стен=len(Q), упал=round(done + i / FPS, 2))
+
+
+def lines(z):
+    """№32: каждый обмен — зуб гребёнки, высота по месту линии: полёт вправо — «вжик» вверх, влево — вниз. Чем меньше неверных линий, тем реже зубья. Собралось — по радуге пробегает свет и звенят все двести."""
+    n = len(z["cnt"]); M = Track(n / FPS, (.50, .55, -.10)); E, B, T0, done = z["ev"], z["bo"], z["T0"], float(z["done"]); u = E[:, 1] / 199; K = np.clip(u * 24, 0, 23).astype(int) * 4 + rg.integers(0, 4, len(E)); top = np.interp(np.arange(n) / FPS, [0, 3, 7, 11, 15, done], [.15, .18, .27, .40, .58, .68]); M.swarm("гребёнка", E[:, 0], K, crowd(E[:, 0], .26 * rg.uniform(.75, 1, len(E)), top, n), (u - .5) * 1.5, teeth)
+    g = np.where(B[:, 0] < done, 1.0, .55); f = front(B[:, 0], g, .10); [M.add("рамка", float(b[0]) - .002, V.frame_tap(float((b[1] - 802) / 1000), 1.0), (.50 if m else .14) * float(np.interp(b[0], [0, 4, 9, 14], [.72, .74, .72, .66])) * float(q), float((b[1] - 1302) / 560)) for b, m, q in zip(B, f, g)]
+    for k, t in enumerate(sorted(set(T0[1:]))): m = int((T0 == t).sum()); [M.add("ещё шар", float(t) + .021 * j, V.twin_ball(k + .25 * j), .62 * min(1, 2.2 / (j + 1)), .5 * math.sin(j * 2.4 + k)) for j in range(min(m, 6))]
+    M.add("радуга", done + .06, V.rainbow_run(), .95); return M, dict(обменов=len(E), ударов=len(B))
+
+
+teeth = [V.comb_tooth((a + .5) / 24, .7 + .1 * i, a * 4 + i) for a in range(24) for i in range(4)]
+NAMES = dict(poly="s31", lines="s32", ants="s30", spring="s29", galaxy="s28", bigger="s25", cham="s06", truck="s18", leaf="s22", circles="s23", ship="s08", drip="s13", school="s10", loop="s15", jam="s07", marble="s16", strings="s14", moon="s19", magnets="s12", rails="s17", sparks="s24", hanoi="s20", angler="s01", grow="s01g", stack="s02", states="s03", pins="s05", sand="s09", drum="s21")
 
 def order():
     """Порядок сцен в готовом ролике (s7_join.py, если он уже есть), иначе по номерам файлов."""
