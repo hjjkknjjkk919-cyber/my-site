@@ -1,122 +1,149 @@
-"""s2d07 №15 «Петля 10 футов»: с какой высоты пустить шар, чтобы он прошёл мёртвую петлю? С десяти — падает, и с одиннадцати… Откуда: тема Neon Clash VExo1T82HAM, «How high to make the loop?», 4:01–4:18 (кадров самой сцены в примере нет).
-Своё: шар настоящий (катится с вращением, порог 2,7 радиуса = 13,5 фута), след каждой неудачи остаётся на экране, в конце через петлю идёт радужный поезд.
+"""s2d07 №15 «Петля 10 футов»: с какой высоты пустить шар, чтобы он прошёл мёртвую петлю? С десяти футов — падает, с одиннадцати, двенадцати, тринадцати тоже. Откуда: тема Neon Clash VExo1T82HAM, «How high to make the loop?», 4:01–4:18 (кадров самой сцены в примере нет).
+Своё: шар катится по-настоящему (вращение забирает 2/7 энергии, поэтому порог 2,7 радиуса = 13,5 фута), на шаре написана его высота, след каждой неудачи остаётся на экране, в конце петлю проходит радужный поезд из 70 шаров.
 python3 s7_loop.py sim | sheet [сек…] | render"""
 import math, sys
 import numpy as np
 from numba import njit
-from PIL import ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFont
 from s7_kit import *            # noqa: F401,F403
-from s7_kit import B, FPS, H, W, RED, WHITE, YELLOW, GREY, DIM, Fast, Rec, main, say, rings, burst, line, dot, ball, shine, hue_rgb, plate, lay, streak, box
+from s7_kit import B, FPS, H, W, RED, WHITE, YELLOW, GREY, DIM, Fast, Rec, main, say, rings, burst, line, dot, ball, shine, hue_rgb, plate, lay, stamp, streak, box
 
 SPEC = dict(tag="s7_loop", idea="Neon Clash VExo1T82HAM, с какой высоты пройдёт петлю, 4:01–4:18: взята тема, кадров примера нет")
-R0 = 20.0; A = 205.0; RL = A + R0; LX, YB = 1405.0, 965.0; LY = YB - RL; FT = 2 * A / 10; G = 141.0 * 9.81 * 1.02                  # A — радиус пути центра шара; 10 футов = 2A
-X0, X1 = 822.0, 1230.0; HR = 690.0; TRY = (10, 11, 12, 13, 14); GAP = 2.72; TRAIN, NT, STEP = 14.75, 26, .15; END = 20.2
-COL = [(255, 92, 92), (255, 170, 60), (90, 200, 255), (190, 130, 255), (255, 236, 90)]
-
-
-def track():
-    """Горка: четверть эллипса и прямая до петли → точки через 1 px."""
-    a = np.linspace(math.pi, math.pi / 2, 4000); P = np.c_[X1 + (X1 - X0) * np.cos(a), YB - HR + HR * np.sin(a)]; P = np.r_[P, [[LX, YB]]]; d = np.r_[0, np.cumsum(np.hypot(*np.diff(P, axis=0).T))]; s = np.arange(0, d[-1], 1.0); return np.c_[np.interp(s, d, P[:, 0]), np.interp(s, d, P[:, 1])]
+R0 = 23.0; A = 205.0; RL = A + R0; LX, YB = 1492.0, 968.0; YC = YB - R0; LY = YC - A; FT = 2 * A / 10; G = 9.81 * FT / .3048                # A — радиус пути центра; 10 футов = 2A; тяжесть настоящая
+TH, RHO = math.radians(62), 200.0; XF = LX - 176.0                               # уклон горки, закругление внизу, где начинается ровный участок
+TRY = (10, 11, 12, 13, 14); GAP = 2.72; TRAIN, NT = 14.62, 70; END = 20.4
+COL = [(255, 86, 86), (255, 164, 52), (86, 196, 255), (186, 124, 255), (255, 232, 84)]
 
 
 @njit(cache=True)
-def roll(P, i0, secs, rest, mu):
-    """Шар-сфера: тяжесть, трение, отрыв там, где дорога перестаёт давить. → x, y, угол поворота, фаза по кадрам; удары (t, x, y, сила)."""
-    n = int(secs * 60); h = 1 / 3840; O = np.zeros((n, 5)); m = len(P); i = i0; T = np.empty((m, 2))
-    for k in range(m): a, b = max(0, k - 3), min(m - 1, k + 3); dx, dy = P[b, 0] - P[a, 0], P[b, 1] - P[a, 1]; q = math.hypot(dx, dy); T[k, 0] = dx / q; T[k, 1] = dy / q
-    x, y = P[i, 0] + T[i, 1] * R0, P[i, 1] - T[i, 0] * R0; vx = vy = w = th = 0.0; ph = 1; fi = 0.0; hits = np.zeros((64, 4)); nh = 0; quiet = 0; on = True
+def road(s):
+    """Точка пути центра шара: s = 0 — низ петли при входе. → x, y, высота' (dy/ds вниз), кривизна."""
+    flat = LX - XF
+    if s < -flat:
+        u = -s - flat; q = u / RHO
+        if q < TH: return XF - RHO * math.sin(q), YC - RHO * (1 - math.cos(q)), math.sin(q), 1 / RHO
+        e = u - RHO * TH; return XF - RHO * math.sin(TH) - e * math.cos(TH), YC - RHO * (1 - math.cos(TH)) - e * math.sin(TH), math.sin(TH), 0.0
+    if s <= 0: return LX + s, YC, 0.0, 0.0
+    if s < 2 * math.pi * A: q = s / A; return LX + A * math.sin(q), YC - A * (1 - math.cos(q)), -math.sin(q), 1 / A
+    return LX + s - 2 * math.pi * A, YC, 0.0, 0.0
+
+
+def top(h):
+    """s на горке, где центр шара выше низа на h пикселей."""
+    return -(LX - XF) - RHO * TH - (h - RHO * (1 - math.cos(TH))) / math.sin(TH)
+
+
+@njit(cache=True)
+def roll(s, secs, rest, mu):
+    """Катится без скольжения; дорога перестала давить — летит, стукается, снова катится. → x, y, угол поворота, путь s, на дороге; удары (t, x, y, сила)."""
+    n = int(secs * 60); sub = 32; h = 1 / (60 * sub); O = np.zeros((n, 5)); v = 0.0; w = th = 0.0; on = True; x, y, _, _ = road(s); vx = vy = 0.0; hits = np.zeros((40, 4)); nh = 0
     for f in range(n):
-        O[f, 0] = x; O[f, 1] = y; O[f, 2] = th; O[f, 3] = ph; O[f, 4] = 1.0 if on else 0.0
-        for s in range(64):
-            vy += G * h; x += vx * h; y += vy * h; th += w * h; nx = ny = 0.0; pen = -1.0
-            if ph == 1:
-                while i < m - 1 and (P[i + 1, 0] - x) ** 2 + (P[i + 1, 1] - y) ** 2 <= (P[i, 0] - x) ** 2 + (P[i, 1] - y) ** 2: i += 1
-                nx, ny = T[i, 1], -T[i, 0]; d = (x - P[i, 0]) * nx + (y - P[i, 1]) * ny; pen = R0 - d
-                if x >= LX: ph = 2
-            elif ph == 2:
-                dx, dy = x - LX, y - LY; d = math.hypot(dx, dy); g = math.atan2(dx, dy); q = g - fi; q -= 2 * math.pi * round(q / (2 * math.pi)); fi += q; nx, ny = -dx / d, -dy / d; pen = d - A
-                if fi >= 2 * math.pi: ph = 3
-            else: nx, ny = 0.0, -1.0; pen = y - (YB - R0)
-            on = pen > -.5
-            if pen > 0:
-                x += nx * pen; y += ny * pen; vn = vx * nx + vy * ny; tx, ty = -ny, nx; vt = vx * tx + vy * ty; slip = vt - w * R0 if True else 0.0
-                if vn < 0:
-                    if vn < -60 and nh < 64 and f / 60 > quiet: hits[nh, 0] = f / 60 + s * h; hits[nh, 1] = x; hits[nh, 2] = y; hits[nh, 3] = -vn; nh += 1; quiet = f / 60 + .06
-                    e = rest if vn < -60 else 0.0; jn = -(1 + e) * vn; vx += jn * nx; vy += jn * ny; jt = -slip / 3.5; lim = mu * (jn + 1e-9); jt = max(-lim, min(lim, jt)); vx += jt * tx; vy += jt * ty; w -= jt * 2.5 / R0
+        O[f, 0] = x; O[f, 1] = y; O[f, 2] = th; O[f, 3] = s; O[f, 4] = 1.0 if on else 0.0
+        for k in range(sub):
+            t = f / 60 + k * h
+            if on:
+                _, _, d, _ = road(s); v += G * d * 5 / 7 * h; s += v * h; th += v / R0 * h; x, y, d, c = road(s); q = s / A
+                if 0 < s < 2 * math.pi * A and v * v / A + G * math.cos(q) < 0: on = False; vx = v * math.cos(q); vy = -v * math.sin(q); w = v / R0
+            else:
+                vy += G * h; x += vx * h; y += vy * h; th += w * h; dx, dy = x - LX, y - LY; r = math.hypot(dx, dy)
+                if r > A:
+                    nx, ny = -dx / r, -dy / r; x = LX - nx * A; y = LY - ny * A; vn = vx * nx + vy * ny; tx, ty = -ny, nx; vt = vx * tx + vy * ty              # касательная по ходу петли
+                    if vn < 0:
+                        if vn < -30 and nh < 40: hits[nh, 0] = t; hits[nh, 1] = LX - nx * RL; hits[nh, 2] = LY - ny * RL; hits[nh, 3] = -vn; nh += 1
+                        e = rest if vn < -45 else 0.0; jt = -(vt - w * R0) / 3.5; lim = -mu * (1 + e) * vn; jt = max(-lim, min(lim, jt)); vt += jt; w -= jt * 2.5 / R0; vn = -e * vn; vx = vt * tx + vn * nx; vy = vt * ty + vn * ny
+                        if e == 0.0: on = True; v = (vt * 5 + w * R0 * 2) / 7; q = math.atan2(dx, dy) % (2 * math.pi); s = q * A
     return O, hits[:nh]
 
 
-def start(P, ft):
-    """Место на горке, с которого центр шара выше нижней точки пути на ft футов."""
-    d = np.gradient(P, axis=0); d /= np.hypot(*d.T)[:, None]; y = P[:, 1] - d[:, 0] * R0; return int(np.argmin(np.abs((YB - R0) - y - ft * FT)))
-
-
-def sim(rest=.42, mu=.6):
-    P = track(); rec = Rec(); n = int(END * FPS); T = np.array([.55 + GAP * k for k in range(len(TRY))]); runs, H_ = [], []
-    for k, ft in enumerate(TRY): o, h = roll(P, start(P, ft), 6.0, rest, mu); runs.append(o); h[:, 0] += T[k]; H_ += [np.r_[q, k] for q in h]; a = o[:, 3]; print(ft, "футов:", "прошёл" if a.max() == 3 else "упал", "оторвался на", round(float(np.argmax((o[:, 4] < .5) & (a >= 1) & (np.arange(len(o)) > 5)) / 60), 2), "с; ударов", len(h), "в нижней точке на", round(float(np.argmax(a > 1) / 60), 2))
+def sim(rest=.45, mu=.5):
+    rec = Rec(); n = int(END * FPS); T = np.array([.50 + GAP * k for k in range(len(TRY))]); runs, H_ = [], []
+    for k, ft in enumerate(TRY):
+        o, h = roll(top(ft * FT), 6.0, rest, mu); runs.append(o); h[:, 0] += T[k]; H_ += [np.r_[q, k] for q in h]; i = int(np.argmax(o[:, 4] < .5)); print(ft, "футов:", "прошёл петлю" if i == 0 else f"сорвался на {i / 60:.2f} с, угол {math.degrees(o[i, 3] / A):.0f}°", "ударов", len(h), "ушёл за экран на", round(float(np.argmax(o[:, 0] > W + R0) / 60), 2))
+    tr = np.array([roll(top(14 * FT) - 2 * R0 * 1.02 * j, 6.0, rest, mu)[0] for j in range(NT)]); P = tr[:, :, :2]; d = np.hypot(*(P[1:] - P[:-1]).transpose(2, 0, 1)); vis = (P[1:, :, 0] < W) & (P[1:, :, 1] > 0); print("поезд: ближе всего соседи", round(float(d[vis].min() / (2 * R0)), 3), "диаметра; последний ушёл на", round(float(np.argmax(P[-1, :, 0] > W + R0) / 60), 2))
     cnt = np.zeros(n); t = np.arange(n) / FPS
-    for k in range(len(TRY)): cnt[t >= (T[k] - .55 if k else 0)] = TRY[k]
-    [rec.shot(cnt=c) for c in cnt]; rec.save(15, runs=np.array(runs), T=T, P=P, hits=np.array(H_), S=np.array([start(P, f) for f in TRY]))
+    for k in range(len(TRY)): cnt[t >= (T[k] - .5 if k else 0)] = TRY[k]
+    [rec.shot(cnt=c) for c in cnt]; rec.save(15, runs=np.array(runs), T=T, hits=np.array(H_), train=tr)
+
+
+def poly(a, b, step=4.0): return np.array([road(s)[:2] for s in np.arange(a, b + 1e-6, step)])
+
+
+def numbered(ft, col, k=4):
+    """Шар с белым окошком и высотой пуска."""
+    r = R0 * k; n = int(2 * r + 4 * k); im = Image.new("RGBA", (n, n), (*col, 0)); d = ImageDraw.Draw(im); c = n / 2; d.ellipse([c - r, c - r, c + r, c + r], fill=(*col, 255)); d.ellipse([c - r * .66, c - r * .66, c + r * .66, c + r * .66], fill=(250, 250, 252, 255))
+    f = ImageFont.truetype(str(B.F2), int(r * .92)); q = d.textbbox((0, 0), str(ft), font=f); d.text((c - (q[0] + q[2]) / 2, c - (q[1] + q[3]) / 2), str(ft), font=f, fill=(16, 18, 28, 255)); im = im.resize((n // k, n // k), Image.LANCZOS); z = np.asarray(im).astype(np.float32) / 255; z[..., :3] *= z[..., 3:]; return z
 
 
 class Scene(Fast):
-    NO = 15; ROWS = [[("A 10 FT LOOP.", WHITE)], [("HOW HIGH TO", WHITE)], [("START", RED), (" THE BALL?", WHITE)]]; LABEL = "START HEIGHT, FT"; SIZE = 80; EVERY = 3
+    NO = 15; ROWS = [[("A 10 FT LOOP.", WHITE)], [("FROM HOW HIGH", WHITE)], [("WILL A BALL", WHITE)], [("MAKE IT?", RED)]]; LABEL = "START HEIGHT, FT"; SIZE = 80; EVERY = 3
 
     def setup(s):
-        z = s.z; s.P = z["P"]; s.T = z["T"]; s.run = z["runs"]; s.tr = TRAIN + STEP * np.arange(NT); s.hue = hue_rgb((np.arange(NT) / NT + .97) % 1.0, .90, 1.0); s.last(float(s.T[-1]) + 1.95, "14 FEET!"); P = s.P; rail = np.r_[P, np.c_[np.linspace(LX, 1935, 200), np.full(200, YB)]]
+        z = s.z; s.T = z["T"]; s.run = z["runs"]; s.tr = z["train"]; s.num = [numbered(f, c) for f, c in zip(TRY, COL)]; s.hue = hue_rgb((np.arange(NT) / 34) % 1.0, .88, 1.0); s.ok = float(s.T[-1]) + float(np.argmax(s.run[-1][:, 3] > 2 * math.pi * A) / 60); s.last(s.ok, "14 FEET!")
+        up = poly(top(26 * FT), 0); lp = poly(0, 2 * math.pi * A, 3.0); out = np.array([(LX, YC), (W + 40, YC)]); st = [np.array([road(top(f * FT))[:2]]) for f in TRY]
+        def off(P, r):                                                           # линия рельса: путь центра, сдвинутый на радиус шара наружу
+            D = np.gradient(P, axis=0); D /= np.hypot(*D.T)[:, None]; return P + np.c_[-D[:, 1], D[:, 0]] * r
+        s.rail = off(up, R0 + 5), off(lp, R0 + 5), out + (0, R0 + 5)
         def paint(d, m, k):
-            for x in range(840, 1240, 50):                                       # леса под горкой, как у американских горок
-                i = int(np.argmin(np.abs(P[:, 0] - x))); y = P[i, 1]; d.line(m([(x, y + 6), (x, 1040)]), (66, 72, 92), int(5 * k))
-                for q in range(int(y) + 40, 1030, 74): d.line(m([(x, q), (x + 50, min(1040, q + 60))]), (46, 51, 68), int(3 * k)); d.line(m([(x, min(1040, q + 60)), (x + 50, max(q, 40))]), (46, 51, 68), int(3 * k)) if x + 50 < 1230 else None
-            for x in (1290, 1405, 1520): d.line(m([(x, YB + 8), (x, 1040)]), (66, 72, 92), int(6 * k))
-            for x in range(1600, 1930, 80): d.line(m([(x, YB + 8), (x, 1040)]), (66, 72, 92), int(5 * k))
-            d.line(m([(LX + RL + 40, LY - 40), (LX + RL + 62, 1040)]), (66, 72, 92), int(7 * k)); d.line(m([(LX + RL + 42, LY + 40), (LX + RL + 6, LY + 26)]), (66, 72, 92), int(6 * k)); d.line(m([(LX + RL + 40, LY - 40), (LX + 170, LY - 150)]), (66, 72, 92), int(6 * k))
-            d.line(m([(770, 1042), (1920, 1042)]), (120, 128, 150), int(4 * k)); a = np.linspace(0, 2 * np.pi, 361); C = np.c_[LX + (RL + 5) * np.sin(a), LY + (RL + 5) * np.cos(a)]; D = np.gradient(rail, axis=0); D /= np.hypot(*D.T)[:, None]; Q = rail + np.c_[-D[:, 1], D[:, 0]] * 5
-            for w, c in ((15, (16, 60, 150)), (10, (52, 140, 255))): d.line(m(Q[::4]), c, int(w * k), joint="curve"); d.line(m(C), c, int(w * k), joint="curve")
-            f = ImageFont.truetype(str(B.F2), int(25 * k))
-            for ft in range(0, 17, 1):                                           # линейка в футах
-                y = YB - R0 - ft * FT; big = ft % 5 == 0; d.line(m([(770, y), (770 + (24 if big else 12), y)]), (236, 240, 250) if big else (120, 128, 150), int((4 if big else 2.5) * k)); big and d.text(m([(764, y)])[0], str(ft), font=f, fill=(236, 240, 250), anchor="rm")
-            y = LY - A; [d.line(m([(x, y), (x + 12, y)]), (120, 128, 150), int(2.5 * k)) for x in range(806, 1900, 26)]; d.text(m([(1880, y - 20)])[0], "10 FT", font=f, fill=(200, 208, 226), anchor="rm")
-            for j in range(0, len(rail), 62): u = rail[min(j, len(rail) - 1)]; g = D[min(j, len(rail) - 1)]; d.line(m([u + np.array([-g[1], g[0]]) * 1, u + np.array([-g[1], g[0]]) * 11]), (190, 220, 255), int(3 * k))
-            for j in range(0, 360, 16): b = math.radians(j); d.line(m([(LX + (RL + 1) * math.sin(b), LY + (RL + 1) * math.cos(b)), (LX + (RL + 11) * math.sin(b), LY + (RL + 11) * math.cos(b))]), (190, 220, 255), int(3 * k))
-        s.map = plate(paint, (700, 0, W, H), 3)
+            wood, w2, y1 = (112, 76, 44), (74, 50, 32), 1050; U = s.rail[0]
+            for j, x in enumerate(range(690, 1330, 46)):                          # деревянные леса, как у старых американских горок
+                y = float(np.interp(x, U[:, 0], U[:, 1]))
+                if y < y1 - 20: d.line(m([(x, y + 4), (x, y1)]), wood, int(6 * k))
+                x2 = x + 46; yb = float(np.interp(x2, U[:, 0], U[:, 1]))
+                for q in range(y1, -80, -62):
+                    a, b = (x, q), (x2, q - 62); a, b = (a, b) if (j + q // 62) % 2 else ((x, q - 62), (x2, q))
+                    if min(a[1], b[1]) > max(y, yb) - 6 and x2 < 1330: d.line(m([a, b]), w2, int(4 * k))
+                    if q > max(y, yb) and x2 < 1330: d.line(m([(x, q), (x2, q)]), w2, int(4 * k))
+            for x in range(1330, 1960, 70): d.line(m([(x, YB + 6), (x, y1)]), wood, int(6 * k))
+            X = LX + RL + 34; steel = (92, 104, 136); d.line(m([(X, y1), (X - 6, LY - 60), (LX + 118, LY - 206), (LX - 118, LY - 206), (LX - RL - 28, LY - 60), (LX - RL - 34, y1)]), steel, int(8 * k), joint="curve")
+            for g in (30, 62, 90, 118, 150, -30, -62, -90, -118, -150): a = math.radians(g); p = (LX + (RL + 8) * math.sin(a), LY - (RL + 8) * math.cos(a)); q = (LX + (RL + 40) * math.sin(a), LY - (RL + 40) * math.cos(a)); d.line(m([p, q]), steel, int(5 * k))
+            d.line(m([(640, y1), (1960, y1)]), (120, 128, 150), int(4 * k))
+            for w, c in ((17, (12, 48, 128)), (11, (40, 128, 255)), (4, (150, 205, 255))):
+                for P in s.rail: d.line(m(P), c, int(w * k), joint="curve")
+            for P, g in ((U, 11), (s.rail[1], 13)):                               # шпалы
+                D = np.gradient(P, axis=0); D /= np.hypot(*D.T)[:, None]
+                for j in range(4, len(P) - 2, g): n = np.array([-D[j, 1], D[j, 0]]); d.line(m([P[j] + n * 4, P[j] + n * 15]), (206, 214, 236), int(4 * k))
+            f = ImageFont.truetype(str(B.F2), int(26 * k))
+            for t in range(0, 17):                                               # линейка в футах
+                y = YC - t * FT; big = t % 5 == 0; d.line(m([(790 - (24 if big else 12), y), (790, y)]), (240, 244, 252) if big else (130, 138, 160), int((4 if big else 2.5) * k)); big and d.text(m([(758, y)])[0], str(t), font=f, fill=(240, 244, 252), anchor="rm")
+            d.line(m([(790, YC), (790, YC - 16 * FT)]), (130, 138, 160), int(3 * k))
+            for f_, c in zip(TRY, COL): q = road(top(f_ * FT)); d.line(m([(797, q[1]), (q[0] - 30, q[1])]), tuple(int(v * .55) for v in c), int(2.5 * k))
+        s.map = plate(paint, (640, 0, W, H), 3)
 
-    def one(s, f, k, u, col, tail=True, a=1.0):
-        """Шар попытки k через u секунд после пуска."""
-        o = s.run[k]; i = u * FPS; j = int(i); q = i - j
-        if j + 1 >= len(o): return
-        p = o[j, :2] * (1 - q) + o[j + 1, :2] * q; th = o[j, 2] * (1 - q) + o[j + 1, 2] * q
-        if p[0] > W + 60: return
-        if tail: streak(f, o[max(0, j - 7):j + 1, :2], R0 * .8, col, .32)
-        ball(f, p[0], p[1], R0, col)
-        for e in (0, math.pi): dot(f, p[0] + 9 * math.cos(th + e), p[1] + 9 * math.sin(th + e), 3.0, (18, 20, 30), .55 * a)
+    def at(s, o, u):
+        i = u * FPS; j = min(int(i), len(o) - 2); q = min(1.0, i - j); return o[j, :3] * (1 - q) + o[j + 1, :3] * q, j
 
     def draw(s, f, i, t):
         lay(f, s.map)
-        for k in range(len(TRY) - 1):                                            # следы неудач: где шар летел мимо петли
-            u = t - s.T[k]; o = s.run[k]; g = np.flatnonzero((o[:, 3] == 2)); a = g[0] if len(g) else 0; e = min(int(u * FPS), a + 58)
-            if e > a + 2: q = o[a:e:1]; [dot(f, x, y, 3.6, COL[k], .30 if t > s.T[k] + 2.2 else .75) for x, y in q[::2, :2]]
+        for k in range(len(TRY) - 1):                                            # следы неудач
+            u = t - s.T[k]; o = s.run[k]; a = int(np.argmax(o[:, 4] < .5)); h = [q[0] - s.T[k] for q in s.z["hits"] if q[4] == k]; e = min(int(u * FPS), int(h[0] * FPS)) if h else 0
+            if e > a + 2: al = .9 if u < 2.3 else .55; [dot(f, x, y, 4.0, COL[k], al) for x, y in o[a:e:3, :2]]
+        if t >= TRAIN - .35:                                                     # поезд ждёт на горке и срывается разом
+            u = t - TRAIN
+            for j in range(NT):
+                if u < 0: e = min(1.0, (u + .35) / .3); x, y, _, _ = road(top(14 * FT) - 2.04 * R0 * j - 900 * (1 - e) ** 2); th = 0.0
+                else: (x, y, th), _ = s.at(s.tr[j], u)
+                if y > -60 and x < W + 40:
+                    ball(f, x, y, R0, s.hue[j])
+                    for e in (0, math.pi): dot(f, x + 11 * math.cos(th + e), y + 11 * math.sin(th + e), 3.4, (18, 20, 30), .6)
+            if u < 0: s.gate(f, 0.0)
         for k in range(len(TRY)):
-            u = t - s.T[k]; p = s.run[k][0, :2]
-            if -.55 < u < 0:                                                      # захват везёт шар вверх по горке
-                if k: q = s.run[k - 1][0, :2]; v = min(1.0, (u + .55) / .38); v = v * v * (3 - 2 * v); i0, i1 = s.z["S"][k - 1], s.z["S"][k]; j = int(i0 + (i1 - i0) * v); d = s.P[min(j + 3, len(s.P) - 1)] - s.P[max(0, j - 3)]; d = d / np.hypot(*d); p = s.P[j] + np.array([d[1], -d[0]]) * R0
-                ball(f, p[0], p[1], R0, COL[k]); s.claw(f, p, 0.0)
-            elif 0 <= u < .5: s.claw(f, p, u)
-            gone = 2.30 if k < len(TRY) - 1 else 9.0
-            if 0 <= u < gone: s.one(f, k, u, COL[k])
-            elif k < len(TRY) - 1 and u < gone + .7: q = s.run[k][int(gone * FPS), :2]; v = u - gone; ball(f, q[0], q[1] + 60 * v + 900 * v * v, R0 * (1 - .15 * v), COL[k]) if q[1] + 900 * v * v < H + 40 else None
-        for j in range(NT):
-            u = t - s.tr[j]
-            if u >= 0: s.one(f, len(TRY) - 1, u, s.hue[j])
-        if t > TRAIN - .3 and t < s.tr[-1] + .1: p = s.run[-1][0, :2]; j = int(np.searchsorted(s.tr, t)); [ball(f, p[0] - 2, p[1] - 46 * (a + max(0.0, (s.tr[j + a] - t) / STEP if j + a < NT else 0)) , R0, s.hue[j + a]) for a in range(min(12, NT - j))]
+            u = t - s.T[k]; x, y = road(top(TRY[k] * FT))[:2]
+            if -.5 <= u < 0: e = 1 - min(1.0, max(0.0, (u + .5) / .3)); x, y, _, _ = road(top(TRY[k] * FT) - 700 * e * e); s.show(f, k, x, y, 0.0, u); s.gate(f, 0.0, TRY[k])
+            elif u >= 0:
+                (x, y, th), j = s.at(s.run[k], u)
+                if x < W + 40: streak(f, s.run[k][max(0, j - 8):j + 1, :2], R0 * .8, COL[k], .35); s.show(f, k, x, y, th, u)
+                if u < .3: s.gate(f, u / .16, TRY[k])
         for h in s.z["hits"]:
             u = t - h[0]
-            if 0 <= u < .32 and h[0] - s.T[int(h[4])] < 2.3: rings(f, h[1], h[2], u, 24 + min(40, h[3] / 14), WHITE, .32, 5)
+            if 0 <= u < .34 and h[3] > 90: rings(f, h[1], h[2], u, 26 + min(46, h[3] / 14), WHITE, .32, 5); h[3] > 260 and burst(f, h[1], h[2], u, int(h[0] * 60), 10, 300, COL[int(h[4])], .34, 3.4)
+        u = t - s.ok
+        if 0 <= u < .8: burst(f, LX, YB - 10, u, 7, 26, 700, COL[4], .8, 5, 900, math.pi, 2 * math.pi)
 
-    def claw(s, f, p, u):
-        o = min(1.0, u / .09); x, y = p[0], p[1]; a = 1 - min(1.0, max(0.0, u - .3) / .2)
-        for e in (-1, 1): b = 26 + 16 * o; line(f, [(x - 34, y - 58), (x + e * b, y - 34), (x + e * (b + 3), y + 2), (x + e * (17 + 18 * o), y + 14)], 6, (206, 214, 232), a)
-        line(f, [(x - 34, y - 58), (x - 34, y - 110)], 7, (150, 158, 180), a); dot(f, x - 34, y - 58, 8, (255, 214, 60), a)
+    def show(s, f, k, x, y, th, u): dot(f, x, y, R0 + 2.5, (8, 10, 16), .8); stamp(f, s.num[k], x, y, 1.0, 1.0, th); shine(f, x, y, R0, (255, 255, 255), .55)
+
+    def gate(s, f, o, ft=14):
+        """Рычаг, который держит шар: o — насколько откинут."""
+        x, y = road(top(ft * FT) + 2 * R0)[:2]; o = min(1.0, max(0.0, o)); n = np.array([math.sin(TH), -math.cos(TH)]); q = np.array([math.cos(TH), math.sin(TH)]); a = np.array([x, y]) - n * (R0 + 4) - q * 18; b = n * math.cos(o * 1.5) + q * math.sin(o * 1.5); line(f, [a, a + b * 58], 8, (255, 214, 60)); dot(f, a[0], a[1], 7, (255, 244, 190))
 
 
 PAIRS = [(0, 1.0)]

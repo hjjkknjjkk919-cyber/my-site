@@ -126,9 +126,9 @@ class Scene(Fast):
             stamp(f, s.sb if j == s.bus else s.spr[(int(s.col[j]), int(s.kind[j]))], p[0], p[1], .5, 1.0, r)
             for e in (-1, 1): bx, by = p[0] - q[0] * (ln[j] * .5 - 1.6) - q[1] * e * w * .32, p[1] - q[1] * (ln[j] * .5 - 1.6) + q[0] * e * w * .32; dot(f, bx, by, 2.7, (150 + 105 * br, 24 + 40 * br, 24 + 30 * br), 1.0)
         p, q = mid[s.hero]; u = t - TAP
-        if 0 <= u < 1.5: k = min(1, u / .1) * min(1, (1.5 - u) / .3); n = np.array([CX, CY]) - p; n = n / np.hypot(*n); say(f, "BRAKE!", p[0] + n[0] * 120, p[1] + n[1] * 96, 34, RED, k, "mm", 1); rings(f, p[0], p[1], u, 70, RED, .4, 6)
+        if 0 <= u < 1.5: k = min(1, u / .1) * min(1, (1.5 - u) / .3); n = np.array([CX, CY]) - p; n = n / np.hypot(*n); say(f, "BRAKE!", 1452, 872, 40, RED, k, "mm", 1); rings(f, p[0], p[1], u, 70, RED, .4, 6)
         p, q = mid[s.bus]; u = t - BUS
-        if 0 <= u < 3.4: k = min(1, u / .12) * min(1, (3.4 - u) / .4); n = np.array([CX, CY]) - p; n = n / np.hypot(*n); say(f, "STEADY SPEED", p[0] + n[0] * 190, p[1] + n[1] * 118, 32, YELLOW, k, "mm", 1); rings(f, p[0], p[1], u, 110, YELLOW, .5, 7)
+        if 0 <= u < 3.4: k = min(1, u / .12) * min(1, (3.4 - u) / .4); n = np.array([CX, CY]) - p; n = n / np.hypot(*n); say(f, "STEADY SPEED", 1464, 880, 34, YELLOW, k, "mm", 1); rings(f, p[0], p[1], u, 110, YELLOW, .5, 7)
 
 
 PAIRS = [(0, .8), (0, 3.0), (0, 6.0), (0, 11.0), (0, 17.6)]
