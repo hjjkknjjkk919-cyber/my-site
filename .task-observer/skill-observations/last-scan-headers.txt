@@ -9,7 +9,7 @@ target_file: []
 siblings_checked: "none — no skill family registered in this workspace"
 area: "Session Start Protocol, turn after a compaction"
 date: 2026-12-22
-session_context: "resuming a long build task right after a context compaction; answering a bare reference link right after a compaction; finishing a video scene right after a compaction; reviewing frames of a scene right after a compaction; s2d03 whole video build; building the third scene of a long video right after a compaction; building the last scenes of a long video right after a compaction; closing old videos of a channel right after a worker restart; sound of a long video right after a compaction; searching sound recordings right after a compaction; writing a new scene of a long video right after a compaction; building the scenes of a long video, night of 28.12.2026"
+session_context: "resuming a long build task right after a context compaction; answering a bare reference link right after a compaction; finishing a video scene right after a compaction; reviewing frames of a scene right after a compaction; s2d03 whole video build; building the third scene of a long video right after a compaction; building the last scenes of a long video right after a compaction; closing old videos of a channel right after a worker restart; sound of a long video right after a compaction; searching sound recordings right after a compaction; writing a new scene of a long video right after a compaction; building the scenes of a long video, night of 28.12.2026; reading retention curves of published videos right after a compaction"
 parked_until:
 resolved:
 resolution:
@@ -348,7 +348,7 @@ target_file: ["CLAUDE.md"]
 siblings_checked: "none — no skill family registered in this workspace"
 area: "CLAUDE.md, rule for a new idea: first step, what is wrong with our own videos"
 date: 2026-12-23
-session_context: "user asked to wait for the retention graph of a published video; the user pointed out that two videos had taken off"
+session_context: "user asked to wait for the retention graph of a published video; the user pointed out that two videos had taken off; user asked which scenes of the published videos viewers rewatched and left"
 parked_until:
 resolved:
 resolution:

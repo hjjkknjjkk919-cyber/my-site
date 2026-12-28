@@ -61,7 +61,7 @@
 | s2d02 | https://youtu.be/djGwHDM2Pdg «These Satisfying Simulations Will Hug Your Brain» | 23.12 | 9:10 | 478 | 1:38 (первые часы) | — |
 | **s2d04** | https://youtu.be/gDzGNryKCQE «24 Satisfying simulations will EAT your brain» («Монстр», «Зубастый») | 25.12 | 8:04 | **219 тыс.** (28.12), лучший длинный; 132 тыс. за 35 часов, клик 12,6 % при 630 тыс. показов | 36,2 % | 2:03 |
 | **s2d03** | https://youtu.be/YVzTU5bDUjQ «18 Satisfying simulations will RELAX your brain.» («Акула» v6) | 26.12 | 8:15 | **190 тыс.** (28.12); 49 тыс. за 9,8 часа | 33,5 % | 1:46 |
-| **s2d06** | https://youtu.be/HfoTfTAR1_c «25 Satisfying simulations WILL COOK your brain» («Дракон» v4) | 28.12 | 8:06 | 12,2 тыс. за 19 часов (28.12) | графика ещё нет | — |
+| **s2d06** | https://youtu.be/HfoTfTAR1_c «25 Satisfying simulations WILL COOK your brain» («Дракон» v4) | 28.12 | 8:06 | 12,2 тыс. за 19 часов (28.12) | 27,8 %, половина ушла к 1:07 (фото Studio, 28.12) | — |
 | **s2d08** | https://youtu.be/_u2N0c3pzvM «60 Satisfying simulations will PUT YOU TO SLEEP (20 minutes)» (сборник) | 27.12 | 20:00 | 2,1 тыс. за 7 часов (27.12) | — | — |
 | Short 1 | https://youtu.be/-pIy1ODj9TY «This trap doubles every ball it bites 😈 1 → 8,000» | 23.12 | 0:31 | 1 195 | — | — |
 | Short 2 | https://youtu.be/g9bVSzzNGxQ «Every slice makes one more ⚔️ How many fill the screen?» | 23.12 | 0:31 | 1 245 | — | — |

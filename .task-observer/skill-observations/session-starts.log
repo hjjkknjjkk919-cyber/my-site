@@ -262,3 +262,7 @@
 2026-12-28 20:33 [my-site] session start 4-5: activation=late (first batch was the interrupted retention query, 14th occurrence of 0005) concurrency=ok (single session)
 2026-12-28 20:51 [my-site] session start: 1 storage=ok 2 scan=files 41 parsed 41 3 review=last 2026-12-21, marker completed 6 staged=no manifest, 1 dirs 7 log=41 entries 4 stamp=not compared (no activation file named); 4-5 appended by the session
 2026-12-28 20:51 [my-site] session start 4-5: activation=late (worker restart in the middle of a turn, first batch was the interrupted work) concurrency=ok (single session)
+2026-12-28 21:44 [my-site] session start: 1 storage=ok 2 scan=files 41 parsed 41 3 review=last 2026-12-21, marker completed 6 staged=no manifest, 1 dirs 7 log=41 entries 4 stamp=not compared (no activation file named); 4-5 appended by the session
+2026-12-28 21:44 [my-site] session start 4-5: activation=late (first batch after the compaction was work: frame strips; the protocol ran in the next batch; 15th occurrence of 0005) concurrency=ok (single session)
+2026-12-28 22:03 [my-site] session start: 1 storage=ok 2 scan=files 41 parsed 41 3 review=last 2026-12-21, marker completed 6 staged=no manifest, 1 dirs 7 log=41 entries 4 stamp=not compared (no activation file named); 4-5 appended by the session
+2026-12-28 22:03 [my-site] session start 4-5: activation=ok (first batch after the compaction) concurrency=ok (single session)

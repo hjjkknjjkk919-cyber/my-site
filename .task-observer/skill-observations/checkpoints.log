@@ -440,3 +440,8 @@
 2026-12-28 20:51 loaded task-observer — 1 open observations
 2026-12-28 20:51 [my-site] session-start scan: files=41 parsed=41 principles=0
 2026-12-28 20:56 [my-site] checkpoint (own retention curves by scene): extended 0021 (own curve readable, video planned from competitors, third time) and 0005 (late start, 14th); no new record. Corrections by the user in this task: none. Incidents: one source query timed out twice (single-day curve) - skipped, not needed for the answer.
+2026-12-28 21:43 loaded task-observer — 1 open observations
+2026-12-28 21:44 [my-site] session-start scan: files=41 parsed=41 principles=0
+2026-12-28 22:03 loaded task-observer — 1 open observations
+2026-12-28 22:03 [my-site] session-start scan: files=41 parsed=41 principles=0
+2026-12-28 22:04 [my-site] checkpoint (Dragon curve from the user's photo, what makes viewers finish, countries): new 46 "Data missing in one connected source was reported to the user as data that does not exist yet"; 47 "A forecast that came true in total was taken as proof of the rule behind it, and the check part by part reversed it";  extended 0005 (15th). Corrections by the user in this task: one (his photo showed the graph that I had called not existing yet) - logged as 0046. Incidents: none beyond 0047.
