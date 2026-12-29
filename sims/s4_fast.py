@@ -194,6 +194,11 @@ def settle(P, V, Q, K, N, on, st, n, h, damp, rest, far, cap, top, hits, nh, t, 
     return nh
 
 
+def wobble(c, k=6):
+    """Сколько раз число на экране дёрнулось туда-обратно за k кадров (проверка живых счётчиков: Луна, 29.12.2026, — 158 раз)."""
+    d = np.sign(np.diff(np.round(np.asarray(c, float)))); i = np.nonzero(d)[0]; return int(((d[i[1:]] != d[i[:-1]]) & (i[1:] - i[:-1] <= k)).sum())
+
+
 class Rec:
     """Запись: толпа переменной длины (shot) и любые ряды по кадрам."""
     def __init__(s): s.F = []; s.rows = []
@@ -203,6 +208,7 @@ class Rec:
     def save(s, no, **a):
         rows = {k: np.array([q[k] for q in s.rows], float) for k in s.rows[0]}
         if s.F: rows.update(P=np.concatenate([q[0] for q in s.F]), R=np.concatenate([q[1] for q in s.F]), I=np.concatenate([q[2] for q in s.F]), m=[len(q[0]) for q in s.F])
+        if "cnt" in rows: w = wobble(rows["cnt"]); assert w <= 12, f"счётчик дрожит: {w} раз число вернулось назад быстрее чем за 0,1 с — считать событие только «насовсем» или взять медиану за 25 кадров"
         OUT.mkdir(parents=True, exist_ok=True); np.savez(OUT / f"s{no:02d}.npz", **rows, **a); print(f"№{no}: кадров {len(s.rows)} = {len(s.rows) / FPS:.2f} с")
 
 

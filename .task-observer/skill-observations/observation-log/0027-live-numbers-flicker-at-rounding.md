@@ -9,7 +9,7 @@ target_file: []
 siblings_checked: "none — no skill family registered in this workspace"
 area: "on-screen percentages and ranking tables of rendered scenes"
 date: 2026-12-25
-session_context: "final checks of a 25-scene simulation video; final checks of a rebuilt first scene; new scene with a synchronisation percentage; building the scenes of a long video, night of 28.12.2026"
+session_context: "final checks of a 25-scene simulation video; final checks of a rebuilt first scene; new scene with a synchronisation percentage; building the scenes of a long video, night of 28.12.2026; 2026-12-29 two reworked space scenes of a long simulation video"
 parked_until:
 resolved:
 resolution:
@@ -32,3 +32,5 @@ escalated:
 
 
 **Again (2026-12-28): the counter of a new scene jumped 110, 111, 110.** The number of balls "stuck to the wall" of a spinning drum was read straight from the simulation: a ball counted as stuck in every frame in which it touched the wall, so resting balls at the bottom counted too and single balls dropped in and out. The motion check found it as a flash at the counter. Fixed by a stricter definition (a ball counts after it has ridden with the wall through the upper part) and a median over time. The definition of a displayed number has to be written before the scene is drawn, together with the statement that it may only grow (or only fall).
+
+**Again (2026-12-29): the count of pieces in a new scene jumped back and forth 158 times.** Rocks that clump into one body were counted from the contacts of each frame, so two bodies that touched and bounced apart changed the count for one or two frames. The scene had also switched the shared helper off (hold time of one frame), because the count falls by thousands in the first seconds. Found by the frame-to-frame motion check after the full render; the scene had to be rendered again. This time the fix is a barrier and not a sentence: the shared recorder now refuses to save a recording whose counter returns to an earlier value within a tenth of a second more than twelve times, and names the two ways out (count an event only when it is permanent, or take a median). All 29 scenes of the video were run through the same measure: the other 28 pass.
