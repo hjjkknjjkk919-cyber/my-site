@@ -1,6 +1,7 @@
-"""Обложка «Удильщика», третий экран (рисунок пользователя 29.12.2026 красным поверх v7): челюсти той же рыбы идут дугой по всему кругу сверху и снизу, зубы лежат на шаре.
-Кожа, глаза, швы, шипы и зубы рисуются теми же функциями, что в angler.py, только точки проходят через гладкое отображение phi (тонкая пластина): покой → пасть вокруг круга.
-Единицы: центр шара (0, 0), 1 = размер рыбы (Rf пикселей), y вниз; углы в polar — y вверх. python3 s7_bite.py [пикселей на единицу] → out/s2d07/bite_look.png"""
+"""Обложка «Удильщика» v9 (слова пользователя 29.12.2026: «реальнее сделай что все было в пределах настоящей челюсти», «надписи выровняй ровно по центру», «чтоб все вливалось красиво»).
+Третий экран: та же рыба, пасть раскрыта как у настоящего Melanocetus (старинные рисунки johnsonii и murrayi): острый угол рта, верхняя челюсть козырьком, нижняя ковшом, внутри глотка и язык; шар с 6,700 целиком внутри.
+Кожа, глаза, шипы и зубы рисуются теми же функциями, что в angler.py, только точки проходят через гладкое отображение phi (тонкая пластина): покой → раскрытая пасть.
+Единицы: центр шара (0, 0), 1 = размер рыбы (Rf пикселей), y вниз. python3 s7_bite.py [во сколько раз крупнее рисовать] → out/s2d07/cover_angler_v9.jpg"""
 import math, sys
 import cv2
 import numpy as np
@@ -9,8 +10,6 @@ import angler as A
 from angler_ink import cr
 from inkpaint import INK, Pt, V, blob, nr, rs, ss
 
-RB = .49                                                                                    # радиус шара в единицах рыбы
-pol = lambda r, a: np.stack([np.asarray(r) * np.cos(np.radians(a)), -np.asarray(r) * np.sin(np.radians(a))], -1)
 kf = lambda t, *k: np.interp(t, *zip(*k))
 
 
@@ -20,17 +19,17 @@ def tps(src, dst, lam=1e-5):
     M = np.zeros((n + 3, n + 3)); M[:n, :n] = U(src, src) + lam * np.eye(n); M[:n, n:] = P(src); M[n:, :n] = P(src).T; w = np.linalg.solve(M, np.r_[dst, np.zeros((3, 2))]); return lambda q: (lambda q: U(q, src) @ w[:n] + P(q) @ w[n:])(np.asarray(q, float).reshape(-1, 2))
 
 
-class Geo:
-    """Пасть вокруг шара: края губ, спина, подбородок, место глаза."""
-    def __init__(s, up=(176, 25), lo=(180, 340), eye=(.70, 131), rot=30, es=1.12, top=None, bot=None):
-        t = np.linspace(0, 1, 121); rg = np.random.default_rng(5); wob = lambda k, a: a * np.interp(t, np.linspace(0, 1, k), rg.standard_normal(k)) * np.sin(np.pi * t) ** .5
-        cor = (-1.16 * RB, .045); f = lambda th, r: pol(r, th); th = up[0] + (up[1] - up[0]) * kf(t, (0, 0), (.66, .40), (1, 1)); r = RB * (kf(t, (0, 1.16), (.10, 1.045), (.22, 1.0), (.9, 1.0), (1, .985)) + wob(9, .010)); s.UP = f(th, r); s.UP[:] += (np.array(cor) - s.UP[0]) * np.clip(1 - t / .16, 0, 1)[:, None]
-        th = lo[0] + (lo[1] - lo[0]) * t; r = RB * (kf(t, (0, 1.16), (.10, 1.045), (.22, 1.0), (.9, 1.0), (1, .985)) + wob(8, .010)); s.LO = f(th, r); s.LO[:] += (np.array(cor) - s.LO[0]) * np.clip(1 - t / .16, 0, 1)[:, None]
-        s.TOP = np.vstack([s.UP[-1:], pol(*np.array(top or ((.497, up[1] - 2.6), (.516, up[1] - 4.2), (.541, up[1] - 2.0), (.566, up[1] + 6), (.592, up[1] + 23), (.622, up[1] + 45), (.652, up[1] + 63), (.722, up[1] + 80), (.880, up[1] + 98), (.955, 137), (.995, 149), (1.06, 160))).T), [(-1.13, -.36), (-1.32, -.24), (-1.46, -.10), (-1.58, .02), (-1.70, .10), (-1.80, .14)]])
-        s.BOT = np.vstack([[(-1.80, .40), (-1.68, .46), (-1.52, .52), (-1.32, .58)], pol(*np.array(bot or ((1.02, 212), (.90, 224), (.80, 238), (.735, 252), (.695, 267), (.670, 284), (.650, 301), (.632, 318), (.610, 332), (.572, 340.5), (.530, 343))).T), s.LO[-1:]])
-        s.eye = pol(*eye); s.es, s.rot = es, rot; g = math.radians(-rot); s.Q = es * np.array([[math.cos(g), -math.sin(g)], [math.sin(g), math.cos(g)]]); E = np.array(A.EYE[:2]); ring = E + .132 * np.stack([np.cos(np.linspace(0, 2 * np.pi, 9)[:-1]), np.sin(np.linspace(0, 2 * np.pi, 9)[:-1])], 1); ring = np.vstack([ring, E[None], E + (ring - E) * .55])
-        k = np.linspace(0, 120, 21).round().astype(int); u, l = rs(A.UP, 121)[k], rs(A.LO, 121)[k][1:]; src = np.vstack([u, l, A.TOP[1:], A.BOT[:-1], ring, [(-.80, .50), (-.95, .30), (-.95, .70), (-1.25, .40)]]); dst = np.vstack([s.UP[k], s.LO[k][1:], s.TOP[1:], s.BOT[:-1], (ring - E) @ s.Q.T + s.eye, [np.array(cor) + v for v in ((-.15, .02), (-.27, -.12), (-.27, .15), (-.55, .02))]])
-        s.src, s.dst = src, dst; s.phi, s.inv = tps(src, dst), tps(dst, src)
+class Real:
+    """Настоящая пасть (по рисункам Melanocetus johnsonii и murrayi): острый угол рта, верхняя челюсть козырьком, нижняя ковшом, обе длиннее шара; шар целиком внутри, вокруг видно глотку.
+    Точки — в пикселях обложки, шар в c, 1 единица = Rf пикселей."""
+    def __init__(s, up, lo, top, bot, eye, behind, ball, rot=22, es=1.12, Rf=676, bend=.33):
+        c = np.array(ball[:2], float); f = lambda q: (np.array(q, float) - c) / Rf; t = np.linspace(0, 1, 121); rg = np.random.default_rng(5); w = lambda k, a: a * np.interp(t, np.linspace(0, 1, k), rg.standard_normal(k)) * np.sin(np.pi * t) ** .5
+        q = rs(cr(f(up), 16), 1201); s.UP = q[(1200 * kf(t, (0, 0), (.66, bend), (1, 1))).round().astype(int)]; s.UP = s.UP + nr(s.UP) * w(9, .006)[:, None]; s.LO = rs(cr(f(lo), 16), 121); s.LO = s.LO + nr(s.LO) * w(8, .006)[:, None]; s.LO[0] = s.UP[0]
+        s.TOP = np.vstack([s.UP[-1:], f(top)]); s.BOT = np.vstack([f(bot), s.LO[-1:]]); assert len(s.TOP) == len(A.TOP) and len(s.BOT) == len(A.BOT), (len(s.TOP), len(s.BOT)); s.rb = ball[2] / Rf; s.finish(f(eye), rot, es, f(behind))
+
+    def finish(s, eye, rot, es, behind):
+        s.eye = np.array(eye, float); s.es, s.rot = es, rot; g = math.radians(-rot); s.Q = es * np.array([[math.cos(g), -math.sin(g)], [math.sin(g), math.cos(g)]]); E = np.array(A.EYE[:2]); a = np.linspace(0, 2 * np.pi, 9)[:-1]; ring = E + .132 * np.stack([np.cos(a), np.sin(a)], 1); ring = np.vstack([ring, E[None], E + (ring - E) * .55])
+        k = np.linspace(0, 120, 21).round().astype(int); u, l = rs(A.UP, 121)[k], rs(A.LO, 121)[k][1:]; src = np.vstack([u, l, A.TOP[1:], A.BOT[:-1], ring, [(-.80, .50), (-.95, .30), (-.95, .70), (-1.25, .40)]]); dst = np.vstack([s.UP[k], s.LO[k][1:], s.TOP[1:], s.BOT[:-1], (ring - E) @ s.Q.T + s.eye, behind]); s.src, s.dst = src, dst; s.phi, s.inv = tps(src, dst), tps(dst, src)
 
 
 class BPt(Pt):
@@ -73,46 +72,40 @@ def rows(g, nu=NU, nl=NL, k=1.0):
     f = lambda q, side, n: A.teeth(q, side, n["U"], n["seed"], 15, [v * k for v in n["lens"]], n["lean"], .8); m = lambda q, side, s: A.teeth(q, side, np.linspace(.09, .95, 13), s, 20, (.07, .10, .06, .12, .08), .4, .8); return (f(g.UP, 1, nu), m(g.UP, 1, 5)), (f(g.LO, -1, nl), m(g.LO, -1, 6))
 
 
-def layers(g, u, box, lamp=None, line=None, seed=11, nu=NU, nl=NL, k=1.0, far=(.715, 105, .080), lampr=.080):
+def layers(g, u, box, lamp=None, line=None, seed=11, nu=NU, nl=NL, k=1.0, lampr=.080):
     """back — за шаром; front — перед шаром. Картинки RGBA (цвет умножен на прозрачность)."""
     new = lambda s=0, bend=False: (lambda p: (setattr(p, "phi", g.phi if bend else None), setattr(p, "inv", g.inv if bend else None), p)[2])(BPt(u, box, seed + s)); out = lambda p: np.dstack([np.clip(p.c, 0, 255), p.a * 255]).astype(np.float32); (nu_, mu), (nl_, ml) = rows(g, nu, nl, k); glow = lambda p, a: lamp is not None and A.warm(p, a, np.array(lamp))
-    B = []; p = new(1); q = np.vstack([g.UP, g.LO[::-1]]); p.fill(q, V(30, 5, 9)); p.air(g.UP[:40], .10, .03, V(96, 14, 22), .8); p.air(g.LO[:40], .10, .03, V(96, 14, 22), .8); back = [out(p)]                                          # глотка: узкая щель у угла рта
+    p = new(1, True); A.inside(p); back = [out(p)]
     p = new(2, True); b = rs(cr(A.BOT, 16), 400); rg = p.rg
-    for v, L in ((.985, .06), (.945, .10), (.905, .07), (.868, .12), (.832, .08), (.798, .13), (.762, .09), (.728, .12), (.692, .07), (.658, .11), (.622, .08), (.585, .10), (.548, .06)):                                           # лоскутки на подбородке
+    for v, L in ((.905, .07),  (.868, .12), (.832, .08), (.798, .13), (.762, .09), (.728, .12), (.692, .07), (.658, .11), (.622, .08), (.585, .10), (.548, .06)):                                           # лоскутки на подбородке
         i = int(v * 399); o = b[i]; w = .016 + .06 * L; e = nr(b)[i]; e = e if e @ (o - A.CORE) > 0 else -e; d = e * .75 + (-.18, .55); d /= np.hypot(*d); m = cr([o - d * .03, o + d * L * .5 + (.010, 0), o + d * L + (-.012, 0)], 9); h = w * np.interp(np.linspace(0, 1, len(m)), [0, .45, .8, 1], [.7, 1, .62, .0]) * (1 + .18 * np.sin(np.linspace(0, 11, len(m)) + v * 50)); n_ = nr(m); q = np.vstack([m - n_ * h[:, None], (m + n_ * h[:, None])[::-1]]); p.ink(np.vstack([q, q[:2]]), .016, (0, 0), n=60, wob=.2); p.fill(q, A.B2); p.fill(np.vstack([m, (m + n_ * h[:, None])[::-1]]), A.B1); p.ink(m, .0050, (.1, .6)); p.ink((m - n_ * h[:, None] * .7)[3:-3], .0052, (.3, .5), A.RIM, .8)
-    back.append(out(p)); front = []; p = new(3); [p.air(q, .150, .040, V(6, 3, 4), .62) for q in (g.UP[8:], g.LO[8:])]; front.append(out(p))                                                                              # тень челюстей на шаре
-    if far: p = new(4); M = far[2] / .080 * g.Q / g.es; rigid(p, (.098, -.300), pol(far[0], far[1]), M, lambda: A.dead_eye(p, .098, -.300, .080)); glow(p, .14); front.append(out(p))
+    back.append(out(p)); front = []; p = new(3); [p.air(q, .150, .040, V(6, 3, 4), .62) for q in (g.UP[8:], g.LO[8:])]; X, Y = p.grid((0, 0, p.W, p.H)); m = np.clip((g.rb - np.hypot(X, Y)) * p.u, 0, 1); p.a *= m; p.c *= m[..., None]; front.append(out(p))                                                                              # тень челюстей на шаре
     if line is not None: p = new(5); rod(p, line, lamp, lampr); front.append(out(p))
     p = new(6, True); keep = A.dead_eye, A.skin_dots, A.warm, A.MOUTH, A.rim_lips, A.UP, A.LO; eye, lips = A.dead_eye, A.rim_lips
     def native(p, rg): old = p.phi, p.inv, A.UP, A.LO; p.phi = p.inv = None; A.UP, A.LO = g.UP, g.LO; lips(p, rg); p.phi, p.inv, A.UP, A.LO = old
-    try: A.dead_eye = lambda p, x, y, R: rigid(p, (x, y), g.eye, g.Q, lambda: eye(p, x, y, R)); A.skin_dots = dots; A.warm = lambda *a, **k: None; A.MOUTH = np.array([(-.10, .30), (-.08, .30), (-.09, .32)]); A.rim_lips = native; thorn = A.thorn; A.thorn = lambda p, x, y, r, a, L=2.1: None if L > 2.2 else thorn(p, x, y, r, a, L); A.skin(p); A.thorn = thorn
+    def gold(p, x, y, R): f3 = p.f3; p.f3 = f3 * .35 - .55; rigid(p, (x, y), g.eye, g.Q, lambda: eye(p, x, y, R)); p.f3 = f3                                       # глаз всегда золотой: белёсой плёнки мало при любой крупности
+    try: A.dead_eye = gold; A.skin_dots = dots; A.warm = lambda *a, **k: None; A.MOUTH = np.array([(-.10, .30), (-.08, .30), (-.09, .32)]); A.rim_lips = native; thorn = A.thorn; A.thorn = lambda p, x, y, r, a, L=2.1: None if L > 2.2 else thorn(p, x, y, r, a, L); A.skin(p); A.thorn = thorn
     finally: A.dead_eye, A.skin_dots, A.warm, A.MOUTH, A.rim_lips, A.UP, A.LO = keep
-    p.phi = p.inv = None; [(p.ink(cr(q, 12), .019, (.1, .1), n=60, wob=.1), p.ink(cr(q, 12), .0088, (.15, .1), A.RIM, .92, 60)) for q in (g.TOP[:5], g.BOT[:-6:-1])]; m, bb = p.pm(np.vstack([g.UP, [pol(.80, 12), pol(.80, -8)], g.LO[::-1]])); y = slice(bb[1], bb[3]), slice(bb[0], bb[2]); p.a[y] *= 1 - m; p.c[y] *= (1 - m)[..., None]; glow(p, .15); front.append(out(p))
+    p.phi = p.inv = None; [(p.ink(cr(q, 12), .019, (.1, .1), n=60, wob=.1), p.ink(cr(q, 12), .0088, (.15, .1), A.RIM, .92, 60)) for q in (g.TOP[:5], g.BOT[:-6:-1])]; [p.ink(np.array([q[-1], q[-1] + nr(q)[-1] * sd * .030, q[-1] + nr(q)[-1] * sd * .060]), .016, (0, .3)) for q, sd in ((g.UP, -1), (g.LO, 1))]; m, bb = p.pm(np.vstack([g.UP, [(.783, -.166), (.792, .111)], g.LO[::-1]])); y = slice(bb[1], bb[3]), slice(bb[0], bb[2]); p.a[y] *= 1 - m; p.c[y] *= (1 - m)[..., None]; glow(p, .15); front.append(out(p))
     p = new(7); A.jaw(p, g.LO, -1, nl_, ml); glow(p, .12); front.append(out(p)); p = new(8); A.jaw(p, g.UP, 1, nu_, mu); glow(p, .12); front.append(out(p)); return back, front
 
 
-def over(f, q, a=1.0): m = q[..., 3:] / 255 * a; f[:] = f * (1 - m) + q[..., :3] * a; return f
+def ball(u, rb, lw=5.0):
+    """Круг ровно с 6,700 шарами, радиус rb * u, своя белая черта."""
+    import s7_tri as T; R = rb * u; lw = lw * u / 700; S = int(2 * R + 14); c = S / 2; q, r = T.pile(); k = (R - lw / 2 - 1) / T.RC; assert len(q) == 6700; yy, xx = np.mgrid[0:S, 0:S]; d = np.hypot(xx + .5 - c, yy + .5 - c); f = np.repeat((np.clip(lw / 2 + .5 - np.abs(d - R), 0, 1) * 255)[..., None], 3, 2).astype(np.float32); T.splat(f, (q[:, 0] - T.C0[0]) * k + c, (q[:, 1] - T.C0[1]) * k + c, np.full(len(q), r * k), T.rainbow(q)); a = np.clip(R + lw / 2 + .5 - d, 0, 1) * 255; return np.dstack([f.clip(0, 255) * (a / 255)[..., None], a]).astype(np.float32)
 
 
-def ball(u, lw=5.0):
-    """Круг ровно с 6,700 шарами, радиус RB * u, своя белая черта."""
-    import s7_tri as T; R = RB * u; lw = lw * u / 700; S = int(2 * R + 14); c = S / 2; q, r = T.pile(); k = (R - lw / 2 - 1) / T.RC; assert len(q) == 6700; yy, xx = np.mgrid[0:S, 0:S]; d = np.hypot(xx + .5 - c, yy + .5 - c); f = np.repeat((np.clip(lw / 2 + .5 - np.abs(d - R), 0, 1) * 255)[..., None], 3, 2).astype(np.float32); T.splat(f, (q[:, 0] - T.C0[0]) * k + c, (q[:, 1] - T.C0[1]) * k + c, np.full(len(q), r * k), T.rainbow(q)); a = np.clip(R + lw / 2 + .5 - d, 0, 1) * 255; return np.dstack([f.clip(0, 255) * (a / 255)[..., None], a]).astype(np.float32)
-
-
-def scene(u, box, g=None, **k):
+def scene(u, box, g, **k):
     """Вся третья картинка: глотка, круг с шарами, тени, рыба. RGBA, цвет умножен на прозрачность."""
-    g = g or Geo(); back, front = layers(g, u, box, **k); f = np.zeros_like(back[0]); add = lambda q: f.__setitem__(slice(None), np.dstack([f[..., :3] * (1 - q[..., 3:] / 255) + q[..., :3], 255 - (255 - f[..., 3]) * (1 - q[..., 3] / 255)])); [add(q) for q in back]
-    d = ball(u); s = d.shape[0]; x, y = int(round(-box[0] * u - s / 2)), int(round(-box[1] * u - s / 2)); q = np.zeros_like(f); H, W = f.shape[:2]; x0, y0, x1, y1 = max(0, x), max(0, y), min(W, x + s), min(H, y + s); q[y0:y1, x0:x1] = d[y0 - y:y1 - y, x0 - x:x1 - x]; add(q); [add(v) for v in front]; return f
+    back, front = layers(g, u, box, **k); f = np.zeros_like(back[0]); add = lambda q: f.__setitem__(slice(None), np.dstack([f[..., :3] * (1 - q[..., 3:] / 255) + q[..., :3], 255 - (255 - f[..., 3]) * (1 - q[..., 3] / 255)])); [add(q) for q in back]
+    d = ball(u, g.rb); s = d.shape[0]; x, y = int(round(-box[0] * u - s / 2)), int(round(-box[1] * u - s / 2)); q = np.zeros_like(f); H, W = f.shape[:2]; x0, y0, x1, y1 = max(0, x), max(0, y), min(W, x + s), min(H, y + s); q[y0:y1, x0:x1] = d[y0 - y:y1 - y, x0 - x:x1 - x]; add(q); [add(v) for v in front]; return f
 
 
-ROD = dict(right=dict(lamp=(.445, -.605), line=((-.36, -.715), (-.33, -.80), (-.14, -.848), (.14, -.842), (.34, -.785), (.43, -.690)), lampr=.070), left=dict(lamp=(-.648, -.775), line=((-.385, -.690), (-.370, -.80), (-.44, -.900), (-.55, -.915), (-.630, -.858)), lampr=.062))
-
-
-def look(u=460, name="out/s2d07/bite_look.png", box=(-.86, -.93, .70, .76), rod="right", geo={}, **k):
-    import time; t = time.time(); f = scene(u, box, Geo(**geo), **ROD[rod], **k); Image.fromarray(f[..., :3].clip(0, 255).astype(np.uint8)).save(name); print(name, f.shape, round(time.time() - t, 1), "c")
-
-
-CUTS = ((0, 446), (458, 990), (1002, 1920))
+CUTS = ((0, 404), (416, 876), (888, 1920)); LINE = 112                                       # LINE — общая высота середины всех надписей
+JAW = dict(up=((-435, 50), (-412, -40), (-348, -150), (-245, -245), (-115, -305), (30, -335), (170, -342), (270, -328)), lo=((-435, 50), (-402, 155), (-322, 250), (-200, 318), (-50, 345), (110, 325), (235, 260), (320, 175)),
+           top=((300, -344), (292, -382), (235, -406), (140, -416), (20, -424), (-110, -428), (-240, -432), (-372, -468), (-470, -452), (-570, -400), (-680, -340), (-830, -220), (-930, -120), (-1030, -40), (-1110, 20), (-1180, 60), (-1230, 80), (-1280, 100)),
+           bot=((-1180, 220), (-1030, 260), (-880, 340), (-710, 440), (-550, 510), (-390, 550), (-230, 565), (-70, 560), (90, 530), (210, 485), (300, 425), (360, 345), (382, 260), (376, 190), (350, 160)), eye=(-380, -328), behind=((-545, 60), (-640, -50), (-640, 190), (-830, 40)), ball=(0, 0, 296))                                                          # пиксели обложки от середины шара
+LAMP = dict(lamp=(-452, -528), line=((-372, -462), (-344, -520), (-352, -578), (-392, -603), (-432, -580)), r=42)
 
 
 def small(cuts, R=(264, 318), cy=(668, 664), dx=(-4, 4)):
@@ -120,11 +113,23 @@ def small(cuts, R=(264, 318), cy=(668, 664), dx=(-4, 4)):
     import s7_tri as T; mid = [(a + b) / 2 for a, b in cuts[:2]]; a, b = T.blank(), T.blank(); c, r = (mid[0] + dx[0], cy[0]), R[0]; e = (c[0] + .10 * r, c[1] - .38 * r); T.stage(a, c, r, 0, .47, ball=(e, r * .165, T.arc((c[0] + .72 * r, c[1] - .04 * r), e, .32 * r)), jaw=-8.0, nod=0.0, sway=0.0); T.stage(b, (mid[1] + dx[1], cy[1]), R[1], 3350, .74, jaw=2.0); return a, b
 
 
-def cover(name="cover_angler_v8.jpg", ss=2, cb=(1512, 678), Rf=676, num=(1606, 104, 204), rod="left", far=None, edge=.03, k=1.0, cuts=CUTS):
-    """Обложка v8: 1 BALL → 3,350 → 6,700, на третьем экране челюсти обхватывают весь круг (рисунок пользователя)."""
-    import clean_meta; import s7_tri as T; a, b = cuts[2]; box = (a - cb[0]) / Rf, -cb[1] / Rf, (b - cb[0]) / Rf, (T.H - cb[1]) / Rf; f = scene(Rf * ss, box, far=far, k=k, **ROD[rod])[..., :3]; f = cv2.resize(f, (b - a, T.H), interpolation=cv2.INTER_AREA).clip(0, 255).astype(np.uint8); C = T.blank(); C.paste(Image.fromarray(f).convert("RGBA"), (a, 0))
-    im = T.panels(list(zip((*small(cuts), C), *zip(*cuts)))); [T.num(im, sum(c) / 2, 118 - z * .37, t, z, T.WHITE, edge=.03) for c, t, z in zip(cuts, ("1 BALL", "3,350"), (140, 172))]; T.num(im, num[0], num[1] - num[2] * .37, "6,700", num[2], T.YEL, edge=edge)
-    im = im.convert("RGB"); im.save(T.D / name, quality=93); clean_meta.check(T.D / name); print(T.D / name, im.size, (T.D / name).stat().st_size // 1024, "КБ"); return im
+def label(im, x0, x1, s, size, col, y=LINE):
+    """Надпись ровно посередине экрана x0..x1: середина меряется по нарисованным буквам, запятая по высоте не считается."""
+    import s7_tri as T; box = lambda q: (lambda a: (np.flatnonzero(a.any(0))[[0, -1]], np.flatnonzero(a.any(1))[[0, -1]]))(np.asarray(q)[..., 3] > 127); t = Image.new("RGBA", (T.W, T.H)); T.num(t, 960, 400, s, size, col, edge=0); u = Image.new("RGBA", (T.W, T.H)); T.num(u, 960, 400, s.replace(",", ""), size, col, edge=0); (a, b), _ = box(t); _, (c, d) = box(u)
+    dx, dy = (x0 + x1 - 1 - a - b) / 2, y - (c + d) / 2; T.num(im, 960 + round(dx), 400 + round(dy), s, size, col, edge=.03); return int(a + round(dx) - x0), int(x1 - 1 - b - round(dx))
 
 
-if __name__ == "__main__": cover(ss=int(sys.argv[2]) if len(sys.argv) > 2 else 2) if sys.argv[1:2] == ["cover"] else look(int(sys.argv[1]) if len(sys.argv) > 1 else 460, rod=sys.argv[2] if len(sys.argv) > 2 else "right")
+def soften(f, sig=105, k=.75, top=30):
+    """Лёгкий отсвет самой картинки на чёрном (как в ролике): фон не бывает темнее отсвета, краёв и колец нет. f — картинка экрана, float."""
+    q = cv2.GaussianBlur(f, (0, 0), sig, borderType=cv2.BORDER_REFLECT) * k; m = q.max(2); q *= (top * (1 - np.exp(-m / top)) / np.maximum(m, 1e-3))[..., None]; q = np.maximum(q - 3.0, 0); q += np.random.default_rng(3).uniform(-.7, .7, q.shape[:2])[..., None] * (q.max(2) > .3)[..., None]; return np.maximum(f, q)
+
+
+def cover(name="cover_angler_v9.jpg", ss=2, c=(None, 654), Rf=676, cuts=CUTS, R=(240, 296), size=(122, 160, 216), glow=True):
+    """Обложка v9: 1 BALL → 3,350 → 6,700. Надписи, круги и шар в пасти стоят ровно посередине своих экранов; челюсть настоящая, шар целиком внутри (правки пользователя 29.12.2026)."""
+    import clean_meta; import s7_tri as T; mid = [(a + b) / 2 for a, b in cuts]; a, b = cuts[2]; cb = np.array([c[0] or mid[2], c[1]]); g = Real(**{k: tuple(np.array(v, float) + cb) if k == "eye" else (*cb, v[2]) if k == "ball" else [tuple(np.array(q, float) + cb) for q in v] for k, v in JAW.items()}, Rf=Rf); f = lambda q: tuple(np.array(q, float) / Rf)
+    box = (a - cb[0]) / Rf, -cb[1] / Rf, (b - cb[0]) / Rf, (T.H - cb[1]) / Rf; q = scene(Rf * ss, box, g, lamp=f(LAMP["lamp"]), line=[f(v) for v in LAMP["line"]], lampr=LAMP["r"] / Rf)[..., :3]; q = cv2.resize(q, (b - a, T.H), interpolation=cv2.INTER_AREA)
+    P = [np.asarray(im.convert("RGB")).astype(np.float32)[:, x0:x1] for im, (x0, x1) in zip(small(cuts, R, dx=(0, 0)), cuts)] + [q.clip(0, 255)]; im = Image.new("RGBA", (T.W, T.H), (255, 255, 255, 255)); [im.paste(Image.fromarray((soften(v) if glow else v).clip(0, 255).astype(np.uint8)).convert("RGBA"), (x0, 0)) for v, (x0, x1) in zip(P, cuts)]
+    print("поля слева и справа от надписей:", [label(im, *cut, t, z, col) for cut, t, z, col in zip(cuts, ("1 BALL", "3,350", "6,700"), size, (T.WHITE, T.WHITE, T.YEL))]); im = im.convert("RGB"); im.save(T.D / name, quality=93); clean_meta.check(T.D / name); print(T.D / name, im.size, (T.D / name).stat().st_size // 1024, "КБ"); return im
+
+
+if __name__ == "__main__": cover(ss=int(sys.argv[1]) if len(sys.argv) > 1 else 2)

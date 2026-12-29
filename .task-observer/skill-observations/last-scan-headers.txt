@@ -790,7 +790,7 @@ target_file: ["CLAUDE.md"]
 siblings_checked: "none — no skill family registered in this workspace"
 area: "order of work for a new character, scene or cover"
 date: 2026-12-28
-session_context: "designing the monster hero of a new simulation video from a short spoken-style request; choosing how the hero eats: three drafts, none of them the literal reading"
+session_context: "designing the monster hero of a new simulation video from a short spoken-style request; choosing how the hero eats: three drafts, none of them the literal reading; 2026-12-29 reshaping the hero on an approved cover: jaws around the whole ring"
 parked_until:
 resolved:
 resolution:
