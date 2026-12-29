@@ -1,6 +1,7 @@
 """s2d07 «Удильщик»: обложка из трёх экранов 1 → 3,350 → 6,700 вместе с другими механиками (приказ 29.12.2026: «я бы обложку сделал из трех экранов… обыграл бы это вместе с другими механиками»).
 Рыба — angler.py, шары — та же укладка, что на обложке v6, остальное — кадры готовых сцен ролика. Числа есть в сцене 1: счётчик идёт 1 → 6,700.
 python3 s7_tri.py final → out/s2d07/cover_angler_v7.jpg (чистовик: одна рыба, три возраста; шаров нарисовано ровно 1, 3,350 и 6,700)
+python3 s7_tri.py bite → out/s2d07/cover_angler_v8.jpg (то же, но на третьем экране рыба сжимает весь шар в челюстях)
 python3 s7_tri.py sheet → out/s2d07/cover_tri_sheet.jpg (черновики с номерами и как они видны в телефоне)"""
 import functools, subprocess, sys
 import cv2
@@ -150,7 +151,7 @@ def stage(im, c, R, n, s, lw=6.0, ball=None, **k):
     if n < len(q): i = np.argsort(-(q[:, 1] + 26 * np.sin(q[:, 0] / 74)), kind="stable")[:n]; q, col = q[i], col[i]
     if n: assert len(q) == n; splat(f, (q[:, 0] - C0[0]) * g + c[0], (q[:, 1] - C0[1]) * g + c[1], np.full(n, r * g), col)
     if ball: (x, y), v, tail = ball; comet(f, np.asarray(tail, float), v, .055, style=3); splat(f, np.array([x], float), np.array([y], float), np.array([float(v)]), hue_rgb(np.array([.055])).astype(np.float32))
-    im.paste(Image.fromarray(f.clip(0, 255).astype(np.uint8)).convert("RGBA")); swim(im, c, R, s, **k)
+    im.paste(Image.fromarray(f.clip(0, 255).astype(np.uint8)).convert("RGBA")); s and swim(im, c, R, s, **k)
 
 
 def final(cuts=((0, 480), (492, 1090), (1102, 1920)), R=(282, 346, 408), cy=(668, 664, 660), size=(150, 180, 240), sc=(.47, .74, 1.0), dx=(-4, 4, -14), name="cover_angler_v7.jpg"):

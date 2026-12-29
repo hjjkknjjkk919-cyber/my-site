@@ -247,53 +247,54 @@
 - Проверено поиском 24.12.2026: спираль домино уже есть у маленького канала Calm Simulations («1,100 Dominoes in a Spiral», 226 просмотров за день), лабиринт, который заполняют шары, — у clippomat (2,6 тыс. за 2 дня). По остальным запросам похожих сцен в выдаче не нашлось; это не доказывает, что их нет.
 - Змея tooba (`9rIpGvxLe84`): 22,7 тыс. за 16 ч.
 
-## Лонг s2d07 «Удильщик» — `out/s2d07/s2d07_full_v1.mp4` (8:30, 26 сцен, без музыки, без метаданных)
-Собран 28.12.2026 по приказу «на 8:30 минут и около 25 симуляций по качеству звука и графики слизаных у конкурентов можно 6700 шаров». Откуда какая сцена и что в ней своего — `S2D07_PLAN.md`.
-- **Герой:** настоящий удильщик, коричневый, жёлтые мёртвые глаза без зрачков, зубы-ножи торчат как попало; плоский рисунок тушью (`angler.py`, краски и линии — `inkpaint.py`). Сцена 1 (`s7_grow.py`): стоит в углу, с каждым укусом растёт, 1 → 6,700 шаров. Он же в сценах 4, 8 и 26.
-- **Кнопки SUBSCRIBE и лайк:** 0:41 (дощечка и спил бревна на пруду), 4:24 (капсулы в коже хамелеона), 8:25 (табличка на удочке удильщика).
-- **Как пересобрать:** `python3 s7_join.py make s2d07_full_vN.mp4` — номера сцен, кнопки, громкость и звук стыков ставятся при склейке; `s2d07_scene01_v1.mp4`, `s2d07_scene01_v2.mp4` отдельно не выкладывать.
+## Лонг s2d07 «Удильщик» — `out/s2d07/s2d07_full_v2.mp4` (8:36, 27 сцен, 331 МБ, без музыки, без метаданных)
+Собран 29.12.2026 по приказам 28.12: «пусть рыба плавает… и при укусе тряска», «еще насыщеннее звуки как у конкурентов», «давай сделаем вместо галактики и луну гектагоном и линиями», «не стыкуется с реальностью», «свечение на задных фонах приятное не навязчивое», «шарики рассыпались как песок», «сразу делай ролик и давай поменяем название». `s2d07_full_v1.mp4` и отдельные куски (`s2d07_scene01_*`, превью сцен) устарели, не выкладывать. Откуда какая сцена и что в ней своего — `S2D07_PLAN.md`.
+- **Герой:** настоящий удильщик, коричневый, жёлтые мёртвые глаза без зрачков, зубы-ножи торчат как попало; плоский рисунок тушью (`angler.py`, краски и линии — `inkpaint.py`). Сцена 1 (`s7_grow.py`): с каждым укусом растёт, иногда плавает внутри круга, от укуса экран вздрагивает, 1 → 6,700 шаров. Он же в сценах 4, 16 и 27.
+- **Кнопки SUBSCRIBE и лайк:** 0:46 (стёклышки калейдоскопа), 4:12 (тележки на квадратных колёсах), 8:31 (табличка на удочке удильщика).
+- **Как пересобрать:** `python3 s7_join.py make s2d07_full_vN.mp4` — номера сцен, кнопки, свечение, громкость и звук стыков ставятся при склейке; рисунок сцен не считается заново.
 
-**Название:** `26 Satisfying simulations will CHEW your brain`
-**Обложка:** `out/s2d07/cover_angler_v6.jpg` (6,700 — ровно столько на счётчике в сцене 1; след за шаром есть только на обложке; v1–v5 не нужны).
-**Конечная заставка:** последние 5 секунд, 8:25–8:30, одна рамка «Видео» слева поверх надписи; справа рыбу и табличку SUBSCRIBE не закрывать.
-**Теги:** `satisfying simulation, satisfying simulations, satisfying video, oddly satisfying, physics simulation, ball simulation, bouncing balls, 2d simulation, marble simulation, anglerfish, deep sea fish, us states, bowling, asmr simulation, relaxing, no music`
-**Закреплённый комментарий:** `1:45 👀 Which STATE eats all the others? Write your guess before you watch!` · категория «Развлечения», язык ролика и названия — английский (США), «не для детей».
+**Название:** `27 Satisfying simulations will HOOK your brain` (запасные: SCRATCH, FRY, SWALLOW; `27 Satisfying simulations that feel ILLEGAL to watch`). Можно не выбирать самому: YouTube показывает разным зрителям до трёх названий и сам оставляет то, у которого больше времени просмотра (до двух недель, только в Studio на компьютере, только длинные ролики, нужен доступ к расширенным функциям; путь: Content → ролик → Details → A/B Testing → Title only → три названия → Done; кто меняет название во время проверки, останавливает её)
+**Обложка:** `out/s2d07/cover_angler_v8.jpg` — три экрана «1 BALL → 3,350 → 6,700», одна рыба в трёх возрастах; на третьем челюсти обхватывают весь круг сверху и снизу (идея и рисунок пользователя 29.12; `s7_bite.py cover`). Шаров нарисовано ровно столько; счётчик сцены 1 проходит через 3,350 и встаёт на 6,700. Среди больше сотни обложек 15 каналов ниши (25–26.12) трёх экранов нет ни у кого. v1–v7 не нужны.
+**Конечная заставка:** последние 5 секунд, 8:31–8:36, одна рамка «Видео» слева поверх надписи; справа рыбу и табличку SUBSCRIBE не закрывать.
+**Теги:** `satisfying simulation, satisfying simulations, satisfying video, oddly satisfying, physics simulation, ball simulation, bouncing balls, 2d simulation, marble simulation, anglerfish, deep sea fish, kaleidoscope, string art, square wheels, us states, bowling, asmr simulation, relaxing, no music`
+**Закреплённый комментарий:** `1:41 👀 Which STATE eats all the others? Write your guess before you watch!` · категория «Развлечения», язык ролика и названия — английский (США), «не для детей».
 
 **Описание:**
 ```
-26 satisfying simulations. One rule each, and you can read it right on the screen.
-An anglerfish eats 1 ball and 2 come out, until the whole circle is full. The Moon comes too close to Earth. 50 states eat each other until only one is left. A school bus fixes a traffic jam, and 1 ball rolls into 1,275 pins. And at the end, every fish gets eaten by a bigger one. Who eats the last?
+27 satisfying simulations. One rule each, and you can read it right on the screen.
+An anglerfish eats 1 ball and 2 come out, until the whole circle is full. 52 walls crumble into sand. A sound draws pictures with sand. 1,024 triangles fold into 1 square without a gap, and 1 thread hides an animal. 50 states eat each other until only one is left, and square wheels roll smoothly on a wavy road. And at the end, every fish gets eaten by a bigger one. Who eats the last?
 
 Guess the answer before it happens! How many did you get right? Write it in the comments.
 
 No background music, only the sounds of what you see. 🎧 Headphones recommended.
 
 0:00 1 Anglerfish, 6,700 Balls
-0:20 The Moon Comes Too Close
-0:37 Ants Build a Bridge of Ants
+0:21 Walls That Crumble Like Sand
+0:41 Kaleidoscope: How Many Balls Are Real?
 1:00 Every Crushed Car = Bigger Wheels
-1:23 2 Galaxies Crash, 100,000 Stars
-1:45 50 States: The Bigger Eats the Smaller
-2:02 A Pirate Ship and 130 Coins
-2:21 1,000 Circles Draw 1 Line
-2:41 Can a Stack of Balls Reach Space?
-3:00 How High for a 10 ft Loop?
-3:20 Spin It Until the Balls Stick
-3:39 3 Springs and 1 Ladybug
-4:01 100,000 Grains, 1 Rule
-4:18 It Turns Into Whatever It Eats
-4:40 0 Strings Left, You're Out
-5:00 3,000 Fish vs 1 Shark
-5:19 What Will 120 Drops of Ink Become?
-5:36 1 Ball vs 1,275 Pins
-5:54 1 Tap on the Brake = Traffic Jam
-6:12 1 Drop Eats 2,000
-6:32 10 Disks: How Many Moves?
-6:50 When Will They Touch?
-7:09 150 Magnets, Let Go
-7:26 Every Spark Bursts Into 3
-7:43 8 Sizes, How Many Mistakes?
-8:03 There Is Always a Bigger Fish
+1:22 Balls Sort 200 Lines Into a Rainbow
+1:41 50 States: The Bigger Eats the Smaller
+1:58 A Triangle Folds Into a Square
+2:16 A Pirate Ship and 130 Coins
+2:35 You Can See a Sound
+2:54 1 Thread: Who Is Hiding Inside?
+3:12 How High for a 10 ft Loop?
+3:33 Spin It Until the Balls Stick
+3:51 Times 2 Draws a Heart
+4:10 Square Wheels, Wavy Road
+4:29 100,000 Grains, 1 Rule
+4:46 1,000 Circles Draw 1 Line
+5:06 3,000 Fish vs 1 Shark
+5:25 What Will 120 Drops of Ink Become?
+5:42 1 Ball vs 1,275 Pins
+6:00 1 Tap on the Brake = Traffic Jam
+6:18 1 Drop Eats 2,000
+6:38 10 Disks: How Many Moves?
+6:56 When Will They Touch?
+7:15 150 Magnets, Let Go
+7:32 Every Spark Bursts Into 3
+7:49 8 Sizes, How Many Mistakes?
+8:09 There Is Always a Bigger Fish
 
 Everything here is an original physics simulation, coded from scratch.
 
