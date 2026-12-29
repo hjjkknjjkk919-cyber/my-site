@@ -13,7 +13,7 @@ import inkpaint as K
 import s3_base as B
 from s3_base import CX, CY, FPS, H, R, W
 
-OUT = B.HERE / "out" / "s2d07"; SIM = OUT / "s01g.npz"; N = 6700; SUB = 4; G = 1500.0
+OUT = B.HERE / "out" / "s2d07"; SIM = OUT / "s01h.npz"; N = 9670; SUB = 4; G = 1500.0
 J0, J1 = -9, 23; QX, QY, NX, NY, Q = -1.85, -1.15, 784, 684, R / 2                # поле расстояний: окно в единицах рыбы, точек на единицу
 AX, AY = -.707, .707; PX, PY = CX + AX * R, CY + AY * R                           # якорь на линии круга: рыба растёт от него и никуда не уходит
 SHUT, STUCK = 21.0, 9.0; S0 = .42; GROW = 22                                      # рот сомкнут / набит до отказа; первый размер; за сколько укусов дорастёт
@@ -420,7 +420,7 @@ class Scene:
 
 
 def check():
-    """Барьер сцены: никто не прыгает, шары рождаются только во рту, все внутри круга и снаружи рыбы, рыба сидит на своём месте и с каждым укусом больше, в конце 6 700 и полный размер."""
+    """Барьер сцены: никто не прыгает, шары рождаются только во рту, все внутри круга и снаружи рыбы, рыба сидит на своём месте и с каждым укусом больше, в конце ровно N шаров (9 670, слова 29.12.2026: «цыфру давай сделаем 9670») и полный размер."""
     T, M = table(); z = np.load(SIM); z = {k: z[k] for k in z.files}; off = np.r_[0, np.cumsum(z["m"])]; F = len(z["m"]); jump = out_ = 0.0; deep = []; bad = []; s = z["splits"]; po = z["pose"]
     for f in range(1, F):
         n = z["m"][f - 1]; a, b = z["P"][off[f - 1]:off[f - 1] + n], z["P"][off[f]:off[f + 1]]; new = np.unique(s[(s[:, 0] > (f - 1.5) / FPS) & (s[:, 0] < (f + 1.5) / FPS)][:, 4:6].astype(int)); d = np.hypot(*(b[:n] - a).T); d[new[new < n]] = 0; jump = max(jump, float(d.max())); rr = z["r"][f] * z["w"][off[f]:off[f + 1]] / 255.0; out_ = max(out_, float((np.hypot(b[:, 0] - CX, b[:, 1] - CY) + rr).max() - R))
@@ -434,13 +434,13 @@ def check():
 
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True); t0 = time.time(); c = sys.argv[1]
-    if c == "sim": stream(); sim(*[int(v) for v in sys.argv[2:3]])
+    if c == "sim": stream(); sim(*[int(v) for v in sys.argv[2:3]], **({"out": OUT / f"s01h_{sys.argv[2]}.npz"} if len(sys.argv) > 3 else {}))      # третье слово try: прогон кладётся в отдельный файл
     if c == "sheet":
         S = Scene(); ts = [float(v) for v in sys.argv[2:]] or list(np.linspace(0, S.n / FPS - .02, 12)); w, h = 480, 270; im = Image.new("RGB", (w * 3, h * math.ceil(len(ts) / 3)))
         for a, t in enumerate(ts): im.paste(Image.fromarray(np.clip(S.frame(min(S.n - 1, int(t * FPS))), 0, 255).astype(np.uint8)).resize((w, h), Image.LANCZOS), (a % 3 * w, a // 3 * h))
-        im.save(OUT / "s01g_sheet.jpg", quality=80)
+        im.save(OUT / "s01h_sheet.jpg", quality=80)
     if c == "still":
-        S = Scene(); [Image.fromarray(np.clip(S.frame(min(S.n - 1, int(float(t) * FPS))), 0, 255).astype(np.uint8)).save(OUT / f"s01g_{float(t):05.2f}.jpg", quality=92) for t in sys.argv[2:]]
+        S = Scene(); [Image.fromarray(np.clip(S.frame(min(S.n - 1, int(float(t) * FPS))), 0, 255).astype(np.uint8)).save(OUT / f"s01h_{float(t):05.2f}.jpg", quality=92) for t in sys.argv[2:]]
     if c == "check": sys.exit(bool(check()))
-    if c == "render": S = Scene(); B.render(S, OUT / "s01g_master.mp4", S.n)
+    if c == "render": S = Scene(); B.render(S, OUT / "s01h_master.mp4", S.n)
     print(c, round(time.time() - t0, 1), "с")

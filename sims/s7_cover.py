@@ -30,7 +30,7 @@ def half(n, jaw, nod, sway, ball=None, s=1.0, style=3):
     if n:
         m = np.zeros((H, HW, 3), np.float32); [A.stamp(m, front[i][..., 3:].repeat(4, 2), u, C0, RC) for i in A.SKIN]; d = cv2.distanceTransform((m[..., 0] < 128).astype(np.uint8), cv2.DIST_L2, 5)
         fl = lambda p: d[np.clip(p[:, 1], 0, H - 1).astype(int), np.clip(p[:, 0], 0, HW - 1).astype(int)] - 4.0; q, r = heap(n, fl); splat(f, q[:, 0], q[:, 1], np.full(n, r * 1.0), rainbow(q) * dusk((q - C0) / RC, jaw)[:, None])
-    else: k = RC / 506; q = C0[0] + ball[0] * RC, C0[1] + ball[1] * RC; comet(f, flown(q, (FLY[0] * k, FLY[1] * k), 1500 * k, .80), 60, .055, style=style); splat(f, np.array([q[0]]), np.array([q[1]]), np.array([60.0]), hue_rgb([.055]).astype(np.float32))
+    elif ball: k = RC / 506; q = C0[0] + ball[0] * RC, C0[1] + ball[1] * RC; comet(f, flown(q, (FLY[0] * k, FLY[1] * k), 1500 * k, .80), 60, .055, style=style); splat(f, np.array([q[0]]), np.array([q[1]]), np.array([60.0]), hue_rgb([.055]).astype(np.float32))
     [A.stamp(f, q, u, c, r_) for q in front]; return f
 
 
