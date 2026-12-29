@@ -153,7 +153,9 @@ def layer(f, q, lum):
 class Hero:
     """Наш удильщик в 1,45 раза крупнее обычного, смотрит влево."""
     R = 734.0; WW, HH = 1260, 1080      # шире, чем рыба: круг света лампы не режется по прямой
-    def __init__(s): import s7_angler as AF; s.AF, s.A = AF, AF.A; s.F = AF.Fish()
+    def __init__(s):
+        import s7_angler as AF; s.AF, s.A = AF, AF.A; s.F = AF.Fish(); u, (x, y) = s.F.u, s.A.BOX[:2]; b = s.F.L["back"] = s.F.L["back"].copy()
+        b[int((.19 - y) * u):int((.338 - y) * u), int((.43 - x) * u):int((.53 - x) * u)] = 0        # самый верхний шип подбородка: при сжатой челюсти изгиб режет его ровной линией, крупно это видно
     def place(s, t):
         """Середина рисунка на экране: ждёт в темноте, бросается, стоит."""
         q = float(io((t - E[7] + .62) / .72)); r = 1 + .05 * math.sin(max(0, t - E[7] - .1) * 9) * math.exp(-max(0, t - E[7] - .1) * 4) if t > E[7] + .1 else 1.0; r *= 1 + .035 * math.sin(max(0, t - TS) * 9) * math.exp(-max(0, t - TS) * 4); a = np.array([2060 + 14 * math.sin(t * 1.7), 690 + 16 * math.sin(t * 2.3)]); b = np.array([1205 + 5 * math.sin(t * 1.9), 505 + 7 * math.sin(t * 1.5)]); return a + (b - a) * q * r
