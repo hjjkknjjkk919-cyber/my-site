@@ -1,4 +1,4 @@
-"""Звук стыков ролика s2d07 (порядок второй версии): у каждого перехода свой короткий голос, ровно под движение картинки (s7_seams.py). Фона и мелодии нет; голоса сцен (s7_voice.py) и стыков прошлых роликов сюда не берутся.
+"""Звук стыков ролика s2d07 (порядок третьей версии): у каждого перехода свой короткий голос, ровно под движение картинки (s7_seams.py). Фона и мелодии нет; голоса сцен (s7_voice.py) и стыков прошлых роликов сюда не берутся.
 python3 s7_bridge.py          → громкость, центр и длина каждого перехода
 python3 s7_bridge.py listen   → out/s2d07/bridge.wav: все подряд через секунду"""
 import math, sys
@@ -54,7 +54,10 @@ def carpet(): return [(-.02, wind(.48, 170, 520, .52, .7), .95, 0), (.150, bend(
 def bubbles(): return [(float(t), bend(262 * 2 ** (i / 17), 400 * 2 ** (i / 17), .012, .014, .07, att=.0016, up=(1, .20, .06)), .34 + .30 * math.sin(math.pi * (i + 1) / 27), (-1) ** i * (.1 + .8 * i / 25)) for i, t in enumerate(line(26, .42, .66))]      # точки выросли в круги
 
 
-HOW = dict(enumerate((jaws, mirrors, tread, vortex, stripes, parchment, paper, circles, zipper, comb, rolls, press, carpet, pebbles, bubbles, fishes, drops, planks, signal, squeegee, well, slabs, magnet, kindle, gates, under), 1))
+def riffle(): return [(float(t), mix(.62 * hiss(700, 2600, .0034, .0004), .58 * bend(U(300, 380), U(180, 220), .005, .010, .045, att=.0008)), .40 + .35 * math.sin(math.pi * (i + 1) / 31), -.9 + 1.8 * i / 29) for i, t in enumerate(line(30, .36, .9, .01))] + [(.405, mix(bend(176, 104, .007, .034, .15, att=.0012), .35 * hiss(260, 1200, .0060, .0006)), .95, 0)]      # колоду перелистнули и подровняли: полоски встали по местам
+
+
+HOW = dict(enumerate((jaws, fireball, tread, vortex, stripes, parchment, paper, circles, zipper, comb, mirrors, rolls, press, carpet, pebbles, bubbles, fishes, drops, planks, signal, squeegee, well, riffle, slabs, magnet, kindle, gates, under), 1))
 
 
 def sound(k):

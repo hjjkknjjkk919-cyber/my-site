@@ -130,7 +130,7 @@ def play(seed=3, gm=9e6, noise=10.0, swirl=14.0, spin=.9, drag=.15, secs=END, su
 
 
 def sim(seed=2, gm=5e6, noise=8.0, swirl=16.0, spin=1.0, drag=.2):
-    out, heat, cnt, big, th, R_, R = play(int(seed), float(gm), float(noise), float(swirl), float(spin), float(drag)); np.savez_compressed(OUT / "accrete_X.npz", X=out, heat=heat); r = Rec(); [r.shot(cnt=int(c)) for c in cnt]; r.save(39, big=big, th=th, R0=R_, Rr=R)
+    out, heat, cnt, big, th, R_, R = play(int(seed), float(gm), float(noise), float(swirl), float(spin), float(drag)); np.savez_compressed(OUT / "accrete_X.npz", X=out, heat=heat); cnt = np.maximum.accumulate(cnt[::-1])[::-1]; r = Rec(); [r.shot(cnt=int(c)) for c in cnt]; r.save(39, big=big, th=th, R0=R_, Rr=R)
 
 
 # ---------------- лицо Луны ----------------

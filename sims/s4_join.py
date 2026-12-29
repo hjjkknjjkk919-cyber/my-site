@@ -43,6 +43,7 @@ STITCH = ("-x264-params", "stitchable=1")                                       
 SOUND = None                                                                      # звук стыка: SOUND(№) → (начало от стыка, с; стерео) или None
 PATCH = None                                                                      # накладки на готовые кадры сцены: PATCH(№ с нуля, сцена) → [(файл с прозрачностью, x, y, кадр сцены или None — вся сцена)]
 LEVEL = None                                                                      # громкость сцены: LEVEL(стерео, файл) → стерео
+START = {}                                                                         # с какого сжатия начинать сцену, если оно известно по прошлой сборке: {файл: dict(crf=…, peak=…)}; мерка качества та же
 GLOW = None                                                                       # свет фона: GLOW(№ с нуля, готовый кусок, длины сцен в кадрах) → его светящаяся копия
 
 
@@ -69,7 +70,7 @@ def make(name, only=()):
             w = 2 if over else 1; lay = "".join(f"[c{i}];[{w + i}:v]{'' if a is None else f'setpts=(N+{a - over})/({FPS}*TB),'}scale=out_color_matrix=bt709:out_range=tv,format=yuva420p[n{i}];[c{i}][n{i}]overlay={x}:{y}:format=yuv420:eof_action={'repeat' if a is None else 'pass'},format=yuv420p" for i, (_, x, y, a) in enumerate(n)); assert all(a is None or a >= over for *_, a in n); v = f"[0:v]trim=start_frame={over}:end_frame={b},setpts=PTS-STARTPTS" + lay + ("[b];[1:v]setpts=PTS-STARTPTS,format=yuv420p[a];[a][b]concat=n=2:v=1[v]" if over else "[v]"); subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(m), *(["-i", str(j)] if over else []), *[e for v_ in n for e in ("-i", str(v_[0]))], "-filter_complex", v, "-map", "[v]", "-r", str(FPS), "-c:v", "libx264", "-preset", "veryfast", "-crf", "11", "-pix_fmt", "yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-video_track_timescale", "15360", *STITCH, str(p)], check=True)
         assert int(shrink.probe(p)["streams"][0]["nb_frames"]) == b, (f, "не то число кадров")
         if GLOW: p = GLOW(k, p, cut)
-        if not fresh(o, p): t = o.with_suffix(".tmp.mp4"); shrink.shrink(p, t, extra=STITCH); t.rename(o)
+        if not fresh(o, p): t = o.with_suffix(".tmp.mp4"); shrink.shrink(p, t, extra=STITCH, **START.get(f, {})); t.rename(o)
         return o
     with ThreadPoolExecutor(2) as x: F = list(x.map(part, [q for q in jobs if not only or q[0] + 1 in only]))
     if only: return print("готовы куски", *only)                                 # остальные ещё в работе: только куски, без склейки

@@ -440,4 +440,20 @@ def dots(s, a, z, k, u, c=62.0):
     d, r = s.mem; t = np.clip((u * 1.5 - r * .62) / .80, 0, 1); R_ = c * .66 * t ** 1.3; return mix(a, z, np.clip(R_ - d + .5, 0, 1), np.clip(2.6 - np.abs(d - R_), 0, 1) * ((t > .02) & (t < .96)), (255, 214, 130))
 
 
+# ---------------- третья версия ролика (29.12.2026): стык после «Линий» ----------------
+# линии → ханойская башня: полоски следующей сцены стоят вперемешку и перелетают на свои места — как линии, которые только что расставили шары
+def sorting(s, a, z, k, u, n=30):
+    from s4_fast import hue_rgb as hue
+    b = W // n
+    if s.mem is None: s.mem = np.argsort(np.arange(n) + np.random.default_rng(32).uniform(-6.5, 6.5, n))      # какая полоска стоит на каком месте
+    o = z * np.float32(.12); q = np.arange(n) / n; t = np.clip((u - .34 - .30 * q) / .34, 0, 1); e = t * t * (3 - 2 * t); go = np.clip((u - .30 * q) / .30, 0, 1) ** 2.2
+    for j in np.argsort(-np.abs(t - .5)):                                      # летящие — поверх стоящих
+        i = int(s.mem[j]); x = int(round((j + (i - j) * e[j]) * b)); o[:, x:x + b] = z[:, i * b:(i + 1) * b]; h = float(math.sin(math.pi * t[j])) if i != j else 0.0
+        if h > .02: c = np.asarray(hue(i / n * .86), np.float32); [o.__setitem__((slice(None), slice(v, v + 3)), o[:, v:v + 3] * np.float32(1 - h) + c * np.float32(h)) for v in (x, x + b - 3)]
+    for j in range(n):                                                         # полоски уходящей сцены уезжают через одну вверх и вниз
+        d = int(round(H * go[j]))
+        if d < H: x = j * b; (o[:H - d, x:x + b].__setitem__(..., a[d:, x:x + b]) if j % 2 == 0 else o[d:, x:x + b].__setitem__(..., a[:H - d, x:x + b]))
+    return o
+
+
 OVER_TEXT = {swallow, rollin, tongue}
