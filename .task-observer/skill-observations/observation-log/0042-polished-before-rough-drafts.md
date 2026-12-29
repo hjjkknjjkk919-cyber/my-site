@@ -9,7 +9,7 @@ target_file: ["CLAUDE.md"]
 siblings_checked: "none — no skill family registered in this workspace"
 area: "order of work for a new character, scene or cover"
 date: 2026-12-28
-session_context: "designing the monster hero of a new simulation video from a short spoken-style request; choosing how the hero eats: three drafts, none of them the literal reading"
+session_context: "designing the monster hero of a new simulation video from a short spoken-style request; choosing how the hero eats: three drafts, none of them the literal reading; 2026-12-29 reshaping the hero on an approved cover: jaws around the whole ring"
 parked_until:
 resolved:
 resolution:
@@ -29,3 +29,7 @@ escalated:
 **The sheet itself then missed (2026-12-28).** The next sheet offered three ways in which the hero could eat. In all three the whole figure moved: it lunged, it threw back its head, it grew. Two days of messages had already said that the old concept stays, and in the old concept the hero stands still and only its jaws work until the ring is full. The user refused all three in one sentence and repeated that rule.
 
 **Addition to the improvement:** Before a sheet of drafts goes out, every draft is checked against what the user has already said about the thing, and the first draft is always the most literal reading of those words. Variants come after it, never instead of it.
+
+**Once more on a finished cover (2026-12-29).** The user asked for the hero's jaws to clamp the ball on one part of an approved cover. The sentence allowed two readings: a small ball held between the front teeth, or jaws wrapped around the whole large ring. The agent picked the first one, and before showing anything it had already added cracks, dents and flying pieces nobody had asked for. The first glimpse of it was refused with three short words. The user then drew the two jaws in red straight over the finished picture, without a single word, and the next version was built from that drawing. The rule of this entry was written down and loaded; it was not applied, because a change to an approved picture did not look like a new picture.
+
+**Addition to the improvement:** The rule covers a change to an approved picture as well. When the change moves or reshapes the main figure, the first answer is the approved picture with two or three red lines on it that show where things will go; extras that were not asked for stay out. A drawing that comes back over the picture is traced point by point before any other idea is considered.
