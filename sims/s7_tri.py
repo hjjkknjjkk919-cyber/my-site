@@ -1,11 +1,13 @@
 """s2d07 «Удильщик»: обложка из трёх экранов 1 → 3,350 → 6,700 вместе с другими механиками (приказ 29.12.2026: «я бы обложку сделал из трех экранов… обыграл бы это вместе с другими механиками»).
 Рыба — angler.py, шары — та же укладка, что на обложке v6, остальное — кадры готовых сцен ролика. Числа есть в сцене 1: счётчик идёт 1 → 6,700.
+python3 s7_tri.py final → out/s2d07/cover_angler_v7.jpg (чистовик: одна рыба, три возраста; шаров нарисовано ровно 1, 3,350 и 6,700)
 python3 s7_tri.py sheet → out/s2d07/cover_tri_sheet.jpg (черновики с номерами и как они видны в телефоне)"""
 import functools, subprocess, sys
 import cv2
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 import angler as A
+import clean_meta
 from s3_base import HERE, hue_rgb, splat
 from s7_cover import ANCHOR, WHITE, YEL, rainbow, ringed
 from s7_trail import comet
@@ -66,10 +68,10 @@ def swim(im, c, R, s=1.0, flip=False, **k):
     a = ANCHOR * (1 if not flip else np.array([-1, 1])); put(im, fish(int(round(R * s)), **k), np.array(c, float) + a * R * (1 - s), at=FA, flip=flip)
 
 
-def num(im, x, y, s, size, col, gap=5):
+def num(im, x, y, s, size, col, gap=5, edge=.13):
     """Надпись ниши: толстые буквы с чёрным кантом."""
     f = ImageFont.truetype(str(FAT), size); d = ImageDraw.Draw(im); w = [f.getlength(c) + gap for c in s]; x0 = x - (sum(w) - gap) / 2; yb = y + size * .74
-    for wd, c0 in ((int(size * .13), (0, 0, 0, 255)), (1, (*col, 255))):
+    for wd, c0 in ((int(size * edge), (0, 0, 0, 255)), (1, (*col, 255))):
         q = x0
         for c, g in zip(s, w): d.text((q, yb), c, font=f, fill=c0, anchor="ls", stroke_width=wd, stroke_fill=c0); q += g
 
@@ -142,6 +144,24 @@ def d6():
     im = panels(list(zip((A_, B_, C_), *zip(*CUT)))); swim(im, c, R, 1.0, flip=True, jaw=-8.0, nod=0.0, sway=0.0); e = (1290, 640); one(im, e, 58, arc((60, 900), e, 760, 150)); num(im, MID[0], 40, "1", 170, WHITE); num(im, MID[1], 60, "3,350", 150, WHITE); num(im, MID[2] + 20, 36, "6,700", 200, YEL); return im
 
 
+def stage(im, c, R, n, s, lw=6.0, ball=None, **k):
+    """Экран чистовика: круг со своей чертой, ровно n шаров, рыба размером s от круга."""
+    f = np.asarray(im.convert("RGB")).astype(np.float32).copy(); yy, xx = np.mgrid[0:H, 0:W]; f = np.maximum(f, (np.clip(lw / 2 + .5 - np.abs(np.hypot(xx + .5 - c[0], yy + .5 - c[1]) - R), 0, 1) * 255)[..., None]); q, r = pile(); col = rainbow(q); g = (R - lw / 2 - 1) / RC
+    if n < len(q): i = np.argsort(-(q[:, 1] + 26 * np.sin(q[:, 0] / 74)), kind="stable")[:n]; q, col = q[i], col[i]
+    if n: assert len(q) == n; splat(f, (q[:, 0] - C0[0]) * g + c[0], (q[:, 1] - C0[1]) * g + c[1], np.full(n, r * g), col)
+    if ball: (x, y), v, tail = ball; comet(f, np.asarray(tail, float), v, .055, style=3); splat(f, np.array([x], float), np.array([y], float), np.array([float(v)]), hue_rgb(np.array([.055])).astype(np.float32))
+    im.paste(Image.fromarray(f.clip(0, 255).astype(np.uint8)).convert("RGBA")); swim(im, c, R, s, **k)
+
+
+def final(cuts=((0, 480), (492, 1090), (1102, 1920)), R=(282, 346, 408), cy=(668, 664, 660), size=(150, 180, 240), sc=(.47, .74, 1.0), dx=(-4, 4, -14), name="cover_angler_v7.jpg"):
+    """Чистовик №1 «Одна рыба растёт» (выбор пользователя 29.12.2026): 1 BALL → 3,350 → 6,700."""
+    P = [blank() for _ in cuts]; mid = [(a + b) / 2 for a, b in cuts]; c = [(m + d, y) for m, d, y in zip(mid, dx, cy)]; v = R[0] * .165; e = (c[0][0] + .10 * R[0], c[0][1] - .38 * R[0])
+    stage(P[0], c[0], R[0], 0, sc[0], ball=(e, v, arc((c[0][0] + .76 * R[0], c[0][1] - .04 * R[0]), e, .32 * R[0])), jaw=-8.0, nod=0.0, sway=0.0); stage(P[1], c[1], R[1], 3350, sc[1], jaw=2.0); stage(P[2], c[2], R[2], 6700, sc[2])
+    im = panels([(p, a, b) for p, (a, b) in zip(P, cuts)])
+    for m, t, z, col in zip(mid, ("1 BALL", "3,350", "6,700"), size, (WHITE, WHITE, YEL)): num(im, m, 122 - z * .37, t, z, col, edge=.03)
+    im = im.convert("RGB"); im.save(D / name, quality=93); clean_meta.check(D / name); print(D / name, im.size, (D / name).stat().st_size // 1024, "КБ"); return im
+
+
 NAMES = {1: "Одна рыба растёт", 2: "Три механики, один счёт", 3: "Удочка через все экраны", 4: "Одна рыба на трёх экранах", 5: "Три круга растут", 6: "Шар летит через экраны в пасть"}
 
 
@@ -152,4 +172,4 @@ def sheet(ks=tuple(NAMES)):
     im.save(D / "cover_tri_sheet.jpg", quality=76); print(D / "cover_tri_sheet.jpg", im.size)
 
 
-if __name__ == "__main__": sheet([int(x) for x in sys.argv[2:]] or tuple(NAMES))
+if __name__ == "__main__": final() if sys.argv[1] == "final" else sheet([int(x) for x in sys.argv[2:]] or tuple(NAMES))
