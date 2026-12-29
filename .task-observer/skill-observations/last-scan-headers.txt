@@ -475,7 +475,7 @@ target_file: []
 siblings_checked: "none — no skill family registered in this workspace"
 area: "on-screen percentages and ranking tables of rendered scenes"
 date: 2026-12-25
-session_context: "final checks of a 25-scene simulation video; final checks of a rebuilt first scene; new scene with a synchronisation percentage; building the scenes of a long video, night of 28.12.2026"
+session_context: "final checks of a 25-scene simulation video; final checks of a rebuilt first scene; new scene with a synchronisation percentage; building the scenes of a long video, night of 28.12.2026; 2026-12-29 two reworked space scenes of a long simulation video"
 parked_until:
 resolved:
 resolution:
@@ -923,4 +923,25 @@ resolution:
 reference:
 commands_verified: none
 next_actor: review
+---
+# 0049-sketch-direction-lines-drawn-literally.md
+id: 49
+title: "Lines that show a direction in the user's sketch were drawn as literal objects"
+status: open
+type: open-source
+skill: []
+proposes_skill: [visual-change-approval]
+target_file: []
+siblings_checked: "none — no skill family registered in this workspace"
+area: "reading a sketch drawn over a picture"
+date: 2026-12-29
+session_context: "cover of a simulation video: a burst ball with balls flying out of the crack"
+parked_until:
+resolved:
+resolution:
+reference: "/home/user/my-site/PROMPT_JOURNAL.md"
+commands_verified: none
+next_actor: review
+use_evidence:
+escalated:
 ---

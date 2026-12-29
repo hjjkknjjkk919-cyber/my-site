@@ -80,7 +80,8 @@ def shine(k, p, cut):
 
 
 J.PATCH, J.LEVEL, J.GLOW = patch, level, shine
-J.START = {f: dict(crf=float(c), peak=28 + 4 * (25 - c)) for c, F in {21: "s34", 22: "s31 s10 s05", 23: "s38 s09 s22 s12 s24 s40", 24: "s37 s16"}.items() for f in F.split()}      # на чём остановилась мерка во второй версии: лишние пробы не нужны
+J.START = {f: dict(crf=float(c), peak=28 + 4 * (25 - c)) for c, F in {22: "s05 s12", 23: "s22", 24: "s37 s16"}.items() for f in F.split()}      # на чём остановилась мерка в прошлых версиях: лишние пробы не нужны
+J.START |= {f: dict(crf=c, peak=int(28 + 4 * (25 - c)), norm=(93.0, 86.0)) for c, F in {22.0: "s39", 23.5: "s34 s31", 24.0: "s40 s38 s10 s24 s09"}.items() for f in F.split()}      # самые тяжёлые сцены (тысячи точек): 93–94 вместо 95, иначе ролик в 9 минут больше 400 МБ и не прикрепляется к ответу
 
 
 def numbers():
