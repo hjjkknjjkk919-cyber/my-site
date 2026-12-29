@@ -572,12 +572,40 @@ def times(z):
     t = float(z["land"][-1]); [M.add("клевер", t + .16 + .19 * j, V.cloverleaf(j), .40, (-.5, .5, 0)[j]) for j in range(3)]; return M, dict(пролётов=len(E), узоров=S.K)
 
 
-NAMES = dict(wheels="s33", plate="s34", kaleido="s35", thread="s36", folds="s37", times="s38", poly="s31", lines="s32", ants="s30", spring="s29", galaxy="s28", bigger="s25", cham="s06", truck="s18", leaf="s22", circles="s23", ship="s08", drip="s13", school="s10", loop="s15", jam="s07", marble="s16", strings="s14", moon="s19", magnets="s12", rails="s17", sparks="s24", hanoi="s20", angler="s01", grow="s01g", stack="s02", states="s03", pins="s05", sand="s09", drum="s21")
+sticks = [V.stick(k, j) for k in range(6) for j in range(14)]; china = [V.porcelain(k, j) for k in range(6) for j in range(12)]; beads_ = [V.mingled(k, j) for k in range(6) for j in range(12)]; gilt = [V.gilded(k, j) for k in range(6) for j in range(12)]
+
+
+def accrete(z):
+    """№39: каждое слипание — каменное «ток», чем больше кусок, тем ниже; большие комья падают с тяжёлым «бумм». Потом один шар — глубокий удар, и свет бежит по камням фарфоровым дождём: моря ниже, горы выше."""
+    import s7_accrete as S
+    n = len(z["cnt"]); M = Track(n / FPS, (.55, .40, -.20)); J = S.joins(); sc = S.Scene(); t, k, x = J[:, 0] + rg.uniform(0, 1 / FPS, len(J)), J[:, 1], J[:, 2] / 640; o = np.argsort(t); t, k, x = t[o], k[o], x[o]; ride = lambda q: np.interp(q, [0, 2, 6, 9, 11.8, 15.5], [.62, .66, .86, 1.0, 1.0, 1.0]); big = k >= 40
+    c = np.clip(np.log2(np.maximum(k, 1)) * .95, 0, 5).astype(int); g = (.42 + .11 * np.log2(np.maximum(k, 1))) * rg.uniform(.7, 1, len(k)) * ride(t); f = front(t, g, np.interp(t, [0, 1, 3, 6, 9], [.030, .036, .052, .080, .110])) & ~big; e = ~f & ~big; top = np.interp(np.arange(n) / FPS, [0, .8, 2, 4, 8, 11.5, 11.8], [.52, .50, .40, .34, .30, .22, .0]); K = lambda w: c[w] * 14 + rg.integers(0, 14, int(w.sum()))
+    M.swarm("слиплись", t[f], K(f), 1.02 * g[f], x[f], sticks); M.swarm("слиплись", t[e], K(e), crowd(t[e], .30 * g[e], top, n), x[e], sticks); w = np.flatnonzero(big); q = np.clip(np.log2(k[w] / 40) / 5.5, 0, 1); h = front(t[w], q, np.interp(t[w], [0, 5, 9], [.16, .22, .34])); [M.add("комья", float(t[i]) - .004, V.clod(float(a), j), (.60 + .58 * float(a) if b else .16) * float(ride(t[i])), float(np.clip(x[i], -.8, .8))) for j, (i, a, b) in enumerate(zip(w, q, h))]
+    one = float((np.where(z["cnt"] > 1)[0][-1] + 1) / FPS); M.add("один шар", one - .01, V.rounded(), 1.22, 0); on, xx, kk = sc.lit(); a = rg.uniform(.45, 1, len(on)); f = front(on, a, .034); top = np.interp(np.arange(n) / FPS, [S.TW, S.TW + .5, S.TF - .7, S.TF, S.TF + .2], [.10, .40, .56, .42, 0]); K = kk * 12 + rg.integers(0, 12, len(kk)); M.swarm("свет по камням", on[f], K[f], .62 * a[f], xx[f], china); M.swarm("свет по камням", on[~f], K[~f], crowd(on[~f], .20 * a[~f], top, n), xx[~f], china); M.add("полная Луна", S.TF - .30, V.fullmoon(), 2.10, 0)
+    return M, dict(слипаний=len(t), комьев=int(big.sum()), слышно=int(h.sum()), один_шар=round(one, 2), лунных=len(on))
+
+
+def crash(z):
+    """№40: рукава дышат, проход середин — волна, звёзды чужой галактики пролетают насквозь бусинками; у каждой потерянной звезды свой стеклянный звон; слияние — глубокий удар, и по звёздам бежит золотой перезвон."""
+    import s7_crash as S
+    n = len(z["cnt"]); M = Track(n / FPS, (.75, .70, -.20)); X = np.load(D / "crash_X.npy", mmap_mode="r"); C = z["core"] - (1330, 540); own = z["own"].astype(int); near = z["near"] / FPS; ride = lambda t: np.interp(t, [0, 2.6, 3.3, 5.0, 7.5, 9.6, 10.3, 11.4, 12.7, 14.6, 17.8], [.95, .95, 1.08, .78, .50, .48, .90, .62, 1.30, 1.0, .75]); px = lambda i, f: np.clip(X[f, i, 0] / 8 / 560, -.9, .9)
+    for t, j, k in S.swings(z, X):
+        if min(abs(t - near)) > .40 and t < near[3]: M.add("рукав", max(0.0, t - .42), V.breeze(float(np.clip(t / 12, 0, 1)), j), (1.10, .90)[j] * float(ride(t)), float(np.clip(C[int(t * FPS), j, 0] / 420, -.8, .8)))
+    [M.add("волна", max(0.0, float(t) - .34), V.tide(q), g, 0) for t, q, g in zip(near[:3], (.70, .80, .90), (1.30, 1.16, 1.10))]; M.add("рукава сорвало", float(near[0]) + .30, V.flung(1.7), .62, -.3); M.add("слились", S.GOLD - .32, V.merger(), 1.55, 0)
+    T, I = S.mingle(z, X); g = rg.uniform(.4, 1, len(T)); f = front(T, g, .060); top = np.interp(np.arange(n) / FPS, [0, 2.0, 3.2, 5, 8, 10.2, 12.6, 13.2], [.30, .30, .30, .15, .07, .20, .20, .05]); K = rg.integers(0, 72, len(T)); u = np.array([px(i, int(t * FPS)) for t, i in zip(T, I)]); M.swarm("насквозь", T[f], K[f], .34 * g[f] * ride(T[f]), u[f], beads_); M.swarm("насквозь", T[~f], K[~f], crowd(T[~f], .16 * g[~f], top, n), u[~f], beads_)
+    i = np.flatnonzero(z["out"] >= 0); fr = z["out"][i].astype(int); t = fr / FPS + rg.uniform(0, 1 / FPS, len(i)); v = np.hypot(*(X[np.minimum(fr + 3, n - 1), i].astype(float) - X[np.maximum(fr - 3, 0), i]).T) / 8 / 6 * FPS; q = np.argsort(np.argsort(v)) / len(v); g = .45 + .55 * q; f = front(t, g, np.interp(t, [3, 5, 9, 12, 14], [.042, .055, .080, .060, .055])); u = np.array([px(a, b) for a, b in zip(i, fr)])
+    [M.add("потеряна", float(a), V.lost(float(b), j), (.86 if m else .17) * (.6 + .4 * float(b)) * float(ride(a)), float(c)) for j, (a, b, c, m) in enumerate(zip(t, q, u, f))]
+    a, b, c = S.gilding(z, X); g = rg.uniform(.4, 1, len(a)); f = front(a, g, .040); top = np.interp(np.arange(n) / FPS, [S.GOLD, S.GOLD + .5, S.GOLD + 1.6, S.GOLD + 2.6], [.30, .50, .34, .0]); K = c * 12 + rg.integers(0, 12, len(c)); M.swarm("золото", a[f], K[f], .44 * g[f], b[f], gilt); M.swarm("золото", a[~f], K[~f], crowd(a[~f], .17 * g[~f], top, n), b[~f], gilt)
+    [M.add("рукав", max(0.0, float(t) - .42), V.breeze(1.0, 0), .66, .3 * (-1) ** j) for j, t in enumerate(np.arange(S.GOLD + 1.9, n / FPS - .5, 1.05))]
+    return M, dict(взмахов=len(M.bus.get('рукав', [])) and sum(1 for t, j, k in S.swings(z, X) if t < near[3]), потеряно=len(i), слышно_отдельно=int(f.sum()), насквозь=len(T), золотых=len(a))
+
+
+NAMES = dict(wheels="s33", plate="s34", kaleido="s35", thread="s36", folds="s37", times="s38", poly="s31", lines="s32", ants="s30", spring="s29", galaxy="s28", bigger="s25", cham="s06", truck="s18", leaf="s22", circles="s23", ship="s08", drip="s13", school="s10", loop="s15", jam="s07", marble="s16", strings="s14", moon="s19", magnets="s12", rails="s17", sparks="s24", hanoi="s20", angler="s01", accrete="s39", crash="s40", grow="s01h", stack="s02", states="s03", pins="s05", sand="s09", drum="s21")
 
 def order():
     """Порядок сцен в готовом ролике (s7_join.py, если он уже есть), иначе по номерам файлов."""
     try: from s7_join import ORDER; return [k for k in ORDER if (D / f"{k}.wav").exists()]
-    except ImportError: return ["s01g"] + sorted(v for k, v in NAMES.items() if v not in ("s01", "s01g") and (D / f"{v}.wav").exists())
+    except ImportError: return ["s01h"] + sorted(v for k, v in NAMES.items() if v not in ("s01", "s01h") and (D / f"{v}.wav").exists())
 
 
 def twins(near=5.4, far=3.4):
