@@ -254,7 +254,7 @@
 - **Как пересобрать:** `python3 s9_join.py make s2d09_full_vN.mp4`; порядок сцен — `ORDER` в `s9_join.py`.
 
 **Название:** `26 Satisfying simulations will UNTANGLE your brain`. Запасные: `26 Satisfying simulations will REWIRE your brain` · `26 Satisfying simulations will MELT your brain`.
-**Обложка:** `out/s2d09/s2d09_cover_v1.png` (1920×1080) и `s2d09_cover_v1_1280.jpg`, рисует `s9_cover.py` из настоящих первого и последнего кадров сцены 1: слева 69,065 TANGLES, справа 0 TANGLES. Черновики `plan_*.jpg` не загружать.
+**Обложка:** `out/s2d09/s2d09_cover_v2.png` (1920×1080) и `s2d09_cover_v2_1280.jpg`, рисует `s9_cover.py`: шары и нитки стоят как в первом и последнем кадрах сцены 1, только толще, чтобы читалось в ленте (v1 с тонкими линиями устарела): слева 69,065 TANGLES, справа 0 TANGLES. Черновики `plan_*.jpg` не загружать.
 **Конечная заставка:** последние 5 секунд, 8:05–8:10, одна рамка «Видео» справа внизу, под цифрами 2027.
 **Теги:** `satisfying simulation, satisfying simulations, satisfying video, oddly satisfying, physics simulation, 2d simulation, ball simulation, bouncing balls, marble simulation, line art, string art, untangle, spirograph, pendulum, maze, magnet, lightning, earthquake simulation, bridge test, mini golf, optical illusion, slime mold, dragon curve, fireworks, asmr simulation, relaxing, no music`
 **Закреплённый комментарий:** `2:09 👀 Which tower falls first: tall, middle or short? Write your guess before you watch!` · категория «Развлечения», язык ролика и названия — английский (США), «не для детей».
