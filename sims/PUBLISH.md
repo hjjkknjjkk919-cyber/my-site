@@ -250,48 +250,48 @@
 ## Лонг s2d09 «Линии» — `out/s2d09/s2d09_full_v1.mp4` (8:10, 26 сцен, @@ МБ, без музыки, без метаданных)
 Последний ролик 2026 года, собран 31.12.2026 по приказам «только давай без монстриков, мб линии на обложку» и «2 стороны на обложку». Все 26 сцен новые, монстров нет. Что в какой сцене и что в ней настоящее — `S2D09_PLAN.md`.
 - **Номер обложки пользователь не назвал** (черновики 1–7), поэтому первой стоит рекомендованная №7: клубок, 69,065 пересечений → 0.
-- **Кнопки SUBSCRIBE и лайк:** 0:38 (оригами), 3:48 (соты наливаются мёдом), 7:20 (линия пульса).
+- **Кнопки SUBSCRIBE и лайк:** 1:18 (оригами), 4:12 (соты наливаются мёдом), 7:02 (линия пульса).
 - **Как пересобрать:** `python3 s9_join.py make s2d09_full_vN.mp4`; порядок сцен — `ORDER` в `s9_join.py`.
 
 **Название:** `26 Satisfying simulations will UNTANGLE your brain`. Запасные: `26 Satisfying simulations will REWIRE your brain` · `26 Satisfying simulations will MELT your brain`.
 **Обложка:** `out/s2d09/s2d09_cover_v2.png` (1920×1080) и `s2d09_cover_v2_1280.jpg`, рисует `s9_cover.py`: шары и нитки стоят как в первом и последнем кадрах сцены 1, только толще, чтобы читалось в ленте (v1 с тонкими линиями устарела): слева 69,065 TANGLES, справа 0 TANGLES. Черновики `plan_*.jpg` не загружать.
 **Конечная заставка:** последние 5 секунд, 8:05–8:10, одна рамка «Видео» справа внизу, под цифрами 2027.
 **Теги:** `satisfying simulation, satisfying simulations, satisfying video, oddly satisfying, physics simulation, 2d simulation, ball simulation, bouncing balls, marble simulation, line art, string art, untangle, spirograph, pendulum, maze, magnet, lightning, earthquake simulation, bridge test, mini golf, optical illusion, slime mold, dragon curve, fireworks, asmr simulation, relaxing, no music`
-**Закреплённый комментарий:** `2:09 👀 Which tower falls first: tall, middle or short? Write your guess before you watch!` · категория «Развлечения», язык ролика и названия — английский (США), «не для детей».
+**Закреплённый комментарий:** `0:59 👀 Which bridge holds the most balls: squares, solid plank or triangles? Write your guess before you watch!` · категория «Развлечения», язык ролика и названия — английский (США), «не для детей».
 
 **Описание:**
 ```
 26 satisfying simulations. One rule each, and you can read it right on the screen.
-271 balls are tied in a mess, and all 69,065 tangles have to go. A paper folded 12 times opens into an animal. 10,000 bits of iron meet 1 magnet. 1 line fills a whole square and never touches itself. Slime mold looks for 51 US cities without a brain, lightning picks between a house, a tree and a metal pole, and 100 AIs learn to balance a ball on a stick. And at the end, the last firework of 2026 writes something for you.
+271 balls are tied in a mess, and all 69,065 tangles have to go. A paper folded 12 times opens into an animal. 10,000 bits of iron meet 1 magnet. 1 line fills a whole square and never touches itself. Can slime mold connect 51 US cities without a brain? Will lightning pick the house, the tree or the metal pole? 100 AIs learn to balance a ball on a stick, and at the end the last firework of 2026 writes something for you.
 
 Guess the answer before it happens! How many did you get right? Write it in the comments.
 
 No background music, only the sounds of what you see. 🎧 Headphones recommended.
 
 0:00 Untangle 271 Balls
-0:18 3 Bridges: Which One Holds the Most?
-0:35 Fold Paper 12 Times
-0:53 How Many Balls Until the Net Snaps?
-1:12 Real Knot or Not?
-1:31 1 Pizza, 74 Straight Cuts
-1:50 10,000 Bits of Iron, 1 Magnet
-2:09 3 Towers in an Earthquake
-2:27 1 Line Fills the Whole Square
-2:44 Which Shape Leaves No Swirls?
-3:04 1 Bowling Ball vs Ping Pong Balls
-3:23 A Movie Hidden in Lines
-3:42 How Circles Become Hexagons
-4:00 Where Will Lightning Strike?
-4:20 100 AIs Learn to Balance a Ball
-4:39 64 Friends, Every Handshake
-4:56 A Maze Where the Ball Splits
-5:17 5 Slides: Which Is the Fastest?
-5:37 5 Tricks That Fool Your Eyes
-5:58 2 Wheels, 64 Drawings
-6:16 Mini Golf: How Many Shots for a Hole in One?
-6:37 Slime Mold Connects 51 US Cities
-6:55 1 Pendulum Hangs From Another
-7:13 5 Hearts: Which One Is Yours?
+0:18 1 Pizza, 74 Straight Cuts
+0:38 5 Tricks That Fool Your Eyes
+0:59 3 Bridges: Which One Holds the Most?
+1:15 Fold Paper 12 Times
+1:33 10,000 Bits of Iron, 1 Magnet
+1:52 100 AIs Learn to Balance a Ball
+2:11 Which Shape Leaves No Swirls?
+2:31 1 Line Fills the Whole Square
+2:48 How Many Balls Until the Net Snaps?
+3:07 64 Friends, Every Handshake
+3:25 Mini Golf: How Many Shots for a Hole in One?
+3:46 5 Slides: Which Is the Fastest?
+4:06 How Circles Become Hexagons
+4:24 Slime Mold Connects 51 US Cities
+4:42 2 Wheels, 64 Drawings
+5:00 A Movie Hidden in Lines
+5:19 1 Pendulum Hangs From Another
+5:37 Where Will Lightning Strike?
+5:57 A Maze Where the Ball Splits
+6:18 3 Towers in an Earthquake
+6:35 Real Knot or Not?
+6:54 5 Hearts: Which One Is Yours?
+7:13 1 Bowling Ball vs Ping Pong Balls
 7:32 3 Stars Dance
 7:53 The Last Firework of 2026
 

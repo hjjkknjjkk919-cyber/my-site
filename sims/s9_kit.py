@@ -49,6 +49,11 @@ def frame_box(f, x0, y0, x1, y1, w=6.0, col=WHITE): segs(f, [[x0, y0, x1, y0], [
 def hues(u, s=.86, v=1.0): u = np.atleast_1d(np.asarray(u, float)); c = hue_rgb(u % 1).astype(float); g = c.max(1, keepdims=True); return (g - (g - c) * (s / .86)) * v      # радуга ролика, можно бледнее или темнее
 
 
+def tint(C, lum=64.0, sat=.42):
+    """Приглушённый цвет одной светлоты для крупных заливок: экран не пустой с первой секунды, а линии и шары поверх остаются самыми яркими."""
+    C = np.atleast_2d(np.asarray(C, float)); g = C @ np.array([.299, .587, .114]); return np.clip(lum + sat * (C - g[:, None]), 0, 255)
+
+
 class Log:
     """События для звука: миг, вид, место по ширине, сила, ещё одно число."""
     def __init__(s): s.E = []

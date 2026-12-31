@@ -56,7 +56,7 @@ class Scene(Fast):
     def setup(s):
         # у каждой волны свои цвета: иначе тысячи линий смешиваются в серое
         f = np.zeros((H, W, 3), np.float32)
-        for k in range(12): f[int(Y0 + k * 80):int(Y0 + k * 80 + 80), int(X0):int(X1)] = (9, 58, 34) if k % 2 else (7, 48, 28)
+        for k in range(12): f[int(Y0 + k * 80):int(Y0 + k * 80 + 80), int(X0):int(X1)] = (26, 96, 50) if k % 2 else (22, 84, 44)
         dot(f, *CUP, RC, (0, 0, 0)); dot(f, *CUP, RC + 3, WHITE, .9, RC); dot(f, *TEE, 17, (255, 255, 255), .28); s.base = f; s.acc = None; s.ai = -1; s.O = [s.z[f"o{k}"] for k in range(5)]; s.TT = [s.z[f"t{k}"] for k in range(5)]; s.C = [hues(lo + (hi - lo) * (s.z[f"a{k}"] + 1.52) / 2.47) for k, (lo, hi) in enumerate(((.02, .12), (.0, .86), (.0, .86), (.40, .62), (.70, 1.04)))]; s.hz = [240, 240, 240, 240, 120]; w = int(s.z["won"]); s.last(WIN + 2.15, f"1 IN {round(int(s.z['tot']) / w)}!"); s.win = s.z["path"].astype(float)
         d = np.r_[0, np.cumsum(np.hypot(*np.diff(s.win, axis=0).T))]; u = np.linspace(0, 1, 260); s.gold = np.stack([np.interp(1 - (1 - u) ** 1.35, d / d[-1], s.win[:, k]) for k in (0, 1)], 1)
 
@@ -72,7 +72,7 @@ class Scene(Fast):
         s.ai = i
 
     def draw(s, f, i, t):
-        s.grow(i); g = float(io((t - WIN + .25) / .4)); f += s.acc * (1 - .80 * g) + s.base * (.55 * g)
+        s.grow(i); g = float(io((t - WIN + .25) / .4)); f += s.acc * (1 - g) + s.base * g
         for k, (n, t0) in enumerate(WAVE):
             if t0 <= t < t0 + SHOW and g < 1: j = min(len(s.O[k]) - 1, int((t - t0) * s.hz[k])); p = s.O[k][j].astype(float); m = s.TT[k] > t - t0; r = (12, 11, 9, 5, 3)[k]; splat(f, p[m, 0], p[m, 1], np.full(int(m.sum()), float(r)), np.minimum(255, s.C[k][m] * .35 + 165 * (1 - g)).astype(np.float32) if k < 4 else np.minimum(255, s.C[k][m] * .5 + 120).astype(np.float32))
         for a, b, c, d in ((X0 - 12, Y0 - 12, X1 + 12, Y0), (X0 - 12, Y1, X1 + 12, Y1 + 12), (X0 - 12, Y0, X0, Y1), (X1, Y0, X1 + 12, Y1), (X0, 694, 1560, 722), (1128, 358, X1, 386)): f[int(b):int(d), int(a):int(c)] = 245

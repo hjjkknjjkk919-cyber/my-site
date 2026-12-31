@@ -34,6 +34,7 @@ class Scene(Fast):
         w = max(2.1, 13 / math.sqrt(max(1.0, ns - 1))); C = hues(.86 - .92 * (1 - c)); al = np.full(len(m), .92 if ns < 24 else .86); e = t - s.te - .55; W_ = np.full(len(m), w)
         if 0 < e < 2.6:                                                                   # волна по звёздам: от самых длинных рукопожатий к соседям
             g = np.exp(-((np.round(c * 32) - (32 - e / .068)) / 1.1) ** 2); h = min(1.0, e / .2, (2.6 - e) / .3); al = al * (1 - .72 * h) + g * h; W_ = w + 1.6 * g * h; C = C + (255 - C) * (.45 * g * h)[:, None]
+        b = 1 - float(io((ns - 14) / 34)); b > 0 and (dot(f, MX, MY, RAD - 40, (82, 100, 152), b), dot(f, MX, MY, RAD - 48, (46, 60, 104), b))      # круглый стол, вокруг которого встали гости; линии его закрывают
         segs(f, np.hstack([p, p + (q - p) * u[m][:, None]]), W_, C, np.clip(al, 0, 1)); j = np.flatnonzero(on); R = 21.0 - 7.5 * min(1.0, ns / 40)
         [rings(f, *X[v], t - ta[v], 70 - .4 * v, WHITE, .3, 5) for v in j if 0 <= t - ta[v] < .3]; splat(f, X[j, 0], X[j, 1], np.full(len(j), R + 2.5), hues(j / N) * .55); splat(f, X[j, 0], X[j, 1], np.full(len(j), R), np.full((len(j), 3), 248.0))
 

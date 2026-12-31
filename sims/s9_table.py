@@ -22,10 +22,10 @@ def sim():
 class Scene(Fast):
     NO = 25; ROWS = [[("2 WHEELS", YEL)], [("MOVE EACH BALL.", WHITE)], [("WHAT WILL", WHITE)], [("64 BALLS DRAW?", RED)]]; LABEL = "FINISHED"; SIZE = 82; EVERY = 1
 
-    def setup(s): s.last(T1, "ALL 64 AT ONCE!"); s.th = np.linspace(0, 1, M + 1); s.C = hues(np.array([[((a + b) / (2 * N - 1) * .92) for b in range(N)] for a in range(N)]).ravel()).reshape(N, N, 3); s.W1 = hues(np.arange(N) / (2 * N - 1) * .92)
+    def setup(s): s.last(T1, "ALL 64 AT ONCE!"); s.th = np.linspace(0, 1, M + 1); s.C = hues(np.array([[((a + b) / (2 * N - 1) * .92) for b in range(N)] for a in range(N)]).ravel()).reshape(N, N, 3); s.W1 = hues(np.arange(N) / (2 * N - 1) * .92); s.bg = np.zeros((1080, 1920, 3), np.float32); K_ = tint(s.C.reshape(-1, 3), 62, .36).reshape(N, N, 3); [box(s.bg, cx(p + 1), cy(q + 1), CEL / 2 - 4, CEL / 2 - 4, 12, K_[p, q]) for p in range(N) for q in range(N)]
 
     def draw(s, f, i, t):
-        u = float(turn(t)); e = t - T1; v = u if e < 0 else 1 + .20 * e + .05 * e * e; w = 2 * np.pi * s.th; m = int(u * M); k = np.arange(1, N + 1); ang = 2 * np.pi * v * k - np.pi / 2; bx, by = np.cos(ang) * RD, np.sin(ang) * RD; fl = max(0.0, 1 - e / .6) if e > 0 else 0.0
+        f += s.bg; u = float(turn(t)); e = t - T1; v = u if e < 0 else 1 + .20 * e + .05 * e * e; w = 2 * np.pi * s.th; m = int(u * M); k = np.arange(1, N + 1); ang = 2 * np.pi * v * k - np.pi / 2; bx, by = np.cos(ang) * RD, np.sin(ang) * RD; fl = max(0.0, 1 - e / .6) if e > 0 else 0.0
         segs(f, np.concatenate([np.stack([cx(k) + bx, cy(0) + by, cx(k) + bx, np.full(N, cy(N) + RD)], 1), np.stack([cx(0) + bx, cy(k) + by, np.full(N, cx(N) + RD), cy(k) + by], 1)]), 1.8, (120, 128, 150), .50)
         a = np.linspace(0, 2 * np.pi, 61); R_ = np.stack([RD * np.cos(a), RD * np.sin(a)], 1); S, C = [], []
         for j in range(N):

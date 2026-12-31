@@ -273,6 +273,8 @@ def smooth(S, lim=100.0):
 
 
 def main(spec, sim, Scene, pairs, file, dur=None):
+    from rep import dead                                                             # комментарий в середине длинной строки выключает её хвост (пять раз): сцена с таким файлом не запускается
+    hid = dead(file); assert not hid, ("за комментарием спрятан код", file, hid)
     c = sys.argv[1]; t0 = time.time(); OUT.mkdir(parents=True, exist_ok=True); name = f"s{Scene.NO:02d}" if Scene else ""
     if c == "sim": sim(*map(float, sys.argv[2:]))
     if c == "sheet": S = Scene(); ts = [float(v) for v in sys.argv[2:]]; sheet(S, ts or np.linspace(0, S.n / FPS - .05, 20), OUT / f"{name}_sheet.jpg", 4 if len(ts) != 1 else 1, 300 if len(ts) != 1 else 1200)

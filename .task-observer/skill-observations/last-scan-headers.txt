@@ -496,7 +496,7 @@ target_file: []
 siblings_checked: "none — no skill family registered in this workspace"
 area: "research step before designing a thumbnail or title"
 date: 2026-12-25
-session_context: "user asked why covers with odd numbers take off; the claim was tested against weak videos of the same channels; explaining a publishing order to the user"
+session_context: "user asked why covers with odd numbers take off; the claim was tested against weak videos of the same channels; explaining a publishing order to the user; comparison of a simulated organism with a real road map"
 parked_until:
 resolved:
 resolution:
@@ -706,7 +706,7 @@ target_file: []
 siblings_checked: "none — no skill family registered in this workspace"
 area: "editing build scripts written as long chained lines"
 date: 2026-12-27
-session_context: "a twenty-minute compilation cut into sixty-two cached parts; the per-part function is one long line of chained statements; building the scenes of a long video; restoring a publishing text; join of a 26-scene video; a comment switched off the limiter in the loudness step"
+session_context: "a twenty-minute compilation cut into sixty-two cached parts; the per-part function is one long line of chained statements; building the scenes of a long video; restoring a publishing text; join of a 26-scene video; a comment switched off the limiter in the loudness step; a new scene file of the last long video of the year"
 parked_until:
 resolved:
 resolution:
@@ -961,6 +961,69 @@ parked_until:
 resolved:
 resolution:
 reference:
+commands_verified: none
+next_actor: review
+use_evidence:
+escalated:
+---
+# 0051-empty-reading-taken-as-fact.md
+id: 51
+title: "Zero and near-zero readings of a faulty measurement were taken as facts about the thing measured, three times in one task"
+status: open
+type: open-source
+skill: []
+proposes_skill: [multi-scene-render-pipeline]
+target_file: []
+siblings_checked: "none — no skill family registered in this workspace"
+area: "scripts that measure a simulation in order to tune it or to place its sounds"
+date: 2026-12-31
+session_context: "last long simulation video of the year: tuning of a growth model and event sounds of a magnet, a scale and a bridge scene"
+parked_until:
+resolved:
+resolution:
+reference: "/home/user/my-site/sims/s9_sound.py"
+commands_verified: none
+next_actor: review
+use_evidence:
+escalated:
+---
+# 0052-draft-sheet-fixed-layout.md
+id: 52
+title: "The panel layout of the last approved cover was copied into every draft of the next one, so the sheet never asked about it and the user had to correct it"
+status: open
+type: open-source
+skill: []
+proposes_skill: [visual-change-approval, video-thumbnail-from-references]
+target_file: []
+siblings_checked: "none — no skill family registered in this workspace"
+area: "sheet of rough drafts for a new cover"
+date: 2026-12-31
+session_context: "cover drafts for the last long simulation video of the year"
+parked_until:
+resolved:
+resolution:
+reference: "/home/user/my-site/PROMPT_JOURNAL.md"
+commands_verified: none
+next_actor: review
+use_evidence:
+escalated:
+---
+# 0053-numeric-rule-not-measured-per-scene.md
+id: 53
+title: "A rule with a number in it stood in the notes for every scene and was measured only after the assembly had begun; four of twenty-six scenes met it"
+status: open
+type: open-source
+skill: []
+proposes_skill: [multi-scene-render-pipeline]
+target_file: []
+siblings_checked: "none — no skill family registered in this workspace"
+area: "acceptance of single scenes before the join"
+date: 2026-12-31
+session_context: "last long simulation video of the year, 26 new scenes made of thin lines"
+parked_until:
+resolved:
+resolution:
+reference: "/home/user/my-site/sims/keep.py"
 commands_verified: none
 next_actor: review
 use_evidence:

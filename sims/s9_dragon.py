@@ -36,7 +36,7 @@ class Scene(Fast):
     def setup(s): s.P = curves(); s.ts, s.tb, s.e = s.z["ts"], float(s.z["tb"]), float(s.z["end"]); s.last(s.ts[-1] - .1, "A DRAGON!")
 
     def draw(s, f, i, t):
-        k = int(np.clip(np.searchsorted(s.ts, t, "right") - 1, -1, K - 1)); u = 0.0 if k < 0 else min(1.0, (t - s.ts[k]) / (D[k] * .86)); k = max(k, 0); P = bend(s.P[k], float(back(u, 1.2))); n = len(P) - 1; q = k + u; w = max(4.6, 20 * .86 ** q); c = .29
+        k = int(np.clip(np.searchsorted(s.ts, t, "right") - 1, -1, K - 1)); u = 0.0 if k < 0 else min(1.0, (t - s.ts[k]) / (D[k] * .86)); k = max(k, 0); P = bend(s.P[k], float(back(u, 1.2))); n = len(P) - 1; q = k + u; w = max(4.6, 86 * .70 ** q); c = .29
         A = P[:-1] + (P[1:] - P[:-1]) * c; Z = P[1:] + (P[:-1] - P[1:]) * c; A[0] = P[0]; Z[-1] = P[-1]; S = np.empty((2 * n - 1, 4)); S[0::2] = np.hstack([A, Z]); S[1::2] = np.hstack([Z[:-1], A[1:]]); m = max(1, 200 // len(S)); v = np.arange(m) / m; S = np.concatenate([np.hstack([S[:, :2] + (S[:, 2:] - S[:, :2]) * a, S[:, :2] + (S[:, 2:] - S[:, :2]) * (a + 1 / m)]) for a in v]).reshape(m, -1, 4).transpose(1, 0, 2).reshape(-1, 4); p = np.arange(len(S)) / len(S)
         fl = .9 * max(0.0, t - s.e); C = hues((.86 * p - fl) % 1 if fl else .86 * p); W_ = np.full(len(S), w)
         if t > s.tb:

@@ -37,3 +37,5 @@ escalated:
 **Fifth occurrence (2026-12-31), past the helper.** A comment went into the middle of a chained line in the set-up of a new scene, and everything behind it on that line was switched off. The guarded helper from the last entry existed and would have refused the edit, but the edit was made with a replacement function written on the spot, which has no guard.
 
 **Addition to the barrier:** a guard that has to be chosen each time is still a reminder. The check belongs where every script passes anyway: at the start of the scene command that draws, checks or renders. It reads every comment that stands behind code on the same line and stops when a part of its text is itself valid code after a statement separator.
+
+**Built the same day (project level).** The shared scene command now runs this check on the file it was started from and refuses to go on. It was tested with a planted slip, which it stopped, and with a sound file, which it let through; a run over all committed scripts found no other switched-off code.

@@ -15,7 +15,7 @@ from s9_sound import CUT
 J = Q.J; D = HERE / "out" / "s2d09"; end = lambda c: (lambda S: S.n / FPS - c)
 ALL = dict(s02=("s9_web", X.chords, 28), s03=("s9_scale", X.tilt, 28), s04=("s9_magnet", X.filings, 26), s05=("s9_golf", X.cup, 26), s07=("s9_three", X.suns, 28), s08=("s9_maze", X.meander, 30), s09=("s9_rose", X.petals, 30), s10=("s9_dragon", X.fan, 24), s11=("s9_cuts", X.slices, 24), s12=("s9_swing", X.spiro, 30), s13=("s9_net", X.drop, 24), s14=("s9_tricks", X.hatch, 28), s15=("s9_wind", X.gust, 26),
            s16=("s9_hearts", X.beat, 30), s17=("s9_knot", X.noose, 26), s18=("s9_honey", X.honey, 28), s19=("s9_bolt", X.crackle, 22), s20=("s9_bridge", X.trusses, 28), s21=("s9_slit", X.slits, 24), s22=("s9_ai", X.shove, 24), s23=("s9_slide", X.slope, 26), s24=("s9_slime", X.slime, 26), s25=("s9_table", X.lissa, 28), s26=("s9_hilbert", X.oneline, 30), s27=("s9_final", None, 0), s28=("s9_quake", X.fault, 26))      # файл: модуль, свой переход, кадров
-ORDER = "s02 s20 s10 s13 s17 s11 s04 s28 s26 s15 s03 s21 s18 s19 s22 s09 s08 s23 s14 s25 s05 s24 s12 s16 s07 s27".split()      # сильные — вперёд, слабых нет в 0:39–2:30; похожие (мосты и башни, сетка и весы, кривые) не рядом
+ORDER = "s02 s11 s14 s20 s10 s04 s22 s15 s26 s13 s09 s05 s23 s18 s24 s25 s21 s12 s19 s08 s28 s17 s16 s03 s07 s27".split()      # полный экран с первой секунды — вперёд (31.12: с пустого уходят в 1,6 раза быстрее); похожие (мосты и башни, сетка и весы, кривые) не рядом; звук соседей разный
 assert sorted(ORDER) == sorted(ALL), "сцена потеряна или повторяется"
 PLAN = [(f, ALL[f][0], 0.0 if f == ORDER[-1] else CUT.get(f, .05), *((None, 0) if f == ORDER[-1] else ALL[f][1:])) for f in ORDER]
 

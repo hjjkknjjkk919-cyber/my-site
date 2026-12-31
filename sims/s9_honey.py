@@ -1,6 +1,7 @@
 """s2d09 «Соты»: пчёлы строят круги, а не шестиугольники; тёплый воск сам стекается в углы (Karihaloo и др., 2013). 217 ячеек: шарики-строители обводят круги, волна тепла превращает их в шестиугольники, потом в каждую падает капля мёда.
 python3 s9_honey.py sim | sheet | render"""
 import math
+import cv2
 import numpy as np
 from s9_kit import *            # noqa: F401,F403
 from s9_kit import FPS, MX, MY, WHITE, RED, Fast, Rec, Log, main, segs, cells, io, back, dot, rings, splat, shine
@@ -32,10 +33,11 @@ def sim():
 class Scene(Fast):
     NO = 18; ROWS = [[("BEES BUILD", WHITE)], [("CIRCLES.", YEL)], [("HOW DO THEY", WHITE)], [("BECOME HEXAGONS?", RED)]]; LABEL = "CELLS"; SIZE = 82; EVERY = 1
 
-    def setup(s): a = np.linspace(0, 2 * np.pi, 49); s.a = a; s.hex = 1 / np.cos((a + np.pi / 6) % (np.pi / 3) - np.pi / 6); s.last(TM + WV + .3, "WARM WAX FLOWS!")
+    def setup(s): a = np.linspace(0, 2 * np.pi, 49); s.a = a; s.hex = 1 / np.cos((a + np.pi / 6) % (np.pi / 3) - np.pi / 6); h = cv2.convexHull(s.z["C"].astype(np.float32))[:, 0]; c = np.stack([np.cos(a), np.sin(a)], 1); s.plate = [cv2.convexHull(np.concatenate([v + r * c for v in h]).astype(np.float32))[:, 0] for r in (RHO + 26, RHO + 18)]; s.last(TM + WV + .3, "WARM WAX FLOWS!")
 
     def draw(s, f, i, t):
         C, ts, tm, th = s.z["C"], s.z["ts"], s.z["tm"], s.z["th"]; u = np.clip((t - ts) / TR, 0, 1); m = np.clip((t - tm) / .55, 0, 1); b = np.asarray(back(m, 1.6)); a = s.a; S, W_, K = [], [], []; hot = np.exp(-((t - tm - .2) / .28) ** 2) if t > TM - .5 else np.zeros(len(C))
+        shape(f, s.plate[0], (150, 98, 34)); shape(f, s.plate[1], (112, 70, 22), (94, 58, 18))      # вощина: лист воска, на котором пчёлы строят соты
         h = np.clip((t - th - .24) / .30, 0, 1)
         if (h > 0).any():                                                                  # мёд: капля расплывается по ячейке
             j = np.flatnonzero(h > 0); g = np.asarray(back(h[j], 1.4)); r = (RHO - 3.0) * g[:, None] * (1 + (s.hex[None, :48] - 1) * np.clip(h[j] * 1.5 - .5, 0, 1)[:, None]); V = np.stack([C[j, 0, None] + r * np.cos(a[:48]), C[j, 1, None] + r * np.sin(a[:48])], -1).reshape(-1, 2); fl = np.exp(-(t - th[j] - .24) / .35); cells(f, V, np.arange(len(j) + 1) * 48, HON + (np.array([255., 236, 170]) - HON) * (.55 * fl + .16 * (.5 + .5 * np.sin(2.4 * t + .012 * C[j, 0] + .009 * C[j, 1])))[:, None])

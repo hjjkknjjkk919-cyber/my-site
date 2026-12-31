@@ -97,6 +97,7 @@ class Scene(Fast):
     def draw(s, f, i, t):
         a = float(s.z["A"][i]); c, d = math.cos(a), math.sin(a); at = lambda u, v: (PX + u * c - v * d, PY + u * d + v * c); X = s.z["X"][i].astype(float)
         shape(f, [(PX, PY + 4), (PX + 84, 1046), (PX - 84, 1046)], (255, 122, 60), (196, 60, 30)); line(f, [(790, 1050), (1880, 1050)], 8, WHITE); m = (X[:N, 1] > -40) & (X[:N, 1] < 1100)
+        if t < s.tc: shape(f, [at(SL - 4, -10), at(SR + 4, -10), at(SR + 4, -HJ), at(SL - 4, -HJ)], (40, 66, 92), (50, 76, 100))      # стекло стакана: крупный светлый предмет с первой секунды
         splat(f, X[:N][m, 0], X[:N][m, 1], np.full(int(m.sum()), R + .15), s.C[m]); line(f, [at(-LP, 0), at(LP, 0)], 14, (236, 190, 120)); dot(f, PX, PY, 15, WHITE); dot(f, PX, PY, 8, (40, 44, 60)); e = t - s.tc
         if e < 0:
             for p, q in ((SL - 4, 1), (SR + 4, -1)): line(f, [at(p, -9), at(p, -HJ)], 9, (206, 232, 255), .92)

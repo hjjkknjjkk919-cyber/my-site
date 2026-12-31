@@ -106,10 +106,10 @@ def sim(seed=1):
 class Scene(Fast):
     NO = 20; ROWS = [[("SAME STEEL,", WHITE)], [("3 SHAPES:", YEL)], [("WHICH BRIDGE HOLDS", WHITE)], [("THE MOST BALLS?", RED)]]; LABEL = "BALLS ON EACH"; SIZE = 74; EVERY = 2
 
-    def setup(s): s.C = hues(np.linspace(.0, .86, N)).astype(np.float32); s.tb = s.z["tb"]; h = s.z["held"]; s.last(float(s.tb[2]) + .15, f"TRIANGLES HOLD {h[2] / h[0]:.0f}× MORE!"); s.top = [np.quantile(np.abs(np.where(s.z[f"E{k}"][: int(s.tb[k] * FPS)] > 8, 0, s.z[f"E{k}"][: int(s.tb[k] * FPS)])).max(0), 1.0) for k in range(3)]
+    def setup(s): s.sky = np.zeros((1080, 1920, 3), np.float32); [shape(s.sky, [(x, 100), (x + CW, 100), (x + CW, FL + 4), (x, FL + 4)], (28, 44, 100), (122, 70, 98)) for x in XS]; s.C = hues(np.linspace(.0, .86, N)).astype(np.float32); s.tb = s.z["tb"]; h = s.z["held"]; s.last(float(s.tb[2]) + .15, f"TRIANGLES HOLD {h[2] / h[0]:.0f}× MORE!"); s.top = [np.quantile(np.abs(np.where(s.z[f"E{k}"][: int(s.tb[k] * FPS)] > 8, 0, s.z[f"E{k}"][: int(s.tb[k] * FPS)])).max(0), 1.0) for k in range(3)]
 
     def draw(s, f, i, t):
-        G_ = (96, 104, 130); line(f, [(XS[0] - 6, FL + 6), (XS[2] + CW + 6, FL + 6)], 8, G_)
+        f += s.sky; G_ = (96, 104, 130); line(f, [(XS[0] - 6, FL + 6), (XS[2] + CW + 6, FL + 6)], 8, G_)
         for k in range(3):
             x = XS[k]; e = t - float(s.tb[k]); [line(f, [(v, 168), (v, FL + 6)], 7, G_) for v in (x - 4.5, x + CW + 4.5)]; X = s.z[f"O{k}"][i].astype(float); m = X[:, 1] > -30; splat(f, X[m, 0], X[m, 1], np.full(int(m.sum()), R), s.C[m]); D, E, B_ = s.z[f"D{k}"][i].astype(float), s.z[f"E{k}"][max(0, i - 4):i + 1].mean(0), s.z[f"B{k}"]; ok = s.z[f"E{k}"][i] < 8; q = np.clip(np.abs(E) / s.top[k], 0, 1) if e < 0 else np.zeros(len(B_)); q = q[:, None] ** 1.6
             C = np.where(q < .5, np.array([[236., 240, 250]]) * (1 - 2 * q) + np.array([[255., 219, 71]]) * 2 * q, np.array([[255., 219, 71]]) * (2 - 2 * q) + np.array([[255., 58, 52]]) * (2 * q - 1)); segs(f, np.hstack([D[B_[ok, 0]], D[B_[ok, 1]]]), TH[k] + (2.4 if k != 1 else 0), C[ok]); [line(f, [(a, DY + 13), (b, DY + 13)], 10, G_) for a, b in ((x - 2, x + 12), (x + CW - 12, x + CW + 2))]

@@ -27,7 +27,8 @@ class Scene(Fast):
 
     def draw(s, f, i, t):
         u = float(s.z["u"][i]); m = int(u * M); n = u * NS; e = max(0.0, t - SEC); w = 1.9 + 4.6 * math.exp(-n / 9)
-        if m: age = (m - np.arange(m)) / 52; fresh = np.exp(-age / (.35 + n * .010)) if e < .05 else np.zeros(m); C = hues((.55 + 1.1 * s.h[:m] - .55 * e) % 1); C = C + (255 - C) * (.6 * fresh)[:, None]; segs(f, s.S[:m], w + 1.6 * fresh, C, .86)
+        dot(f, MX, Y0, 486, (92, 112, 164)); dot(f, MX, Y0, 480, (46, 64, 112))      # круглый лист бумаги под пером
+        if m: age = (m - np.arange(m)) / 52; fresh = np.exp(-age / (.35 + n * .010)) if e < .05 else np.zeros(m); C = hues((.13 - 1.1 * s.h[:m] + .55 * e) % 1); C = C + (255 - C) * (.6 * fresh)[:, None]; segs(f, s.S[:m], w + 1.6 * fresh, C, .86)
         a = float(np.clip(1.25 - (C_ * u * NS + .5) / 7, 0, 1)); T = u * T_; p, j = pen(np.array(T)), joint(np.array(T))
         if a > 0: line(f, [(MX, Y0), j], 6, (150, 160, 186), a); line(f, [j, p], 6, (214, 222, 240), a); dot(f, MX, Y0, 9, WHITE, a); dot(f, *j, 15, (150, 160, 186), a)
         k = 1 - float(io(e / .4)); shine(f, float(p[0]), float(p[1]), 80.0, np.array([255., 240, 200]), .7 * k); dot(f, *p, 19, WHITE, k); rings(f, MX, Y0, e if e else -1, 470, WHITE, .6, 12)

@@ -69,7 +69,7 @@ class Scene(Fast):
     def draw(s, f, i, t):
         X = s.z["X"][i].astype(float); a, b = s.E.T; u = t - s.T - .95; q = np.exp(-((s.r - (u % 1.15) * 11) / 1.1) ** 2) if u > 0 else np.zeros(len(X)); fl = .55 * max(0.0, u) ** 1.3; CB, CL = (hues(.92 - .92 * s.r / K + fl), hues(.92 - .92 * (s.r[a] + s.r[b]) / 2 / K + fl)) if u > 0 else (s.CB, s.CL)      # собралась — и цвет бежит от середины к краю
         g = float(io((t - s.T) / .9)); cross = (q[a] + q[b]) / 2
-        segs(f, np.hstack([X[a], X[b]]), 3.0 + 1.4 * g + 3 * cross, CL + (255 - CL) * (.7 * cross)[:, None], .86 + .14 * g); splat(f, X[:, 0], X[:, 1], 9.5 + 3.0 * g + 5 * q, (CB + (255 - CB) * (.6 * q)[:, None]).astype(np.float32))
+        segs(f, np.hstack([X[a], X[b]]), 4.3 + 1.9 * g + 3 * cross, CL + (255 - CL) * (.7 * cross)[:, None], .86 + .14 * g); splat(f, X[:, 0], X[:, 1], 12.5 + 2.6 * g + 5 * q, (CB + (255 - CB) * (.6 * q)[:, None]).astype(np.float32))
 
 
 PAIRS = []
