@@ -6,7 +6,7 @@ import numpy as np
 from numba import njit
 from s4_fast import near, push
 from s9_kit import *            # noqa: F401,F403
-from s9_kit import FPS, H, W, MX, WHITE, RED, Fast, Rec, Log, main, segs, hues, io, dot, rings, burst, splat, line
+from s9_kit import FPS, H, W, MX, WHITE, RED, Fast, Rec, Log, main, segs, hues, io, dot, rings, burst, splat, line, shape
 
 SPEC = dict(tag="s9_net", idea="сетка-авоська держит шары, пока не лопнет нитка; слова пользователя «линии на обложку», черновик №5")
 N = 2027; M = 150; HX0, HX1, HY = 906.0, 1754.0, 96.0; L0 = 10.35; R = 7.1; RN = 4.6; FL = 1046.0; T0, T1 = .25, 13.2; G = 1500.0; YEL = (255, 219, 71)
@@ -74,10 +74,10 @@ def sim(seed=2):
 class Scene(Fast):
     NO = 13; ROWS = [[("HOW MANY BALLS", YEL)], [("CAN THIS NET HOLD", WHITE)], [("BEFORE", WHITE)], [("A THREAD SNAPS?", RED)]]; LABEL = "BALLS"; SIZE = 78; EVERY = 2
 
-    def setup(s): s.C = hues(np.linspace(.0, .86, N)).astype(np.float32); s.tb, s.cut = float(s.z["tb"]), int(s.z["cut"]); s.last(s.tb, "SNAPPED!"); s.lim = float(s.z["TS"][int(s.tb * FPS) - 1])
+    def setup(s): s.C = hues(np.linspace(.0, .86, N)).astype(np.float32); s.tb, s.cut = float(s.z["tb"]), int(s.z["cut"]); s.last(s.tb, "SNAPPED!"); s.wall = np.zeros((H, W, 3), np.float32); shape(s.wall, [(786, 0), (1884, 0), (1884, FL + 5), (786, FL + 5)], (54, 28, 70), (124, 62, 92)); s.lim = float(s.z["TS"][int(s.tb * FPS) - 1])
 
     def draw(s, f, i, t):
-        X = s.z["O"][i].astype(float); B_, Q = X[:N], X[N:]; m = B_[:, 1] > -40; line(f, [(786, FL + 5), (1884, FL + 5)], 9, WHITE); line(f, [(HX0 - 60, HY - 30), (HX1 + 60, HY - 30)], 14, (150, 158, 180)); [line(f, [(x, HY - 30), (x, HY)], 7, (150, 158, 180)) for x in (HX0, HX1)]
+        X = s.z["O"][i].astype(float); B_, Q = X[:N], X[N:]; m = B_[:, 1] > -40; f += s.wall; line(f, [(786, FL + 5), (1884, FL + 5)], 9, WHITE); line(f, [(HX0 - 60, HY - 30), (HX1 + 60, HY - 30)], 14, (150, 158, 180)); [line(f, [(x, HY - 30), (x, HY)], 7, (150, 158, 180)) for x in (HX0, HX1)]
         splat(f, B_[m, 0], B_[m, 1], np.full(int(m.sum()), R + .1), s.C[m]); e = t - s.tb; q = float(io(e / .40)) if e > 0 else 0.0; u = np.arange(M) / (M - 1); T = np.stack([HX0 + (HX1 - HX0) * u, np.full(M, HY)], 1)
         k = np.clip((float(np.median(s.z["TS"][max(0, i - 5):i + 1])) - 1) / max(1e-6, s.lim - 1), 0, 1) if e < 0 else 0.0; col = np.array([235., 240, 250]) * (1 - k ** 3) + np.array([255., 70, 60]) * k ** 3
         if q: T[: s.cut + 1] += ((HX0, HY) - T[: s.cut + 1]) * q; T[s.cut + 1:] += ((HX1, HY) - T[s.cut + 1:]) * q

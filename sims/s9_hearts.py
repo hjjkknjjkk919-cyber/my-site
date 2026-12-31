@@ -3,7 +3,7 @@ python3 s9_hearts.py sim | sheet | render"""
 import math
 import numpy as np
 from s9_kit import *            # noqa: F401,F403
-from s9_kit import FPS, WHITE, RED, Fast, Rec, Log, main, segs, cells, io, dot, rings, shine, say
+from s9_kit import FPS, WHITE, RED, Fast, Rec, Log, main, segs, cells, io, dot, rings, shine, say, shape, tint
 
 SPEC = dict(tag="s9_hearts", idea="слова пользователя «линии»; настоящие ритмы сердца животных и человека")
 WHO = [("ELEPHANT", 30), ("HUMMINGBIRD", 1200), ("YOU", 70), ("BLUE WHALE", 8), ("CAT", 150)]; SHOW = [12.4, 3.6, 15.0, 6.7, 9.6]; PRE = 6.0; END = 18.6; X0, X1 = 972.0, 1886.0; SW = 262.0; YEL = (255, 219, 71)
@@ -26,7 +26,7 @@ class Scene(Fast):
     NO = 16; ROWS = [[("5 HEARTS:", YEL)], [("WHALE, ELEPHANT,", WHITE)], [("CAT, HUMMINGBIRD.", WHITE)], [("WHICH IS YOURS?", RED)]]; LABEL = "HEARTBEATS"; SIZE = 80; EVERY = 2
 
     def setup(s):
-        s.B = [beats(k) for k in range(5)]; a = np.linspace(0, 2 * np.pi, 49)[:-1]; s.H = np.stack([16 * np.sin(a) ** 3, -(13 * np.cos(a) - 5 * np.cos(2 * a) - 2 * np.cos(3 * a) - np.cos(4 * a)) + 2], 1) / 16; s.Y = []; s.last(SHOW[2] + .1, "THIS ONE IS YOU!"); s.t = np.arange(-PRE, END + .1, .004)
+        s.B = [beats(k) for k in range(5)]; a = np.linspace(0, 2 * np.pi, 49)[:-1]; s.H = np.stack([16 * np.sin(a) ** 3, -(13 * np.cos(a) - 5 * np.cos(2 * a) - 2 * np.cos(3 * a) - np.cos(4 * a)) + 2], 1) / 16; s.Y = []; s.last(SHOW[2] + .1, "THIS ONE IS YOU!"); s.row = tint(COL, 62.0, .50); s.t = np.arange(-PRE, END + .1, .004)
         for k in range(5):                                                                 # линия каждого сердца по времени, шаг 4 мс
             y = np.zeros(len(s.t)); p = 60 / WHO[k][1]; w = min(1.0, p / .62) if WHO[k][1] < 1000 else .10
             for b in s.B[k]: m = np.abs(s.t - b) < .5 * w + .05; y[m] += wave((s.t[m] - b) / w)
@@ -38,7 +38,7 @@ class Scene(Fast):
     def draw(s, f, i, t):
         you = float(io((t - SHOW[2]) / .3)); w = X1 - X0
         for k in range(5):
-            y0 = YS[k]; c = COL[k]; b = s.B[k]; j = int(np.searchsorted(b, t, "right")) - 1; e = t - b[j]; pu = math.exp(-e / (.15 if WHO[k][1] < 1000 else .02)); v = float(io((t - SHOW[k]) / .2)); a = 1 - .55 * you * (k != 2); segs(f, [[X0, y0 + 58, X1, y0 + 58]], 1.6, c * .35, a)
+            y0 = YS[k]; c = COL[k]; b = s.B[k]; j = int(np.searchsorted(b, t, "right")) - 1; e = t - b[j]; pu = math.exp(-e / (.15 if WHO[k][1] < 1000 else .02)); v = float(io((t - SHOW[k]) / .2)); a = 1 - .55 * you * (k != 2); q = s.row[k] * (a if k != 2 else 1 + .5 * you); shape(f, [(786, y0 - 92), (1886, y0 - 92), (1886, y0 + 98), (786, y0 + 98)], q * 1.1, q * .85); segs(f, [[X0, y0 + 58, X1, y0 + 58]], 1.6, c * .35, a)
             m = s.t <= t; x = SW * (s.t[m] + PRE); y = y0 + 58 - (142 if k != 1 else 118) * s.Y[k][m]; hx = float(x[-1] % w); lap = x // w; L_ = lap[-1]
             for g, al in (((lap == L_ - 1) & (x % w > hx + 52), .60), (lap == L_, 1.0)):
                 if g.sum() > 1: X, Y = X0 + x[g] % w, y[g]; fr = np.exp(-(hx - (X - X0)[1:]) / 130) if al == 1 else np.zeros(len(X) - 1); segs(f, np.stack([X[:-1], Y[:-1], X[1:], Y[1:]], 1), 5.4 + 2 * fr, c + (255 - c) * (.6 * fr)[:, None], al * a)

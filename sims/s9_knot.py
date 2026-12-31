@@ -5,7 +5,7 @@ import math
 import numpy as np
 from numba import njit
 from s9_kit import *            # noqa: F401,F403
-from s9_kit import FPS, MX, WHITE, RED, YELLOW, Fast, Rec, Log, main, segs, io, dot, rings, burst, say
+from s9_kit import FPS, MX, WHITE, RED, YELLOW, Fast, Rec, Log, main, segs, io, dot, rings, burst, say, shape, tint
 
 SPEC = dict(tag="s9_knot", idea="узел или нет: теория узлов на верёвке; слова пользователя «линии»")
 LK = 8.0; RR = 11.5; XL, XR = 800.0, 1872.0; YA, YB = 262.0, 742.0; LOOK, PULL, HOLD = 2.0, 3.0, 1.35; ONE = LOOK + PULL + HOLD; YEL = (255, 219, 71); CA, CB = np.array([255., 150, 50]), np.array([70., 190, 255])
@@ -97,18 +97,19 @@ def sim():
 class Scene(Fast):
     NO = 17; ROWS = [[("ONLY 1 OF 2", YEL)], [("IS A REAL KNOT.", WHITE)], [("PULL THE ENDS:", WHITE)], [("A OR B?", RED)]]; LABEL = "ROUND"; SIZE = 84; EVERY = 1
 
-    def setup(s): s.n1 = int(ONE * FPS); s.last(2 * ONE + LOOK + PULL + .1, "DID YOU GET 3 OF 3?")
+    def setup(s): s.n1 = int(ONE * FPS); s.last(2 * ONE + LOOK + PULL + .1, "DID YOU GET 3 OF 3?"); s.card = tint([CA, CB], 62.0, .55)
 
-    def rope(s, f, O, col, a):
+    def rope(s, f, O, col, a, gap):
         X = O[:, :2]; z = O[:, 2]; m = (X[:, 0] > XL - 8) & (X[:, 0] < XR + 8); j = np.flatnonzero(m[:-1] & m[1:]); j = j[np.argsort((z[j] + z[j + 1]) / 2)]; S = np.hstack([X[j], X[j + 1]]); n = len(j); c = np.tile(col, (n, 1))
         segs(f, S, 2 * RR, c, a); hi = z[j] > 4.5; q = np.flatnonzero(hi)
-        if len(q):                                                                         # верхние нитки ещё раз: чёрная кромка, потом цвет
-            for g in np.array_split(q, 6): segs(f, S[g], 2 * RR + 9, (0, 0, 0), a); o = np.flatnonzero(np.isin(j, np.concatenate([j[g] + d for d in range(-2, 3)]))); segs(f, S[o], 2 * RR, c[o], a)
+        if len(q):                                                                         # верхние нитки ещё раз: кромка цвета карточки, потом цвет
+            for g in np.array_split(q, 6): segs(f, S[g], 2 * RR + 9, gap, a); o = np.flatnonzero(np.isin(j, np.concatenate([j[g] + d for d in range(-2, 3)]))); segs(f, S[o], 2 * RR, c[o], a)
 
     def draw(s, f, i, t):
         k = min(2, i // s.n1); j = i - k * s.n1; u = j / FPS; a = float(io(u / .16)); rt = int(s.z["right"][k])
         for w, (y, col) in enumerate(((YA, CA), (YB, CB))):
-            O = s.z[f"r{k}{w}"][j].astype(float).copy(); O[:, 1] += 5 * math.sin(1.7 * t + 3 * w) * np.sin(np.linspace(0, np.pi, len(O))) * (1 - float(io((u - LOOK + .4) / .4))); s.rope(f, O, col, a)
+            v = float(np.clip((u - LOOK - PULL) / .16, 0, 1)); q = s.card[w] * (1 + (.75 if w == rt else -.45) * v); shape(f, [(786, y - 226), (1874, y - 226), (1874, y + 226), (786, y + 226)], q * 1.12, q * .88)
+            O = s.z[f"r{k}{w}"][j].astype(float).copy(); O[:, 1] += 5 * math.sin(1.7 * t + 3 * w) * np.sin(np.linspace(0, np.pi, len(O))) * (1 - float(io((u - LOOK + .4) / .4))); s.rope(f, O, col, a, q)
             for x in (XL, XR): dot(f, x, y, 27, WHITE, a); dot(f, x, y, 17, col * .55, a)
             e = u - LOOK - PULL; say(f, "AB"[w], 846, y - 172, 92, col, a); v = float(np.clip(e / .16, 0, 1)); yes = w == rt; say(f, "KNOT!" if yes else "NO KNOT", MX, y - 172, 64, YELLOW if yes else WHITE, v)
         if u < LOOK: say(f, f"{max(1, math.ceil((LOOK - u) / (LOOK / 3)))}", MX, (YA + YB) / 2, 70, WHITE, a * .95)

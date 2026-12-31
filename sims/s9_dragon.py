@@ -4,7 +4,7 @@ python3 s9_dragon.py sim | sheet | render"""
 import math
 import numpy as np
 from s9_kit import *            # noqa: F401,F403
-from s9_kit import FPS, MX, MY, WHITE, RED, Fast, Rec, Log, main, segs, hues, io, dot, rings, shine, back
+from s9_kit import FPS, H, W, MX, MY, WHITE, RED, Fast, Rec, Log, main, segs, hues, io, dot, rings, shine, back, shape
 
 SPEC = dict(tag="s9_dragon", idea="складывание бумаги, кривая дракона; слова пользователя «линии на обложку», черновик №2")
 K = 12; D = [.95, .9, .85, .8, .75, .72, .7, .68, .66, .66, .66, .66]; T0 = .40; TR = 6.4; YEL = (255, 219, 71)
@@ -33,10 +33,10 @@ def run(v): c = 4.6; return (np.exp(c * v) - 1) / (math.exp(c) - 1)
 class Scene(Fast):
     NO = 10; ROWS = [[("FOLD PAPER", WHITE)], [("12 TIMES.", YEL)], [("OPEN EACH FOLD.", WHITE)], [("WHAT ANIMAL IS IT?", RED)]]; LABEL = "LINES"; SIZE = 78; EVERY = 1
 
-    def setup(s): s.P = curves(); s.ts, s.tb, s.e = s.z["ts"], float(s.z["tb"]), float(s.z["end"]); s.last(s.ts[-1] - .1, "A DRAGON!")
+    def setup(s): s.P = curves(); s.ts, s.tb, s.e = s.z["ts"], float(s.z["tb"]), float(s.z["end"]); s.last(s.ts[-1] - .1, "A DRAGON!"); s.mat = np.zeros((H, W, 3), np.float32); shape(s.mat, [(786, 22), (1886, 22), (1886, 1058), (786, 1058)], (72, 82, 110), (54, 62, 90)); segs(s.mat, [[x, 22, x, 1058] for x in range(841, 1886, 55)] + [[786, y, 1886, y] for y in range(77, 1058, 55)], 2.2, (96, 110, 142), .75); segs(s.mat, [[786, 22, 1886, 22], [1886, 22, 1886, 1058], [1886, 1058, 786, 1058], [786, 1058, 786, 22]], 6, (138, 152, 186))
 
     def draw(s, f, i, t):
-        k = int(np.clip(np.searchsorted(s.ts, t, "right") - 1, -1, K - 1)); u = 0.0 if k < 0 else min(1.0, (t - s.ts[k]) / (D[k] * .86)); k = max(k, 0); P = bend(s.P[k], float(back(u, 1.2))); n = len(P) - 1; q = k + u; w = max(4.6, 86 * .70 ** q); c = .29
+        k = int(np.clip(np.searchsorted(s.ts, t, "right") - 1, -1, K - 1)); u = 0.0 if k < 0 else min(1.0, (t - s.ts[k]) / (D[k] * .86)); k = max(k, 0); P = bend(s.P[k], float(back(u, 1.2))); n = len(P) - 1; q = k + u; w = max(4.6, 86 * .70 ** q); c = .29; f += s.mat * (1 - .92 * float(io((t - s.tb + .30) / .6)))
         A = P[:-1] + (P[1:] - P[:-1]) * c; Z = P[1:] + (P[:-1] - P[1:]) * c; A[0] = P[0]; Z[-1] = P[-1]; S = np.empty((2 * n - 1, 4)); S[0::2] = np.hstack([A, Z]); S[1::2] = np.hstack([Z[:-1], A[1:]]); m = max(1, 200 // len(S)); v = np.arange(m) / m; S = np.concatenate([np.hstack([S[:, :2] + (S[:, 2:] - S[:, :2]) * a, S[:, :2] + (S[:, 2:] - S[:, :2]) * (a + 1 / m)]) for a in v]).reshape(m, -1, 4).transpose(1, 0, 2).reshape(-1, 4); p = np.arange(len(S)) / len(S)
         fl = .9 * max(0.0, t - s.e); C = hues((.86 * p - fl) % 1 if fl else .86 * p); W_ = np.full(len(S), w)
         if t > s.tb:

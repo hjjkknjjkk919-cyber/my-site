@@ -5,7 +5,7 @@ import numpy as np
 from numba import njit
 from s4_fast import near, push
 from s9_kit import *            # noqa: F401,F403
-from s9_kit import FPS, H, W, MX, WHITE, RED, YELLOW, Fast, Rec, Log, main, segs, hues, io, dot, rings, burst, splat, line, say, box
+from s9_kit import FPS, H, W, MX, WHITE, RED, YELLOW, Fast, Rec, Log, main, segs, hues, io, dot, rings, burst, splat, line, say, box, shape
 
 SPEC = dict(tag="s9_quake", idea="три башни разной высоты на землетрясении: у каждой своя частота; слова пользователя «линии»")
 TX = (926.0, 1330.0, 1734.0); NF = (17, 10, 5); BW = 150.0; FH = 50.0; GY = 976.0; END = 17.6; YEL = (255, 219, 71); G = 1500.0; NAME = ("TALL", "MIDDLE", "SHORT")
@@ -107,10 +107,10 @@ def sim(kd=3767.0, bk=15.5, amp=46.0):
 class Scene(Fast):
     NO = 28; ROWS = [[("THE EARTHQUAKE GETS", WHITE)], [("FASTER AND FASTER.", YEL)], [("WHICH TOWER", WHITE)], [("FALLS FIRST?", RED)]]; LABEL = "SHAKES PER MINUTE"; SIZE = 70; EVERY = 1
 
-    def setup(s): s.tb = s.z["tb"]; s.last(float(s.tb.max()) + .1, "EACH HAS ITS RHYTHM!"); s.ord = np.argsort(s.tb); s.C = hues(np.r_[tuple(np.repeat(np.linspace(.0, .85, n), 18) for n in NF)]).astype(np.float32)
+    def setup(s): s.tb = s.z["tb"]; s.last(float(s.tb.max()) + .1, "EACH HAS ITS RHYTHM!"); s.sky = np.zeros((H, W, 3), np.float32); shape(s.sky, [(766, 0), (1894, 0), (1894, GY + 10), (766, GY + 10)], (14, 42, 60), (72, 126, 124)); s.ord = np.argsort(s.tb); s.C = hues(np.r_[tuple(np.repeat(np.linspace(.0, .85, n), 18) for n in NF)]).astype(np.float32)
 
     def draw(s, f, i, t):
-        X = float(s.z["TB"][i]); G_ = (96, 104, 130); line(f, [(786 + X, GY + 10), (1874 + X, GY + 10)], 12, G_); [line(f, [(x + X, GY - RIM), (x + X, GY + 10)], 8, G_) for x in (786, 1874)]; segs(f, [[x + X, GY + 18, x + X - 22, GY + 46] for x in range(800, 1880, 34)], 4, (62, 68, 92))
+        f += s.sky; X = float(s.z["TB"][i]); G_ = (96, 104, 130); line(f, [(786 + X, GY + 10), (1874 + X, GY + 10)], 12, G_); [line(f, [(x + X, GY - RIM), (x + X, GY + 10)], 8, G_) for x in (786, 1874)]; segs(f, [[x + X, GY + 18, x + X - 22, GY + 46] for x in range(800, 1880, 34)], 4, (62, 68, 92))
         Y = s.z["BO"][i].astype(float); m = Y[:, 1] > -100; splat(f, Y[m, 0], Y[m, 1], np.full(int(m.sum()), 6.6), s.C[m])
         for k in range(3):
             P = s.z[f"O{k}"][i].astype(float); D = s.z[f"D{k}"][i]; n = NF[k]; e = t - float(s.tb[k]); q = np.clip(D / 17.0, 0, 1)[:, None] ** 1.5; q = np.where(D[:, None] > 90, 0, q); C = np.where(q < .5, np.array([[226., 232, 246]]) * (1 - 2 * q) + np.array([[255., 219, 71]]) * 2 * q, np.array([[255., 219, 71]]) * (2 - 2 * q) + np.array([[255., 58, 52]]) * (2 * q - 1)); ok = D < 90

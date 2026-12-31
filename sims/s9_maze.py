@@ -2,9 +2,10 @@
 Настоящее: лабиринт связный, дорог без петель, все шары идут с одной скоростью, поэтому первым приходит тот, у кого путь самый короткий. Своё: гексагональные клетки, цвет — сколько пройдено.
 python3 s9_maze.py sim [зерно] | sheet | render"""
 import math
+import cv2
 import numpy as np
 from s9_kit import *            # noqa: F401,F403
-from s9_kit import FPS, H, W, MX, MY, WHITE, RED, Fast, Rec, Log, main, segs, hues, io, dot, rings, burst, splat, shine, poly
+from s9_kit import FPS, H, W, MX, MY, WHITE, RED, Fast, Rec, Log, main, segs, hues, io, dot, rings, burst, splat, shine, poly, shape
 
 SPEC = dict(tag="s9_maze", idea="слова пользователя «гектагоном и линиями»; тема свежих лабиринтов (Ploof Lab, BouncePhysics, 29–31.12), кадры не повторяем")
 K = 24; S = 515.0 / (K + .6) / math.sqrt(3) * 1.0; SEC = 20.6; T1 = 15.6
@@ -58,7 +59,7 @@ class Scene(Fast):
                 if (m > i and (i, m) not in E) or m < 0:
                     if i == b and m < 0: continue                                       # выход открыт
                     c, d = an[k], an[(k + 1) % 6]; W_.append((P[i, 0] + S * math.cos(c), P[i, 1] + S * math.sin(c), P[i, 0] + S * math.cos(d), P[i, 1] + S * math.sin(d)))
-        s.base = np.zeros((H, W, 3), np.float32); segs(s.base, W_, 3.0, (222, 228, 244)); s.A, s.B = s.z["par"], np.arange(len(P)); s.P = P; s.D = D; o = np.argsort(D); o = o[D[o] > 0]; s.o = o; s.C = hues(.98 - .90 * D / D.max()); s.way = s.P[s.z["way"]]; s.acc = None; s.ai = -1; s.last(T1 + .4, f"{len(s.z['way']) - 1} STEPS TO FREEDOM!")
+        s.base = np.zeros((H, W, 3), np.float32); segs(s.base, W_, 3.0, (222, 228, 244)); s.floor = np.zeros((H, W, 3), np.float32); shape(s.floor, cv2.convexHull(np.float32(W_).reshape(-1, 2))[:, 0], (78, 82, 124), (58, 62, 98)); s.A, s.B = s.z["par"], np.arange(len(P)); s.P = P; s.D = D; o = np.argsort(D); o = o[D[o] > 0]; s.o = o; s.C = hues(.98 - .90 * D / D.max()); s.way = s.P[s.z["way"]]; s.acc = None; s.ai = -1; s.last(T1 + .4, f"{len(s.z['way']) - 1} STEPS TO FREEDOM!")
 
     def grow(s, i):
         if s.acc is None or i < s.ai: s.acc = np.zeros((H, W, 3), np.float32); s.ai = -1; s.x = 0.0
@@ -67,7 +68,7 @@ class Scene(Fast):
         s.x = x; s.ai = i
 
     def draw(s, f, i, t):
-        s.grow(i); g = float(io((t - T1 - .1) / .5)); f += s.acc * (1 - .72 * g); m = s.base.max(2, keepdims=True) / 255; f *= 1 - m; f += s.base * (1 - .45 * g); x = float(s.z["front"][i]); o = s.o; k = o[(s.D[o] - 1 <= x) & (s.D[o] > x) & (s.D[s.A[o]] <= x)] if g < 1 else o[:0]
+        s.grow(i); g = float(io((t - T1 - .1) / .5)); f += (s.floor * (1 - np.clip(s.acc.max(2, keepdims=True) / 110, 0, 1)) + s.acc) * (1 - .72 * g); m = s.base.max(2, keepdims=True) / 255; f *= 1 - m; f += s.base * (1 - .45 * g); x = float(s.z["front"][i]); o = s.o; k = o[(s.D[o] - 1 <= x) & (s.D[o] > x) & (s.D[s.A[o]] <= x)] if g < 1 else o[:0]
         if len(k): u = np.clip(x - s.D[k] + 1, 0, 1)[:, None]; p = s.P[s.A[k]] * (1 - u) + s.P[k] * u; splat(f, p[:, 0], p[:, 1], np.full(len(k), S * .66), np.full((len(k), 3), 255.0, np.float32))
         a, b = s.way[0], s.way[-1]
         if t < .5: splat(f, np.array([a[0]]), np.array([a[1]]), np.array([S * (.8 + .5 * abs(math.sin(9 * t)))]), np.array([[255, 255, 255]], np.float32))
