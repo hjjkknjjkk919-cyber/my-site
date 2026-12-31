@@ -43,6 +43,7 @@ STITCH = ("-x264-params", "stitchable=1")                                       
 SOUND = None                                                                      # звук стыка: SOUND(№) → (начало от стыка, с; стерео) или None
 PATCH = None                                                                      # накладки на готовые кадры сцены: PATCH(№ с нуля, сцена) → [(файл с прозрачностью, x, y, кадр сцены или None — вся сцена)]
 LEVEL = None                                                                      # громкость сцены: LEVEL(стерео, файл) → стерео
+LID = None                                                                        # потолок общей дорожки: LID(стерео) → стерео; хвост сцены, начало следующей и звук стыка складываются выше потолка каждой из них
 START = {}                                                                         # с какого сжатия начинать сцену, если оно известно по прошлой сборке: {файл: dict(crf=…, peak=…)}; мерка качества та же
 GLOW = None                                                                       # свет фона: GLOW(№ с нуля, готовый кусок, длины сцен в кадрах) → его светящаяся копия
 
@@ -61,6 +62,7 @@ def make(name, only=()):
     for k in range(1, len(SC)):
         q = SOUND(k) if SOUND else None
         if q: i = int((at[k] / FPS + q[0]) * SR); L[i:i + len(q[1])] += q[1]
+    L = LID(L) if LID else L
     hush = runs(np.sqrt(np.convolve((L[: int(n / FPS * SR)] ** 2).max(1), np.ones(960) / 960, "same")) < .01, .9 * SR); print("тишина дольше 0,9 с:", [(round(a / SR, 1), round(k / SR, 2)) for a, k in hush] or "нигде", flush=True)      # хвост одной сцены и начало другой складываются: по одной сцене этого не видно
     assert not hush, "в звуке дыры"; assert np.abs(L).max() < .99, "звук упёрся в потолок"; save(D / "reel.wav", L[: int(n / FPS * SR)])
 

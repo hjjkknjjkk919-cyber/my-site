@@ -24,3 +24,20 @@ def rep(path, pairs, fewer=False):
         compile(s, path, "exec"); a, b = steps(old), steps(s)
         if b < a and not fewer: raise AssertionError((path, f"шагов кода было {a}, стало {b}: правка что-то выключила"))
     open(path, "w").write(s)
+
+
+def dead(path):
+    """Строки, где за комментарием спрятан код: [(номер, кусок)]. Комментарий после кода читается по частям через «;»: часть, которая сама компилируется и что-то делает (присваивание, вызов, цикл), — выключенный хвост строки."""
+    src = open(path).read(); out = []
+    for t in tokenize.generate_tokens(io.StringIO(src).readline):
+        if t.type != tokenize.COMMENT or not t.line[: t.start[1]].strip(): continue
+        for q in t.string.lstrip("# ").split("; ")[1:]:
+            try: b = ast.parse(q.strip()).body
+            except SyntaxError: continue
+            if any(isinstance(n, (ast.Assign, ast.AugAssign, ast.For, ast.Return)) or isinstance(n, ast.Expr) and isinstance(n.value, (ast.Call, ast.ListComp)) for n in b): out.append((t.start[0], q.strip()[:90])); break
+    return out
+
+
+if __name__ == "__main__":
+    import sys
+    bad = [(p, *d) for p in sys.argv[1:] for d in dead(p)]; [print(f"{p}:{n}: за комментарием спрятан код: {q}") for p, n, q in bad]; print("выключенных хвостов:", len(bad) or "нет"); sys.exit(bool(bad))

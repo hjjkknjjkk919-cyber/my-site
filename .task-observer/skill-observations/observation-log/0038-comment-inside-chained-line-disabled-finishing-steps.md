@@ -9,7 +9,7 @@ target_file: []
 siblings_checked: "none — no skill family registered in this workspace"
 area: "editing build scripts written as long chained lines"
 date: 2026-12-27
-session_context: "a twenty-minute compilation cut into sixty-two cached parts; the per-part function is one long line of chained statements; building the scenes of a long video; restoring a publishing text; join of a 26-scene video; a comment switched off the limiter in the loudness step"
+session_context: "a twenty-minute compilation cut into sixty-two cached parts; the per-part function is one long line of chained statements; building the scenes of a long video; restoring a publishing text; join of a 26-scene video; a comment switched off the limiter in the loudness step; a new scene file of the last long video of the year"
 parked_until:
 resolved:
 resolution:
@@ -33,3 +33,7 @@ escalated:
 **Fourth occurrence (2026-12-28).** The rule "never put a comment in the middle of a chained one-line statement" had been written into the working notes after the third slip and was in context. The same edit was made again: a comment went into the middle of a long line and switched off the loudness limiter that stood after it. It cost one minute, only because the function was run on all scenes right after the edit; the compiler had accepted the file.
 
 **Barrier now in place (project level).** Edits by exact replacement go through one small helper that refuses to write the file when the inserted text ends in a comment and code of the old line still follows it, when the old text is not found exactly once, when the result does not compile, or when the file has fewer statements than before and the edit did not say so. It was tested on cases that must fail before it was used. Of the barrier asked for above this is the part for code; the comparison of text files with the last committed version is not built yet. The remaining gap: an editor used without the helper has no such check.
+
+**Fifth occurrence (2026-12-31), past the helper.** A comment went into the middle of a chained line in the set-up of a new scene, and everything behind it on that line was switched off. The guarded helper from the last entry existed and would have refused the edit, but the edit was made with a replacement function written on the spot, which has no guard.
+
+**Addition to the barrier:** a guard that has to be chosen each time is still a reminder. The check belongs where every script passes anyway: at the start of the scene command that draws, checks or renders. It reads every comment that stands behind code on the same line and stops when a part of its text is itself valid code after a statement separator.

@@ -24,7 +24,14 @@ def setup():
     """Свои сцены вместо сцен прошлого ролика во всём каркасе."""
     import s9_cta, s9_joints
     Q.D, Q.PLAN, Q.ORDER, Q.s7_cta = D, PLAN, ORDER, s9_cta; J.D, J.SEAMS, J.X, J.SOUND = D, HERE / "s9_seams.py", X, s9_joints.sound; J.SC = [(f, m, end(c), (h, n) if h else None) for f, m, c, h, n in PLAN]
-    J.START = {f: dict(crf=23.5, peak=34, norm=(93.0, 86.0)) for f in ("s04",)}
+    J.LID = lid; J.START = {f: dict(crf=23.5, peak=34, norm=(93.0, 86.0)) for f in ("s04",)}
+
+
+def lid(a, top=.86, w=144):
+    """Ограничитель общей дорожки: где на стыке сложились хвост сцены, начало следующей и звук перехода, громкость на 3 мс прижата и за десятую секунды возвращается."""
+    pk = np.maximum.reduceat(np.abs(a).max(1), np.arange(0, len(a), w)); g = np.minimum(1, top / np.maximum(pk, 1e-9)); g = np.minimum(np.minimum(g, np.r_[g[1:], 1]), np.r_[1, g[:-1]])
+    for i in range(1, len(g)): g[i] = min(g[i], g[i - 1] + (1 - g[i - 1]) * .06)
+    o = a * np.interp(np.arange(len(a)), (np.arange(len(g)) + .5) * w, g)[:, None]; print(f"общая дорожка: пик {pk.max():.2f} → {np.abs(o).max():.2f}, прижато {(g < .98).mean() * len(a) / 48000:.2f} с, больше всего на {-20 * np.log10(g.min()):.1f} дБ", flush=True); return o
 
 
 def order():
