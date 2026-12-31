@@ -9,7 +9,7 @@ target_file: []
 siblings_checked: "none — no skill family registered in this workspace"
 area: "acceptance of single scenes before the join"
 date: 2026-12-31
-session_context: "last long simulation video of the year, 26 new scenes made of thin lines"
+session_context: "last long simulation video of the year, 26 new scenes made of thin lines; same video, second pass over dark scene openings"
 parked_until:
 resolved:
 resolution:
@@ -25,3 +25,5 @@ escalated:
 **Suggested improvement:** Every rule with a number is measured by the command that makes the piece: the render command of a scene prints the share of the screen that is lit in its first second next to the required value, and the plan table has a column for it. The join refuses to start while fewer than half of the scenes pass, unless the exception is written down with its reason.
 
 **Principle:** A numeric rule that is only read turns into a feeling; it protects the work only where the tool that makes the piece also prints the number.
+
+**Barrier built (2026-12-31, same task).** The render command of a scene now prints the share of the screen that is lit in the first second and flags everything under the required fifth. With the number printed right after each render, a second pass took about ten minutes and brought eight more scenes over the line (from fifteen to twenty-three of twenty-six). The three that stay below are dark for a reason (stars, fireworks, a slit picture), and the plan says so. Not built: the join that refuses to start when too few scenes pass.
