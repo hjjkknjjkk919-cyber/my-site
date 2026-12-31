@@ -28,6 +28,7 @@ class Scene(Fast):
 
     def draw(s, f, i, t):
         k = int(np.clip(np.searchsorted(T, t, "right") - 1, 0, 4)); u = t - T[k]; a = float(io(u / .16)); e = u - SEE[k]; q = float(io(e / .55)); r = np.clip((e - .35) / 1.15, 0, 1); [s.wall, s.zoll, s.orb, s.arrows, s.fraser][k](f, u, a, q, float(io(r)), e)
+        if e < 0: [dot(f, MX + 40 * (j - 2), 950, 9, YELLOW if u < SEE[k] * (j + 1) / 5 else (52, 56, 74), a) for j in range(5)]        # сколько ещё можно думать
         say(f, ASK[k], MX, 1012, 58, WHITE, a * (1 - q)); say(f, TRUE[k], MX, 1012, 58, YELLOW, float(np.clip((e - .2) / .2, 0, 1)))
 
     def wall(s, f, u, a, q, r, e):
