@@ -100,6 +100,7 @@ def lineend(j): return mix(.75 * live("block", j % 4, 1 + j, .09, 200, 4000), .3
 
 # 15 ветер
 def whirl(v, side): f = 62 + 26 * (side > 0); return warm(mix(.85 * swell(.95, 110, 620 + 500 * v, .38, 1.5), .60 * bend(f * 1.5, f * 1.02, .22, .24, .95, .08, (1, .5, .28, .12)), .16 * live("wingr", 0 if side > 0 else 2, -10, .26, 120, 1500)), 1.3)
+def aeolian(v, side): return modes((196.0 if side > 0 else 147.0) * 2 ** (.35 * v), ((1, 1, .62), (2.0, .60, .50), (3.0, .42, .42), (4.0, .28, .34), (5.0, .16, .28), (6.0, .08, .2)), .055, 1.9)
 def reshape(k): return warm(mix(.8 * bend(90, 240, .10, .10, .45, .02, (1, .4, .15)), late(.7 * live("latch", 3 + k, -6, .07, 160, 3200), .30)), 1.3)
 def airglide(q): return .8 * swell(1.5, 160, 900 - 300 * q, .5, 1.2)
 
