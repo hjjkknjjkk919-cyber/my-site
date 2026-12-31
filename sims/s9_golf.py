@@ -71,6 +71,10 @@ class Scene(Fast):
                 for c in range(a, b): p, q = s.O[k][c], s.O[k][c + 1]; m = np.abs(p - q).sum(1) > .05; m.any() and segs(s.acc, np.hstack([p[m], q[m]]).astype(float), (5.0, 4.0, 2.4, 1.5, 1.0)[k], s.C[k][m], (.95, .9, .8, .42, .20)[k])
         s.ai = i
 
+    def flow(s, f, u, n=10):
+        """После победы по золотой дороге бегут огоньки, как бежал мяч: быстро у старта, медленно у лунки."""
+        v = (u * .42 + np.arange(n) / n) % 1 * 259; j = v.astype(int); a = (v - j)[:, None]; q = s.gold[j] * (1 - a) + s.gold[np.minimum(j + 1, 259)] * a; splat(f, q[:, 0], q[:, 1], np.full(n, 9.5 * min(1.0, u * 5)), np.full((n, 3), 255, np.float32))
+
     def draw(s, f, i, t):
         s.grow(i); g = float(io((t - WIN + .25) / .4)); f += s.acc * (1 - g) + s.base * g
         for k, (n, t0) in enumerate(WAVE):
@@ -78,7 +82,7 @@ class Scene(Fast):
         for a, b, c, d in ((X0 - 12, Y0 - 12, X1 + 12, Y0), (X0 - 12, Y1, X1 + 12, Y1 + 12), (X0 - 12, Y0, X0, Y1), (X1, Y0, X1 + 12, Y1), (X0, 694, 1560, 722), (1128, 358, X1, 386)): f[int(b):int(d), int(a):int(c)] = 245
         for p, c in zip(SHAPES, COLS): shape(f, p, c, tuple(v * .72 for v in c)); poly(f, p, 5, WHITE, 1, True)
         if t > WIN:
-            m = int(np.clip((t - WIN) / 2.05, 0, 1) * 259); P = s.gold[: m + 1]; poly(f, P, 15, (255, 160, 20), .55); poly(f, P, 7, (255, 236, 130)); x, y = P[-1]; shine(f, x, y, 90.0, np.array([255., 200, 60]), .7); splat(f, np.array([x]), np.array([y]), np.array([14.0]), np.array([[255, 255, 255]], np.float32)); u = t - WIN - 2.1; rings(f, *CUP, u, 170, (255, 226, 110), .7, 9); burst(f, *CUP, u, 5, 46, 720, hues(np.linspace(0, .9, 12)), .9, 9)
+            m = int(np.clip((t - WIN) / 2.05, 0, 1) * 259); P = s.gold[: m + 1]; poly(f, P, 15, (255, 160, 20), .55); poly(f, P, 7, (255, 236, 130)); x, y = P[-1]; shine(f, x, y, 90.0, np.array([255., 200, 60]), .7); splat(f, np.array([x]), np.array([y]), np.array([14.0]), np.array([[255, 255, 255]], np.float32)); u = t - WIN - 2.1; rings(f, *CUP, u, 170, (255, 226, 110), .7, 9); burst(f, *CUP, u, 5, 46, 720, hues(np.linspace(0, .9, 12)), .9, 9); u > 0 and s.flow(f, u)
         for k in range(5):
             for v in s.TT[k][s.TT[k] < SHOW]: rings(f, *CUP, t - WAVE[k][1] - v, 62, (255, 226, 110), .3)
         x, y = CUP; line(f, [(x + 2, y - 4), (x + 2, y - 118)], 5, WHITE); a = np.linspace(0, 1, 16); wv = 6 * np.sin(5 * a - 7 * t) * a; shape(f, np.vstack([np.stack([x + 4 + 62 * a, y - 116 + 20 * a + wv], 1), np.stack([x + 4 + 62 * a[::-1], y - 76 - 20 * a[::-1] + wv[::-1]], 1)]), (255, 70, 60), (214, 30, 40))

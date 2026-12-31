@@ -24,7 +24,7 @@ def setup():
     """Свои сцены вместо сцен прошлого ролика во всём каркасе."""
     import s9_cta, s9_joints
     Q.D, Q.PLAN, Q.ORDER, Q.s7_cta = D, PLAN, ORDER, s9_cta; J.D, J.SEAMS, J.X, J.SOUND = D, HERE / "s9_seams.py", X, s9_joints.sound; J.SC = [(f, m, end(c), (h, n) if h else None) for f, m, c, h, n in PLAN]
-    J.LID = lid; J.START = {f: dict(crf=23.5, peak=34, norm=(93.0, 86.0)) for f in ("s04",)}
+    J.LID = lid; J.START = dict(s04=dict(crf=23.5, peak=34, norm=(93.0, 86.0)), s02=dict(crf=22, peak=40))
 
 
 def lid(a, top=.86, w=144):
