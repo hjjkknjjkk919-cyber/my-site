@@ -254,7 +254,7 @@
 - **Кнопки SUBSCRIBE и лайк:** 0:44 (стёклышки калейдоскопа), 4:29 (тележки на квадратных колёсах), 9:06 (табличка на удочке удильщика).
 - **Как пересобрать:** `python3 s7_join.py make s2d07_full_vN.mp4` — номера сцен, кнопки, свечение, громкость и звук стыков ставятся при склейке; рисунок сцен не считается заново.
 
-**Название:** `29 Satisfying simulations will HOOK your brain` (запасные: SCRATCH, FRY, SWALLOW; `29 Satisfying simulations that feel ILLEGAL to watch`).
+**Название** (31.12, «дай этому абсолютно новое название но в начале с сатисфаин симулятионс»): `Satisfying simulations that get BIGGER with every bite`. Запасные: `Satisfying simulations with TEETH` · `Satisfying simulations: 1 hungry anglerfish, 9,670 BALLS` · `Satisfying simulations, but something is always HUNGRY`. Прежнее «… will HOOK your brain» снято.
 **Обложка, три варианта (приказ 29.12 «выкинь мне как доделаешь ролик 3 варианта обложек»):** на №2 и №3 удильщик сжимает челюстями мягкий шар, шар треснул сбоку, из трещины хлещет один большой поток радужных шариков. Рисует `s7_bite.py` (мягкий шар с потоком — `s7_soft.py`, волна на втором экране — `s7_wave.py`).
 - №1 `cover_angler_v12_1.jpg` — первая задумка, два экрана: 1 BALL → 9,670 BALLS, на втором огромная рыба перед полным радужным кругом.
 - №2 `cover_angler_v12_2.jpg` — три экрана: 1 BALL (узкий) → 3,350 → 9,670 (самый широкий).

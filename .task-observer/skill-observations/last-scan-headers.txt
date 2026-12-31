@@ -945,3 +945,24 @@ next_actor: review
 use_evidence:
 escalated:
 ---
+# 0050-dark-straight-cuts-passed-checks.md
+id: 50
+title: "Straight cuts in the dark part of the picture passed every check of two delivered versions, because frames were looked at in normal brightness only"
+status: open
+type: open-source
+skill: []
+proposes_skill: [multi-scene-render-pipeline]
+target_file: []
+siblings_checked: "none — no skill family registered in this workspace"
+area: "final picture checks of a finished video, dark scenes"
+date: 2026-12-29
+session_context: "last checks of a long video before delivery"
+parked_until:
+resolved:
+resolution:
+reference:
+commands_verified: none
+next_actor: review
+use_evidence:
+escalated:
+---
