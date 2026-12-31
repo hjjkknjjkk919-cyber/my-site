@@ -218,7 +218,7 @@ def digits(v, size, col=YELLOW): return text(v, B.F2, size, col)
 
 class Fast:
     """NO — номер, ROWS — надпись (строки из кусков), LABEL — подпись счётчика, END — (миг, слова) развязки или None."""
-    NO = 0; ROWS = []; LABEL = "BALLS"; SIZE = 78; EVERY = 4; gone = 0.0; fmt = staticmethod(lambda v: f"{v:,}")
+    NO = 0; ROWS = []; LABEL = "BALLS"; SIZE = 78; EVERY = 4; OPEN = False; gone = 0.0; fmt = staticmethod(lambda v: f"{v:,}")
 
     def __init__(s):
         z = np.load(OUT / f"s{s.NO:02d}.npz"); s.z = {k: z[k] for k in z.files}; c = s.z["cnt"]; s.n = len(c); s.off = np.r_[0, np.cumsum(s.z["m"].astype(int))] if "m" in s.z else None; s.end = None
@@ -232,7 +232,7 @@ class Fast:
     def last(s, t, word): s.end = (t, text(word, B.F1, 54, RED))
 
     def panel(s, f, i, t):
-        k = ease((t - .10) / .14)
+        k = 1.0 if s.OPEN else ease((t - .10) / .14)
         if k <= 0: return f
         f[:, :s.hx] = f[:, :s.hx] * (1 - s.hm * k) + s.hb * k; b = s.bump[i]; v = s.fmt(int(s.show[i])); a = digits(v, int(B.MID + 2 * round(B.MID * .061 * b))); q = digits(v, B.MID).shape[0]; over(f, a * np.float32(k), s.hud.x, int(s.hud.cy + (q - a.shape[0]) * .5))
         if s.end and t > s.end[0]: e = min(1.0, (t - s.end[0]) / .12); over(f, s.end[1] * np.float32(e), s.hud.x, int(s.hud.cy + B.MID + 34 + 14 * (1 - e) ** 2))
@@ -272,6 +272,12 @@ def smooth(S, lim=100.0):
     print("наибольший сдвиг за кадр", round(top), "прыжки:", bad[:12])
 
 
+def begin(p, name, need=20.0):
+    """Первая секунда готовой сцены: сколько экрана закрыто. С почти пустого начала уходят в 1,6 раза быстрее (замер 31.12), поэтому сцена узнаёт об этом сразу после рендера, а не при склейке."""
+    import keep
+    v = keep.first(str(p), 0.0); print(f"{name}: в первую секунду закрыто {v:.0f} % экрана", "" if v >= need else f"← МАЛО, нужно {need:.0f} %: крупнее первый предмет")
+
+
 def main(spec, sim, Scene, pairs, file, dur=None):
     from rep import dead                                                             # комментарий в середине длинной строки выключает её хвост (пять раз): сцена с таким файлом не запускается
     hid = dead(file); assert not hid, ("за комментарием спрятан код", file, hid)
@@ -280,5 +286,5 @@ def main(spec, sim, Scene, pairs, file, dur=None):
     if c == "sheet": S = Scene(); ts = [float(v) for v in sys.argv[2:]]; sheet(S, ts or np.linspace(0, S.n / FPS - .05, 20), OUT / f"{name}_sheet.jpg", 4 if len(ts) != 1 else 1, 300 if len(ts) != 1 else 1200)
     if c == "ref": compare(Scene(), sys.argv[2], pairs, spec["tag"], dur)
     if c == "check": smooth(Scene())
-    if c == "render": import refgate; refgate.check(spec, file); S = Scene(); B.render(S, OUT / f"{name}_master.mp4", S.n); subprocess.run([sys.executable, str(HERE / "still_ends.py"), str(OUT), name])      # не замерла ли последняя секунда
+    if c == "render": import refgate; refgate.check(spec, file); S = Scene(); B.render(S, OUT / f"{name}_master.mp4", S.n); subprocess.run([sys.executable, str(HERE / "still_ends.py"), str(OUT), name]); begin(OUT / f"{name}_master.mp4", name)      # не замерла ли последняя секунда, не пустая ли первая
     print(c, round(time.time() - t0, 1), "с")

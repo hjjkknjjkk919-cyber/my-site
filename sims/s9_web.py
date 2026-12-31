@@ -46,7 +46,7 @@ def run(X, V, E, F, rep, spr, L, drag, ramp, fps=60, sub=6):
 
 
 def start(z):
-    q = np.random.default_rng(int(z)); _, E, _ = lattice(); n = E.max() + 1; a = q.uniform(0, 2 * np.pi, n); r = 440 * np.sqrt(q.uniform(0, 1, n)); return np.stack([r * np.cos(a), r * np.sin(a)], 1), np.zeros((n, 2)), E
+    q = np.random.default_rng(int(z)); _, E, _ = lattice(); n = E.max() + 1; a = q.uniform(0, 2 * np.pi, n); r = 600 * np.sqrt(q.uniform(0, 1, n)); return np.stack([r * np.cos(a), r * np.sin(a)], 1), np.zeros((n, 2)), E
 
 
 def turn(X, E):
@@ -54,14 +54,14 @@ def turn(X, E):
     d = X[E[:, 1]] - X[E[:, 0]]; return -float(np.angle(np.exp(6j * np.arctan2(d[:, 1], d[:, 0])).mean())) / 6
 
 
-def sim(seed=7, ramp=7.0):
+def sim(seed=7, ramp=8.0):
     X, V, E = start(seed); O, C = run(X, V, E, 1260, 700.0, 9.0, 40.0, 3.2, float(ramp)); done = int(np.flatnonzero(C > 0)[-1]) + 1; m = min(1260, done + 225); a = turn(O[m - 1], E); R = np.array([[math.cos(a), -math.sin(a)], [math.sin(a), math.cos(a)]]); O = (O - O.mean(1, keepdims=True)) @ R.T * GAP / 76.0 + (MX, MY)
     C = np.minimum.accumulate(C); L = Log(); [L(f / FPS, 0, O[f][:, 0].mean(), C[f - 1] - C[f]) for f in range(1, m) if C[f] < C[f - 1]]; L(done / FPS, 1)
     rec = Rec(); [rec.shot(cnt=c) for c in C[:m]]; rec.save(2, X=O[:m].astype(np.float32), E=E, done=done / FPS, ev=L.arr()); print("пересечений", int(C[0]), "распутано на", done / FPS)
 
 
 class Scene(Fast):
-    NO = 2; ROWS = [[("271 BALLS", WHITE)], [("TIED IN A MESS", WHITE)], [("WILL IT", WHITE)], [("UNTANGLE ITSELF?", RED)]]; LABEL = "TANGLES"; SIZE = 78; EVERY = 2
+    NO = 2; ROWS = [[("271 BALLS", WHITE)], [("TIED IN A MESS", WHITE)], [("WILL IT", WHITE)], [("UNTANGLE ITSELF?", RED)]]; LABEL = "TANGLES"; SIZE = 78; EVERY = 2; OPEN = True      # первая сцена ролика: надпись и число с обложки стоят с самого первого кадра
 
     def setup(s):
         r = lattice()[2]; s.E = s.z["E"]; s.CB = hues(.92 - .92 * r / K); s.CL = hues(.92 - .92 * (r[s.E[:, 0]] + r[s.E[:, 1]]) / 2 / K); s.r = r; s.T = float(s.z["done"]); s.last(s.T + .55, "NOT ONE LEFT!")
