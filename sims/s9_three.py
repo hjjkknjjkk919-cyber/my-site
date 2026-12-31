@@ -10,7 +10,7 @@ from s9_kit import FPS, MX, MY, WHITE, RED, YELLOW, Fast, Rec, Log, main, segs, 
 SPEC = dict(tag="s9_three", idea="слова пользователя 31.12 «линии»; настоящая задача трёх тел, узоры по именам из статьи 2013 года")
 # имя, скорость (p1, p2), период, сколько секунд показывать
 ORB = [("FIGURE 8", .347111, .532728, 6.324449, 2.8), ("BUTTERFLY", .306893, .125507, 6.235641, 2.6), ("MOTH", .464445, .396060, 14.8939, 3.4), ("DRAGONFLY", .080584, .588836, 21.2710, 3.8), ("BALL OF YARN", .559064, .349192, 55.5018, 4.8)]
-SIXTH = ("YIN AND YANG", .513938, .304736, 17.3284); ALL = 3.8; COL = np.array([(255, 92, 72), (80, 200, 255), (255, 214, 64)], float)
+SIXTH = ("YIN AND YANG", .513938, .304736, 17.3284); ALL = 3.8; Z = 20; COL = np.array([(255, 92, 72), (80, 200, 255), (255, 214, 64)], float)
 
 
 def force(t, y):
@@ -40,20 +40,20 @@ class Scene(Fast):
     def setup(s):
         s.K = s.z["K"]; s.i0 = [int(np.argmax(s.K == k)) for k in range(len(ORB) + 1)]; s.O = []; s.G = []
         for k in range(len(ORB) + 1):
-            o = s.z[f"o{k}"]; lo, hi = o.min((0, 1)), o.max((0, 1)); q = o - (lo + hi) / 2; s.O.append(q * min(1040 / (hi - lo)[0], 830 / (hi - lo)[1]) + (MX, 470)); s.G.append(q * min(330 / (hi - lo)[0], 390 / (hi - lo)[1]) + (MX + (k % 3 - 1) * 376, 250 + (k // 3) * 520))
+            o = s.z[f"o{k}"]; lo, hi = o.min((0, 1)), o.max((0, 1)); o = orbit(*(ORB + [SIXTH])[k][1:4], (len(o) - 1) // 4 * Z + 1); q = o - (lo + hi) / 2; s.O.append(q * min(1040 / (hi - lo)[0], 830 / (hi - lo)[1]) + (MX, 470)); s.G.append(q * min(330 / (hi - lo)[0], 390 / (hi - lo)[1]) + (MX + (k % 3 - 1) * 376, 250 + (k // 3) * 520))
         s.last(s.i0[-1] / FPS + .5, "ONE RULE!")
 
-    def stars(s, f, o, j, r, w, keep=.50):
-        for b in range(3):                                                                 # весь пройденный путь, свежий ярче
-            P = o[:j + 1, b]
-            if len(P) > 1: age = np.arange(len(P))[::-1] / 4 / FPS; segs(f, np.hstack([P[:-1], P[1:]]), w + w * np.exp(-age[1:] / .16), COL[b], np.clip(keep + (1 - keep) * np.exp(-age[1:] / .5), 0, 1))
+    def stars(s, f, o, j, r, w, keep=.64):
+        P = o[:j + 1]
+        if len(P) > 1:                                                                     # весь пройденный путь, свежий ярче и лежит сверху; бледность цветом, а не прозрачностью: иначе линия в бусинах
+            age = np.arange(len(P) - 1)[::-1] / Z / FPS; S = np.concatenate([P[:-1], P[1:]], 2).reshape(-1, 4); C = COL[None] * np.clip(keep + (1 - keep) * np.exp(-age / .5), 0, 1)[:, None, None]; segs(f, S, np.repeat(w + w * np.exp(-age / .16), 3), C.reshape(-1, 3))
         for b in range(3): x, y = o[j, b]; shine(f, float(x), float(y), 6.0 * r, COL[b], .75); dot(f, x, y, r, COL[b]); dot(f, x, y, r * .62, WHITE)
 
     def draw(s, f, i, t):
-        k = int(s.K[i]); j = (i - s.i0[k]) * 4; u = (i - s.i0[k]) / FPS; a = min(1.0, u / .12)
+        k = int(s.K[i]); j = (i - s.i0[k]) * Z; u = (i - s.i0[k]) / FPS; a = min(1.0, u / .12)
         if k < len(ORB): s.stars(f, s.O[k], j, 23, 6.0); say(f, ORB[k][0], MX, 1006, 64, WHITE, a)
         else:
-            for q, o in enumerate(s.G): m = len(o) - 1; s.stars(f, o[: m + 1], min(m, int(m * min(1.0, u / 3.4))), 13, 3.6, .62); say(f, (ORB + [SIXTH])[q][0], MX + (q % 3 - 1) * 376, 488 + (q // 3) * 520, 34, WHITE, a)
+            for q, o in enumerate(s.G): m = len(o) - 1; s.stars(f, o[: m + 1], min(m, int(m * min(1.0, u / 3.4))), 13, 3.6, .74); say(f, (ORB + [SIXTH])[q][0], MX + (q % 3 - 1) * 376, 488 + (q // 3) * 520, 34, WHITE, a)
 
 
 PAIRS = []

@@ -6,7 +6,7 @@ from s9_kit import *            # noqa: F401,F403
 from s9_kit import FPS, WHITE, RED, Fast, Rec, Log, main, segs, cells, io, dot, rings, shine, say, shape, tint
 
 SPEC = dict(tag="s9_hearts", idea="слова пользователя «линии»; настоящие ритмы сердца животных и человека")
-WHO = [("ELEPHANT", 30), ("HUMMINGBIRD", 1200), ("YOU", 70), ("BLUE WHALE", 8), ("CAT", 150)]; SHOW = [12.4, 3.6, 15.0, 6.7, 9.6]; PRE = 6.0; END = 18.6; X0, X1 = 972.0, 1886.0; SW = 262.0; YEL = (255, 219, 71)
+WHO = [("ELEPHANT", 30), ("HUMMINGBIRD", 1200), ("YOU", 70), ("BLUE WHALE", 8), ("CAT", 150)]; SHOW = [12.4, 3.6, 15.0, 6.7, 9.6]; PRE = 6.0; END = 18.6; X0, X1 = 972.0, 1886.0; NX = 878.0; SW = 262.0; YEL = (255, 219, 71)
 YS = [122 + 209 * k for k in range(5)]; COL = np.array([(190, 120, 255), (70, 226, 130), (255, 74, 84), (70, 150, 255), (255, 170, 50)], float); FIRST = [.55, .02, .30, 1.1, .2]
 
 
@@ -38,12 +38,13 @@ class Scene(Fast):
     def draw(s, f, i, t):
         you = float(io((t - SHOW[2]) / .3)); w = X1 - X0
         for k in range(5):
-            y0 = YS[k]; c = COL[k]; b = s.B[k]; j = int(np.searchsorted(b, t, "right")) - 1; e = t - b[j]; pu = math.exp(-e / (.15 if WHO[k][1] < 1000 else .02)); v = float(io((t - SHOW[k]) / .2)); a = 1 - .55 * you * (k != 2); q = s.row[k] * (a if k != 2 else 1 + .5 * you); shape(f, [(786, y0 - 92), (1886, y0 - 92), (1886, y0 + 98), (786, y0 + 98)], q * 1.1, q * .85); segs(f, [[X0, y0 + 58, X1, y0 + 58]], 1.6, c * .35, a)
-            m = s.t <= t; x = SW * (s.t[m] + PRE); y = y0 + 58 - (142 if k != 1 else 118) * s.Y[k][m]; hx = float(x[-1] % w); lap = x // w; L_ = lap[-1]
+            y0 = YS[k]; c = COL[k]; b = s.B[k]; j = int(np.searchsorted(b, t, "right")) - 1; e = t - b[j]; pu = math.exp(-e / (.15 if WHO[k][1] < 1000 else .02)); v = float(io((t - SHOW[k]) / .2)); D = 1 - .55 * you * (k != 2); q = s.row[k] * (1 + .5 * you * (k == 2)); shape(f, [(786, y0 - 92), (1886, y0 - 92), (1886, y0 + 98), (786, y0 + 98)], q * 1.1, q * .85); segs(f, [[X0, y0 + 50, X1, y0 + 50]], 1.6, c * .35 + q * .3)
+            m = s.t <= t; x = SW * (s.t[m] + PRE); y = y0 + 50 - (134 if k != 1 else 112) * s.Y[k][m]; hx = float(x[-1] % w); lap = x // w; L_ = lap[-1]
             for g, al in (((lap == L_ - 1) & (x % w > hx + 52), .60), (lap == L_, 1.0)):
-                if g.sum() > 1: X, Y = X0 + x[g] % w, y[g]; fr = np.exp(-(hx - (X - X0)[1:]) / 130) if al == 1 else np.zeros(len(X) - 1); segs(f, np.stack([X[:-1], Y[:-1], X[1:], Y[1:]], 1), 5.4 + 2 * fr, c + (255 - c) * (.6 * fr)[:, None], al * a)
-            shine(f, X0 + hx, float(y[-1]), 58.0, c, .9 * a); dot(f, X0 + hx, y[-1], 10, WHITE, a); R = 48 * (1 + .30 * pu) * (1 + .22 * math.sin(math.pi * v) + .10 * you * (k == 2)); shine(f, 866.0, float(y0 - 14), 2.1 * R, c, (.30 + .5 * pu) * a); s.heart(f, 866, y0 - 14, R, c + (255 - c) * .35 * pu, a)
-            say(f, "?", 866, y0 - 12, 62, WHITE, (1 - v) * a); say(f, WHO[k][0], 866, y0 + 58, 40 if k != 1 else 32, c * .35 + 166, v * a); say(f, f"{WHO[k][1]:,} A MINUTE", 866, y0 + 90, 27, (200, 206, 220), v * a); rings(f, 866, y0 - 14, t - SHOW[k], 120, WHITE, .35, 8)
+                if g.sum() > 1: X, Y = X0 + x[g] % w, y[g]; fr = np.exp(-(hx - (X - X0)[1:]) / 130) if al == 1 else np.zeros(len(X) - 1); segs(f, np.stack([X[:-1], Y[:-1], X[1:], Y[1:]], 1), 5.4 + 2 * fr, (c + (255 - c) * (.6 * fr)[:, None]) * al + q * (1 - al))      # старый круг бледнее цветом, а не прозрачностью: иначе на сгибах видны точки
+            shine(f, X0 + hx, float(y[-1]), 58.0, c, .9 * D); dot(f, X0 + hx, y[-1], 10, WHITE); R = 48 * (1 + .30 * pu) * (1 + .22 * math.sin(math.pi * v) + .10 * you * (k == 2)); shine(f, NX, float(y0 - 30), 2.1 * R, c, (.30 + .5 * pu) * D); s.heart(f, NX, y0 - 30, R, c + (255 - c) * .35 * pu, 1.0)
+            say(f, "?", NX, y0 - 28, 62, WHITE, 1 - v); say(f, WHO[k][0], NX, y0 + 49, (38, 31, 40, 35, 40)[k], c * .35 + 166, v); say(f, f"{WHO[k][1]:,} A MINUTE", NX, y0 + 80, 25, (200, 206, 220), v); rings(f, NX, y0 - 30, t - SHOW[k], 120, WHITE, .35, 8)
+            if D < 1: f[y0 - 92:y0 + 99, 786:1887] *= D      # чужие полосы гаснут целиком
 
 
 PAIRS = []

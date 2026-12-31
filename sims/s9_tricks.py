@@ -29,7 +29,7 @@ class Scene(Fast):
     def draw(s, f, i, t):
         k = int(np.clip(np.searchsorted(T, t, "right") - 1, 0, 4)); u = t - T[k]; a = float(io(u / .16)); e = u - SEE[k]; q = float(io(e / .55)); r = np.clip((e - .35) / 1.15, 0, 1); [s.wall, s.zoll, s.orb, s.arrows, s.fraser][k](f, u, a, q, float(io(r)), e)
         if e < 0: [dot(f, MX + 40 * (j - 2), 950, 9, YELLOW if u < SEE[k] * (j + 1) / 5 else (52, 56, 74), a) for j in range(5)]        # сколько ещё можно думать
-        say(f, ASK[k], MX, 1012, 58, WHITE, a * (1 - q)); say(f, TRUE[k], MX, 1012, 58, YELLOW, float(np.clip((e - .2) / .2, 0, 1)))
+        say(f, ASK[k], MX, 1012, 58, WHITE, a * float(np.clip(1 - e / .18, 0, 1))); say(f, TRUE[k], MX, 1012, 58, YELLOW, float(np.clip((e - .2) / .2, 0, 1)))
 
     def wall(s, f, u, a, q, r, e):
         n, w, h = 9, 91.0, 94.0; y0 = CY - n * h / 2; V, off, C, A = [], [0], [], []
@@ -50,7 +50,7 @@ class Scene(Fast):
         if r > 0: [rolls(f, p, r, C[j]) for j, p in enumerate(P)]
 
     def orb(s, f, u, a, q, r, e):
-        th = np.linspace(0, 2 * np.pi, 121); [poly(f, np.stack([MX + (R + 26 * (.6 * u % 1)) * np.cos(th), CY + (R + 26 * (.6 * u % 1)) * np.sin(th)], 1), 5.5, (150, 176, 255), a * (1 - q) * min(1.0, (452 - R) / 60, (R + 6) / 40)) for R in np.arange(0, 440, 26.0)]
+        th = np.linspace(0, 2 * np.pi, 121); [poly(f, np.stack([MX + (R + 26 * (.6 * u % 1)) * np.cos(th), CY + (R + 26 * (.6 * u % 1)) * np.sin(th)], 1), 5.5, np.array([150., 176, 255]) * (a * (1 - q) * min(1.0, (452 - R) / 60, (R + 6) / 40))) for R in np.arange(0, 440, 26.0)]
         h = np.pi / 3 * np.arange(7); P = np.stack([MX + 392 * np.cos(h), CY + 392 * np.sin(h)], 1); poly(f, P, 9, (255, 80, 70) if q < 1 else (110, 60, 60), a)
         if r > 0: C = hues(np.arange(6) / 6); [rolls(f, P[j:j + 2], r, C[j]) for j in range(6)]
 
@@ -61,15 +61,15 @@ class Scene(Fast):
         if r > 0: [segs(f, [[x, CY - 300, x, CY - 300 + 600 * r]], 6, YELLOW) for x in (x0, x1)]; [(dot(f, x, CY - 300 + 600 * r, 17, WHITE), [dot(f, x, y, 17, WHITE) for y in (CY - 190, CY + 190) if CY - 300 + 600 * r > y]) for x in (x0, x1)]
 
     def fraser(s, f, u, a, q, r, e):
-        g = float(io((e - 1.7) / .7)); dot(f, MX, CY, 456, np.array([62., 84, 150]) * (1 - .8 * g), a); S, W_, C = [], [], []; N = 9
+        g = float(io((e - 1.7) / .7)); dot(f, MX, CY, 429, np.array([62., 84, 150]) * (1 - .8 * g), a); S, W_, C = [], [], []; N = 9
         for b in range(N):
-            R = 442 * .80 ** b; n = 40; w = R * .092; ln = R * .118
+            R = 416 * .80 ** b; n = 40; w = R * .092; ln = R * .118
             for j in range(n * 2): an = 2 * math.pi * j / (2 * n) + .12 * u * (1 - q); tl = math.radians(17) * (1 - g); tx = np.array([-math.sin(an - tl), math.cos(an - tl)]); p = np.array([MX + R * math.cos(an), CY + R * math.sin(an)]); S.append([*(p - tx * ln / 2 * 1.02), *(p + tx * ln / 2 * 1.02)]); W_.append(w * .62); C.append((250, 250, 250) if j % 2 else (8, 8, 12))
         segs(f, S, np.array(W_), np.array(C, float), a * (1 - .55 * q))
         if e > .25:
             z = np.linspace(-np.pi / 2, 1.5 * np.pi, 181); C = hues(np.arange(4) / 4 * .8)
             for m, b in enumerate((1, 0, 2, 3)):
-                v = float(io((e - .3 - .42 * m) / 1.5)); R = 442 * .80 ** b
+                v = float(io((e - .3 - .42 * m) / 1.5)); R = 416 * .80 ** b
                 if v > 0: rolls(f, np.stack([MX + R * np.cos(z), CY + R * np.sin(z)], 1), v, C[m], 15 - 1.5 * b)
 
 

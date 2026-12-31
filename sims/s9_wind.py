@@ -98,13 +98,21 @@ def sim():
     rec = Rec(); [rec.shot(cnt=v) for v in c]; rec.save(15, O=O.astype(np.float32), n=np.array(NN), ev=L.arr()); print("точек на линию", m, O.nbytes // 10 ** 6, "МБ")
 
 
+def smooth(d, ok):
+    """Насколько каждый отрезок струйки похож на гладкую линию (1) или на ломаную палку (0): длинный отрезок, у которого сосед резко повёрнут или пропал, гаснет."""
+    ln = np.hypot(d[..., 0], d[..., 1]); u = d / np.maximum(ln, 1e-6)[..., None]; c = (u[:, :-1] * u[:, 1:]).sum(-1); c = np.where(ok[:, :-1] & ok[:, 1:], c, -1.0); L = np.ones(ln.shape); R = np.ones(ln.shape); L[:, 1:] = c; R[:, :-1] = c
+    return np.maximum(np.clip((np.minimum(L, R) - .45) / .35, 0, 1), np.clip((15 - ln) / 5, 0, 1))
+
+
 class Scene(Fast):
     NO = 15; ROWS = [[("WIND HITS", WHITE)], [("3 SHAPES.", YEL)], [("WHICH ONE LEAVES", WHITE)], [("NO SWIRLS?", RED)]]; LABEL = "SWIRLS"; SIZE = 80; EVERY = 1
 
     def setup(s): s.C = hues(np.linspace(0, .86, NL)); s.last(T2 + 3.6, "THE WING!")
 
     def draw(s, f, i, t):
-        O = s.z["O"][i].astype(float); n = s.z["n"][i]; k = np.arange(O.shape[1] - 1)[None]; a, b = O[:, :-1], O[:, 1:]; ok = (k < (n[:, None] - 1)) & (a[..., 0] < X0 + NX * CELL + 6) & (np.hypot(*(b - a).transpose(2, 0, 1)) < 90); l, j = np.nonzero(ok); S = np.hstack([a[l, j], b[l, j]]); ln = np.hypot(S[:, 2] - S[:, 0], S[:, 3] - S[:, 1]); segs(f, S, np.clip(7.2 * (8.2 / np.maximum(ln, 3.0)) ** .35, 2.6, 8.4), s.C[l], .92)
+        O = s.z["O"][i].astype(float); n = s.z["n"][i]; k = np.arange(O.shape[1] - 1)[None]; a, b = O[:, :-1], O[:, 1:]; ok = (k < (n[:, None] - 1)) & (a[..., 0] < X0 + NX * CELL + 6) & (np.hypot(*(b - a).transpose(2, 0, 1)) < 90); w = smooth(b - a, ok); l, j = np.nonzero(ok & (w > .02)); S = np.hstack([a[l, j], b[l, j]]); ln = np.hypot(S[:, 2] - S[:, 0], S[:, 3] - S[:, 1]); segs(f, S, np.clip(7.2 * (8.2 / np.maximum(ln, 3.0)) ** .35, 2.6, 8.4), s.C[l], .92 * w[l, j])
+        z = np.zeros((2,) + O.shape[:2]); z[0, :, :-1] = z[1, :, 1:] = np.where(ok, w, 0); u = z.max(0); q = (np.arange(O.shape[1])[None] < n[:, None]) & (O[..., 0] > X0 + 2) & (O[..., 0] < X0 + NX * CELL) & (u < .98); l, j = np.nonzero(q)
+        if len(l): disc(f, O[l, j, 0], O[l, j, 1], np.zeros(len(l)), np.full(len(l), 3.0), s.C[l], .92 * (1 - u[l, j]))      # в завихрении дым рвётся на точки, а не на прямые палки
         P = shape_at(t); m = len(P); c = P.mean(0); V = np.stack([np.broadcast_to(c, P.shape), P, np.roll(P, -1, 0)], 1).reshape(-1, 2)
         if t < T2: cells(f, P, [0, m], (250, 250, 250)) if t >= T1 + .45 or t < T1 else cells(f, V, np.arange(m + 1) * 3, (250, 250, 250), 1.0, -.6)
         else: cells(f, V, np.arange(m + 1) * 3, (250, 250, 250), 1.0, -.6)
