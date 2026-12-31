@@ -9,7 +9,7 @@ from s9_kit import FPS, H, W, MX, WHITE, RED, YELLOW, Fast, Rec, Log, main, segs
 
 SPEC = dict(tag="s9_quake", idea="три башни разной высоты на землетрясении: у каждой своя частота; слова пользователя «линии»")
 TX = (926.0, 1330.0, 1734.0); NF = (17, 10, 5); BW = 150.0; FH = 50.0; GY = 976.0; END = 17.6; YEL = (255, 219, 71); G = 1500.0; NAME = ("TALL", "MIDDLE", "SHORT")
-F0, F1, TQ, EX, RIM = .36, 3.6, 17.4, 1.25, 210.0                                                              # частота толчков растёт от F0 до F1 за TQ секунд
+F0, F1, TQ, EX, RIM = .36, 3.6, 20.4, 1.25, 210.0                                                              # частота толчков растёт от F0 до F1 за TQ секунд
 
 
 @njit(cache=True)

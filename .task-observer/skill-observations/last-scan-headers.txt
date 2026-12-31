@@ -1019,11 +1019,32 @@ target_file: []
 siblings_checked: "none — no skill family registered in this workspace"
 area: "acceptance of single scenes before the join"
 date: 2026-12-31
-session_context: "last long simulation video of the year, 26 new scenes made of thin lines"
+session_context: "last long simulation video of the year, 26 new scenes made of thin lines; same video, second pass over dark scene openings"
 parked_until:
 resolved:
 resolution:
 reference: "/home/user/my-site/sims/keep.py"
+commands_verified: none
+next_actor: review
+use_evidence:
+escalated:
+---
+# 0054-cover-number-never-shown.md
+id: 54
+title: "The number promised on the cover matched the data, but the viewer could never see it, because the text faded in after the counter had moved on"
+status: open
+type: open-source
+skill: []
+proposes_skill: [multi-scene-render-pipeline, video-thumbnail-from-references]
+target_file: []
+siblings_checked: "none — no skill family registered in this workspace"
+area: "checking a promise made on the cover against the finished video"
+date: 2026-12-31
+session_context: "opening scene of a long simulation video whose counter runs down from a large number to zero"
+parked_until:
+resolved:
+resolution:
+reference: "/home/user/my-site/sims/s9_web.py"
 commands_verified: none
 next_actor: review
 use_evidence:
