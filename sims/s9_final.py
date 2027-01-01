@@ -56,9 +56,9 @@ def sim():
 
 
 class Scene(Fast):
-    NO = 27; ROWS = [[("THE LAST FIREWORK", YEL)], [("OF 2026. WHAT WILL", WHITE)], [("ALL THE SPARKS", WHITE)], [("WRITE?", RED)]]; LABEL = "SPARKS"; SIZE = 74; EVERY = 1
+    NO = 27; ROWS = [[("THE FIRST FIREWORK", YEL)], [("OF THE YEAR.", WHITE)], [("WHAT WILL ALL", WHITE)], [("THE SPARKS WRITE?", RED)]]; LABEL = "SPARKS"; SIZE = 74; EVERY = 1
 
-    def setup(s): s.last(LAST + 1.35, "SEE YOU IN 2027!"); q = np.random.default_rng(2); s.ph = q.uniform(0, 6.28, 2027); s.st = np.stack([q.uniform(770, 1900, 70), q.uniform(20, WL - 60, 70)], 1)
+    def setup(s): s.last(LAST + 1.35, "HAPPY NEW YEAR!"); q = np.random.default_rng(2); s.ph = q.uniform(0, 6.28, 2027); s.st = np.stack([q.uniform(770, 1900, 70), q.uniform(20, WL - 60, 70)], 1)
 
     def pos(s, m, t): u = np.maximum(0, t - s.z["T"][m])[:, None]; e = (1 - np.exp(-KD * u)) / KD; P = s.z["X"][m] + s.z["V"][m] * e; d = s.z["A"][m] > 50; P[:, 1] += np.where(d, 9.0, G) * ((u[:, 0] - e[:, 0]) / KD * np.where(d, 1.2, 2.0)); return P
 

@@ -1050,3 +1050,24 @@ next_actor: review
 use_evidence:
 escalated:
 ---
+# 0055-small-sheets-hide-drawing-faults.md
+id: 55
+title: "Small faults of the drawing passed every check because the frames were only ever looked at on small contact sheets"
+status: open
+type: open-source
+skill: []
+proposes_skill: [multi-scene-render-pipeline]
+target_file: []
+siblings_checked: "none — no skill family registered in this workspace"
+area: "visual check of finished scenes before assembly"
+date: 2026-12-31
+session_context: "last look at a long simulation video of 26 scenes before delivery"
+parked_until:
+resolved:
+resolution:
+reference: "/home/user/my-site/sims/s9_hearts.py"
+commands_verified: none
+next_actor: review
+use_evidence:
+escalated:
+---

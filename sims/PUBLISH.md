@@ -247,8 +247,8 @@
 - Проверено поиском 24.12.2026: спираль домино уже есть у маленького канала Calm Simulations («1,100 Dominoes in a Spiral», 226 просмотров за день), лабиринт, который заполняют шары, — у clippomat (2,6 тыс. за 2 дня). По остальным запросам похожих сцен в выдаче не нашлось; это не доказывает, что их нет.
 - Змея tooba (`9rIpGvxLe84`): 22,7 тыс. за 16 ч.
 
-## Лонг s2d09 «Линии» — `out/s2d09/s2d09_full_v1.mp4` (8:10, 26 сцен, @@ МБ, без музыки, без метаданных)
-Последний ролик 2026 года, собран 31.12.2026 по приказам «только давай без монстриков, мб линии на обложку» и «2 стороны на обложку». Все 26 сцен новые, монстров нет. Что в какой сцене и что в ней настоящее — `S2D09_PLAN.md`.
+## Лонг s2d09 «Линии» — `out/s2d09/s2d09_full_v5.mp4` (8:10, 26 сцен, 250 МБ, без музыки, без метаданных), отправлен 01.01.2027; v1–v4 не отправлялись и устарели
+Собран 31.12.2026 как последний ролик года по приказам «только давай без монстриков, мб линии на обложку» и «2 стороны на обложку». Все 26 сцен новые, монстров нет. До полуночи ролик не ушёл (сессия стояла на паузе), поэтому 01.01.2027 в сцене 26 «THE LAST FIREWORK OF 2026 … SEE YOU IN 2027!» заменено на «THE FIRST FIREWORK OF THE YEAR … HAPPY NEW YEAR!». Что в какой сцене и что в ней настоящее — `S2D09_PLAN.md`.
 - **Номер обложки пользователь не назвал** (черновики 1–7), поэтому первой стоит рекомендованная №7: клубок, 69,065 пересечений → 0.
 - **Кнопки SUBSCRIBE и лайк:** 1:18 (оригами), 4:12 (соты наливаются мёдом), 7:02 (линия пульса).
 - **Как пересобрать:** `python3 s9_join.py make s2d09_full_vN.mp4`; порядок сцен — `ORDER` в `s9_join.py`.
@@ -262,7 +262,7 @@
 **Описание:**
 ```
 26 satisfying simulations. One rule each, and you can read it right on the screen.
-271 balls are tied in a mess, and all 69,065 tangles have to go. A paper folded 12 times opens into an animal. 10,000 bits of iron meet 1 magnet. 1 line fills a whole square and never touches itself. Can slime mold connect 51 US cities without a brain? Will lightning pick the house, the tree or the metal pole? 100 AIs learn to balance a ball on a stick, and at the end the last firework of 2026 writes something for you.
+271 balls are tied in a mess, and all 69,065 tangles have to go. A paper folded 12 times opens into an animal. 10,000 bits of iron meet 1 magnet. 1 line fills a whole square and never touches itself. Can slime mold connect 51 US cities without a brain? Will lightning pick the house, the tree or the metal pole? 100 AIs learn to balance a ball on a stick, and the first firework of the year writes something for you.
 
 Guess the answer before it happens! How many did you get right? Write it in the comments.
 
@@ -293,9 +293,9 @@ No background music, only the sounds of what you see. 🎧 Headphones recommende
 6:54 5 Hearts: Which One Is Yours?
 7:13 1 Bowling Ball vs Ping Pong Balls
 7:32 3 Stars Dance
-7:53 The Last Firework of 2026
+7:53 The First Firework of the Year
 
-Happy New Year! See you in 2027.
+Happy New Year!
 
 Everything here is an original physics simulation, coded from scratch.
 
